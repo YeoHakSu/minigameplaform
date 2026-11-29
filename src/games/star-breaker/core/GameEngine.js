@@ -47,6 +47,7 @@ export default class GameEngine {
     this.state.start();
 
     this.lastTime = performance.now();
+    this.render();
     this.animationId = requestAnimationFrame(this.loop);
   }
 
@@ -119,6 +120,11 @@ export default class GameEngine {
 
     this.checkProjectileCollisions();
     this.checkPlayerCollisions();
+
+    // 레벨업 선택창을 연결하기 전까지 전투가 멈추지 않도록 처리
+    if (this.state.paused && !this.state.gameOver) {
+      this.state.resumeAfterUpgrade();
+    }
   }
 
   spawnEnemy() {
@@ -341,6 +347,12 @@ export default class GameEngine {
 
     this.update(deltaTime);
     this.render();
+
+    if (this.state.gameOver) {
+      this.running = false;
+      this.animationId = null;
+      return;
+    }
 
     if (this.running) {
       this.animationId = requestAnimationFrame(this.loop);
