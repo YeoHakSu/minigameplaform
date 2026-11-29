@@ -28,13 +28,16 @@ export default class Projectile {
     this.destroyed = false;
     this.hitTargets = new Set();
 
-    this.dx = target.x - x;
-    this.dy = target.y - y;
+    const dx = target.x - x;
+    const dy = target.y - y;
+    const distance = Math.hypot(dx, dy) || 1;
 
-    const distance = Math.hypot(this.dx, this.dy) || 1;
+    this.dx = dx / distance;
+    this.dy = dy / distance;
+  }
 
-    this.dx /= distance;
-    this.dy /= distance;
+  get isAlive() {
+    return !this.destroyed;
   }
 
   update(deltaTime, targets = []) {
