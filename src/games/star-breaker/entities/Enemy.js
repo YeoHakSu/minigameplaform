@@ -55,6 +55,11 @@ export default class Enemy {
 
     this.statusEffects = [];
     this.alive = true;
+    this.rewardGiven = false;
+  }
+
+  get isAlive() {
+    return this.alive;
   }
 
   update(deltaTime, target) {
