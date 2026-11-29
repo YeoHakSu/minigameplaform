@@ -1,7 +1,7 @@
 
 import Player from "../entities/Player.js";
 import Enemy from "../entities/Enemy.js";
-import WeaponManager from "../weapons/weapons/WeaponManager.js";
+import WeaponManager from "../weapons/WeaponManager.js";
 import GameState from "./GameState.js";
 
 export default class GameEngine {
@@ -24,11 +24,13 @@ export default class GameEngine {
 
     this.enemies = [];
     this.keys = {};
+
     this.lastTime = 0;
     this.spawnTimer = 0;
+    this.lastShot = 0;
+
     this.animationId = null;
     this.running = false;
-    this.lastShot = 0;
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -43,16 +45,18 @@ export default class GameEngine {
 
     this.running = true;
     this.state.start();
+
     this.lastTime = performance.now();
     this.animationId = requestAnimationFrame(this.loop);
   }
 
   handleKeyDown(event) {
-    this.keys[event.key.toLowerCase()] = true;
+    const key = event.key.toLowerCase();
+    this.keys[key] = true;
 
     if (
       ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
-        .includes(event.key.toLowerCase())
+        .includes(key)
     ) {
       event.preventDefault();
     }
@@ -68,6 +72,8 @@ export default class GameEngine {
     this.state.update(deltaTime);
 
     if (this.state.gameOver) return;
+
+    this.player.updateStatusEffects(deltaTime);
 
     let dx = 0;
     let dy = 0;
@@ -100,7 +106,9 @@ export default class GameEngine {
       enemy.update(deltaTime, this.player);
     });
 
-    this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
+    this.enemies = this.enemies.filter(
+      (enemy) => enemy.alive
+    );
 
     this.autoAttack(deltaTime);
 
@@ -109,11 +117,13 @@ export default class GameEngine {
       enemies: this.enemies,
     });
 
-    this.checkCollisions();
+    this.checkProjectileCollisions();
+    this.checkPlayerCollisions();
   }
 
   spawnEnemy() {
     const side = Math.floor(Math.random() * 4);
+
     let x;
     let y;
 
@@ -131,8 +141,17 @@ export default class GameEngine {
       y = Math.random() * this.height;
     }
 
-    const enemy = new Enemy(x, y);
-    this.enemies.push(enemy);
+    const roll = Math.random();
+
+    let type = "normal";
+
+    if (roll < 0.15) {
+      type = "tank";
+    } else if (roll < 0.4) {
+      type = "fast";
+    }
+
+    this.enemies.push(new Enemy(x, y, type));
   }
 
   autoAttack(deltaTime) {
@@ -160,6 +179,8 @@ export default class GameEngine {
     let nearestDistance = Infinity;
 
     for (const enemy of this.enemies) {
+      if (!enemy.alive) continue;
+
       const distance = Math.hypot(
         enemy.x - this.player.x,
         enemy.y - this.player.y
@@ -174,21 +195,50 @@ export default class GameEngine {
     return nearest;
   }
 
-  checkCollisions() {
+  checkProjectileCollisions() {
+    const projectiles = this.weaponManager.getProjectiles();
+
+    for (const projectile of projectiles) {
+      for (const enemy of this.enemies) {
+        if (!enemy.alive) continue;
+
+        if (projectile.hit(enemy)) {
+          if (!enemy.alive && !enemy.rewardGiven) {
+            enemy.rewardGiven = true;
+
+            const reward = enemy.getReward();
+
+            this.state.addKill(
+              reward.score,
+              reward.xp
+            );
+          }
+        }
+      }
+    }
+
+    this.enemies = this.enemies.filter(
+      (enemy) => enemy.alive
+    );
+  }
+
+  checkPlayerCollisions() {
     for (const enemy of this.enemies) {
       const distance = Math.hypot(
         enemy.x - this.player.x,
         enemy.y - this.player.y
       );
 
-      if (distance < enemy.radius + this.player.radius) {
+      if (
+        distance <
+        enemy.radius + this.player.radius
+      ) {
         this.player.takeDamage(enemy.damage);
       }
     }
 
     if (!this.player.alive) {
       this.state.end();
-      this.running = false;
     }
   }
 
@@ -196,6 +246,7 @@ export default class GameEngine {
     const ctx = this.ctx;
 
     ctx.clearRect(0, 0, this.width, this.height);
+
     ctx.fillStyle = "#080b18";
     ctx.fillRect(0, 0, this.width, this.height);
 
@@ -215,18 +266,24 @@ export default class GameEngine {
       ctx.stroke();
     }
 
-    this.enemies.forEach((enemy) => enemy.draw?.(ctx));
+    this.enemies.forEach((enemy) => {
+      enemy.draw(ctx);
+    });
 
     this.drawPlayer(ctx);
     this.drawProjectiles(ctx);
   }
 
   drawPlayer(ctx) {
-    const p = this.player;
+    const player = this.player;
 
     const gradient = ctx.createRadialGradient(
-      p.x, p.y, 2,
-      p.x, p.y, p.radius * 2.5
+      player.x,
+      player.y,
+      2,
+      player.x,
+      player.y,
+      player.radius * 2.5
     );
 
     gradient.addColorStop(0, "#ffffff");
@@ -235,25 +292,36 @@ export default class GameEngine {
 
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius * 2.5, 0, Math.PI * 2);
+    ctx.arc(
+      player.x,
+      player.y,
+      player.radius * 2.5,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
 
     ctx.fillStyle = "#8cecff";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.arc(
+      player.x,
+      player.y,
+      player.radius,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
   }
 
   drawProjectiles(ctx) {
-    const projectiles = this.weaponManager.getProjectiles?.() ?? [];
+    this.weaponManager.getProjectiles().forEach((projectile) => {
+      ctx.fillStyle = projectile.color;
 
-    projectiles.forEach((projectile) => {
-      ctx.fillStyle = projectile.color || "#8cecff";
       ctx.beginPath();
       ctx.arc(
         projectile.x,
         projectile.y,
-        projectile.radius || 4,
+        projectile.radius,
         0,
         Math.PI * 2
       );
@@ -290,12 +358,19 @@ export default class GameEngine {
   destroy() {
     this.running = false;
 
-    if (this.animationId) {
+    if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
+      this.animationId = null;
     }
 
-    window.removeEventListener("keydown", this.handleKeyDown);
-    window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener(
+      "keydown",
+      this.handleKeyDown
+    );
+
+    window.removeEventListener(
+      "keyup",
+      this.handleKeyUp
+    );
   }
 }
-
