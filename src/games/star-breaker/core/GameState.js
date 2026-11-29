@@ -1,39 +1,41 @@
 
 export default class GameState {
   constructor(duration = 90) {
-    this.initialDuration = duration;
-    this.reset();
-  }
-
-  reset() {
-    this.status = "ready";
-
+    this.duration = duration;
     this.elapsedTime = 0;
-    this.remainingTime = this.initialDuration;
+    this.remainingTime = duration;
 
     this.score = 0;
     this.kills = 0;
 
     this.level = 1;
-    this.experience = 0;
-    this.experienceToNextLevel = 100;
+    this.xp = 0;
+    this.xpToNextLevel = 10;
 
+    this.status = "READY";
     this.paused = false;
     this.gameOver = false;
   }
 
   start() {
-    if (this.status !== "ready") return;
-    this.status = "running";
+    this.status = "PLAYING";
+    this.paused = false;
+    this.gameOver = false;
   }
 
   update(deltaTime) {
-    if (this.status !== "running" || this.paused) return;
+    if (
+      this.status !== "PLAYING" ||
+      this.paused ||
+      this.gameOver
+    ) {
+      return;
+    }
 
     this.elapsedTime += deltaTime;
     this.remainingTime = Math.max(
       0,
-      this.remainingTime - deltaTime
+      this.duration - this.elapsedTime
     );
 
     if (this.remainingTime <= 0) {
@@ -41,25 +43,26 @@ export default class GameState {
     }
   }
 
-  addKill(score = 100) {
+  addKill(score = 100, xp = 5) {
+    if (this.gameOver) return false;
+
     this.kills += 1;
-    this.score += Math.max(0, score);
+    this.score += score;
+
+    return this.addExperience(xp);
   }
 
   addExperience(amount) {
-    if (amount <= 0 || this.status !== "running") return false;
+    this.xp += amount;
 
-    this.experience += amount;
-
-    if (this.experience >= this.experienceToNextLevel) {
-      this.experience -= this.experienceToNextLevel;
+    if (this.xp >= this.xpToNextLevel) {
+      this.xp -= this.xpToNextLevel;
       this.level += 1;
-
-      this.experienceToNextLevel = Math.floor(
-        this.experienceToNextLevel * 1.25
+      this.xpToNextLevel = Math.floor(
+        this.xpToNextLevel * 1.25
       );
 
-      this.paused = true;
+      this.pause();
       return true;
     }
 
@@ -68,30 +71,35 @@ export default class GameState {
 
   resumeAfterUpgrade() {
     this.paused = false;
+    this.status = "PLAYING";
   }
 
   extendTime(seconds) {
-    if (this.status !== "running" || seconds <= 0) return;
+    if (seconds <= 0 || this.gameOver) return;
 
+    this.duration += seconds;
     this.remainingTime += seconds;
   }
 
   pause() {
-    if (this.status === "running") {
-      this.paused = true;
-    }
+    if (this.gameOver) return;
+
+    this.paused = true;
+    this.status = "PAUSED";
   }
 
   resume() {
-    if (this.status === "running") {
-      this.paused = false;
-    }
+    if (this.gameOver) return;
+
+    this.paused = false;
+    this.status = "PLAYING";
   }
 
   end() {
-    this.status = "ended";
+    this.remainingTime = 0;
     this.gameOver = true;
     this.paused = false;
+    this.status = "GAME_OVER";
   }
 
   getResult() {
@@ -102,5 +110,10 @@ export default class GameState {
       elapsedTime: this.elapsedTime,
       remainingTime: this.remainingTime,
     };
+  }
+
+  reset() {
+    const duration = this.duration;
+    Object.assign(this, new GameState(duration));
   }
 }
