@@ -1,4 +1,6 @@
+
 import React, { useEffect, useRef, useState } from "react";
+import GameEngine from "./core/GameEngine.js";
 
 const GAME_CONFIG = {
   title: "STAR BREAKER",
@@ -9,48 +11,72 @@ const GAME_CONFIG = {
 
 export default function StarBreaker({ onExit }) {
   const canvasRef = useRef(null);
+  const engineRef = useRef(null);
+
   const [status, setStatus] = useState("READY");
+  const [time, setTime] = useState(GAME_CONFIG.duration);
+  const [score, setScore] = useState(0);
+  const [kills, setKills] = useState(0);
+  const [hp, setHp] = useState(100);
+  const [level, setLevel] = useState(1);
+
+  const [started, setStarted] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+
+  const startGame = () => {
+    if (engineRef.current) {
+      engineRef.current.destroy();
+    }
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const engine = new GameEngine(canvas, GAME_CONFIG);
+
+    engineRef.current = engine;
+
+    engine.start();
+
+    setTime(GAME_CONFIG.duration);
+    setScore(0);
+    setKills(0);
+    setHp(100);
+    setLevel(1);
+
+    setStatus("PLAYING");
+    setStarted(true);
+    setGameOver(false);
+  };
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+    if (!started || !engineRef.current) return;
 
-    ctx.fillStyle = "#080b18";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const timer = setInterval(() => {
+      const engine = engineRef.current;
 
-    ctx.strokeStyle = "rgba(120, 150, 255, 0.08)";
+      if (!engine) return;
 
-    for (let x = 0; x < canvas.width; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
+      setTime(Math.ceil(engine.state.remainingTime));
+      setScore(engine.state.score);
+      setKills(engine.state.kills);
+      setHp(Math.ceil(engine.player.hp));
+      setLevel(engine.state.level);
 
-    for (let y = 0; y < canvas.height; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
+      if (engine.state.gameOver) {
+        setStatus("GAME OVER");
+        setGameOver(true);
+        setStarted(false);
+      }
+    }, 100);
 
-    const gradient = ctx.createRadialGradient(
-      canvas.width / 2,
-      canvas.height / 2,
-      2,
-      canvas.width / 2,
-      canvas.height / 2,
-      35
-    );
+    return () => clearInterval(timer);
+  }, [started]);
 
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.3, "#8cecff");
-    gradient.addColorStop(1, "rgba(80, 180, 255, 0)");
-
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(canvas.width / 2, canvas.height / 2, 35, 0, Math.PI * 2);
-    ctx.fill();
+  useEffect(() => {
+    return () => {
+      engineRef.current?.destroy();
+      engineRef.current = null;
+    };
   }, []);
 
   return (
@@ -64,7 +90,7 @@ export default function StarBreaker({ onExit }) {
     }}>
       <header style={{
         maxWidth: "1000px",
-        margin: "0 auto 35px",
+        margin: "0 auto 30px",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center"
@@ -80,28 +106,56 @@ export default function StarBreaker({ onExit }) {
           ← BACK
         </button>
 
-        <h2 style={{ letterSpacing: "3px", color: "#a995ff" }}>
+        <h2 style={{
+          letterSpacing: "3px",
+          color: "#a995ff"
+        }}>
           ✦ STAR BREAKER
         </h2>
 
-        <span style={{ color: "#8cecff" }}>ARCADE / 01</span>
+        <span style={{ color: "#8cecff" }}>
+          ARCADE / 01
+        </span>
       </header>
 
       <section style={{
         maxWidth: "960px",
         margin: "auto"
       }}>
-        <p style={{ color: "#a995ff", letterSpacing: "3px" }}>
+        <p style={{
+          color: "#a995ff",
+          letterSpacing: "3px"
+        }}>
           MISSION
         </p>
 
-        <h1 style={{ fontSize: "clamp(28px, 5vw, 48px)" }}>
+        <h1 style={{
+          fontSize: "clamp(28px, 5vw, 48px)"
+        }}>
           SURVIVE THE VOID
         </h1>
 
         <p style={{ color: "#9297ad" }}>
-          Your journey begins here.
+          WASD 또는 방향키로 이동하세요.
         </p>
+
+        <div style={{
+          display: "flex",
+          justifyContent: "space-around",
+          flexWrap: "wrap",
+          gap: "16px",
+          marginBottom: "16px",
+          padding: "16px",
+          background: "#12182b",
+          border: "1px solid #343b5b",
+          borderRadius: "12px"
+        }}>
+          <div>TIME <strong>{time}s</strong></div>
+          <div>SCORE <strong>{score}</strong></div>
+          <div>KILLS <strong>{kills}</strong></div>
+          <div>HP <strong>{hp}</strong></div>
+          <div>LEVEL <strong>{level}</strong></div>
+        </div>
 
         <div style={{
           position: "relative",
@@ -121,20 +175,56 @@ export default function StarBreaker({ onExit }) {
               height: "auto"
             }}
           />
+
+          {!started && (
+            <div style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+              background: "rgba(8,11,24,0.82)"
+            }}>
+              <h2 style={{
+                color: "#8cecff",
+                letterSpacing: "3px"
+              }}>
+                {gameOver ? "MISSION ENDED" : "READY TO FIGHT?"}
+              </h2>
+
+              {gameOver && (
+                <p>
+                  FINAL SCORE: {score}
+                </p>
+              )}
+
+              <button
+                onClick={startGame}
+                style={{
+                  marginTop: "15px",
+                  background: "#8cecff",
+                  color: "#080b18",
+                  border: "none",
+                  borderRadius: "10px",
+                  padding: "14px 32px",
+                  fontSize: "16px",
+                  fontWeight: "bold",
+                  cursor: "pointer"
+                }}
+              >
+                {gameOver ? "PLAY AGAIN" : "START GAME"}
+              </button>
+            </div>
+          )}
         </div>
 
-        <div style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: "40px",
-          flexWrap: "wrap",
-          marginTop: "25px",
+        <p style={{
+          marginTop: "20px",
           color: "#9297ad"
         }}>
-          <span>TIME LIMIT: <strong>{GAME_CONFIG.duration}s</strong></span>
-          <span>SCORE: <strong>KILLS ONLY</strong></span>
-          <span>STATUS: <strong>{status}</strong></span>
-        </div>
+          STATUS: <strong>{status}</strong>
+        </p>
       </section>
     </main>
   );
