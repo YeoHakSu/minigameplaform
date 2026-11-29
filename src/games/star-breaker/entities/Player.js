@@ -12,25 +12,34 @@ export default class Player {
     this.maxHp = 100;
     this.hp = this.maxHp;
 
-    this.isAlive = true;
+    this.alive = true;
 
     this.statusEffects = [];
     this.buffs = [];
     this.debuffs = [];
+
+    this.invulnerableTime = 0;
   }
 
   move(dx, dy, deltaTime, bounds) {
-    if (!this.isAlive) return;
+    if (!this.alive) return;
 
-    const length = Math.hypot(dx, dy);
+    let speedMultiplier = 1;
 
-    if (length > 0) {
-      dx /= length;
-      dy /= length;
+    for (const effect of this.statusEffects) {
+      if (effect.id === "slow") {
+        speedMultiplier *= 1 - (effect.value ?? 0);
+      }
+
+      if (effect.id === "root") {
+        speedMultiplier = 0;
+      }
     }
 
-    this.x += dx * this.speed * deltaTime;
-    this.y += dy * this.speed * deltaTime;
+    const currentSpeed = this.speed * speedMultiplier;
+
+    this.x += dx * currentSpeed * deltaTime;
+    this.y += dy * currentSpeed * deltaTime;
 
     this.x = Math.max(
       this.radius,
@@ -44,23 +53,36 @@ export default class Player {
   }
 
   takeDamage(amount) {
-    if (!this.isAlive || amount <= 0) return;
+    if (!this.alive || this.invulnerableTime > 0) return;
 
-    this.hp = Math.max(0, this.hp - amount);
+    let damage = amount;
+
+    for (const effect of this.statusEffects) {
+      if (effect.id === "damageReduction") {
+        damage *= 1 - (effect.value ?? 0);
+      }
+
+      if (effect.id === "curse") {
+        damage *= 1 + (effect.value ?? 0);
+      }
+    }
+
+    this.hp = Math.max(0, this.hp - damage);
+    this.invulnerableTime = 0.5;
 
     if (this.hp <= 0) {
-      this.isAlive = false;
+      this.alive = false;
     }
   }
 
   heal(amount) {
-    if (!this.isAlive || amount <= 0) return;
+    if (!this.alive || amount <= 0) return;
 
     this.hp = Math.min(this.maxHp, this.hp + amount);
   }
 
   setSpeedMultiplier(multiplier) {
-    this.speed = Math.max(0, this.baseSpeed * multiplier);
+    this.speed = this.baseSpeed * multiplier;
   }
 
   resetSpeed() {
@@ -68,28 +90,48 @@ export default class Player {
   }
 
   addStatusEffect(effect) {
-    this.statusEffects.push({
-      ...effect,
-      remainingTime: effect.duration,
-    });
+    const existing = this.statusEffects.find(
+      (item) => item.id === effect.id
+    );
+
+    if (existing) {
+      existing.duration = effect.duration;
+      existing.value = effect.value;
+      existing.stacks = Math.min(
+        (existing.stacks ?? 1) + 1,
+        effect.maxStacks ?? 1
+      );
+    } else {
+      this.statusEffects.push({
+        ...effect,
+        stacks: 1,
+      });
+    }
   }
 
   updateStatusEffects(deltaTime) {
-    this.statusEffects = this.statusEffects
-      .map((effect) => ({
-        ...effect,
-        remainingTime: effect.remainingTime - deltaTime,
-      }))
-      .filter((effect) => effect.remainingTime > 0);
+    if (this.invulnerableTime > 0) {
+      this.invulnerableTime = Math.max(
+        0,
+        this.invulnerableTime - deltaTime
+      );
+    }
+
+    this.statusEffects = this.statusEffects.filter((effect) => {
+      effect.duration -= deltaTime;
+      return effect.duration > 0;
+    });
   }
 
   reset() {
+    this.x = 480;
+    this.y = 300;
     this.hp = this.maxHp;
     this.speed = this.baseSpeed;
-    this.isAlive = true;
+    this.alive = true;
     this.statusEffects = [];
     this.buffs = [];
     this.debuffs = [];
+    this.invulnerableTime = 0;
   }
 }
-
