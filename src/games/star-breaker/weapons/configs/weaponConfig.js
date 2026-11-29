@@ -1,74 +1,122 @@
 
-export const WEAPON_CONFIG = {
-  laser: {
-    id: "laser",
-    type: "laser",
-    name: "LASER",
-    description: "직선으로 발사되는 고속 에너지 공격",
-    damage: 18,
-    cooldown: 0.65,
-    attackRange: 600,
-    projectileSpeed: 750,
-    projectileCount: 1,
-    piercing: 0,
-    homing: false,
-    radius: 5,
-    color: "#67e8ff",
-  },
+import Projectile from "../entities/Projectile.js";
+import { getWeaponConfig } from "./configs/weaponConfig.js";
 
-  plasma: {
-    id: "plasma",
-    type: "plasma",
-    name: "PLASMA",
-    description: "플레이어 주변을 회전하는 에너지 구체",
-    damage: 12,
-    cooldown: 0.8,
-    attackRange: 150,
-    projectileSpeed: 280,
-    projectileCount: 2,
-    piercing: 0,
-    homing: false,
-    radius: 8,
-    color: "#b58cff",
-  },
+export default class WeaponManager {
+  constructor() {
+    this.weapons = {};
+    this.projectiles = [];
 
-  missile: {
-    id: "missile",
-    type: "missile",
-    name: "MISSILE",
-    description: "가장 가까운 적을 추적하는 유도 미사일",
-    damage: 28,
-    cooldown: 1.5,
-    attackRange: 550,
-    projectileSpeed: 300,
-    projectileCount: 1,
-    piercing: 0,
-    homing: true,
-    radius: 6,
-    color: "#ffb45e",
-  },
+    this.addWeapon("laser");
+  }
 
-  lightning: {
-    id: "lightning",
-    type: "lightning",
-    name: "LIGHTNING",
-    description: "적에게 전류를 전달하는 연쇄 공격",
-    damage: 15,
-    cooldown: 1.2,
-    attackRange: 300,
-    projectileSpeed: 650,
-    projectileCount: 1,
-    piercing: 2,
-    homing: false,
-    radius: 4,
-    color: "#ffe66d",
-  },
-};
+  addWeapon(id) {
+    const config = getWeaponConfig(id);
 
-export function getWeaponConfig(type) {
-  return WEAPON_CONFIG[type] || null;
-}
+    if (!config) return false;
+    if (this.weapons[id]) return true;
 
-export function getAllWeaponConfigs() {
-  return Object.values(WEAPON_CONFIG);
+    this.weapons[id] = {
+      ...config,
+      id,
+      range: config.attackRange,
+      projectileRadius: config.radius,
+      piercing: config.piercing > 0,
+      cooldownRemaining: 0,
+      level: 1,
+    };
+
+    return true;
+  }
+
+  update(deltaTime, context = {}) {
+    this.updateWeapons(deltaTime);
+
+    this.projectiles.forEach((projectile) => {
+      projectile.update(deltaTime, context.enemies ?? []);
+    });
+
+    this.projectiles = this.projectiles.filter(
+      (projectile) => !projectile.destroyed
+    );
+  }
+
+  updateWeapons(deltaTime) {
+    Object.values(this.weapons).forEach((weapon) => {
+      weapon.cooldownRemaining = Math.max(
+        0,
+        weapon.cooldownRemaining - deltaTime
+      );
+    });
+  }
+
+  fireWeapon(id, owner, target) {
+    const weapon = this.weapons[id];
+
+    if (!weapon || weapon.cooldownRemaining > 0 || !target) {
+      return false;
+    }
+
+    const dx = target.x - owner.x;
+    const dy = target.y - owner.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > weapon.range || distance === 0) {
+      return false;
+    }
+
+    const count = weapon.projectileCount ?? 1;
+    const baseAngle = Math.atan2(dy, dx);
+
+    for (let i = 0; i < count; i++) {
+      const spread = (i - (count - 1) / 2) * 0.12;
+      const angle = baseAngle + spread;
+
+      const projectileTarget = {
+        x: owner.x + Math.cos(angle) * weapon.range,
+        y: owner.y + Math.sin(angle) * weapon.range,
+      };
+
+      this.projectiles.push(
+        new Projectile({
+          x: owner.x,
+          y: owner.y,
+          target: projectileTarget,
+          damage: weapon.damage,
+          speed: weapon.projectileSpeed,
+          radius: weapon.projectileRadius,
+          color: weapon.color,
+          lifetime: weapon.lifetime ?? 2,
+          piercing: weapon.piercing,
+          homing: weapon.homing,
+        })
+      );
+    }
+
+    weapon.cooldownRemaining = weapon.cooldown;
+    return true;
+  }
+
+  getProjectiles() {
+    return this.projectiles;
+  }
+
+  upgradeWeapon(id, changes = {}) {
+    const weapon = this.weapons[id];
+
+    if (!weapon) return false;
+
+    Object.assign(weapon, changes);
+    weapon.level += 1;
+
+    return true;
+  }
+
+  reset() {
+    this.projectiles = [];
+
+    Object.values(this.weapons).forEach((weapon) => {
+      weapon.cooldownRemaining = 0;
+    });
+  }
 }
