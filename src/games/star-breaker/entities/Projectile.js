@@ -3,108 +3,90 @@ export default class Projectile {
   constructor({
     x,
     y,
-    target = null,
+    target,
     damage = 10,
-    speed = 400,
+    speed = 500,
     radius = 5,
-    color = "#8cecff",
-    lifetime = 3,
-    piercing = 0,
+    color = "#67e8ff",
+    lifetime = 2,
+    piercing = false,
     homing = false,
-    owner = "player",
   }) {
     this.x = x;
     this.y = y;
 
     this.target = target;
-
     this.damage = damage;
     this.speed = speed;
     this.radius = radius;
     this.color = color;
 
     this.lifetime = lifetime;
-    this.maxLifetime = lifetime;
-
     this.piercing = piercing;
     this.homing = homing;
-    this.owner = owner;
 
+    this.destroyed = false;
     this.hitTargets = new Set();
-    this.isAlive = true;
 
-    this.angle = target
-      ? Math.atan2(target.y - y, target.x - x)
-      : -Math.PI / 2;
+    this.dx = target.x - x;
+    this.dy = target.y - y;
+
+    const distance = Math.hypot(this.dx, this.dy) || 1;
+
+    this.dx /= distance;
+    this.dy /= distance;
   }
 
   update(deltaTime, targets = []) {
-    if (!this.isAlive) return;
+    if (this.destroyed) return;
 
     this.lifetime -= deltaTime;
 
     if (this.lifetime <= 0) {
-      this.destroy();
+      this.destroyed = true;
       return;
     }
 
     if (this.homing) {
-      this.updateHoming(deltaTime, targets);
+      const target = this.findNearestTarget(targets);
+
+      if (target) {
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const distance = Math.hypot(dx, dy) || 1;
+
+        this.dx = dx / distance;
+        this.dy = dy / distance;
+      }
     }
 
-    this.x += Math.cos(this.angle) * this.speed * deltaTime;
-    this.y += Math.sin(this.angle) * this.speed * deltaTime;
+    this.x += this.dx * this.speed * deltaTime;
+    this.y += this.dy * this.speed * deltaTime;
   }
 
-  updateHoming(deltaTime, targets) {
-    const availableTargets = targets.filter(
-      (target) =>
-        target.isAlive &&
-        !this.hitTargets.has(target)
-    );
-
-    if (availableTargets.length === 0) return;
-
+  findNearestTarget(targets) {
     let nearest = null;
     let nearestDistance = Infinity;
 
-    for (const target of availableTargets) {
+    for (const target of targets) {
+      if (!target.alive || this.hitTargets.has(target)) continue;
+
       const distance = Math.hypot(
         target.x - this.x,
         target.y - this.y
       );
 
       if (distance < nearestDistance) {
-        nearestDistance = distance;
         nearest = target;
+        nearestDistance = distance;
       }
     }
 
-    if (!nearest) return;
-
-    const desiredAngle = Math.atan2(
-      nearest.y - this.y,
-      nearest.x - this.x
-    );
-
-    let difference = desiredAngle - this.angle;
-
-    while (difference > Math.PI) difference -= Math.PI * 2;
-    while (difference < -Math.PI) difference += Math.PI * 2;
-
-    const turnSpeed = 4;
-    const maxTurn = turnSpeed * deltaTime;
-
-    difference = Math.max(
-      -maxTurn,
-      Math.min(maxTurn, difference)
-    );
-
-    this.angle += difference;
+    return nearest;
   }
 
   canHit(target) {
-    if (!this.isAlive || this.hitTargets.has(target)) {
+    if (this.destroyed || this.hitTargets.has(target)) {
       return false;
     }
 
@@ -119,29 +101,26 @@ export default class Projectile {
   hit(target) {
     if (!this.canHit(target)) return false;
 
+    target.takeDamage(this.damage);
     this.hitTargets.add(target);
 
-    target.takeDamage(this.damage);
-
-    if (this.piercing <= 0) {
-      this.destroy();
-    } else {
-      this.piercing -= 1;
+    if (!this.piercing) {
+      this.destroyed = true;
     }
 
     return true;
   }
 
-  isOutside(bounds) {
+  isOutside(width, height) {
     return (
       this.x < -50 ||
+      this.x > width + 50 ||
       this.y < -50 ||
-      this.x > bounds.width + 50 ||
-      this.y > bounds.height + 50
+      this.y > height + 50
     );
   }
 
   destroy() {
-    this.isAlive = false;
+    this.destroyed = true;
   }
 }
