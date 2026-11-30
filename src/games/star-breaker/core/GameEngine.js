@@ -247,7 +247,7 @@ export default class GameEngine {
             const reward = enemy.getReward();
 
             this.state.addKill(reward.score);
-            if (enemy.isBoss) this.applyBossBuff();
+            if (enemy.isBoss) this.createBossUpgradeChoices();
             this.experienceOrbs.push({
               x: enemy.x,
               y: enemy.y,
@@ -291,25 +291,43 @@ export default class GameEngine {
     });
   }
 
-  applyBossBuff() {
+  createBossUpgradeChoices() {
+    this.bossUpgradeChoices = [
+      { id: "attackSpeed", name: "초고속 연사", description: "공격 속도 대폭 증가", icon: "⚡" },
+      { id: "piercing", name: "절대 관통", description: "레이저 관통 +2", icon: "➤" },
+      { id: "moveSpeed", name: "초가속", description: "이동 속도 +30%", icon: "👟" },
+      { id: "damage", name: "파괴력 폭증", description: "공격력 +50%", icon: "💥" },
+    ];
+    this.state.pause();
+  }
+
+  chooseBossUpgrade(id) {
+    if (!this.state.paused || this.state.gameOver || !this.bossUpgradeChoices?.length) return false;
     const weapon = this.weaponManager.weapons.laser;
     const levels = this.player.buffLevels || (this.player.buffLevels = {});
-    const choices = ["attackSpeed", "piercing", "moveSpeed", "damage"];
-    const id = choices[Math.floor(Math.random() * choices.length)];
     switch (id) {
-      case "attackSpeed": weapon.cooldown = Math.max(0.08, weapon.cooldown * Math.pow(0.7, 3)); levels.attackSpeed = (levels.attackSpeed || 1) + 3; break;
-      case "piercing": weapon.piercing = (weapon.piercing || 0) + 3; levels.piercing = (levels.piercing || 0) + 3; break;
-      case "moveSpeed": this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * Math.pow(1.15, 3)); levels.moveSpeed = (levels.moveSpeed || 1) + 3; break;
-      case "damage": weapon.damage *= Math.pow(1.25, 3); levels.damage = (levels.damage || 1) + 3; break;
+      case "attackSpeed":
+        weapon.cooldown = Math.max(0.08, weapon.cooldown * 0.7);
+        levels.attackSpeed = (levels.attackSpeed || 1) + 1;
+        break;
+      case "piercing":
+        weapon.piercing = (weapon.piercing || 0) + 2;
+        levels.piercing = (levels.piercing || 0) + 2;
+        break;
+      case "moveSpeed":
+        this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * 1.3);
+        levels.moveSpeed = (levels.moveSpeed || 1) + 1;
+        break;
+      case "damage":
+        weapon.damage *= 1.5;
+        levels.damage = (levels.damage || 1) + 1;
+        break;
+      default:
+        return false;
     }
-    const buffInfo = {
-      attackSpeed: { name: "초고속 연사", description: "공격 속도가 크게 증가했습니다." },
-      piercing: { name: "관통 강화", description: "레이저가 적을 3명 더 관통합니다." },
-      moveSpeed: { name: "초가속", description: "이동 속도가 크게 증가했습니다." },
-      damage: { name: "파괴력 폭증", description: "레이저 공격력이 크게 증가했습니다." },
-    };
-    this.bossBuffSequence = (this.bossBuffSequence || 0) + 1;
-    this.bossBuffNotice = { id: this.bossBuffSequence, ...buffInfo[id], createdAt: Date.now() };
+    this.bossUpgradeChoices = [];
+    this.state.resumeAfterUpgrade();
+    return true;
   }
 
   createUpgradeChoices() {
