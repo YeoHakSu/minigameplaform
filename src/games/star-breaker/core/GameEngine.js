@@ -705,7 +705,7 @@ export default class GameEngine {
       const dy = this.bossWeaponPositions.y - this.player.y;
       ctx.save();
       ctx.translate(this.bossWeaponPositions.x, this.bossWeaponPositions.y);
-      ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
       ctx.shadowColor = "#e7f4ff";
       ctx.shadowBlur = 22;
       ctx.fillStyle = "#f4fbff";
