@@ -3,7 +3,7 @@ const WEAPONS = {
     name: "Laser",
     damage: 20,
     attackRange: 441,
-    cooldown: 0.7,
+    cooldown: 0.35,
     projectileSpeed: 520,
     projectileCount: 1,
     radius: 5,
