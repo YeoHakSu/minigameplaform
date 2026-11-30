@@ -301,12 +301,12 @@ export default class GameEngine {
       enemy.draw(ctx);
     });
 
+    this.drawExperienceOrbs(ctx);
     this.drawPlayer(ctx);
     this.drawProjectiles(ctx);
   }
 
   drawExperienceOrbs(ctx) {
-    const ctx = this.ctx;
     this.experienceOrbs.forEach((orb) => {
       orb.pulse += 0.08;
       const glow = orb.radius + 3 + Math.sin(orb.pulse) * 2;
