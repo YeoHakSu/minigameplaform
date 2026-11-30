@@ -250,7 +250,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
 
         </div>
 
-        {started && <div aria-label="전투 능력치" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"nowrap",gap:"4px",width:"100%",boxSizing:"border-box",padding:"10px 6px",margin:"50px 0 16px",background:"#18213a",border:"1px solid #52658c",borderRadius:"10px",fontSize:"clamp(9px, 2.5vw, 12px)",fontWeight:700,whiteSpace:"nowrap",position:"relative",zIndex:2}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed ?? 1}</span><span>➤ 관통 Lv.{buffLevels.piercing ?? 0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed ?? 1}</span><span>💥 공격력 Lv.{buffLevels.damage ?? 1}</span>{(buffLevels.homing ?? 0) > 0 && <span>🎯 유도탄 Lv.{buffLevels.homing}</span>}<span>✦ 발사체 {buffLevels.projectileCount ?? 1}</span></div>}
+        {started && <div aria-label="전투 능력치" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"nowrap",gap:"1px",width:"100%",boxSizing:"border-box",padding:"10px 6px",margin:"50px 0 16px",background:"#18213a",border:"1px solid #52658c",borderRadius:"10px",fontSize:"clamp(11px, 3vw, 14px)",fontWeight:700,whiteSpace:"nowrap",position:"relative",zIndex:2}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed ?? 1}</span><span>➤ 관통 Lv.{buffLevels.piercing ?? 0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed ?? 1}</span><span>💥 공격력 Lv.{buffLevels.damage ?? 1}</span>{(buffLevels.homing ?? 0) > 0 && <span>🎯 유도탄 Lv.{buffLevels.homing}</span>}<span>✦ 발사체 {buffLevels.projectileCount ?? 1}</span></div>}
         <div className="star-breaker-game-frame" style={{
           position: "relative",
           width: "100%",
