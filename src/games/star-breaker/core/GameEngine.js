@@ -267,7 +267,7 @@ export default class GameEngine {
   }
 
   collectExperienceOrbs() {
-    const magnetRadius = 124;
+    const magnetRadius = 186;
     const pickupRadius = this.player.radius + 9;
     const magnetSpeed = 78;
 
