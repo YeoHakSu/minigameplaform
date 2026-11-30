@@ -292,3 +292,32 @@ footer {
   .star-breaker-game-frame canvas{width:100%!important;height:auto!important;}
   .star-breaker-content>p:last-child{margin-top:8px!important;font-size:11px;}
 }
+
+/* Immersive full-screen play mode */
+.star-breaker-screen.is-playing{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;padding:0!important;overflow:hidden!important;z-index:9999;
+}
+.star-breaker-screen.is-playing>header,
+.star-breaker-screen.is-playing .star-breaker-content>p:first-child,
+.star-breaker-screen.is-playing .star-breaker-content>h1,
+.star-breaker-screen.is-playing .star-breaker-content>p:nth-of-type(2),
+.star-breaker-screen.is-playing .star-breaker-content>p:last-child{display:none!important;}
+.star-breaker-screen.is-playing .star-breaker-content{position:static!important;width:100%!important;max-width:none!important;margin:0!important;}
+.star-breaker-screen.is-playing .star-breaker-content>div:nth-of-type(1){
+  position:fixed;z-index:10;top:env(safe-area-inset-top, 0px);left:0;right:0;
+  display:flex;justify-content:space-around;gap:5px!important;flex-wrap:nowrap!important;
+  margin:0!important;padding:8px 4px!important;border:0!important;border-radius:0!important;
+  background:rgba(8,11,24,.58)!important;font-size:12px!important;pointer-events:none;
+}
+.star-breaker-screen.is-playing .star-breaker-game-frame{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  border:0!important;border-radius:0!important;overflow:hidden!important;
+}
+.star-breaker-screen.is-playing .star-breaker-game-frame canvas{
+  display:block;width:100%!important;height:100%!important;max-width:none!important;
+}
+.star-breaker-screen.is-playing .star-breaker-game-frame>div:not(.mobile-touch-layer){
+  padding:20px;
+}
+.star-breaker-screen.is-playing .mobile-touch-layer{position:fixed!important;inset:0!important;}
