@@ -12,6 +12,8 @@ const GAME_CONFIG = {
 export default function StarBreaker({ onExit }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
+  const joystickRef = useRef(null);
+  const joystickActiveRef = useRef(false);
 
   const [status, setStatus] = useState("READY");
   const [time, setTime] = useState(GAME_CONFIG.duration);
@@ -23,7 +25,23 @@ export default function StarBreaker({ onExit }) {
   const [started, setStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
 
-  const startGame = () => {
+  const handleJoystickMove = (event) => {
+    if (!joystickActiveRef.current || !joystickRef.current || !engineRef.current) return;
+    const rect = joystickRef.current.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = event.clientX - cx;
+    let dy = event.clientY - cy;
+    const max = rect.width * 0.34;
+    const distance = Math.hypot(dx, dy);
+    if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; }
+    engineRef.current.setMobileInput(dx / max, dy / max);
+  };
+  const stopJoystick = () => {
+    joystickActiveRef.current = false;
+    engineRef.current?.setMobileInput(0, 0);
+  };
+\n  const startGame = () => {
     if (engineRef.current) {
       engineRef.current.destroy();
     }
@@ -136,7 +154,7 @@ export default function StarBreaker({ onExit }) {
         </h1>
 
         <p style={{ color: "#9297ad" }}>
-          WASD 또는 방향키로 이동하세요.
+          PC: WASD/방향키 · 모바일: 화면 왼쪽 조이스틱
         </p>
 
         <div style={{
@@ -176,6 +194,20 @@ export default function StarBreaker({ onExit }) {
             }}
           />
 
+          {started && (
+            <div
+              ref={joystickRef}
+              className="mobile-joystick"
+              onPointerDown={(e) => { joystickActiveRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); handleJoystickMove(e); }}
+              onPointerMove={handleJoystickMove}
+              onPointerUp={stopJoystick}
+              onPointerCancel={stopJoystick}
+              onLostPointerCapture={stopJoystick}
+              aria-label="이동 조이스틱"
+            >
+              <div className="joystick-knob" />
+            </div>
+          )}
           {!started && (
             <div style={{
               position: "absolute",
