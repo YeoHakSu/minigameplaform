@@ -26,6 +26,7 @@ export default function StarBreaker({ onExit }) {
   const [level, setLevel] = useState(1);
 
   const [started, setStarted] = useState(false);
+  const [touching, setTouching] = useState(false);
   const [gameOver, setGameOver] = useState(false);
 
   const handleJoystickMove = (event) => {
@@ -43,6 +44,7 @@ export default function StarBreaker({ onExit }) {
     if (!engineRef.current) return;
     event.preventDefault();
     joystickActiveRef.current = true;
+    setTouching(true);
     touchOriginRef.current = { x: event.clientX, y: event.clientY };
     if (joystickRef.current && touchLayerRef.current) {
       const rect = touchLayerRef.current.getBoundingClientRect();
@@ -54,6 +56,7 @@ export default function StarBreaker({ onExit }) {
   };
   const stopJoystick = () => {
     joystickActiveRef.current = false;
+    setTouching(false);
     touchOriginRef.current = null;
     engineRef.current?.setMobileInput(0, 0);
     if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
@@ -222,7 +225,7 @@ export default function StarBreaker({ onExit }) {
               onLostPointerCapture={stopJoystick}
               aria-label="화면 터치 이동 컨트롤"
             >
-              <div ref={joystickRef} className="mobile-joystick">
+              <div ref={joystickRef} className={`mobile-joystick ${touching ? "is-visible" : ""}`}>
                 <div ref={knobRef} className="joystick-knob" />
               </div>
             </div>
