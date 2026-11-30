@@ -6,7 +6,7 @@ const GAME_CONFIG = {
   title: "STAR RUSH",
   duration: 90,
   width: 960,
-  height: 600,
+  height: 1200,
 };
 
 export default function StarBreaker({ onExit }) {
