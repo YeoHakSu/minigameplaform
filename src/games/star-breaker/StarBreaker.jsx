@@ -28,6 +28,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
   const [xpToNextLevel, setXpToNextLevel] = useState(30);
   const [upgradeChoices, setUpgradeChoices] = useState([]);
   const [buffLevels, setBuffLevels] = useState({});
+  const [bossBuffNotice, setBossBuffNotice] = useState(null);
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -91,6 +92,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     setXpToNextLevel(30);
     setUpgradeChoices([]);
     setBuffLevels({});
+    setBossBuffNotice(null);
 
     setStatus("PLAYING");
     setStarted(true);
@@ -126,6 +128,11 @@ export default function StarBreaker({ onExit, autoStart = false }) {
       setXp(engine.state.xp);
       setXpToNextLevel(engine.state.xpToNextLevel);
       setBuffLevels({ ...(engine.player.buffLevels || {}) });
+      if (engine.bossBuffNotice && engine.bossBuffNotice.id !== engine.lastShownBossBuffId) {
+        engine.lastShownBossBuffId = engine.bossBuffNotice.id;
+        setBossBuffNotice(engine.bossBuffNotice);
+      }
+      if (bossBuffNotice && Date.now() - bossBuffNotice.createdAt > 4500) setBossBuffNotice(null);
       if (engine.state.paused && engine.upgradeChoices.length) {
         setUpgradeChoices([...engine.upgradeChoices]);
         setStatus("LEVEL UP");
@@ -139,7 +146,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     }, 100);
 
     return () => clearInterval(timer);
-  }, [started]);
+  }, [started, bossBuffNotice]);
 
   useEffect(() => {
     return () => {
@@ -235,7 +242,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
 
         </div>
 
-        {started && <div style={{display:"flex",justifyContent:"center",gap:"18px",padding:"10px",marginBottom:"12px",background:"#12182b",borderRadius:"10px",fontSize:"14px"}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed||1}</span><span>➤ 관통 Lv.{buffLevels.piercing||0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed||1}</span><span>💥 공격 Lv.{buffLevels.damage||1}</span></div>}
+        {started && <div aria-label="전투 능력치" style={{display:"flex",justifyContent:"space-around",alignItems:"center",flexWrap:"wrap",rowGap:"8px",columnGap:"12px",width:"100%",boxSizing:"border-box",padding:"12px 8px",margin:"0 0 12px",background:"#18213a",border:"1px solid #52658c",borderRadius:"10px",fontSize:"14px",fontWeight:700,position:"relative",zIndex:2}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed ?? 1}</span><span>➤ 관통 Lv.{buffLevels.piercing ?? 0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed ?? 1}</span><span>💥 공격력 Lv.{buffLevels.damage ?? 1}</span></div>}
         <div className="star-breaker-game-frame" style={{
           position: "relative",
           width: "100%",
@@ -268,6 +275,17 @@ export default function StarBreaker({ onExit, autoStart = false }) {
             >
               <div ref={joystickRef} className={`mobile-joystick ${touching ? "is-visible" : ""}`}>
                 <div ref={knobRef} className="joystick-knob" />
+              </div>
+            </div>
+          )}
+          {started && bossBuffNotice && (
+            <div style={{position:"absolute",inset:0,zIndex:30,display:"flex",alignItems:"center",justifyContent:"center",padding:"20px",background:"rgba(5,8,20,.78)",pointerEvents:"none"}}>
+              <div style={{width:"min(100%,420px)",padding:"24px 18px",borderRadius:"18px",border:"2px solid #ffcc55",background:"linear-gradient(145deg,#392047,#171b35)",boxShadow:"0 0 36px rgba(255,190,70,.45)",textAlign:"center"}}>
+                <div style={{fontSize:"13px",letterSpacing:"3px",color:"#ffd66b"}}>BOSS ELIMINATED</div>
+                <h2 style={{margin:"10px 0",fontSize:"27px",color:"#fff0b0"}}>강력 버프 획득!</h2>
+                <div style={{fontSize:"20px",fontWeight:800,color:"white"}}>{bossBuffNotice.name}</div>
+                <p style={{marginBottom:0,color:"#d8d9eb"}}>{bossBuffNotice.description}</p>
+                <div style={{marginTop:"12px",fontSize:"12px",color:"#ffd66b"}}>기존 강화 효과 3회분 적용</div>
               </div>
             </div>
           )}
