@@ -15,6 +15,7 @@ export default function StarBreaker({ onExit }) {
   const joystickRef = useRef(null);
   const joystickActiveRef = useRef(false);
   const knobRef = useRef(null);
+  const touchOriginRef = useRef(null);
 
   const [status, setStatus] = useState("READY");
   const [time, setTime] = useState(GAME_CONFIG.duration);
@@ -27,24 +28,35 @@ export default function StarBreaker({ onExit }) {
   const [gameOver, setGameOver] = useState(false);
 
   const handleJoystickMove = (event) => {
-    if (!joystickActiveRef.current || !joystickRef.current || !engineRef.current) return;
-    const rect = joystickRef.current.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    let dx = event.clientX - cx;
-    let dy = event.clientY - cy;
-    const max = rect.width * 0.34;
+    if (!joystickActiveRef.current || !joystickRef.current || !engineRef.current || !touchOriginRef.current) return;
+    const origin = touchOriginRef.current;
+    let dx = event.clientX - origin.x;
+    let dy = event.clientY - origin.y;
+    const max = 60;
     const distance = Math.hypot(dx, dy);
     if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; }
     engineRef.current.setMobileInput(dx / max, dy / max);
     if (knobRef.current) knobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
   };
+  const startTouchControl = (event) => {
+    if (!engineRef.current) return;
+    event.preventDefault();
+    joystickActiveRef.current = true;
+    touchOriginRef.current = { x: event.clientX, y: event.clientY };
+    if (joystickRef.current) {
+      joystickRef.current.style.left = `${event.clientX - joystickRef.current.parentElement.getBoundingClientRect().left - 71}px`;
+      joystickRef.current.style.top = `${event.clientY - joystickRef.current.parentElement.getBoundingClientRect().top - 71}px`;
+      joystickRef.current.style.bottom = "auto";
+    }
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+    handleJoystickMove(event);
+  };
   const stopJoystick = () => {
     joystickActiveRef.current = false;
+    touchOriginRef.current = null;
     engineRef.current?.setMobileInput(0, 0);
     if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
   };
-
   const startGame = () => {
     if (engineRef.current) {
       engineRef.current.destroy();
@@ -202,7 +214,7 @@ export default function StarBreaker({ onExit }) {
             <div
               ref={joystickRef}
               className="mobile-joystick"
-              onPointerDown={(e) => { joystickActiveRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); handleJoystickMove(e); }}
+              onPointerDown={startTouchControl}
               onPointerMove={handleJoystickMove}
               onPointerUp={stopJoystick}
               onPointerCancel={stopJoystick}
