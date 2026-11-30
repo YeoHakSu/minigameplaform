@@ -43,13 +43,13 @@ export default class GameState {
     }
   }
 
-  addKill(score = 100, xp = 5) {
+  addKill(score = 100) {
     if (this.gameOver) return false;
 
     this.kills += 1;
     this.score += score;
 
-    return this.addExperience(xp);
+    return false;
   }
 
   addExperience(amount) {
