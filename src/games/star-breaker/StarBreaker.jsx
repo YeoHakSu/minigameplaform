@@ -24,7 +24,7 @@ export default function StarBreaker({ onExit }) {
   const [hp, setHp] = useState(100);
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
-  const [xpToNextLevel, setXpToNextLevel] = useState(10);
+  const [xpToNextLevel, setXpToNextLevel] = useState(10);\n  const [upgradeChoices, setUpgradeChoices] = useState([]);\n  const [buffLevels, setBuffLevels] = useState({});
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -82,7 +82,7 @@ export default function StarBreaker({ onExit }) {
     setHp(100);
     setLevel(1);
     setXp(0);
-    setXpToNextLevel(10);
+    setXpToNextLevel(10);\n    setUpgradeChoices([]);\n    setBuffLevels({});
 
     setStatus("PLAYING");
     setStarted(true);
@@ -103,7 +103,7 @@ export default function StarBreaker({ onExit }) {
       setHp(Math.ceil(engine.player.hp));
       setLevel(engine.state.level);
       setXp(engine.state.xp);
-      setXpToNextLevel(engine.state.xpToNextLevel);
+      setXpToNextLevel(engine.state.xpToNextLevel);\n      setBuffLevels({ ...(engine.player.buffLevels || {}) });\n      if (engine.state.paused && engine.upgradeChoices.length) {\n        setUpgradeChoices([...engine.upgradeChoices]);\n        setStatus("LEVEL UP");\n      }
 
       if (engine.state.gameOver) {
         setStatus("GAME OVER");
@@ -244,6 +244,33 @@ export default function StarBreaker({ onExit }) {
             >
               <div ref={joystickRef} className={`mobile-joystick ${touching ? "is-visible" : ""}`}>
                 <div ref={knobRef} className="joystick-knob" />
+              </div>
+            </div>
+          )}
+          {started && upgradeChoices.length > 0 && (
+            <div style={{
+              position: "absolute", inset: 0, zIndex: 20,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              alignItems: "center", padding: "18px",
+              background: "rgba(5,8,20,0.92)", backdropFilter: "blur(8px)"
+            }}>
+              <div style={{ color: "#8cecff", fontSize: "12px", letterSpacing: "3px" }}>LEVEL UP</div>
+              <h2 style={{ margin: "8px 0 18px", color: "white" }}>버프를 하나 선택하세요</h2>
+              <div style={{ width: "100%", maxWidth: "520px", display: "grid", gap: "10px" }}>
+                {upgradeChoices.map((choice) => (
+                  <button key={choice.id} onClick={() => chooseUpgrade(choice.id)} style={{
+                    display: "flex", alignItems: "center", gap: "12px", textAlign: "left",
+                    width: "100%", padding: "14px", borderRadius: "12px",
+                    border: "1px solid #52658c", background: "#18233d", color: "white",
+                    cursor: "pointer"
+                  }}>
+                    <span style={{ fontSize: "26px" }}>{choice.icon}</span>
+                    <span style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <strong>{choice.name}</strong>
+                      <small style={{ color: "#aebbd5" }}>{choice.description}</small>
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
