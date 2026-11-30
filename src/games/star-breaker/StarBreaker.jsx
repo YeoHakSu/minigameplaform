@@ -118,7 +118,7 @@ export default function StarBreaker({ onExit }) {
   }, []);
 
   return (
-    <main className="star-breaker-screen" style={{
+    <main className={`star-breaker-screen ${started ? "is-playing" : ""}`} style={{
       minHeight: "100vh",
       background: "#080b18",
       color: "white",
@@ -269,6 +269,15 @@ export default function StarBreaker({ onExit }) {
               >
                 {gameOver ? "PLAY AGAIN" : "START GAME"}
               </button>
+              {gameOver && (
+                <button onClick={onExit} style={{
+                  marginTop: "10px", background: "#20243a", color: "white",
+                  border: "1px solid #566080", borderRadius: "10px",
+                  padding: "12px 28px", fontSize: "15px", fontWeight: "bold"
+                }}>
+                  MAIN MENU
+                </button>
+              )}
             </div>
           )}
         </div>
