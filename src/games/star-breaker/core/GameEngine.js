@@ -31,6 +31,7 @@ export default class GameEngine {
     this.lastTime = 0;
     this.spawnTimer = 0;
     this.lastShot = 0;
+    this.nextBossTime = 30;
 
     this.animationId = null;
     this.running = false;
@@ -105,6 +106,11 @@ export default class GameEngine {
       height: this.height,
     });
 
+    if (this.state.elapsedTime >= this.nextBossTime) {
+      this.spawnBoss();
+      this.nextBossTime += 30;
+    }
+
     this.spawnTimer += deltaTime;
     const difficultyTime = this.state.elapsedTime;
     const spawnInterval = Math.max(0.42, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15)));
@@ -134,6 +140,21 @@ export default class GameEngine {
     this.checkProjectileCollisions();
     this.checkPlayerCollisions();
 
+  }
+
+  spawnBoss() {
+    const boss = new Enemy(this.width / 2, -60, "boss");
+    const stage = Math.floor(this.state.elapsedTime / 30);
+    boss.maxHp = 900 * Math.pow(1.35, stage);
+    boss.hp = boss.maxHp;
+    boss.speed = 38 + stage * 4;
+    boss.radius = 46;
+    boss.damage = 25 + stage * 5;
+    boss.score = 2500;
+    boss.xp = 60;
+    boss.color = "#ff335d";
+    boss.isBoss = true;
+    this.enemies.push(boss);
   }
 
   spawnEnemy() {
@@ -226,6 +247,7 @@ export default class GameEngine {
             const reward = enemy.getReward();
 
             this.state.addKill(reward.score);
+            if (enemy.isBoss) this.applyBossBuff();
             this.experienceOrbs.push({
               x: enemy.x,
               y: enemy.y,
@@ -269,15 +291,26 @@ export default class GameEngine {
     });
   }
 
+  applyBossBuff() {
+    const weapon = this.weaponManager.weapons.laser;
+    const levels = this.player.buffLevels || (this.player.buffLevels = {});
+    const choices = ["attackSpeed", "piercing", "moveSpeed", "damage"];
+    const id = choices[Math.floor(Math.random() * choices.length)];
+    switch (id) {
+      case "attackSpeed": weapon.cooldown = Math.max(0.08, weapon.cooldown * Math.pow(0.7, 3)); levels.attackSpeed = (levels.attackSpeed || 1) + 3; break;
+      case "piercing": weapon.piercing = (weapon.piercing || 0) + 3; levels.piercing = (levels.piercing || 0) + 3; break;
+      case "moveSpeed": this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * Math.pow(1.15, 3)); levels.moveSpeed = (levels.moveSpeed || 1) + 3; break;
+      case "damage": weapon.damage *= Math.pow(1.25, 3); levels.damage = (levels.damage || 1) + 3; break;
+    }
+    this.bossBuffNotice = { id, time: 3 };
+  }
+
   createUpgradeChoices() {
     const pool = [
-      { id: "attackSpeed", name: "공격 속도 +30%", description: "레이저 발사 간격이 30% 짧아집니다.", icon: "⚡" },
-      { id: "range", name: "공격 사거리 +20%", description: "더 멀리 있는 적을 공격합니다.", icon: "🎯" },
-      { id: "damage", name: "공격력 +25%", description: "레이저 한 발의 피해량이 증가합니다.", icon: "💥" },
-      { id: "moveSpeed", name: "이동 속도 +15%", description: "더 빠르게 이동합니다.", icon: "👟" },
-      { id: "maxHp", name: "최대 체력 +20", description: "최대 체력이 증가하고 체력을 회복합니다.", icon: "❤️" },
-      { id: "multiShot", name: "다중 발사 +1", description: "한 번에 발사하는 레이저가 하나 늘어납니다.", icon: "✦" },
-      { id: "piercing", name: "관통 +1", description: "레이저가 적을 관통해 뒤에 있는 적도 공격합니다.", icon: "➤" },
+      { id: "attackSpeed", name: "공속 +30%", description: "발사 간격 감소", icon: "⚡" },
+      { id: "damage", name: "공격력 +25%", description: "레이저 피해 증가", icon: "💥" },
+      { id: "moveSpeed", name: "이동 속도 +15%", description: "이동 속도 증가", icon: "👟" },
+      { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
     ];
     this.upgradeChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   }
@@ -291,10 +324,6 @@ export default class GameEngine {
         weapon.cooldown = Math.max(0.18, weapon.cooldown * 0.7);
         levels.attackSpeed = (levels.attackSpeed || 1) + 1;
         break;
-      case "range":
-        weapon.range *= 1.2;
-        levels.range = (levels.range || 1) + 1;
-        break;
       case "damage":
         weapon.damage *= 1.25;
         levels.damage = (levels.damage || 1) + 1;
@@ -302,15 +331,6 @@ export default class GameEngine {
       case "moveSpeed":
         this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * 1.15);
         levels.moveSpeed = (levels.moveSpeed || 1) + 1;
-        break;
-      case "maxHp":
-        this.player.maxHp += 20;
-        this.player.heal(20);
-        levels.maxHp = (levels.maxHp || 1) + 1;
-        break;
-      case "multiShot":
-        weapon.projectileCount = Math.min(5, (weapon.projectileCount || 1) + 1);
-        levels.multiShot = (levels.multiShot || 1) + 1;
         break;
       case "piercing":
         weapon.piercing = (weapon.piercing || 0) + 1;
