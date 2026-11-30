@@ -273,3 +273,20 @@ footer {
 @media (max-width: 767px) {
   body { overscroll-behavior: none; }
 }
+
+.mobile-joystick { touch-action:none; }
+.joystick-knob { transition: transform 0.04s linear; }
+.mobile-dpad {
+  position:absolute; right:16px; bottom:16px; z-index:6;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  touch-action:none; user-select:none;
+}
+.mobile-dpad button {
+  width:58px; height:58px; border-radius:14px;
+  border:1px solid rgba(255,255,255,.45);
+  background:rgba(140,236,255,.2); color:white;
+  font-size:24px; font-weight:800; touch-action:none;
+}
+.dpad-middle { display:flex; gap:18px; }
+.mobile-dpad button:active { background:rgba(140,236,255,.55); }
+@media (min-width:768px) { .mobile-dpad { display:none; } }
