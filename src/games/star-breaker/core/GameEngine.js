@@ -209,11 +209,8 @@ export default class GameEngine {
       y: this.player.y - 1,
     };
 
-    // Laser fires continuously; homing missiles launch only when an enemy exists.
+    // The existing laser projectile gains curved homing only when that buff is selected.
     this.weaponManager.fireWeapon("laser", this.player, laserTarget);
-    if (nearestEnemy && this.weaponManager.weapons.missile) {
-      this.weaponManager.fireWeapon("missile", this.player, nearestEnemy);
-    }
   }
 
   findNearestEnemy() {
@@ -340,13 +337,9 @@ export default class GameEngine {
       { id: "damage", name: "공격력 +25%", description: "레이저 피해 증가", icon: "💥" },
       { id: "moveSpeed", name: "이동 속도 +15%", description: "이동 속도 증가", icon: "👟" },
       { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
+      { id: "projectileCount", name: "발사체 +1", description: "한 번 공격할 때 발사되는 탄환 수 증가", icon: "✦" },
+      { id: "homing", name: "유도 탄환", description: "기존 레이저 탄환이 적을 향해 부드럽게 휘어짐", icon: "🎯" },
     ];
-    const missileWeapon = this.weaponManager.weapons.missile;
-    if (!missileWeapon) {
-      pool.push({ id: "missile", name: "유도탄 획득", description: "가장 가까운 적을 추적하는 미사일 자동 발사", icon: "🚀" });
-    } else {
-      pool.push({ id: "missile", name: "유도탄 강화", description: "미사일 피해량과 발사 속도 증가", icon: "🚀" });
-    }
     this.upgradeChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   }
 
@@ -371,19 +364,15 @@ export default class GameEngine {
         weapon.piercing = (weapon.piercing || 0) + 1;
         levels.piercing = (levels.piercing || 0) + 1;
         break;
-      case "missile": {
-        if (!this.weaponManager.weapons.missile) {
-          this.weaponManager.addWeapon("missile");
-        } else {
-          const missile = this.weaponManager.weapons.missile;
-          missile.damage *= 1.3;
-          missile.cooldown = Math.max(0.85, missile.cooldown * 0.85);
-          missile.level += 1;
-          if (missile.level % 3 === 0) missile.projectileCount = Math.min(3, missile.projectileCount + 1);
-        }
-        levels.missile = this.weaponManager.weapons.missile.level;
+      case "projectileCount":
+        weapon.projectileCount = Math.min(8, (weapon.projectileCount || 1) + 1);
+        levels.projectileCount = (levels.projectileCount || 1) + 1;
         break;
-      }
+      case "homing":
+        weapon.homing = true;
+        weapon.homingTurnRate = Math.min(5.5, (weapon.homingTurnRate || 0) + 1.4);
+        levels.homing = (levels.homing || 0) + 1;
+        break;
       default:
         return false;
     }
