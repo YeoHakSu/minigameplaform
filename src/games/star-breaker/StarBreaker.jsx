@@ -212,16 +212,6 @@ export default function StarBreaker({ onExit }) {
               <div ref={knobRef} className="joystick-knob" />
             </div>
           )}
-          {started && (
-            <div className="mobile-dpad" aria-label="방향 버튼">
-              <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(0,-1)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▲</button>
-              <div className="dpad-middle">
-                <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(-1,0)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>◀</button>
-                <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(1,0)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▶</button>
-              </div>
-              <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(0,1)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▼</button>
-            </div>
-          )}
           {!started && (
             <div style={{
               position: "absolute",
