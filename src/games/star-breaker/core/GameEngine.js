@@ -187,7 +187,9 @@ export default class GameEngine {
 
     this.player.updateStatusEffects(deltaTime);
 
-    // Fixed-position turret mode: the player remains at the arena center.
+    // Hard-lock the turret to the exact arena center every frame.
+    this.player.x = this.width / 2;
+    this.player.y = this.height / 2;
 
     if (this.state.elapsedTime >= this.nextBossTime) {
       this.spawnBoss();
@@ -206,6 +208,10 @@ export default class GameEngine {
     this.enemies.forEach((enemy) => {
       enemy.update(deltaTime, this.player);
     });
+
+    // Prevent any gameplay effect from displacing the stationary player.
+    this.player.x = this.width / 2;
+    this.player.y = this.height / 2;
 
     this.enemies = this.enemies.filter(
       (enemy) => enemy.alive
