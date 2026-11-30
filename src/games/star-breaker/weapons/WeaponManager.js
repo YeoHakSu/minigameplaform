@@ -73,7 +73,7 @@ export default class WeaponManager {
       // Spread into a fan only after the homing upgrade is acquired.
       // Without homing, every projectile travels along the same straight line.
       const spread = weapon.homing && count > 1
-        ? ((i / (count - 1)) - 0.5) * 0.9
+        ? ((i / (count - 1)) - 0.5) * 0.24
         : 0;
       const angle = baseAngle + spread;
 
