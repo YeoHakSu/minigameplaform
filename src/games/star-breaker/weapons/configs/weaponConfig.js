@@ -1,122 +1,21 @@
+const WEAPONS = {
+  laser: {
+    name: "Laser",
+    damage: 20,
+    attackRange: 420,
+    cooldown: 0.7,
+    projectileSpeed: 520,
+    projectileCount: 1,
+    radius: 5,
+    color: "#67e8ff",
+    lifetime: 2,
+    piercing: 0,
+    homing: false,
+  },
+};
 
-import Projectile from "../entities/Projectile.js";
-import { getWeaponConfig } from "./configs/weaponConfig.js";
-
-export default class WeaponManager {
-  constructor() {
-    this.weapons = {};
-    this.projectiles = [];
-
-    this.addWeapon("laser");
-  }
-
-  addWeapon(id) {
-    const config = getWeaponConfig(id);
-
-    if (!config) return false;
-    if (this.weapons[id]) return true;
-
-    this.weapons[id] = {
-      ...config,
-      id,
-      range: config.attackRange,
-      projectileRadius: config.radius,
-      piercing: config.piercing > 0,
-      cooldownRemaining: 0,
-      level: 1,
-    };
-
-    return true;
-  }
-
-  update(deltaTime, context = {}) {
-    this.updateWeapons(deltaTime);
-
-    this.projectiles.forEach((projectile) => {
-      projectile.update(deltaTime, context.enemies ?? []);
-    });
-
-    this.projectiles = this.projectiles.filter(
-      (projectile) => !projectile.destroyed
-    );
-  }
-
-  updateWeapons(deltaTime) {
-    Object.values(this.weapons).forEach((weapon) => {
-      weapon.cooldownRemaining = Math.max(
-        0,
-        weapon.cooldownRemaining - deltaTime
-      );
-    });
-  }
-
-  fireWeapon(id, owner, target) {
-    const weapon = this.weapons[id];
-
-    if (!weapon || weapon.cooldownRemaining > 0 || !target) {
-      return false;
-    }
-
-    const dx = target.x - owner.x;
-    const dy = target.y - owner.y;
-    const distance = Math.hypot(dx, dy);
-
-    if (distance > weapon.range || distance === 0) {
-      return false;
-    }
-
-    const count = weapon.projectileCount ?? 1;
-    const baseAngle = Math.atan2(dy, dx);
-
-    for (let i = 0; i < count; i++) {
-      const spread = (i - (count - 1) / 2) * 0.12;
-      const angle = baseAngle + spread;
-
-      const projectileTarget = {
-        x: owner.x + Math.cos(angle) * weapon.range,
-        y: owner.y + Math.sin(angle) * weapon.range,
-      };
-
-      this.projectiles.push(
-        new Projectile({
-          x: owner.x,
-          y: owner.y,
-          target: projectileTarget,
-          damage: weapon.damage,
-          speed: weapon.projectileSpeed,
-          radius: weapon.projectileRadius,
-          color: weapon.color,
-          lifetime: weapon.lifetime ?? 2,
-          piercing: weapon.piercing,
-          homing: weapon.homing,
-        })
-      );
-    }
-
-    weapon.cooldownRemaining = weapon.cooldown;
-    return true;
-  }
-
-  getProjectiles() {
-    return this.projectiles;
-  }
-
-  upgradeWeapon(id, changes = {}) {
-    const weapon = this.weapons[id];
-
-    if (!weapon) return false;
-
-    Object.assign(weapon, changes);
-    weapon.level += 1;
-
-    return true;
-  }
-
-  reset() {
-    this.projectiles = [];
-
-    Object.values(this.weapons).forEach((weapon) => {
-      weapon.cooldownRemaining = 0;
-    });
-  }
+export function getWeaponConfig(id) {
+  return WEAPONS[id] ?? null;
 }
+
+export default WEAPONS;
