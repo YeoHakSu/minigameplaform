@@ -11,7 +11,7 @@ export default class Projectile {
     lifetime = 2,
     piercing = false,
     homing = false,
-    weaponId = "laser",
+    homingTurnRate = 0,
   }) {
     this.x = x;
     this.y = y;
@@ -25,7 +25,7 @@ export default class Projectile {
     this.lifetime = lifetime;
     this.piercing = piercing;
     this.homing = homing;
-    this.weaponId = weaponId;
+    this.homingTurnRate = homingTurnRate;
 
     this.destroyed = false;
     this.hitTargets = new Set();
@@ -54,14 +54,19 @@ export default class Projectile {
 
     if (this.homing) {
       const target = this.findNearestTarget(targets);
-
       if (target) {
-        const dx = target.x - this.x;
-        const dy = target.y - this.y;
-        const distance = Math.hypot(dx, dy) || 1;
+        const desiredAngle = Math.atan2(target.y - this.y, target.x - this.x);
+        const currentAngle = Math.atan2(this.dy, this.dx);
+        let angleDelta = desiredAngle - currentAngle;
+        while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+        while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
 
-        this.dx = dx / distance;
-        this.dy = dy / distance;
+        // Rotate gradually so the laser visibly follows a curved path instead of snapping.
+        const maxTurn = this.homingTurnRate * deltaTime;
+        const turn = Math.max(-maxTurn, Math.min(maxTurn, angleDelta));
+        const newAngle = currentAngle + turn;
+        this.dx = Math.cos(newAngle);
+        this.dy = Math.sin(newAngle);
       }
     }
 
