@@ -8,7 +8,7 @@ const GAME_CONFIG = {
   height: 1200,
 };
 
-export default function StarBreaker({ onExit }) {
+export default function StarBreaker({ onExit, autoStart = false }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const joystickRef = useRef(null);
@@ -96,6 +96,10 @@ export default function StarBreaker({ onExit }) {
     setStarted(true);
     setGameOver(false);
   };
+
+  useEffect(() => {
+    if (autoStart) startGame();
+  }, [autoStart]);
 
   const chooseUpgrade = (id) => {
     const engine = engineRef.current;
