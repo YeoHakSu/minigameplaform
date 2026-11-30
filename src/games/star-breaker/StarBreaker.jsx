@@ -22,7 +22,7 @@ export default function StarBreaker({ onExit }) {
   const [score, setScore] = useState(0);
   const [kills, setKills] = useState(0);
   const [hp, setHp] = useState(100);
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(1);\n  const [xp, setXp] = useState(0);\n  const [xpToNextLevel, setXpToNextLevel] = useState(10);
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -78,7 +78,7 @@ export default function StarBreaker({ onExit }) {
     setScore(0);
     setKills(0);
     setHp(100);
-    setLevel(1);
+    setLevel(1);\n    setXp(0);\n    setXpToNextLevel(10);
 
     setStatus("PLAYING");
     setStarted(true);
@@ -97,7 +97,7 @@ export default function StarBreaker({ onExit }) {
       setScore(engine.state.score);
       setKills(engine.state.kills);
       setHp(Math.ceil(engine.player.hp));
-      setLevel(engine.state.level);
+      setLevel(engine.state.level);\n      setXp(engine.state.xp);\n      setXpToNextLevel(engine.state.xpToNextLevel);
 
       if (engine.state.gameOver) {
         setStatus("GAME OVER");
@@ -192,6 +192,14 @@ export default function StarBreaker({ onExit }) {
           <div>KILLS <strong>{kills}</strong></div>
           <div>HP <strong>{hp}</strong></div>
           <div>LEVEL <strong>{level}</strong></div>
+          {started && <div style={{ width: "100%", maxWidth: "320px", margin: "0 auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "4px" }}>
+              <span>EXP</span><strong>{xp} / {xpToNextLevel}</strong>
+            </div>
+            <div style={{ height: "7px", borderRadius: "8px", background: "#303750", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.min(100, xp / xpToNextLevel * 100)}%`, background: "linear-gradient(90deg,#55dfff,#a995ff)", transition: "width .15s" }} />
+            </div>
+          </div>}
           {started && <div className="combat-character-stats" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
             <span>공속 <strong>Lv.1</strong></span>
             <span>사거리 <strong>Lv.1</strong></span>
