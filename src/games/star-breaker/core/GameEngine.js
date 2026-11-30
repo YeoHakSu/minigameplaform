@@ -145,7 +145,7 @@ export default class GameEngine {
   spawnBoss() {
     const boss = new Enemy(this.width / 2, -60, "boss");
     const stage = Math.floor(this.state.elapsedTime / 30);
-    boss.maxHp = 900 * Math.pow(1.35, stage);
+    boss.maxHp = Math.round(900 * 1.3 * Math.pow(1.35, stage));
     boss.hp = boss.maxHp;
     boss.speed = 38 + stage * 4;
     boss.radius = 46;
