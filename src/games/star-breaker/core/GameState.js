@@ -1,6 +1,6 @@
 
 export default class GameState {
-  constructor(duration = 90) {
+  constructor(duration = 120) {
     this.duration = duration;
     this.elapsedTime = 0;
     this.remainingTime = duration;
