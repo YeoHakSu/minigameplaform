@@ -1,5 +1,4 @@
-
-import React from "react";
+import React, { useState } from "react";
 import {
   Gamepad2,
   Trophy,
@@ -9,8 +8,15 @@ import {
   ChevronRight,
   Swords
 } from "lucide-react";
+import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
+  const [activeGame, setActiveGame] = useState(null);
+
+  if (activeGame === "star-breaker") {
+    return <StarBreaker onExit={() => setActiveGame(null)} />;
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -41,7 +47,10 @@ export default function App() {
             기록을 만들고 친구에게 도전장을 보내세요.
           </p>
 
-          <button className="start-button">
+          <button
+            className="start-button"
+            onClick={() => setActiveGame("star-breaker")}
+          >
             게임 시작하기 <ChevronRight size={20} />
           </button>
 
