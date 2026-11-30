@@ -178,11 +178,11 @@ export default function StarBreaker({ onExit, autoStart = false }) {
         <h1 style={{
           fontSize: "clamp(28px, 5vw, 48px)"
         }}>
-          SURVIVE THE VOID
+          HUNT THE HIGHEST SCORE
         </h1>
 
         <p style={{ color: "#9297ad" }}>
-          자동 공격 · 캐릭터 중앙 고정 · 적을 처치하고 무기를 강화하세요
+          120초 동안 적을 처치하고 최고 점수에 도전하세요 · 자동 공격 · 중앙 고정
         </p>
 
         <div style={{
