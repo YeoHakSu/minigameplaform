@@ -279,7 +279,7 @@ export default class GameEngine {
 
   createUpgradeChoices() {
     const pool = [
-      { id: "attackSpeed", name: "공격 속도 +15%", description: "레이저 발사 간격이 짧아집니다.", icon: "⚡" },
+      { id: "attackSpeed", name: "공격 속도 +30%", description: "레이저 발사 간격이 30% 짧아집니다.", icon: "⚡" },
       { id: "range", name: "공격 사거리 +20%", description: "더 멀리 있는 적을 공격합니다.", icon: "🎯" },
       { id: "damage", name: "공격력 +25%", description: "레이저 한 발의 피해량이 증가합니다.", icon: "💥" },
       { id: "moveSpeed", name: "이동 속도 +15%", description: "더 빠르게 이동합니다.", icon: "👟" },
@@ -296,7 +296,7 @@ export default class GameEngine {
     const levels = this.player.buffLevels || (this.player.buffLevels = {});
     switch (id) {
       case "attackSpeed":
-        weapon.cooldown = Math.max(0.18, weapon.cooldown * 0.85);
+        weapon.cooldown = Math.max(0.18, weapon.cooldown * 0.7);
         levels.attackSpeed = (levels.attackSpeed || 1) + 1;
         break;
       case "range":
@@ -321,7 +321,7 @@ export default class GameEngine {
         levels.multiShot = (levels.multiShot || 1) + 1;
         break;
       case "piercing":
-        weapon.piercing = true;
+        weapon.piercing = (weapon.piercing || 0) + 1;
         levels.piercing = (levels.piercing || 0) + 1;
         break;
       default:
