@@ -28,7 +28,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
   const [xpToNextLevel, setXpToNextLevel] = useState(30);
   const [upgradeChoices, setUpgradeChoices] = useState([]);
   const [buffLevels, setBuffLevels] = useState({});
-  const [bossBuffNotice, setBossBuffNotice] = useState(null);
+  const [bossUpgradeChoices, setBossUpgradeChoices] = useState([]);
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -92,7 +92,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     setXpToNextLevel(30);
     setUpgradeChoices([]);
     setBuffLevels({});
-    setBossBuffNotice(null);
+    setBossUpgradeChoices([]);
 
     setStatus("PLAYING");
     setStarted(true);
@@ -112,6 +112,15 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     setHp(Math.ceil(engine.player.hp));
   };
 
+  const chooseBossUpgrade = (id) => {
+    const engine = engineRef.current;
+    if (!engine || !engine.chooseBossUpgrade(id)) return;
+    setBossUpgradeChoices([]);
+    setBuffLevels({ ...(engine.player.buffLevels || {}) });
+    setHp(Math.ceil(engine.player.hp));
+    setStatus("PLAYING");
+  };
+
   useEffect(() => {
     if (!started || !engineRef.current) return;
 
@@ -128,11 +137,10 @@ export default function StarBreaker({ onExit, autoStart = false }) {
       setXp(engine.state.xp);
       setXpToNextLevel(engine.state.xpToNextLevel);
       setBuffLevels({ ...(engine.player.buffLevels || {}) });
-      if (engine.bossBuffNotice && engine.bossBuffNotice.id !== engine.lastShownBossBuffId) {
-        engine.lastShownBossBuffId = engine.bossBuffNotice.id;
-        setBossBuffNotice(engine.bossBuffNotice);
+      if (engine.bossUpgradeChoices?.length) {
+        setBossUpgradeChoices([...engine.bossUpgradeChoices]);
+        setStatus("BOSS REWARD");
       }
-      if (bossBuffNotice && Date.now() - bossBuffNotice.createdAt > 4500) setBossBuffNotice(null);
       if (engine.state.paused && engine.upgradeChoices.length) {
         setUpgradeChoices([...engine.upgradeChoices]);
         setStatus("LEVEL UP");
@@ -146,7 +154,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     }, 100);
 
     return () => clearInterval(timer);
-  }, [started, bossBuffNotice]);
+  }, [started]);
 
   useEffect(() => {
     return () => {
@@ -278,14 +286,31 @@ export default function StarBreaker({ onExit, autoStart = false }) {
               </div>
             </div>
           )}
-          {started && bossBuffNotice && (
-            <div style={{position:"absolute",inset:0,zIndex:30,display:"flex",alignItems:"center",justifyContent:"center",padding:"20px",background:"rgba(5,8,20,.78)",pointerEvents:"none"}}>
-              <div style={{width:"min(100%,420px)",padding:"24px 18px",borderRadius:"18px",border:"2px solid #ffcc55",background:"linear-gradient(145deg,#392047,#171b35)",boxShadow:"0 0 36px rgba(255,190,70,.45)",textAlign:"center"}}>
-                <div style={{fontSize:"13px",letterSpacing:"3px",color:"#ffd66b"}}>BOSS ELIMINATED</div>
-                <h2 style={{margin:"10px 0",fontSize:"27px",color:"#fff0b0"}}>강력 버프 획득!</h2>
-                <div style={{fontSize:"20px",fontWeight:800,color:"white"}}>{bossBuffNotice.name}</div>
-                <p style={{marginBottom:0,color:"#d8d9eb"}}>{bossBuffNotice.description}</p>
-                <div style={{marginTop:"12px",fontSize:"12px",color:"#ffd66b"}}>기존 강화 효과 3회분 적용</div>
+          {started && bossUpgradeChoices.length > 0 && (
+            <div style={{
+              position: "absolute", inset: 0, zIndex: 40,
+              display: "flex", flexDirection: "column", justifyContent: "center",
+              alignItems: "center", padding: "18px",
+              background: "rgba(5,8,20,0.94)", backdropFilter: "blur(10px)"
+            }}>
+              <div style={{ color: "#ffd66b", fontSize: "12px", letterSpacing: "3px" }}>BOSS DEFEATED</div>
+              <h2 style={{ margin: "8px 0 6px", color: "#fff0b0" }}>강력 버프 선택!</h2>
+              <p style={{ margin: "0 0 18px", color: "#c7cbe0", fontSize: "13px" }}>하나를 선택할 때까지 전투가 정지됩니다</p>
+              <div style={{ width: "100%", maxWidth: "520px", display: "grid", gap: "10px" }}>
+                {bossUpgradeChoices.map((choice) => (
+                  <button key={choice.id} onClick={() => chooseBossUpgrade(choice.id)} style={{
+                    display: "flex", alignItems: "center", gap: "12px", textAlign: "left",
+                    width: "100%", padding: "16px", borderRadius: "12px",
+                    border: "1px solid #d5a94c", background: "linear-gradient(120deg,#342641,#1b2540)", color: "white",
+                    cursor: "pointer"
+                  }}>
+                    <span style={{ fontSize: "28px" }}>{choice.icon}</span>
+                    <span style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      <strong>{choice.name}</strong>
+                      <small style={{ color: "#e0d7c2" }}>{choice.description}</small>
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
