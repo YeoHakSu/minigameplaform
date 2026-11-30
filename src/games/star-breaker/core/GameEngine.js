@@ -23,6 +23,7 @@ export default class GameEngine {
     this.weaponManager = new WeaponManager();
 
     this.enemies = [];
+    this.experienceOrbs = [];
     this.keys = {};
     this.mobileInput = { x: 0, y: 0 };
 
@@ -117,6 +118,8 @@ export default class GameEngine {
     this.enemies = this.enemies.filter(
       (enemy) => enemy.alive
     );
+
+    this.collectExperienceOrbs();
 
     this.autoAttack(deltaTime);
 
@@ -221,10 +224,14 @@ export default class GameEngine {
 
             const reward = enemy.getReward();
 
-            this.state.addKill(
-              reward.score,
-              reward.xp
-            );
+            this.state.addKill(reward.score);
+            this.experienceOrbs.push({
+              x: enemy.x,
+              y: enemy.y,
+              value: reward.xp,
+              radius: 7,
+              pulse: Math.random() * Math.PI * 2,
+            });
           }
         }
       }
@@ -233,6 +240,17 @@ export default class GameEngine {
     this.enemies = this.enemies.filter(
       (enemy) => enemy.alive
     );
+  }
+
+  collectExperienceOrbs() {
+    this.experienceOrbs = this.experienceOrbs.filter((orb) => {
+      const distance = Math.hypot(orb.x - this.player.x, orb.y - this.player.y);
+      if (distance <= this.player.radius + orb.radius + 12) {
+        this.state.addExperience(orb.value);
+        return false;
+      }
+      return true;
+    });
   }
 
   checkPlayerCollisions() {
@@ -285,6 +303,27 @@ export default class GameEngine {
 
     this.drawPlayer(ctx);
     this.drawProjectiles(ctx);
+  }
+
+  drawExperienceOrbs(ctx) {
+    const ctx = this.ctx;
+    this.experienceOrbs.forEach((orb) => {
+      orb.pulse += 0.08;
+      const glow = orb.radius + 3 + Math.sin(orb.pulse) * 2;
+      ctx.save();
+      ctx.shadowColor = "#65f5ff";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#75f7ff";
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, glow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#eaffff";
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, orb.radius * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   drawPlayer(ctx) {
