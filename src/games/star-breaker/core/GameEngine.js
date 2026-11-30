@@ -302,7 +302,14 @@ export default class GameEngine {
       case "moveSpeed": this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * Math.pow(1.15, 3)); levels.moveSpeed = (levels.moveSpeed || 1) + 3; break;
       case "damage": weapon.damage *= Math.pow(1.25, 3); levels.damage = (levels.damage || 1) + 3; break;
     }
-    this.bossBuffNotice = { id, time: 3 };
+    const buffInfo = {
+      attackSpeed: { name: "초고속 연사", description: "공격 속도가 크게 증가했습니다." },
+      piercing: { name: "관통 강화", description: "레이저가 적을 3명 더 관통합니다." },
+      moveSpeed: { name: "초가속", description: "이동 속도가 크게 증가했습니다." },
+      damage: { name: "파괴력 폭증", description: "레이저 공격력이 크게 증가했습니다." },
+    };
+    this.bossBuffSequence = (this.bossBuffSequence || 0) + 1;
+    this.bossBuffNotice = { id: this.bossBuffSequence, ...buffInfo[id], createdAt: Date.now() };
   }
 
   createUpgradeChoices() {
