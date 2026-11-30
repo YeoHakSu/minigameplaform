@@ -11,11 +11,6 @@ const GAME_CONFIG = {
 export default function StarBreaker({ onExit, autoStart = false }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
-  const joystickRef = useRef(null);
-  const touchLayerRef = useRef(null);
-  const joystickActiveRef = useRef(false);
-  const knobRef = useRef(null);
-  const touchOriginRef = useRef(null);
   const startLockRef = useRef(false);
 
   const [status, setStatus] = useState("READY");
@@ -31,41 +26,8 @@ export default function StarBreaker({ onExit, autoStart = false }) {
   const [bossUpgradeChoices, setBossUpgradeChoices] = useState([]);
 
   const [started, setStarted] = useState(false);
-  const [touching, setTouching] = useState(false);
   const [gameOver, setGameOver] = useState(false);
 
-  const handleJoystickMove = (event) => {
-    if (!joystickActiveRef.current || !joystickRef.current || !engineRef.current || !touchOriginRef.current) return;
-    const origin = touchOriginRef.current;
-    let dx = event.clientX - origin.x;
-    let dy = event.clientY - origin.y;
-    const max = 60;
-    const distance = Math.hypot(dx, dy);
-    if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; }
-    engineRef.current.setMobileInput(dx / max, dy / max);
-    if (knobRef.current) knobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
-  };
-  const startTouchControl = (event) => {
-    if (!engineRef.current) return;
-    event.preventDefault();
-    joystickActiveRef.current = true;
-    setTouching(true);
-    touchOriginRef.current = { x: event.clientX, y: event.clientY };
-    if (joystickRef.current && touchLayerRef.current) {
-      const rect = touchLayerRef.current.getBoundingClientRect();
-      joystickRef.current.style.left = event.clientX - rect.left + "px";
-      joystickRef.current.style.top = event.clientY - rect.top + "px";
-    }
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
-    handleJoystickMove(event);
-  };
-  const stopJoystick = () => {
-    joystickActiveRef.current = false;
-    setTouching(false);
-    touchOriginRef.current = null;
-    engineRef.current?.setMobileInput(0, 0);
-    if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
-  };
   const startGame = (event) => {
     event?.preventDefault?.();
     if (startLockRef.current || started) return;
@@ -220,7 +182,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
         </h1>
 
         <p style={{ color: "#9297ad" }}>
-          PC: WASD/방향키 · 모바일: 화면 왼쪽 조이스틱
+          자동 공격 · 캐릭터 중앙 고정 · 적을 처치하고 무기를 강화하세요
         </p>
 
         <div style={{
@@ -250,7 +212,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
 
         </div>
 
-        {started && <div aria-label="전투 능력치" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"nowrap",gap:"1px",width:"100%",boxSizing:"border-box",padding:"10px 6px",margin:"50px 0 16px",background:"#18213a",border:"1px solid #52658c",borderRadius:"10px",fontSize:"clamp(11px, 3vw, 14px)",fontWeight:700,whiteSpace:"nowrap",position:"relative",zIndex:2}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed ?? 1}</span><span>➤ 관통 Lv.{buffLevels.piercing ?? 0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed ?? 1}</span><span>💥 공격력 Lv.{buffLevels.damage ?? 1}</span>{(buffLevels.homing ?? 0) > 0 && <span>🎯 유도탄 Lv.{buffLevels.homing}</span>}<span>✦ 발사체 {buffLevels.projectileCount ?? 1}</span></div>}
+        {started && <div aria-label="전투 능력치" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"nowrap",gap:"1px",width:"100%",boxSizing:"border-box",padding:"10px 6px",margin:"50px 0 16px",background:"#18213a",border:"1px solid #52658c",borderRadius:"10px",fontSize:"clamp(11px, 3vw, 14px)",fontWeight:700,whiteSpace:"nowrap",position:"relative",zIndex:2}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed ?? 1}</span><span>➤ 관통 Lv.{buffLevels.piercing ?? 0}</span><span>🧲 자석 Lv.{buffLevels.magnetRange ?? 0}</span><span>💥 공격력 Lv.{buffLevels.damage ?? 1}</span>{(buffLevels.homing ?? 0) > 0 && <span>🎯 유도탄 Lv.{buffLevels.homing}</span>}<span>✦ 발사체 {buffLevels.projectileCount ?? 1}</span></div>}
         <div className="star-breaker-game-frame" style={{
           position: "relative",
           width: "100%",
@@ -270,22 +232,6 @@ export default function StarBreaker({ onExit, autoStart = false }) {
             }}
           />
 
-          {started && (
-            <div
-              ref={touchLayerRef}
-              className="mobile-touch-layer"
-              onPointerDown={startTouchControl}
-              onPointerMove={handleJoystickMove}
-              onPointerUp={stopJoystick}
-              onPointerCancel={stopJoystick}
-              onLostPointerCapture={stopJoystick}
-              aria-label="화면 터치 이동 컨트롤"
-            >
-              <div ref={joystickRef} className={`mobile-joystick ${touching ? "is-visible" : ""}`}>
-                <div ref={knobRef} className="joystick-knob" />
-              </div>
-            </div>
-          )}
           {started && bossUpgradeChoices.length > 0 && (
             <div style={{
               position: "absolute", inset: 0, zIndex: 40,
