@@ -123,10 +123,10 @@ export default class Projectile {
 
   isOutside(width, height) {
     return (
-      this.x < -50 ||
-      this.x > width + 50 ||
-      this.y < -50 ||
-      this.y > height + 50
+      this.x < 0 ||
+      this.x > width ||
+      this.y < 0 ||
+      this.y > height
     );
   }
 
