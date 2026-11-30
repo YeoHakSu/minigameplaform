@@ -22,6 +22,8 @@ export const ENEMY_TYPES = {
     color: "#ffb45c",
   },
 
+  boss: { id: "boss", hp: 900, speed: 38, radius: 46, damage: 25, score: 2500, xp: 60, color: "#ff335d" },
+
   tank: {
     id: "tank",
     hp: 100,
@@ -150,6 +152,7 @@ export default class Enemy {
     ctx.save();
 
     ctx.fillStyle = this.color;
+    if (this.isBoss) { ctx.shadowColor = "#ff335d"; ctx.shadowBlur = 22; }
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -157,6 +160,7 @@ export default class Enemy {
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
     ctx.lineWidth = 2;
     ctx.stroke();
+    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOSS", this.x, this.y - this.radius - 14); }
 
     const barWidth = this.radius * 2;
     const healthRatio = Math.max(0, this.hp / this.maxHp);
