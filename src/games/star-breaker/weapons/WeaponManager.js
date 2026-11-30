@@ -68,7 +68,7 @@ export default class WeaponManager {
     const baseAngle = Math.atan2(dy, dx);
 
     for (let i = 0; i < count; i++) {
-      const spread = (i - (count - 1) / 2) * 0.12;
+      const spread = count === 1 ? 0 : ((i / (count - 1)) - 0.5) * 0.9;
       const angle = baseAngle + spread;
 
       const projectileTarget = {
@@ -84,7 +84,7 @@ export default class WeaponManager {
           damage: weapon.damage,
           speed: weapon.projectileSpeed,
           radius: weapon.radius,
-          color: weapon.color,
+          color: weapon.homing ? "#ffd84d" : weapon.color,
           lifetime: 2,
           piercing: weapon.piercing,
           homing: weapon.homing,
