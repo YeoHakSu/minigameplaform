@@ -182,21 +182,18 @@ export default class GameEngine {
     this.lastShot += deltaTime;
 
     const weapon = this.weaponManager.weapons.laser;
-    if (!weapon || this.lastShot < weapon.cooldown || this.enemies.length === 0) {
+    if (!weapon || this.lastShot < weapon.cooldown) {
       return;
     }
 
     this.lastShot = 0;
 
-    const target = this.findNearestEnemy();
+    const target = this.findNearestEnemy() || {
+      x: this.player.x,
+      y: this.player.y - 1,
+    };
 
-    if (target) {
-      this.weaponManager.fireWeapon(
-        "laser",
-        this.player,
-        target
-      );
-    }
+    this.weaponManager.fireWeapon("laser", this.player, target);
   }
 
   findNearestEnemy() {
