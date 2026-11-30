@@ -4,7 +4,7 @@ export default class Player {
     this.x = x;
     this.y = y;
 
-    this.radius = 14;
+    this.radius = 17;
 
     this.baseSpeed = 240;
     this.speed = this.baseSpeed;
@@ -68,7 +68,7 @@ export default class Player {
     }
 
     this.hp = Math.max(0, this.hp - damage);
-    this.invulnerableTime = 0.5;
+    this.invulnerableTime = 0.625;
 
     if (this.hp <= 0) {
       this.alive = false;

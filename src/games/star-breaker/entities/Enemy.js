@@ -1,3 +1,4 @@
+import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
 export const ENEMY_TYPES = {
   normal: {
@@ -44,10 +45,10 @@ export default class Enemy {
     this.y = y;
 
     this.type = type;
-    this.maxHp = Math.round(config.hp * 1.04);
+    this.maxHp = Math.round(config.hp * 1.04 * 0.8);
     this.hp = this.maxHp;
 
-    this.speed = config.speed;
+    this.speed = config.speed * .8;
     this.radius = config.radius;
     this.damage = config.damage;
 
@@ -55,6 +56,12 @@ export default class Enemy {
     this.xp = config.xp;
     this.color = config.color;
 
+    if (type !== "boss") {
+      Object.assign(this, randomIdentity());
+      this.radius = ({circle:26,triangle:26,square:29,pentagon:32,hexagon:35}[this.shape] || 26);
+      this.color = COLORS[this.colorId].hex;
+    }
+    this.fleetVulnerable = 0;
     this.statusEffects = [];
     this.alive = true;
     this.rewardGiven = false;
@@ -66,7 +73,13 @@ export default class Enemy {
 
   update(deltaTime, target) {
     if (!this.alive || !target) return;
+    if(this.isComet){
+      this.x+=this.vx*deltaTime;this.y+=this.vy*deltaTime;
+      if((this.vx>0&&this.x>this.arenaWidth+this.radius+15)||(this.vx<0&&this.x<-this.radius-15)){this.alive=false;this.rewardGiven=true;}
+      return;
+    }
 
+    this.fleetVulnerable = Math.max(0, this.fleetVulnerable - deltaTime);
     let speedMultiplier = 1;
 
     for (const effect of this.statusEffects) {
@@ -94,9 +107,9 @@ export default class Enemy {
   }
 
   takeDamage(amount) {
-    if (!this.alive || amount <= 0) return false;
+    if (this.isComet || !this.alive || amount <= 0) return false;
 
-    let damage = amount;
+    let damage = amount * (this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
 
     for (const effect of this.statusEffects) {
       if (effect.id === "weaken") {
@@ -150,9 +163,19 @@ export default class Enemy {
 
   draw(ctx) {
     ctx.save();
+    if(this.isComet){
+      const speed=Math.hypot(this.vx,this.vy)||1, dx=this.vx/speed,dy=this.vy/speed;
+      const tail=150, tx=this.x-dx*tail,ty=this.y-dy*tail;
+      const gradient=ctx.createLinearGradient(tx,ty,this.x,this.y);
+      gradient.addColorStop(0,'rgba(100,170,255,0)');gradient.addColorStop(.55,'rgba(180,95,255,.55)');gradient.addColorStop(1,'#fff5c1');
+      ctx.strokeStyle=gradient;ctx.lineWidth=15;ctx.lineCap='round';ctx.shadowColor='#bba0ff';ctx.shadowBlur=18;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(this.x,this.y);ctx.stroke();ctx.shadowBlur=0;
+      drawShape(ctx,this.x,this.y,this.radius,'circle','rainbow',performance.now()/1000);
+      ctx.restore();return;
+    }
 
+    if (!this.isBoss) { drawShape(ctx,this.x,this.y,this.radius,this.shape,this.colorId,performance.now()/1000); } else {
     ctx.fillStyle = this.color;
-    if (this.isBoss) { ctx.shadowColor = "#ff335d"; ctx.shadowBlur = 22; }
+    if (this.isBoss) { ctx.shadowColor = this.color; ctx.shadowBlur = 22; }
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -162,6 +185,7 @@ export default class Enemy {
     ctx.stroke();
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOSS", this.x, this.y - this.radius - 14); }
 
+    }
     const barWidth = this.radius * 2;
     const healthRatio = Math.max(0, this.hp / this.maxHp);
 

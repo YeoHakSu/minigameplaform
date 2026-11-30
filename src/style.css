@@ -321,3 +321,139 @@ footer {
   padding:20px;
 }
 .star-breaker-screen.is-playing .mobile-touch-layer{position:fixed!important;inset:0!important;}
+
+/* Keep pull-to-refresh from interrupting mobile play; normal menu scrolling stays enabled. */
+html, body {
+  overscroll-behavior-y: none;
+}
+html.star-breaker-playing,
+html.star-breaker-playing body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.star-breaker-screen.is-playing {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* STAR RUSH: live-investment combat layout */
+.tower-screen{position:fixed;inset:0;z-index:9999;background:#080b18;color:#edf5ff;overflow:hidden;height:100vh;height:100dvh;touch-action:none;overscroll-behavior:none;font-family:system-ui,sans-serif;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.tower-shell{max-width:620px;height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;background:#080b18}
+.tower-top{flex:0 0 auto;padding:6px 8px;background:#10172a;border-bottom:1px solid #32415c}
+.tower-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;color:#a995ff;font-size:13px;letter-spacing:1px}
+.tower-title button{border:1px solid #394766;border-radius:6px;background:#202a42;color:#b7eaff;padding:5px 9px;font-size:11px;cursor:pointer}
+.tower-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;text-align:center}
+.tower-stats div{display:flex;flex-direction:column;min-width:0}
+.tower-stats small{font-size:9px;color:#9ba9c2;letter-spacing:.6px}
+.tower-stats b{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tower-stats .tower-gold b{color:#ffd66b}
+.tower-hp{height:14px;position:relative;overflow:hidden;background:#382237;border-radius:4px;margin-top:5px;text-align:center;font-size:10px;line-height:14px;font-weight:700}
+.tower-hp div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#db536b,#e98791);transition:width .12s}
+.tower-hp span{position:relative;text-shadow:0 1px 2px #000}
+.tower-arena{min-height:0;flex:1;position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;background:#080b18}
+.tower-arena canvas{display:block;width:100%;height:100%;object-fit:contain;min-height:0}
+.tower-arena-label{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:1px;color:#9cb3d2;white-space:nowrap;pointer-events:none}
+.tower-arena>div:not(.tower-arena-label){text-align:center;overflow:auto;box-sizing:border-box;touch-action:pan-y}
+.tower-arena>div:not(.tower-arena-label) h2{font-size:clamp(15px,4vw,23px)}
+.tower-shop{flex:0 0 auto;background:#10172a;border-top:1px solid #354963;padding:6px 8px 5px}
+.tower-shop-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;color:#d7e8ff}
+.tower-shop-heading span{color:#ffd66b;font-weight:800;font-variant-numeric:tabular-nums}
+.tower-shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tower-upgrade{display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0;background:#20344c;border:1px solid #49788b;border-radius:7px;padding:5px 7px;color:#edfaff;cursor:pointer;touch-action:manipulation;font-family:inherit}
+.tower-upgrade:active:not(:disabled){background:#365675;transform:scale(.98)}
+.tower-upgrade:disabled{opacity:.47;cursor:default}
+.tower-upgrade-name{display:flex;justify-content:space-between;align-items:center;gap:2px;white-space:nowrap;font-size:11px}
+.tower-upgrade-name small{font-size:9px;color:#b4bed0}
+.tower-upgrade-value{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tower-upgrade-value span{color:#8da1bc;font-size:10px}
+.tower-upgrade-cost{background:#0c1929;color:#ffdc83;border-radius:4px;font-size:11px;text-align:center;padding:3px 0;font-weight:800}
+.tower-maxHp{background:#35283f;border-color:#8a577b}
+.tower-hint{font-size:10px;text-align:center;color:#9ba9c2;margin-top:4px}
+@media(min-width:600px){.tower-shop-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.tower-upgrade{padding:8px}.tower-top{padding:10px}.tower-stats b{font-size:16px}}
+@media(max-height:560px){.tower-shop-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.tower-hint{display:none}.tower-upgrade{gap:1px;padding:3px}.tower-upgrade-name{font-size:9px}.tower-upgrade-value{font-size:10px}.tower-title{margin-bottom:1px}.tower-top{padding:3px 6px}}
+
+/* Orbit fleet test UI */
+.fleet-panel{flex:0 0 auto;background:#10192b;border-top:1px solid #415670;padding:4px 8px;color:#e5f4ff;font-size:11px}
+.fleet-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:4px}.fleet-heading span{color:#ffd66b;font-size:10px}.fleet-heading button,.fleet-guide button{background:#23364e;color:#e0f4ff;border:1px solid #567491;border-radius:5px;padding:3px 8px;cursor:pointer}
+.fleet-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.fleet-slot{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:31px;background:#0a1425;color:#dde8f8;border:1px solid #38536f;border-radius:6px;padding:2px;cursor:pointer}.fleet-slot:disabled{cursor:default}.fleet-slot span{font-size:21px;line-height:1;font-weight:800}.fleet-slot small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fleet-slot.fleet-selected{border-color:#ffd66b;background:#413923}.fleet-rainbow{background:linear-gradient(100deg,#ff526a,#ffd94c,#56e58a,#4aa7ff,#be83ff);background-clip:text;-webkit-background-clip:text;color:transparent!important}
+.fleet-note,.fleet-synergies{text-align:center;font-size:10px;margin-top:3px;color:#c0d3e9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fleet-synergies{color:#8cecff}.fleet-guide{position:absolute;inset:0;z-index:45;padding:8px;background:#0b1325f5;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:11px;color:#e5edff}.fleet-guide h2,.fleet-guide p{margin:2px}.fleet-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left;gap:3px}.fleet-guide-grid div{padding:3px;border:1px solid #33435c;border-radius:4px}.tower-arena canvas{touch-action:none;cursor:crosshair}
+
+/* Compact fleet HUD: give more vertical room to the arena without shrinking tap targets excessively. */
+.fleet-panel{padding:3px 5px;}
+.fleet-heading{margin-bottom:2px;font-size:11px;line-height:20px;}
+.fleet-heading button{padding:1px 7px;line-height:18px;}
+.fleet-slots{gap:3px;}
+.fleet-slot{min-height:32px;padding:1px 3px;gap:3px;}
+.fleet-slot span{font-size:18px;}
+.fleet-note{margin-top:2px;line-height:12px;font-size:10px;}
+.fleet-synergies{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 8px;white-space:normal;overflow:visible;text-overflow:clip;margin-top:2px;line-height:13px;font-size:10px;}
+.tower-shop{padding:3px 5px;}
+.tower-shop-heading{margin-bottom:3px;font-size:11px;line-height:14px;}
+.tower-shop-grid{gap:3px;}
+.tower-upgrade{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 3px;padding:3px 4px;min-height:35px;align-items:center;}
+.tower-upgrade-name{grid-column:1/-1;font-size:10px;line-height:12px;}
+.tower-upgrade-name small{font-size:9px;}
+.tower-upgrade-value{font-size:10px;line-height:13px;}
+.tower-upgrade-value span{font-size:9px;}
+.tower-upgrade-cost{padding:1px 3px;font-size:10px;line-height:13px;white-space:nowrap;}
+.tower-hint{display:none;}
+@media(max-width:380px){.tower-upgrade-value span{font-size:8px;}.tower-upgrade-value{font-size:9px;}.tower-upgrade-cost{padding:1px 2px;}.tower-upgrade-name{font-size:9px;}}
+@media(max-height:560px){.tower-shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.tower-upgrade{min-height:31px;}}
+
+/* Fleet command console — independent design, compact one-line upgrade strip. */
+.fleet-ability-hud{position:absolute;top:22px;left:7px;z-index:5;pointer-events:none;text-align:left!important;display:flex;flex-direction:column;gap:2px;padding:5px 6px;background:rgba(8,11,24,.76);border-left:2px solid #536987;font-size:10px;line-height:1.25;max-width:78%;border-radius:0 4px 4px 0;text-shadow:0 1px 2px #000;}
+.fleet-ability-hud strong{color:#b6c8dd;font-size:9px;letter-spacing:1px;font-weight:600;}
+.fleet-ability-hud small{color:#bdc9dd;font-size:9px;}.ability-dot{font-size:8px;}
+.command-dock{flex:0 0 auto;background:#0c1420;border-top:1px solid #34485b;padding:3px 5px 5px;}
+.command-caption{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#8da5b8;line-height:14px;margin-bottom:2px;}.command-caption strong{color:#c6e0f0;letter-spacing:1px;}
+.command-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;}
+.command-action{--accent:#8cecff;min-width:0;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#edf6ff;background:linear-gradient(180deg,#172433,#101923);border:0;border-top:2px solid var(--accent);border-radius:2px 2px 7px 7px;padding:3px 1px;cursor:pointer;touch-action:manipulation;font-family:inherit;line-height:1.15;}
+.command-action:disabled{opacity:.5;cursor:default;}.command-action:active:not(:disabled){background:#294052;transform:translateY(1px)}
+.command-name{font-size:10px;font-weight:700;white-space:nowrap;}.command-name i{font-style:normal;color:var(--accent);margin-right:3px;}.command-value{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}.command-value small{font-size:8px;color:#9eacbc;font-weight:400;}.command-cost{font-size:10px;color:#ffdc83;font-weight:700;white-space:nowrap;}.command-damage{--accent:#ff927b;}.command-attackSpeed{--accent:#ffcf66;}.command-piercing{--accent:#b5a1ff;}.command-maxHp{--accent:#65df9e;}
+.fleet-synergies{justify-content:flex-start;text-align:left;gap:0 6px;font-size:10px;}.fleet-slot{min-height:30px;}
+@media(max-height:560px){.command-action{min-height:40px;}.command-caption{display:none;}.fleet-ability-hud{font-size:9px;}}
+
+.tower-actions{display:flex;gap:4px;align-items:center}.tower-actions button:first-child{font-size:17px;padding:2px 7px;line-height:19px}.screen-hint{font-size:10px;display:flex;align-items:center;justify-content:space-between;color:#ffdc83;gap:4px}.screen-hint button{background:none;color:inherit;border:0;font-size:16px}.fleet-selected-detail{display:flex;align-items:baseline;justify-content:center;gap:4px 7px;flex-wrap:wrap;padding:3px 4px;background:#17263a;border:1px solid #39516a;border-radius:4px;font-size:10px;line-height:1.3;margin-top:2px;color:#e2edf9}.fleet-selected-detail strong{white-space:nowrap}.tower-screen:fullscreen{height:100%;width:100%;}.tower-screen:-webkit-full-screen{height:100%;width:100%;}.install-button{margin:10px auto 0;display:block;background:#202a42;color:#dceaff;border:1px solid #536783;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}.install-help{font-size:12px;line-height:1.5;color:#c8d8ee;margin:8px auto;max-width:340px;text-align:center}
+
+/* Fixed-height fleet readouts: tapping a slot never changes arena dimensions. */
+.fleet-note{height:12px;min-height:12px;line-height:12px;}
+.fleet-selected-detail{box-sizing:border-box;height:28px;min-height:28px;max-height:28px;overflow:hidden;align-content:center;line-height:11px;padding:1px 4px;gap:0 5px;font-size:10px;}
+.fleet-detail-placeholder{color:#899bb2;}
+.fleet-synergies{box-sizing:border-box;height:26px;min-height:26px;max-height:26px;overflow:hidden;align-content:start;line-height:13px;gap:0 6px;font-size:9px;}
+.fleet-ability-hud{max-width:90%;gap:4px;}
+.fleet-ability-hud .fleet-ability-detail{display:block;color:#d1dbe8;font-size:9px;line-height:1.35;padding-left:10px;}
+
+.fleet-synergies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;}
+.fleet-synergies span{white-space:nowrap;line-height:13px;}
+.fleet-synergies .fleet-detail-placeholder{grid-column:1/-1;}
+
+.fleet-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}.fleet-slot{flex-direction:column;gap:0;min-height:33px;padding:1px}.fleet-slot span{font-size:18px}.fleet-slot small{font-size:9px;max-width:100%}.fleet-slot.fleet-target{border-color:#8cecff;background:#1d3b4d}.fleet-merge-row{height:24px;display:flex;align-items:center;gap:4px;overflow:hidden;font-size:10px}.fleet-merge-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fleet-merge-row button{background:#23394e;color:#d7f3ff;border:1px solid #4e718c;border-radius:4px;font-size:10px;padding:2px 7px;white-space:nowrap}.fleet-merge-row button:disabled{opacity:.4}
+
+/* V7: compact full-width battlefield, fixed dock geometry. */
+.tower-shell{max-width:none;width:100%;}
+.tower-screen{padding-left:0;padding-right:0;}
+.tower-arena canvas{width:100%;height:100%;object-fit:fill;}
+.tower-top{padding:2px 4px;}
+.tower-title{margin-bottom:1px;font-size:11px;gap:3px;}
+.tower-title button{padding:2px 6px;font-size:10px;line-height:18px;}
+.tower-actions button:first-child{padding:1px 5px;line-height:18px;font-size:15px;}
+.tower-stats{gap:1px;}.tower-stats small{font-size:8px;line-height:10px;}.tower-stats b{font-size:11px;line-height:13px;}
+.tower-hp{margin-top:2px;height:11px;line-height:11px;font-size:9px;}
+.tower-arena-label{top:3px;left:auto;right:4px;transform:none;font-size:8px;}
+.fleet-ability-hud{top:3px;left:3px;padding:1px 3px;gap:2px;background:transparent;border:0;border-radius:0;max-width:70%;font-size:9px;line-height:1.1;text-shadow:0 1px 2px #000,0 0 3px #000;}
+.fleet-ability-hud .fleet-ability-detail{font-size:8px;line-height:1.1;padding-left:8px;}
+.fleet-panel{padding:2px 3px;}.fleet-heading{line-height:15px;margin-bottom:1px;font-size:10px;}.fleet-heading button{line-height:15px;padding:0 6px;}
+.fleet-slots{gap:2px;}.fleet-slot{min-height:29px;}.fleet-slot span{font-size:16px;}.fleet-slot small{font-size:8px;}
+.fleet-slot.fleet-compatible{background:#284259;border-color:#99dbf7;box-shadow:inset 0 0 0 1px #8cecff;}.fleet-slot.fleet-compatible span{filter:brightness(1.5);}.fleet-slot.fleet-compatible small{color:#e3faff;}.fleet-slot.fleet-compatible small::after{content:' ＋';}
+.fleet-merge-row{height:21px;font-size:9px;}.fleet-merge-row button{padding:1px 6px;}
+.fleet-selected-detail{height:24px;min-height:24px;max-height:24px;font-size:9px;line-height:10px;margin-top:1px;}
+.fleet-synergies{height:22px;min-height:22px;max-height:22px;line-height:11px;margin-top:1px;overflow:auto;}.fleet-synergies span{line-height:11px;font-size:9px;}
+.command-dock{padding:2px 3px 3px;}.command-caption{line-height:11px;font-size:9px;margin-bottom:1px;}.command-grid{gap:2px;}.command-action{min-height:37px;padding:1px;gap:0;}.command-name,.command-cost{font-size:9px;}.command-value{font-size:11px;}
+.home-fullscreen{display:inline-flex;align-items:center;gap:5px;background:#28274b;border:1px solid #927dff;color:#eae4ff;padding:9px 12px;border-radius:9px;font-weight:700;white-space:nowrap;}.home-login{margin-bottom:12px;font-size:12px;padding:5px 12px;}.header{gap:8px;}
+@media(max-width:400px){.header{padding:16px 12px;}.logo{font-size:15px;gap:5px;}.home-fullscreen{padding:8px;font-size:12px;}}
+
+.fleet-heading button.auto-merge-on{color:#82f5bd;border-color:#4d9975;background:#15392e;}
+
+.fleet-heading{gap:3px}.fleet-heading button{white-space:nowrap;padding-inline:4px}.fleet-heading strong,.fleet-heading span{white-space:nowrap}
+
+.fleet-merge-row button.fleet-discard{background:#391e2c;color:#ff9aa6;border-color:#a54d62;}

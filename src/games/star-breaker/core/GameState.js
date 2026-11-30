@@ -33,10 +33,7 @@ export default class GameState {
     }
 
     this.elapsedTime += deltaTime;
-    this.remainingTime = Math.max(
-      0,
-      this.duration - this.elapsedTime
-    );
+    this.remainingTime = Number.isFinite(this.duration) ? Math.max(0, this.duration - this.elapsedTime) : Infinity;
 
     if (this.remainingTime <= 0) {
       this.end();

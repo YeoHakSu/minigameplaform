@@ -99,7 +99,7 @@ export default class WeaponManager {
           speed: weapon.projectileSpeed,
           radius: weapon.radius,
           color: weapon.homing ? "#ffd84d" : weapon.color,
-          lifetime: 2,
+          lifetime: Math.max(2, weapon.range / weapon.projectileSpeed + 0.5),
           piercing: weapon.piercing,
           homing: weapon.homing,
           homingTurnRate: weapon.homingTurnRate || 0,

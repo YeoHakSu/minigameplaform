@@ -1,3 +1,6 @@
+import Fleet, { COLORS, START_GOLD } from "./Fleet.js";
+
+export const BOSS_COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "purple"];
 
 import Player from "../entities/Player.js";
 import Enemy from "../entities/Enemy.js";
@@ -13,7 +16,7 @@ export default class GameEngine {
     this.height = canvas.height;
 
     this.config = {
-      duration: 90,
+      duration: Infinity,
       enemySpawnInterval: 0.4,
       ...config,
     };
@@ -21,13 +24,13 @@ export default class GameEngine {
     this.state = new GameState(this.config.duration);
     this.player = new Player(this.width / 2, this.height / 2);
     this.weaponManager = new WeaponManager();
+    this.gold = START_GOLD;
+    this.fleet = new Fleet(this);
+    this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0 };
+    this.goldEffects = [];
+    this.weaponManager.weapons.laser.range = Math.hypot(this.width, this.height) + 100;
 
     this.enemies = [];
-    this.experienceOrbs = [];
-    this.upgradeChoices = [];
-    this.bossUpgradeChoices = [];
-    this.bossWeaponLevels = {};
-    this.bossWeaponTimers = {};
     this.keys = {};
     this.mobileInput = { x: 0, y: 0 };
 
@@ -35,9 +38,12 @@ export default class GameEngine {
     this.spawnTimer = 0;
     this.lastShot = 0;
     this.nextBossTime = 30;
+    this.bossSpawnCount = 0;
 
     this.animationId = null;
     this.running = false;
+    this.revived = false;
+    this.musicMuted = false;
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -47,12 +53,23 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
+  resize(width,height) {
+    if(width===this.width&&height===this.height)return;
+    const dx=(width-this.width)/2,dy=(height-this.height)/2;
+    const move=o=>{if(Number.isFinite(o.x))o.x+=dx;if(Number.isFinite(o.y))o.y+=dy;if(Number.isFinite(o.tx))o.tx+=dx;if(Number.isFinite(o.ty))o.ty+=dy;};
+    for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.goldEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
+    for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
+    this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;
+    this.player.x=width/2;this.player.y=height/2;
+    this.weaponManager.weapons.laser.range=Math.hypot(width,height)+100;
+  }
+
   initAudio() {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
       this.audioContext = this.audioContext || new AudioContextClass();
-      if (this.audioContext.state === "suspended") this.audioContext.resume();
+      if (this.audioContext.state === "suspended") this.audioContext.resume().catch(() => {});
       this.audioEnabled = true;
     } catch { this.audioEnabled = false; }
   }
@@ -82,11 +99,11 @@ export default class GameEngine {
   }
 
   startBackgroundMusic() {
-    if (!this.audioEnabled || !this.audioContext || this.musicTimer) return;
+    if (!this.audioEnabled || !this.audioContext || this.musicTimer || this.musicMuted) return;
     const context = this.audioContext;
     const master = context.createGain();
     master.gain.setValueAtTime(0.0001, context.currentTime);
-    master.gain.linearRampToValueAtTime(0.018, context.currentTime + 1.2);
+    master.gain.linearRampToValueAtTime(0.16, context.currentTime + 1.2);
     master.connect(context.destination);
     this.musicGain = master;
 
@@ -126,7 +143,7 @@ export default class GameEngine {
       step += 1;
     };
     playMusicNote();
-    this.musicTimer = window.setInterval(playMusicNote, 250);
+    this.musicTimer = window.setInterval(playMusicNote, 220);
   }
 
   stopBackgroundMusic() {
@@ -156,6 +173,29 @@ export default class GameEngine {
     this.lastTime = performance.now();
     this.render();
     this.animationId = requestAnimationFrame(this.loop);
+  }
+
+  setMusicMuted(muted) {
+    this.musicMuted = muted;
+    if (muted) this.stopBackgroundMusic();
+    else if (this.running) {
+      this.initAudio();
+      this.startBackgroundMusic();
+    }
+  }
+
+  revive() {
+    if (this.running || !this.state.gameOver || this.revived) return false;
+    this.revived = true;
+    // Preserve score, gold, stage, upgrades and existing enemies.
+    const remaining = Math.max(0, this.state.duration - this.state.elapsedTime);
+    if (remaining <= 0) this.state.duration = this.state.elapsedTime + 30;
+    this.state.remainingTime = this.state.duration - this.state.elapsedTime;
+    this.player.alive = true;
+    this.player.hp = this.player.maxHp;
+    this.player.invulnerableTime = 3;
+    this.start();
+    return true;
   }
 
   handleKeyDown(event) {
@@ -198,7 +238,8 @@ export default class GameEngine {
 
     this.spawnTimer += deltaTime;
     const difficultyTime = this.state.elapsedTime;
-    const spawnInterval = Math.max(0.28, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15)));
+    const density = difficultyTime < 20 ? 0.55 : difficultyTime < 40 ? 0.8 : difficultyTime < 80 ? 1 : 1.15;
+    const spawnInterval = Math.max(0.28, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15))) / density;
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
@@ -217,17 +258,17 @@ export default class GameEngine {
       (enemy) => enemy.alive
     );
 
-    this.collectExperienceOrbs();
+    this.goldEffects = this.goldEffects.filter(e => this.state.elapsedTime - e.time < 1.0);
 
     this.autoAttack(deltaTime);
 
     this.weaponManager.update(deltaTime, {
       player: this.player,
-      enemies: this.enemies,
+      enemies: this.enemies.filter(enemy=>!enemy.isComet),
       width: this.width,
       height: this.height,
     });
-    this.updateBossWeapons(deltaTime);
+    this.fleet.update(deltaTime);
 
     this.checkProjectileCollisions();
     this.checkPlayerCollisions();
@@ -237,14 +278,16 @@ export default class GameEngine {
   spawnBoss() {
     const boss = new Enemy(this.width / 2, -60, "boss");
     const stage = Math.floor(this.state.elapsedTime / 30);
-    boss.maxHp = Math.round(900 * 1.04 * Math.pow(1.35, stage));
+    boss.maxHp = Math.round(900 * 1.04 * 0.8 * Math.pow(1.35, stage));
     boss.hp = boss.maxHp;
-    boss.speed = 38 + stage * 4;
-    boss.radius = 46;
+    boss.speed = (38 + stage * 4) * .8;
+    boss.radius = 52;
     boss.damage = 25 + stage * 5;
     boss.score = 2500;
     boss.xp = 60;
-    boss.color = "#ff335d";
+    boss.colorId = BOSS_COLOR_ORDER[this.bossSpawnCount % BOSS_COLOR_ORDER.length];
+    boss.color = COLORS[boss.colorId].hex;
+    this.bossSpawnCount += 1;
     boss.isBoss = true;
     this.enemies.push(boss);
   }
@@ -280,6 +323,14 @@ export default class GameEngine {
     }
 
     const enemy = new Enemy(x, y, type);
+    if(enemy.colorId==='rainbow'){
+      enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
+      const direction=Math.random()<.5?1:-1;
+      const startY=this.height*(.15+Math.random()*.7),endY=this.height*(.15+Math.random()*.7);
+      enemy.x=direction>0?-enemy.radius:this.width+enemy.radius;enemy.y=startY;
+      enemy.arenaWidth=this.width;enemy.vx=direction*720;enemy.vy=(endY-startY)*720/(this.width+2*enemy.radius);
+      this.enemies.push(enemy);return;
+    }
     const difficultyStage = Math.floor(this.state.elapsedTime / 15);
     const hpMultiplier = Math.pow(1.18, difficultyStage);
     const speedMultiplier = Math.pow(1.07, difficultyStage);
@@ -296,12 +347,9 @@ export default class GameEngine {
     if (!weapon) return;
 
     const nearestEnemy = this.findNearestEnemy();
-    const laserTarget = nearestEnemy || {
-      x: this.player.x,
-      y: this.player.y - 1,
-    };
+    if (!nearestEnemy) return;
+    const laserTarget = nearestEnemy;
 
-    // The existing laser projectile gains curved homing only when that buff is selected.
     if (this.weaponManager.fireWeapon("laser", this.player, laserTarget)) {
       this.playTone(520, 0.045, "triangle", 0.012, 300);
     }
@@ -312,7 +360,7 @@ export default class GameEngine {
     let nearestDistance = Infinity;
 
     for (const enemy of this.enemies) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || enemy.isComet) continue;
 
       const distance = Math.hypot(
         enemy.x - this.player.x,
@@ -333,23 +381,13 @@ export default class GameEngine {
 
     for (const projectile of projectiles) {
       for (const enemy of this.enemies) {
-        if (!enemy.alive) continue;
+        if (!enemy.alive || enemy.isComet) continue;
 
+        if(projectile.fleetHit && projectile.canHit(enemy))this.fleet.applyHitEffect(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy);
         if (projectile.hit(enemy)) {
+          if(projectile.fleetHit)this.fleet.chainAttack(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy,projectile.damage);
           if (!enemy.alive && !enemy.rewardGiven) {
-            enemy.rewardGiven = true;
-
-            const reward = enemy.getReward();
-
-            this.state.addKill(reward.score);
-            if (enemy.isBoss) this.createBossUpgradeChoices();
-            this.experienceOrbs.push({
-              x: enemy.x,
-              y: enemy.y,
-              value: reward.xp,
-              radius: 7,
-              pulse: Math.random() * Math.PI * 2,
-            });
+            this.awardEnemy(enemy);
           }
         }
       }
@@ -360,207 +398,52 @@ export default class GameEngine {
     );
   }
 
-  collectExperienceOrbs() {
-    const magnetLevel = this.player.buffLevels?.magnetRange || 0;
-    const magnetRadius = 186 * Math.pow(1.25, magnetLevel);
-    // Include the orb's visible radius and a small tolerance so it cannot
-    // remain visually stuck just outside the player's pickup boundary.
-    const pickupRadius = this.player.radius + 7 + 8;
-    const magnetSpeed = 78;
-
-    this.experienceOrbs = this.experienceOrbs.filter((orb) => {
-      if (this.state.paused) return true;
-
-      let dx = this.player.x - orb.x;
-      let dy = this.player.y - orb.y;
-      let distance = Math.hypot(dx, dy);
-
-      if (distance <= magnetRadius && distance > 0) {
-        const pullDistance = Math.min(distance, magnetSpeed * 0.05);
-        orb.x += (dx / distance) * pullDistance;
-        orb.y += (dy / distance) * pullDistance;
-
-        // Recalculate after moving; the old code tested the pre-move
-        // distance, which could leave an orb sitting on the pickup edge.
-        dx = this.player.x - orb.x;
-        dy = this.player.y - orb.y;
-        distance = Math.hypot(dx, dy);
-      }
-
-      if (distance <= pickupRadius) {
-        this.state.addExperience(orb.value);
-        if (this.state.paused) this.createUpgradeChoices();
-        return false;
-      }
-      return true;
-    });
-  }
-
-  createBossUpgradeChoices() {
-    const pool = [
-      { id: "guardianSword", name: "수호자의 검", icon: "⚔️", description: "플레이어 주위를 회전하며 적을 베어냅니다." },
-      { id: "lightningOrb", name: "번개의 구슬", icon: "⚡", description: "가까운 적에게 번개를 내리치고 주변으로 연쇄 피해를 줍니다." },
-      { id: "phoenixFlame", name: "불사조의 불꽃", icon: "🔥", description: "가장 가까운 적에게 불꽃을 날려 큰 피해를 줍니다." },
-      { id: "spirit", name: "수호령", icon: "👻", description: "영혼 동료가 적을 추적해 공격합니다." },
-      { id: "meteorSeal", name: "유성의 인장", icon: "☄️", description: "주기적으로 적 무리에 유성을 떨어뜨립니다." },
-    ];
-    // 이미 획득한 무기도 후보에서 제외하지 않습니다. 다시 선택하면 해당 무기의 레벨이 오릅니다.
-    this.bossUpgradeChoices = [...pool]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
-      .map((item) => ({
-        ...item,
-        level: (this.bossWeaponLevels[item.id] || 0) + 1,
-        description: `${item.description} (선택 후 Lv.${(this.bossWeaponLevels[item.id] || 0) + 1})`,
-      }));
-    this.state.pause();
-  }
-
-  chooseBossUpgrade(id) {
-    if (!this.state.paused || this.state.gameOver || !this.bossUpgradeChoices?.length) return false;
-    const choice = this.bossUpgradeChoices.find((item) => item.id === id);
-    if (!choice) return false;
-    this.bossWeaponLevels[id] = (this.bossWeaponLevels[id] || 0) + 1;
-    this.bossWeaponTimers[id] ??= 0;
-    this.bossUpgradeChoices = [];
-    this.state.resumeAfterUpgrade();
-    return true;
-  }
-
-  updateBossWeapons(deltaTime) {
-    const levels = this.bossWeaponLevels;
-    const player = this.player;
-    const enemies = this.enemies.filter((enemy) => enemy.alive);
-    const nearest = () => enemies.reduce((best, enemy) => {
-      const d = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-      return !best || d < best.distance ? { enemy, distance: d } : best;
-    }, null);
-
-    for (const [id, level] of Object.entries(levels)) {
-      this.bossWeaponTimers[id] = (this.bossWeaponTimers[id] || 0) - deltaTime;
-      const target = nearest();
-      if (id === "guardianSword") {
-        this.bossWeaponTimers[id] = Math.max(0, this.bossWeaponTimers[id]);
-        // Orbit around the player; the blade points radially outward without spinning.
-        const angle = this.state.elapsedTime * (1.8 + level * 0.15);
-        const orbitRadius = 58 + level * 4;
-        const sx = player.x + Math.cos(angle) * orbitRadius;
-        const sy = player.y + Math.sin(angle) * orbitRadius;
-        if (this.bossWeaponTimers[id] <= 0) {
-          for (const enemy of enemies) {
-            if (Math.hypot(enemy.x - sx, enemy.y - sy) < enemy.radius + 17) {
-              enemy.hp -= 24 + level * 14;
-              if (enemy.hp <= 0) this.defeatEnemy(enemy);
-            }
-          }
-          this.bossWeaponTimers[id] = 0.16;
-        }
-        this.bossWeaponPositions = { x: sx, y: sy };
-      } else if (this.bossWeaponTimers[id] <= 0 && target) {
-        if (id === "lightningOrb") {
-          const damage = 42 + level * 24;
-          target.enemy.hp -= damage;
-          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
-          const chain = enemies
-            .filter((e) => e !== target.enemy && Math.hypot(e.x - target.enemy.x, e.y - target.enemy.y) < 150)
-            .slice(0, 2 + level);
-          chain.forEach((e) => {
-            e.hp -= damage * 0.55;
-            if (e.hp <= 0) this.defeatEnemy(e);
-          });
-          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.24, seed: Math.random() };
-          this.playLightningSound();
-          this.bossWeaponTimers[id] = Math.max(0.65, 1.8 - level * 0.12);
-        } else if (id === "phoenixFlame") {
-          target.enemy.hp -= 85 + level * 42;
-          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
-          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.3 };
-          this.bossWeaponTimers[id] = Math.max(0.5, 1.35 - level * 0.1);
-        } else if (id === "spirit") {
-          target.enemy.hp -= 32 + level * 20;
-          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
-          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.2 };
-          this.bossWeaponTimers[id] = Math.max(0.3, 0.9 - level * 0.06);
-        } else if (id === "meteorSeal") {
-          const radius = 105 + level * 12;
-          enemies.filter((e) => Math.hypot(e.x - target.enemy.x, e.y - target.enemy.y) < radius)
-            .forEach((e) => {
-              e.hp -= 95 + level * 45;
-              if (e.hp <= 0) this.defeatEnemy(e);
-            });
-          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.35, radius };
-          this.bossWeaponTimers[id] = Math.max(1.2, 3.2 - level * 0.18);
-        }
-      }
-    }
-  }
-
   defeatEnemy(enemy) {
     if (!enemy.alive || enemy.rewardGiven) return;
     enemy.alive = false;
+    this.awardEnemy(enemy);
+  }
+
+  awardEnemy(enemy) {
+    if (enemy.isComet || enemy.rewardGiven || this.state.gameOver) return;
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
     this.state.addKill(reward.score);
-    if (enemy.isBoss) this.createBossUpgradeChoices();
-    this.experienceOrbs.push({
-      x: enemy.x, y: enemy.y, value: reward.xp, radius: 7,
-      pulse: Math.random() * Math.PI * 2,
-    });
+    const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold));
+    this.gold += amount;
+    this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
   }
 
-  createUpgradeChoices() {
-    const pool = [
-      { id: "attackSpeed", name: "공속 +30%", description: "발사 간격 감소", icon: "⚡" },
-      { id: "damage", name: "공격력 +25%", description: "레이저 피해 증가", icon: "💥" },
-      { id: "magnetRange", name: "자석 범위 +25%", description: "경험치 구슬을 더 먼 거리에서 끌어옵니다.", icon: "🧲" },
-      { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
-      { id: "projectileCount", name: "발사체 +1", description: "한 번 공격할 때 발사되는 탄환 수 증가", icon: "✦" },
-      { id: "homing", name: "유도 탄환", description: "일반 탄환을 유도 탄환으로 변환", icon: "🎯" },
+  getShop() {
+    const w = this.weaponManager.weapons.laser;
+    const definitions = [
+      { id: "damage", name: "공격력", icon: "⚔", base: 20, max: 25, value: w.damage.toFixed(1), next: (w.damage + 5).toFixed(1) },
+      { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 25, max: 12, value: (1 / w.cooldown).toFixed(2), next: (1 / Math.max(0.20, w.cooldown * 0.90)).toFixed(2) },
+      { id: "piercing", name: "관통", icon: "➤", base: 90, max: 5, value: String(w.piercing), next: String(w.piercing + 1) },
+      { id: "maxHp", name: "최대 체력", icon: "♥", base: 20, max: 20, value: String(this.player.maxHp), next: String(this.player.maxHp + 20) },
     ];
-    const availablePool = pool.filter((choice) => choice.id !== "homing" || !this.weaponManager.weapons.laser.homing);
-    this.upgradeChoices = [...availablePool].sort(() => Math.random() - 0.5).slice(0, 3);
+    return definitions.map(item => ({ ...item, level: this.shopLevels[item.id], cost: Math.ceil(item.base * Math.pow(1.28, this.shopLevels[item.id])), capped: this.shopLevels[item.id] >= item.max }));
   }
 
-  chooseUpgrade(id) {
-    if (!this.state.paused || this.state.gameOver) return false;
-    const weapon = this.weaponManager.weapons.laser;
-    const levels = this.player.buffLevels || (this.player.buffLevels = {});
+  buyUpgrade(id) {
+    if (!this.running || this.state.gameOver || this.state.paused) return false;
+    const item = this.getShop().find(i => i.id === id);
+    if (!item || item.capped || this.gold < item.cost) return false;
+    const w = this.weaponManager.weapons.laser;
+    this.gold -= item.cost;
+    this.shopLevels[id] += 1;
     switch (id) {
-      case "attackSpeed":
-        weapon.cooldown = Math.max(0.18, weapon.cooldown * 0.7);
-        levels.attackSpeed = (levels.attackSpeed || 1) + 1;
-        break;
-      case "damage":
-        weapon.damage *= 1.25;
-        levels.damage = (levels.damage || 1) + 1;
-        break;
-      case "magnetRange":
-        levels.magnetRange = (levels.magnetRange || 0) + 1;
-        break;
-      case "piercing":
-        weapon.piercing = (weapon.piercing || 0) + 1;
-        levels.piercing = (levels.piercing || 0) + 1;
-        break;
-      case "projectileCount":
-        weapon.projectileCount = Math.min(8, (weapon.projectileCount || 1) + 1);
-        levels.projectileCount = (levels.projectileCount || 1) + 1;
-        break;
-      case "homing":
-        if (weapon.homing) return false;
-        weapon.homing = true;
-        weapon.homingTurnRate = 2.1;
-        levels.homing = 1;
-        break;
-      default:
-        return false;
+      case "damage": w.damage += 5; break;
+      case "attackSpeed": w.cooldown = Math.max(0.20, w.cooldown * 0.90); break;
+      case "piercing": w.piercing += 1; break;
+      case "maxHp": this.player.maxHp += 20; this.player.heal(20); break;
     }
-    this.upgradeChoices = [];
-    this.state.resumeAfterUpgrade();
     return true;
   }
 
   checkPlayerCollisions() {
     for (const enemy of this.enemies) {
+      if(enemy.isComet)continue;
       const distance = Math.hypot(
         enemy.x - this.player.x,
         enemy.y - this.player.y
@@ -570,7 +453,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        this.player.takeDamage(enemy.damage);
+        if (enemy.alive) this.player.takeDamage(enemy.damage * (1 - this.fleet.bonuses.defense));
       }
     }
 
@@ -603,34 +486,21 @@ export default class GameEngine {
       ctx.stroke();
     }
 
-    this.enemies.forEach((enemy) => {
-      enemy.draw(ctx);
-    });
+    this.enemies.forEach((enemy) => { enemy.draw(ctx); });
 
-    this.drawExperienceOrbs(ctx);
+    ctx.save();
+    ctx.font = "bold 24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd66b";
+    for (const effect of this.goldEffects) {
+      const age = this.state.elapsedTime - effect.time;
+      ctx.globalAlpha = Math.max(0, 1 - age);
+      ctx.fillText(`+${effect.amount}`, effect.x, effect.y - 22 - age * 45);
+    }
+    ctx.restore();
+    this.fleet.draw(ctx);
     this.drawPlayer(ctx);
-    this.drawBossWeapons(ctx);
     this.drawProjectiles(ctx);
-  }
-
-  drawExperienceOrbs(ctx) {
-    this.experienceOrbs.forEach((orb) => {
-      orb.pulse += 0.08;
-      const glow = orb.radius + 3 + Math.sin(orb.pulse) * 2;
-      ctx.save();
-      ctx.shadowColor = "#65f5ff";
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = "#75f7ff";
-      ctx.beginPath();
-      ctx.arc(orb.x, orb.y, glow, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#eaffff";
-      ctx.beginPath();
-      ctx.arc(orb.x, orb.y, orb.radius * 0.48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    });
   }
 
   drawPlayer(ctx) {
@@ -639,6 +509,7 @@ export default class GameEngine {
 
     ctx.save();
     ctx.translate(player.x, player.y);
+    ctx.scale(1.18,1.18);
 
     // Omnidirectional energy core: the four emitters make its attack coverage clear.
     const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 43);
@@ -749,67 +620,6 @@ export default class GameEngine {
     ctx.restore();
   }
 
-  drawBossWeapons(ctx) {
-    const level = this.bossWeaponLevels.guardianSword || 0;
-    if (level > 0 && this.bossWeaponPositions) {
-      const dx = this.bossWeaponPositions.x - this.player.x;
-      const dy = this.bossWeaponPositions.y - this.player.y;
-      ctx.save();
-      ctx.translate(this.bossWeaponPositions.x, this.bossWeaponPositions.y);
-      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-      ctx.shadowColor = "#e7f4ff";
-      ctx.shadowBlur = 22;
-      ctx.fillStyle = "#f4fbff";
-      ctx.strokeStyle = "#7ddfff";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, -42);
-      ctx.lineTo(10, -13);
-      ctx.lineTo(7, 13);
-      ctx.lineTo(0, 23);
-      ctx.lineTo(-7, 13);
-      ctx.lineTo(-10, -13);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    const effect = this.bossWeaponEffects;
-    if (effect && effect.until > this.state.elapsedTime) {
-      ctx.save();
-      ctx.strokeStyle = effect.type === "lightningOrb" ? "#ffe76a" : effect.type === "phoenixFlame" ? "#ff8748" : effect.type === "meteorSeal" ? "#ffb45e" : "#c7a7ff";
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 20;
-      ctx.lineWidth = effect.type === "lightningOrb" ? 3.5 : 5;
-      if (effect.type === "lightningOrb") {
-        // Sharp, branching electric arcs with a bright electrical core.
-        for (let branch = 0; branch < 4; branch += 1) {
-          const angle = Math.PI * 2 * branch / 4 + (effect.seed || 0) * 2;
-          const length = 30 + branch * 6;
-          ctx.beginPath();
-          ctx.moveTo(effect.x, effect.y);
-          for (let segment = 1; segment <= 5; segment += 1) {
-            const progress = segment / 5;
-            const jitter = segment === 5 ? 0 : Math.sin(this.state.elapsedTime * 95 + segment * 17 + branch * 11) * 9;
-            const distance = length * progress;
-            ctx.lineTo(effect.x + Math.cos(angle) * distance - Math.sin(angle) * jitter,
-              effect.y + Math.sin(angle) * distance + Math.cos(angle) * jitter);
-          }
-          ctx.stroke();
-        }
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, 5, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, effect.radius || 25, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
   drawProjectiles(ctx) {
     this.weaponManager.getProjectiles().forEach((projectile) => {
       ctx.save();
@@ -859,6 +669,11 @@ export default class GameEngine {
   destroy() {
     this.running = false;
     this.stopBackgroundMusic();
+    if (this.audioContext && this.audioContext.state !== "closed") {
+      this.audioContext.close().catch(() => {});
+    }
+    this.audioContext = null;
+    this.audioEnabled = false;
 
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
