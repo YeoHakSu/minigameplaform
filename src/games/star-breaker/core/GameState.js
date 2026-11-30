@@ -10,7 +10,7 @@ export default class GameState {
 
     this.level = 1;
     this.xp = 0;
-    this.xpToNextLevel = 15;
+    this.xpToNextLevel = 30;
 
     this.status = "READY";
     this.paused = false;
