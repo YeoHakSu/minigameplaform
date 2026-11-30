@@ -44,7 +44,8 @@ export default function StarBreaker({ onExit }) {
     engineRef.current?.setMobileInput(0, 0);
     if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
   };
-\n  const startGame = () => {
+
+  const startGame = () => {
     if (engineRef.current) {
       engineRef.current.destroy();
     }
