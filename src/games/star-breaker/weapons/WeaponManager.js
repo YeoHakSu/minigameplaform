@@ -38,7 +38,9 @@ export default class WeaponManager {
     });
 
     this.projectiles = this.projectiles.filter(
-      (projectile) => !projectile.destroyed
+      (projectile) =>
+        !projectile.destroyed &&
+        !projectile.isOutside(context.width, context.height)
     );
   }
 
