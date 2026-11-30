@@ -338,7 +338,7 @@ export default class GameEngine {
       { id: "moveSpeed", name: "이동 속도 +15%", description: "이동 속도 증가", icon: "👟" },
       { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
       { id: "projectileCount", name: "발사체 +1", description: "한 번 공격할 때 발사되는 탄환 수 증가", icon: "✦" },
-      { id: "homing", name: "유도 탄환", description: "탄환 유도 성능 3배 증가 (1회 획득으로 최대 강화)", icon: "🎯" },
+      { id: "homing", name: "유도 탄환", description: "일반 탄환을 유도 탄환으로 변환", icon: "🎯" },
     ];
     const availablePool = pool.filter((choice) => choice.id !== "homing" || !this.weaponManager.weapons.laser.homing);
     this.upgradeChoices = [...availablePool].sort(() => Math.random() - 0.5).slice(0, 3);
