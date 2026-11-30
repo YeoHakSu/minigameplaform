@@ -203,13 +203,17 @@ export default class GameEngine {
     const weapon = this.weaponManager.weapons.laser;
     if (!weapon) return;
 
-    const target = this.findNearestEnemy() || {
+    const nearestEnemy = this.findNearestEnemy();
+    const laserTarget = nearestEnemy || {
       x: this.player.x,
       y: this.player.y - 1,
     };
 
-    // WeaponManager cooldown is the single source of truth for firing cadence.
-    this.weaponManager.fireWeapon("laser", this.player, target);
+    // Laser fires continuously; homing missiles launch only when an enemy exists.
+    this.weaponManager.fireWeapon("laser", this.player, laserTarget);
+    if (nearestEnemy && this.weaponManager.weapons.missile) {
+      this.weaponManager.fireWeapon("missile", this.player, nearestEnemy);
+    }
   }
 
   findNearestEnemy() {
@@ -337,6 +341,12 @@ export default class GameEngine {
       { id: "moveSpeed", name: "이동 속도 +15%", description: "이동 속도 증가", icon: "👟" },
       { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
     ];
+    const missileWeapon = this.weaponManager.weapons.missile;
+    if (!missileWeapon) {
+      pool.push({ id: "missile", name: "유도탄 획득", description: "가장 가까운 적을 추적하는 미사일 자동 발사", icon: "🚀" });
+    } else {
+      pool.push({ id: "missile", name: "유도탄 강화", description: "미사일 피해량과 발사 속도 증가", icon: "🚀" });
+    }
     this.upgradeChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   }
 
@@ -361,6 +371,19 @@ export default class GameEngine {
         weapon.piercing = (weapon.piercing || 0) + 1;
         levels.piercing = (levels.piercing || 0) + 1;
         break;
+      case "missile": {
+        if (!this.weaponManager.weapons.missile) {
+          this.weaponManager.addWeapon("missile");
+        } else {
+          const missile = this.weaponManager.weapons.missile;
+          missile.damage *= 1.3;
+          missile.cooldown = Math.max(0.85, missile.cooldown * 0.85);
+          missile.level += 1;
+          if (missile.level % 3 === 0) missile.projectileCount = Math.min(3, missile.projectileCount + 1);
+        }
+        levels.missile = this.weaponManager.weapons.missile.level;
+        break;
+      }
       default:
         return false;
     }
