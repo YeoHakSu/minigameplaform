@@ -44,8 +44,8 @@ export default class Enemy {
     this.y = y;
 
     this.type = type;
-    this.maxHp = config.hp;
-    this.hp = config.hp;
+    this.maxHp = Math.round(config.hp * 1.3);
+    this.hp = this.maxHp;
 
     this.speed = config.speed;
     this.radius = config.radius;
