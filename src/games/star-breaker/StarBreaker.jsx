@@ -24,7 +24,7 @@ export default function StarBreaker({ onExit }) {
   const [hp, setHp] = useState(100);
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
-  const [xpToNextLevel, setXpToNextLevel] = useState(15);
+  const [xpToNextLevel, setXpToNextLevel] = useState(30);
   const [upgradeChoices, setUpgradeChoices] = useState([]);
   const [buffLevels, setBuffLevels] = useState({});
 
@@ -84,7 +84,7 @@ export default function StarBreaker({ onExit }) {
     setHp(100);
     setLevel(1);
     setXp(0);
-    setXpToNextLevel(15);
+    setXpToNextLevel(30);
     setUpgradeChoices([]);
     setBuffLevels({});
 
