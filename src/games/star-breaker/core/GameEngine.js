@@ -252,9 +252,9 @@ export default class GameEngine {
   }
 
   collectExperienceOrbs() {
-    const magnetRadius = 95;
+    const magnetRadius = 124;
     const pickupRadius = this.player.radius + 9;
-    const magnetSpeed = 156;
+    const magnetSpeed = 78;
 
     this.experienceOrbs = this.experienceOrbs.filter((orb) => {
       const dx = this.player.x - orb.x;
@@ -285,6 +285,7 @@ export default class GameEngine {
       { id: "moveSpeed", name: "이동 속도 +15%", description: "더 빠르게 이동합니다.", icon: "👟" },
       { id: "maxHp", name: "최대 체력 +20", description: "최대 체력이 증가하고 체력을 회복합니다.", icon: "❤️" },
       { id: "multiShot", name: "다중 발사 +1", description: "한 번에 발사하는 레이저가 하나 늘어납니다.", icon: "✦" },
+      { id: "piercing", name: "관통 +1", description: "레이저가 적을 관통해 뒤에 있는 적도 공격합니다.", icon: "➤" },
     ];
     this.upgradeChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   }
@@ -318,6 +319,10 @@ export default class GameEngine {
       case "multiShot":
         weapon.projectileCount = Math.min(5, (weapon.projectileCount || 1) + 1);
         levels.multiShot = (levels.multiShot || 1) + 1;
+        break;
+      case "piercing":
+        weapon.piercing = true;
+        levels.piercing = (levels.piercing || 0) + 1;
         break;
       default:
         return false;
