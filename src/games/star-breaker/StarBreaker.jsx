@@ -1,7 +1,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import GameEngine from "./core/GameEngine.js";
+import { getWeaponConfig } from "./weapons/configs/weaponConfig.js";
 
+const STARTING_WEAPON = getWeaponConfig("laser");
 const GAME_CONFIG = {
   title: "STAR RUSH",
   duration: 90,
@@ -193,6 +195,17 @@ export default function StarBreaker({ onExit }) {
           <div>KILLS <strong>{kills}</strong></div>
           <div>HP <strong>{hp}</strong></div>
           <div>LEVEL <strong>{level}</strong></div>
+        </div>
+
+        <div className="character-stats" style={{
+          display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "12px",
+          marginBottom: "16px", padding: "14px", background: "#12182b",
+          border: "1px solid #343b5b", borderRadius: "12px", color: "#cbd5e1"
+        }}>
+          <strong style={{ width: "100%", color: "#a995ff", letterSpacing: "2px" }}>CHARACTER · 기본 능력치</strong>
+          <span>공격 속도 <strong style={{ color: "#8cecff" }}>{(1 / STARTING_WEAPON.cooldown).toFixed(2)}발/초</strong></span>
+          <span>공격 간격 <strong style={{ color: "#8cecff" }}>{STARTING_WEAPON.cooldown.toFixed(2)}초</strong></span>
+          <span>공격 사거리 <strong style={{ color: "#8cecff" }}>{STARTING_WEAPON.attackRange} px</strong></span>
         </div>
 
         <div className="star-breaker-game-frame" style={{
