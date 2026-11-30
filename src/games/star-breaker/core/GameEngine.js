@@ -47,9 +47,44 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
+  initAudio() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      this.audioContext = this.audioContext || new AudioContextClass();
+      if (this.audioContext.state === "suspended") this.audioContext.resume();
+      this.audioEnabled = true;
+    } catch { this.audioEnabled = false; }
+  }
+
+  playTone(frequency, duration = 0.07, type = "sine", volume = 0.025, endFrequency = null) {
+    if (!this.audioEnabled || !this.audioContext) return;
+    try {
+      const now = this.audioContext.currentTime;
+      const oscillator = this.audioContext.createOscillator();
+      const gain = this.audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(this.audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration + 0.01);
+    } catch { /* Audio is optional; never interrupt gameplay. */ }
+  }
+
+  playLightningSound() {
+    this.playTone(900, 0.09, "sawtooth", 0.035, 180);
+    this.playTone(1450, 0.055, "square", 0.018, 420);
+  }
+
   start() {
     if (this.running) return;
 
+    this.initAudio();
     this.running = true;
     this.state.start();
 
@@ -216,7 +251,9 @@ export default class GameEngine {
     };
 
     // The existing laser projectile gains curved homing only when that buff is selected.
-    this.weaponManager.fireWeapon("laser", this.player, laserTarget);
+    if (this.weaponManager.fireWeapon("laser", this.player, laserTarget)) {
+      this.playTone(520, 0.045, "triangle", 0.012, 300);
+    }
   }
 
   findNearestEnemy() {
@@ -352,9 +389,11 @@ export default class GameEngine {
       const target = nearest();
       if (id === "guardianSword") {
         this.bossWeaponTimers[id] = Math.max(0, this.bossWeaponTimers[id]);
-        const angle = (this.state.elapsedTime * (1.8 + level * 0.15));
-        const sx = player.x + Math.cos(angle) * (48 + level * 3);
-        const sy = player.y + Math.sin(angle) * (48 + level * 3);
+        // Orbit around the player; the blade points radially outward without spinning.
+        const angle = this.state.elapsedTime * (1.8 + level * 0.15);
+        const orbitRadius = 58 + level * 4;
+        const sx = player.x + Math.cos(angle) * orbitRadius;
+        const sy = player.y + Math.sin(angle) * orbitRadius;
         if (this.bossWeaponTimers[id] <= 0) {
           for (const enemy of enemies) {
             if (Math.hypot(enemy.x - sx, enemy.y - sy) < enemy.radius + 17) {
@@ -377,7 +416,8 @@ export default class GameEngine {
             e.hp -= damage * 0.55;
             if (e.hp <= 0) this.defeatEnemy(e);
           });
-          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.18 };
+          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.24, seed: Math.random() };
+          this.playLightningSound();
           this.bossWeaponTimers[id] = Math.max(0.65, 1.8 - level * 0.12);
         } else if (id === "phoenixFlame") {
           target.enemy.hp -= 85 + level * 42;
@@ -661,15 +701,26 @@ export default class GameEngine {
   drawBossWeapons(ctx) {
     const level = this.bossWeaponLevels.guardianSword || 0;
     if (level > 0 && this.bossWeaponPositions) {
+      const dx = this.bossWeaponPositions.x - this.player.x;
+      const dy = this.bossWeaponPositions.y - this.player.y;
       ctx.save();
-      ctx.shadowColor = "#e7f4ff";
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = "#e7f4ff";
       ctx.translate(this.bossWeaponPositions.x, this.bossWeaponPositions.y);
-      ctx.rotate(this.state.elapsedTime * 5);
+      ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+      ctx.shadowColor = "#e7f4ff";
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = "#f4fbff";
+      ctx.strokeStyle = "#7ddfff";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, -22); ctx.lineTo(6, -4); ctx.lineTo(0, 2); ctx.lineTo(-6, -4);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(0, -42);
+      ctx.lineTo(10, -13);
+      ctx.lineTo(7, 13);
+      ctx.lineTo(0, 23);
+      ctx.lineTo(-7, 13);
+      ctx.lineTo(-10, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
     const effect = this.bossWeaponEffects;
@@ -678,10 +729,32 @@ export default class GameEngine {
       ctx.strokeStyle = effect.type === "lightningOrb" ? "#ffe76a" : effect.type === "phoenixFlame" ? "#ff8748" : effect.type === "meteorSeal" ? "#ffb45e" : "#c7a7ff";
       ctx.fillStyle = ctx.strokeStyle;
       ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 20;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(effect.x, effect.y, effect.radius || 25, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.lineWidth = effect.type === "lightningOrb" ? 3.5 : 5;
+      if (effect.type === "lightningOrb") {
+        // Sharp, branching electric arcs with a bright electrical core.
+        for (let branch = 0; branch < 4; branch += 1) {
+          const angle = Math.PI * 2 * branch / 4 + (effect.seed || 0) * 2;
+          const length = 30 + branch * 6;
+          ctx.beginPath();
+          ctx.moveTo(effect.x, effect.y);
+          for (let segment = 1; segment <= 5; segment += 1) {
+            const progress = segment / 5;
+            const jitter = segment === 5 ? 0 : Math.sin(this.state.elapsedTime * 95 + segment * 17 + branch * 11) * 9;
+            const distance = length * progress;
+            ctx.lineTo(effect.x + Math.cos(angle) * distance - Math.sin(angle) * jitter,
+              effect.y + Math.sin(angle) * distance + Math.cos(angle) * jitter);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(effect.x, effect.y, effect.radius || 25, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
