@@ -34,17 +34,13 @@ export default function App() {
           </div>
 
           <h1>
-            친구보다
-            <br />
-            <span>더 높은 점수</span>를
-            <br />
-            만들 수 있을까?
+            <span>STAR RUSH</span>
           </h1>
 
           <p>
-            단 1분, 당신의 실력을 증명하세요.
+            아케이드 슈팅 게임
             <br />
-            기록을 만들고 친구에게 도전장을 보내세요.
+            적을 처치하고 최고 기록에 도전하세요.
           </p>
 
           <button
