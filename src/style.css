@@ -240,3 +240,36 @@ footer {
     font-size: 14px;
   }
 }
+
+.mobile-joystick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 142px;
+  height: 142px;
+  border-radius: 50%;
+  background: rgba(140, 236, 255, 0.12);
+  border: 2px solid rgba(140, 236, 255, 0.32);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+.joystick-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(140, 236, 255, 0.7);
+  border: 2px solid rgba(255,255,255,0.65);
+  box-shadow: 0 0 20px rgba(140,236,255,0.25);
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .mobile-joystick { display: none; }
+}
+@media (max-width: 767px) {
+  body { overscroll-behavior: none; }
+}
