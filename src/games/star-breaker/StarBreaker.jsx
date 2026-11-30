@@ -118,7 +118,7 @@ export default function StarBreaker({ onExit }) {
   }, []);
 
   return (
-    <main style={{
+    <main className="star-breaker-screen" style={{
       minHeight: "100vh",
       background: "#080b18",
       color: "white",
@@ -156,7 +156,7 @@ export default function StarBreaker({ onExit }) {
         </span>
       </header>
 
-      <section style={{
+      <section className="star-breaker-content" style={{
         maxWidth: "960px",
         margin: "auto"
       }}>
@@ -195,7 +195,7 @@ export default function StarBreaker({ onExit }) {
           <div>LEVEL <strong>{level}</strong></div>
         </div>
 
-        <div style={{
+        <div className="star-breaker-game-frame" style={{
           position: "relative",
           width: "100%",
           overflow: "hidden",
