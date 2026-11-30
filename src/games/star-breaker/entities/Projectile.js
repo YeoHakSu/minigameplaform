@@ -11,6 +11,7 @@ export default class Projectile {
     lifetime = 2,
     piercing = false,
     homing = false,
+    weaponId = "laser",
   }) {
     this.x = x;
     this.y = y;
@@ -24,6 +25,7 @@ export default class Projectile {
     this.lifetime = lifetime;
     this.piercing = piercing;
     this.homing = homing;
+    this.weaponId = weaponId;
 
     this.destroyed = false;
     this.hitTargets = new Set();
