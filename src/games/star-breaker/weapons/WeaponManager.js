@@ -54,7 +54,7 @@ export default class WeaponManager {
   fireWeapon(id, owner, target) {
     const weapon = this.weapons[id];
 
-    if (!weapon || weapon.cooldownRemaining > 0 || !target) {
+    if (!weapon || weapon.cooldownRemaining > 0) {
       return false;
     }
 
@@ -62,9 +62,7 @@ export default class WeaponManager {
     const dy = target.y - owner.y;
     const distance = Math.hypot(dx, dy);
 
-    if (distance > weapon.range || distance === 0) {
-      return false;
-    }
+    if (distance === 0) return false;
 
     const count = weapon.projectileCount ?? 1;
     const baseAngle = Math.atan2(dy, dx);
