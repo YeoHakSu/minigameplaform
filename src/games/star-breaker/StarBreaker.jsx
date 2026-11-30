@@ -232,12 +232,10 @@ export default function StarBreaker({ onExit, autoStart = false }) {
               <div style={{ height: "100%", width: `${Math.min(100, xp / xpToNextLevel * 100)}%`, background: "linear-gradient(90deg,#55dfff,#a995ff)", transition: "width .15s" }} />
             </div>
           </div>}
-          {started && <div className="combat-character-stats" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <span>공속 <strong>Lv.{buffLevels.attackSpeed || 1}</strong></span>
-            <span>사거리 <strong>Lv.{buffLevels.range || 1}</strong></span>
-          </div>}
+
         </div>
 
+        {started && <div style={{display:"flex",justifyContent:"center",gap:"18px",padding:"10px",marginBottom:"12px",background:"#12182b",borderRadius:"10px",fontSize:"14px"}}><span>⚡ 공속 Lv.{buffLevels.attackSpeed||1}</span><span>➤ 관통 Lv.{buffLevels.piercing||0}</span><span>👟 이속 Lv.{buffLevels.moveSpeed||1}</span><span>💥 공격 Lv.{buffLevels.damage||1}</span></div>}
         <div className="star-breaker-game-frame" style={{
           position: "relative",
           width: "100%",
