@@ -13,6 +13,7 @@ export default function StarBreaker({ onExit }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const joystickRef = useRef(null);
+  const touchLayerRef = useRef(null);
   const joystickActiveRef = useRef(false);
   const knobRef = useRef(null);
   const touchOriginRef = useRef(null);
@@ -43,10 +44,10 @@ export default function StarBreaker({ onExit }) {
     event.preventDefault();
     joystickActiveRef.current = true;
     touchOriginRef.current = { x: event.clientX, y: event.clientY };
-    if (joystickRef.current) {
-      joystickRef.current.style.left = `${event.clientX - joystickRef.current.parentElement.getBoundingClientRect().left - 71}px`;
-      joystickRef.current.style.top = `${event.clientY - joystickRef.current.parentElement.getBoundingClientRect().top - 71}px`;
-      joystickRef.current.style.bottom = "auto";
+    if (joystickRef.current && touchLayerRef.current) {
+      const rect = touchLayerRef.current.getBoundingClientRect();
+      joystickRef.current.style.left = event.clientX - rect.left + "px";
+      joystickRef.current.style.top = event.clientY - rect.top + "px";
     }
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
     handleJoystickMove(event);
@@ -212,16 +213,18 @@ export default function StarBreaker({ onExit }) {
 
           {started && (
             <div
-              ref={joystickRef}
-              className="mobile-joystick"
+              ref={touchLayerRef}
+              className="mobile-touch-layer"
               onPointerDown={startTouchControl}
               onPointerMove={handleJoystickMove}
               onPointerUp={stopJoystick}
               onPointerCancel={stopJoystick}
               onLostPointerCapture={stopJoystick}
-              aria-label="이동 조이스틱"
+              aria-label="화면 터치 이동 컨트롤"
             >
-              <div ref={knobRef} className="joystick-knob" />
+              <div ref={joystickRef} className="mobile-joystick">
+                <div ref={knobRef} className="joystick-knob" />
+              </div>
             </div>
           )}
           {!started && (
