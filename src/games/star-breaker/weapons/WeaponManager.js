@@ -77,15 +77,23 @@ export default class WeaponManager {
         : 0;
       const angle = baseAngle + spread;
 
+      // Without homing, keep every shot aimed straight at the target,
+      // but offset its origin sideways so additional shots remain visible.
+      const sideOffset = !weapon.homing && count > 1
+        ? (i - (count - 1) / 2) * 8
+        : 0;
+      const startX = owner.x - Math.sin(baseAngle) * sideOffset;
+      const startY = owner.y + Math.cos(baseAngle) * sideOffset;
+
       const projectileTarget = {
-        x: owner.x + Math.cos(angle) * weapon.range,
-        y: owner.y + Math.sin(angle) * weapon.range,
+        x: startX + Math.cos(angle) * weapon.range,
+        y: startY + Math.sin(angle) * weapon.range,
       };
 
       this.projectiles.push(
         new Projectile({
-          x: owner.x,
-          y: owner.y,
+          x: startX,
+          y: startY,
           target: projectileTarget,
           damage: weapon.damage,
           speed: weapon.projectileSpeed,
