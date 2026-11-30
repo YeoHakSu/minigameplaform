@@ -25,6 +25,9 @@ export default class GameEngine {
     this.enemies = [];
     this.experienceOrbs = [];
     this.upgradeChoices = [];
+    this.bossUpgradeChoices = [];
+    this.bossWeaponLevels = {};
+    this.bossWeaponTimers = {};
     this.keys = {};
     this.mobileInput = { x: 0, y: 0 };
 
@@ -138,6 +141,7 @@ export default class GameEngine {
       width: this.width,
       height: this.height,
     });
+    this.updateBossWeapons(deltaTime);
 
     this.checkProjectileCollisions();
     this.checkPlayerCollisions();
@@ -304,42 +308,112 @@ export default class GameEngine {
   }
 
   createBossUpgradeChoices() {
-    this.bossUpgradeChoices = [
-      { id: "attackSpeed", name: "초고속 연사", description: "공격 속도 대폭 증가", icon: "⚡" },
-      { id: "piercing", name: "절대 관통", description: "레이저 관통 +2", icon: "➤" },
-      { id: "moveSpeed", name: "초가속", description: "이동 속도 +30%", icon: "👟" },
-      { id: "damage", name: "파괴력 폭증", description: "공격력 +50%", icon: "💥" },
+    const pool = [
+      { id: "guardianSword", name: "수호자의 검", icon: "⚔️", description: "플레이어 주위를 회전하며 적을 베어냅니다." },
+      { id: "lightningOrb", name: "번개의 구슬", icon: "⚡", description: "가까운 적에게 번개를 내리치고 주변으로 연쇄 피해를 줍니다." },
+      { id: "phoenixFlame", name: "불사조의 불꽃", icon: "🔥", description: "가장 가까운 적에게 불꽃을 날려 큰 피해를 줍니다." },
+      { id: "spirit", name: "수호령", icon: "👻", description: "영혼 동료가 적을 추적해 공격합니다." },
+      { id: "meteorSeal", name: "유성의 인장", icon: "☄️", description: "주기적으로 적 무리에 유성을 떨어뜨립니다." },
     ];
+    // 이미 획득한 무기도 후보에서 제외하지 않습니다. 다시 선택하면 해당 무기의 레벨이 오릅니다.
+    this.bossUpgradeChoices = [...pool]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map((item) => ({
+        ...item,
+        level: (this.bossWeaponLevels[item.id] || 0) + 1,
+        description: `${item.description} (선택 후 Lv.${(this.bossWeaponLevels[item.id] || 0) + 1})`,
+      }));
     this.state.pause();
   }
 
   chooseBossUpgrade(id) {
     if (!this.state.paused || this.state.gameOver || !this.bossUpgradeChoices?.length) return false;
-    const weapon = this.weaponManager.weapons.laser;
-    const levels = this.player.buffLevels || (this.player.buffLevels = {});
-    switch (id) {
-      case "attackSpeed":
-        weapon.cooldown = Math.max(0.08, weapon.cooldown * 0.7);
-        levels.attackSpeed = (levels.attackSpeed || 1) + 1;
-        break;
-      case "piercing":
-        weapon.piercing = (weapon.piercing || 0) + 2;
-        levels.piercing = (levels.piercing || 0) + 2;
-        break;
-      case "moveSpeed":
-        this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * 1.3);
-        levels.moveSpeed = (levels.moveSpeed || 1) + 1;
-        break;
-      case "damage":
-        weapon.damage *= 1.5;
-        levels.damage = (levels.damage || 1) + 1;
-        break;
-      default:
-        return false;
-    }
+    const choice = this.bossUpgradeChoices.find((item) => item.id === id);
+    if (!choice) return false;
+    this.bossWeaponLevels[id] = (this.bossWeaponLevels[id] || 0) + 1;
+    this.bossWeaponTimers[id] ??= 0;
     this.bossUpgradeChoices = [];
     this.state.resumeAfterUpgrade();
     return true;
+  }
+
+  updateBossWeapons(deltaTime) {
+    const levels = this.bossWeaponLevels;
+    const player = this.player;
+    const enemies = this.enemies.filter((enemy) => enemy.alive);
+    const nearest = () => enemies.reduce((best, enemy) => {
+      const d = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+      return !best || d < best.distance ? { enemy, distance: d } : best;
+    }, null);
+
+    for (const [id, level] of Object.entries(levels)) {
+      this.bossWeaponTimers[id] = (this.bossWeaponTimers[id] || 0) - deltaTime;
+      const target = nearest();
+      if (id === "guardianSword") {
+        this.bossWeaponTimers[id] = Math.max(0, this.bossWeaponTimers[id]);
+        const angle = (this.state.elapsedTime * (1.8 + level * 0.15));
+        const sx = player.x + Math.cos(angle) * (48 + level * 3);
+        const sy = player.y + Math.sin(angle) * (48 + level * 3);
+        if (this.bossWeaponTimers[id] <= 0) {
+          for (const enemy of enemies) {
+            if (Math.hypot(enemy.x - sx, enemy.y - sy) < enemy.radius + 17) {
+              enemy.hp -= 24 + level * 14;
+              if (enemy.hp <= 0) this.defeatEnemy(enemy);
+            }
+          }
+          this.bossWeaponTimers[id] = 0.16;
+        }
+        this.bossWeaponPositions = { x: sx, y: sy };
+      } else if (this.bossWeaponTimers[id] <= 0 && target) {
+        if (id === "lightningOrb") {
+          const damage = 42 + level * 24;
+          target.enemy.hp -= damage;
+          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
+          const chain = enemies
+            .filter((e) => e !== target.enemy && Math.hypot(e.x - target.enemy.x, e.y - target.enemy.y) < 150)
+            .slice(0, 2 + level);
+          chain.forEach((e) => {
+            e.hp -= damage * 0.55;
+            if (e.hp <= 0) this.defeatEnemy(e);
+          });
+          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.18 };
+          this.bossWeaponTimers[id] = Math.max(0.65, 1.8 - level * 0.12);
+        } else if (id === "phoenixFlame") {
+          target.enemy.hp -= 85 + level * 42;
+          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
+          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.3 };
+          this.bossWeaponTimers[id] = Math.max(0.5, 1.35 - level * 0.1);
+        } else if (id === "spirit") {
+          target.enemy.hp -= 32 + level * 20;
+          if (target.enemy.hp <= 0) this.defeatEnemy(target.enemy);
+          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.2 };
+          this.bossWeaponTimers[id] = Math.max(0.3, 0.9 - level * 0.06);
+        } else if (id === "meteorSeal") {
+          const radius = 105 + level * 12;
+          enemies.filter((e) => Math.hypot(e.x - target.enemy.x, e.y - target.enemy.y) < radius)
+            .forEach((e) => {
+              e.hp -= 95 + level * 45;
+              if (e.hp <= 0) this.defeatEnemy(e);
+            });
+          this.bossWeaponEffects = { type: id, x: target.enemy.x, y: target.enemy.y, until: this.state.elapsedTime + 0.35, radius };
+          this.bossWeaponTimers[id] = Math.max(1.2, 3.2 - level * 0.18);
+        }
+      }
+    }
+  }
+
+  defeatEnemy(enemy) {
+    if (!enemy.alive || enemy.rewardGiven) return;
+    enemy.alive = false;
+    enemy.rewardGiven = true;
+    const reward = enemy.getReward();
+    this.state.addKill(reward.score);
+    if (enemy.isBoss) this.createBossUpgradeChoices();
+    this.experienceOrbs.push({
+      x: enemy.x, y: enemy.y, value: reward.xp, radius: 7,
+      pulse: Math.random() * Math.PI * 2,
+    });
   }
 
   createUpgradeChoices() {
@@ -444,6 +518,7 @@ export default class GameEngine {
 
     this.drawExperienceOrbs(ctx);
     this.drawPlayer(ctx);
+    this.drawBossWeapons(ctx);
     this.drawProjectiles(ctx);
   }
 
@@ -581,6 +656,34 @@ export default class GameEngine {
     }
 
     ctx.restore();
+  }
+
+  drawBossWeapons(ctx) {
+    const level = this.bossWeaponLevels.guardianSword || 0;
+    if (level > 0 && this.bossWeaponPositions) {
+      ctx.save();
+      ctx.shadowColor = "#e7f4ff";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#e7f4ff";
+      ctx.translate(this.bossWeaponPositions.x, this.bossWeaponPositions.y);
+      ctx.rotate(this.state.elapsedTime * 5);
+      ctx.beginPath();
+      ctx.moveTo(0, -22); ctx.lineTo(6, -4); ctx.lineTo(0, 2); ctx.lineTo(-6, -4);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    const effect = this.bossWeaponEffects;
+    if (effect && effect.until > this.state.elapsedTime) {
+      ctx.save();
+      ctx.strokeStyle = effect.type === "lightningOrb" ? "#ffe76a" : effect.type === "phoenixFlame" ? "#ff8748" : effect.type === "meteorSeal" ? "#ffb45e" : "#c7a7ff";
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 20;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(effect.x, effect.y, effect.radius || 25, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   drawProjectiles(ctx) {
