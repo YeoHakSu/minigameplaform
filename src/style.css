@@ -276,3 +276,19 @@ footer {
   background:rgba(140,236,255,.20);
   border:1px solid rgba(255,255,255,.18);
 }
+
+/* Mobile-first Star Breaker: maximize playfield width and reduce surrounding chrome */
+@media(max-width:767px){
+  .star-breaker-screen{padding:8px!important;}
+  .star-breaker-screen header{margin:0 auto 10px!important;gap:8px;}
+  .star-breaker-screen header h2{font-size:15px;letter-spacing:1px!important;margin:0;}
+  .star-breaker-screen header span{font-size:10px;}
+  .star-breaker-content{width:100%;max-width:none!important;}
+  .star-breaker-content>p:first-child{margin:5px 0;font-size:11px;}
+  .star-breaker-content>h1{font-size:25px!important;margin:5px 0 8px;}
+  .star-breaker-content>p:nth-of-type(2){font-size:11px;margin:4px 0 8px;}
+  .star-breaker-content>div:nth-of-type(1){gap:7px!important;padding:8px!important;margin-bottom:8px!important;font-size:12px;}
+  .star-breaker-game-frame{width:100%!important;border-radius:8px!important;}
+  .star-breaker-game-frame canvas{width:100%!important;height:auto!important;}
+  .star-breaker-content>p:last-child{margin-top:8px!important;font-size:11px;}
+}
