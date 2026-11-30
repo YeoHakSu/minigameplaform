@@ -22,7 +22,7 @@ export default class WeaponManager {
       id,
       range: config.attackRange,
       projectileRadius: config.radius,
-      piercing: config.piercing > 0,
+      piercing: config.piercing || 0,
       cooldownRemaining: 0,
       level: 1,
     };
