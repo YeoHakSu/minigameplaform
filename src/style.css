@@ -262,3 +262,17 @@ footer {
 .mobile-touch-layer{position:absolute;inset:0;z-index:8;touch-action:none;pointer-events:auto;}
 .mobile-touch-layer .mobile-joystick{position:absolute;left:0;top:0;bottom:auto;transform:translate(-50%,-50%);}
 @media(min-width:768px){.mobile-touch-layer{display:none!important}}
+
+/* Compact, faint joystick: hidden until a finger touches the playfield */
+.mobile-touch-layer .mobile-joystick{
+  width:35.5px;height:35.5px;
+  display:none;
+  background:rgba(140,236,255,.025);
+  border:1px solid rgba(140,236,255,.08);
+}
+.mobile-touch-layer .mobile-joystick.is-visible{display:flex;}
+.mobile-touch-layer .joystick-knob{
+  width:9px;height:9px;
+  background:rgba(140,236,255,.20);
+  border:1px solid rgba(255,255,255,.18);
+}
