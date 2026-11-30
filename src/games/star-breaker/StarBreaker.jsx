@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import GameEngine from "./core/GameEngine.js";
 const GAME_CONFIG = {
   title: "STAR RUSH",
-  duration: 90,
+  duration: 120,
   width: 960,
   height: 1200,
 };
