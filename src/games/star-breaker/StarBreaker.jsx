@@ -14,6 +14,7 @@ export default function StarBreaker({ onExit }) {
   const engineRef = useRef(null);
   const joystickRef = useRef(null);
   const joystickActiveRef = useRef(false);
+  const knobRef = useRef(null);
 
   const [status, setStatus] = useState("READY");
   const [time, setTime] = useState(GAME_CONFIG.duration);
@@ -36,10 +37,12 @@ export default function StarBreaker({ onExit }) {
     const distance = Math.hypot(dx, dy);
     if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; }
     engineRef.current.setMobileInput(dx / max, dy / max);
+    if (knobRef.current) knobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
   };
   const stopJoystick = () => {
     joystickActiveRef.current = false;
     engineRef.current?.setMobileInput(0, 0);
+    if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
   };
 \n  const startGame = () => {
     if (engineRef.current) {
@@ -205,7 +208,17 @@ export default function StarBreaker({ onExit }) {
               onLostPointerCapture={stopJoystick}
               aria-label="이동 조이스틱"
             >
-              <div className="joystick-knob" />
+              <div ref={knobRef} className="joystick-knob" />
+            </div>
+          )}
+          {started && (
+            <div className="mobile-dpad" aria-label="방향 버튼">
+              <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(0,-1)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▲</button>
+              <div className="dpad-middle">
+                <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(-1,0)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>◀</button>
+                <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(1,0)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▶</button>
+              </div>
+              <button onPointerDown={(e)=>{e.preventDefault();engineRef.current?.setMobileInput(0,1)}} onPointerUp={()=>engineRef.current?.setMobileInput(0,0)} onPointerLeave={()=>engineRef.current?.setMobileInput(0,0)} onPointerCancel={()=>engineRef.current?.setMobileInput(0,0)}>▼</button>
             </div>
           )}
           {!started && (
