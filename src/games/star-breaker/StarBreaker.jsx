@@ -16,6 +16,7 @@ export default function StarBreaker({ onExit }) {
   const joystickActiveRef = useRef(false);
   const knobRef = useRef(null);
   const touchOriginRef = useRef(null);
+  const startLockRef = useRef(false);
 
   const [status, setStatus] = useState("READY");
   const [time, setTime] = useState(GAME_CONFIG.duration);
@@ -64,14 +65,16 @@ export default function StarBreaker({ onExit }) {
     engineRef.current?.setMobileInput(0, 0);
     if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
   };
-  const startGame = () => {
-    if (started) return;
+  const startGame = (event) => {
+    event?.preventDefault?.();
+    if (startLockRef.current || started) return;
+    startLockRef.current = true;
     if (engineRef.current) {
       engineRef.current.destroy();
     }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) { startLockRef.current = false; return; }
 
     const engine = new GameEngine(canvas, GAME_CONFIG);
 
@@ -317,7 +320,7 @@ export default function StarBreaker({ onExit }) {
               )}
 
               <button
-                onClick={startGame}
+                onPointerDown={startGame}
                 style={{
                   marginTop: "15px",
                   background: "#8cecff",
