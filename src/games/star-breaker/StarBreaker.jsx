@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import GameEngine from "./core/GameEngine.js";
 
 const GAME_CONFIG = {
-  title: "STAR BREAKER",
+  title: "STAR RUSH",
   duration: 90,
   width: 960,
   height: 600,
@@ -148,7 +148,7 @@ export default function StarBreaker({ onExit }) {
           letterSpacing: "3px",
           color: "#a995ff"
         }}>
-          ✦ STAR BREAKER
+          ✦ STAR RUSH
         </h2>
 
         <span style={{ color: "#8cecff" }}>
