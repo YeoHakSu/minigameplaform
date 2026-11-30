@@ -107,7 +107,7 @@ export default class Projectile {
     target.takeDamage(this.damage);
     this.hitTargets.add(target);
 
-    if (!this.piercing) {
+    if (this.hitTargets.size > this.piercing) {
       this.destroyed = true;
     }
 
