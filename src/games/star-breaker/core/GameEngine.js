@@ -14,7 +14,7 @@ export default class GameEngine {
 
     this.config = {
       duration: 90,
-      enemySpawnInterval: 0.6,
+      enemySpawnInterval: 0.4,
       ...config,
     };
 
@@ -113,7 +113,7 @@ export default class GameEngine {
 
     this.spawnTimer += deltaTime;
     const difficultyTime = this.state.elapsedTime;
-    const spawnInterval = Math.max(0.42, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15)));
+    const spawnInterval = Math.max(0.28, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15)));
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
