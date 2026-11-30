@@ -24,7 +24,9 @@ export default function StarBreaker({ onExit }) {
   const [hp, setHp] = useState(100);
   const [level, setLevel] = useState(1);
   const [xp, setXp] = useState(0);
-  const [xpToNextLevel, setXpToNextLevel] = useState(10);\n  const [upgradeChoices, setUpgradeChoices] = useState([]);\n  const [buffLevels, setBuffLevels] = useState({});
+  const [xpToNextLevel, setXpToNextLevel] = useState(10);
+  const [upgradeChoices, setUpgradeChoices] = useState([]);
+  const [buffLevels, setBuffLevels] = useState({});
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -82,11 +84,22 @@ export default function StarBreaker({ onExit }) {
     setHp(100);
     setLevel(1);
     setXp(0);
-    setXpToNextLevel(10);\n    setUpgradeChoices([]);\n    setBuffLevels({});
+    setXpToNextLevel(10);
+    setUpgradeChoices([]);
+    setBuffLevels({});
 
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
+  };
+
+  const chooseUpgrade = (id) => {
+    const engine = engineRef.current;
+    if (!engine || !engine.chooseUpgrade(id)) return;
+    setUpgradeChoices([]);
+    setStatus("PLAYING");
+    setBuffLevels({ ...(engine.player.buffLevels || {}) });
+    setHp(Math.ceil(engine.player.hp));
   };
 
   useEffect(() => {
@@ -103,7 +116,12 @@ export default function StarBreaker({ onExit }) {
       setHp(Math.ceil(engine.player.hp));
       setLevel(engine.state.level);
       setXp(engine.state.xp);
-      setXpToNextLevel(engine.state.xpToNextLevel);\n      setBuffLevels({ ...(engine.player.buffLevels || {}) });\n      if (engine.state.paused && engine.upgradeChoices.length) {\n        setUpgradeChoices([...engine.upgradeChoices]);\n        setStatus("LEVEL UP");\n      }
+      setXpToNextLevel(engine.state.xpToNextLevel);
+      setBuffLevels({ ...(engine.player.buffLevels || {}) });
+      if (engine.state.paused && engine.upgradeChoices.length) {
+        setUpgradeChoices([...engine.upgradeChoices]);
+        setStatus("LEVEL UP");
+      }
 
       if (engine.state.gameOver) {
         setStatus("GAME OVER");
@@ -207,8 +225,8 @@ export default function StarBreaker({ onExit }) {
             </div>
           </div>}
           {started && <div className="combat-character-stats" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <span>공속 <strong>Lv.1</strong></span>
-            <span>사거리 <strong>Lv.1</strong></span>
+            <span>공속 <strong>Lv.{buffLevels.attackSpeed || 1}</strong></span>
+            <span>사거리 <strong>Lv.{buffLevels.range || 1}</strong></span>
           </div>}
         </div>
 
