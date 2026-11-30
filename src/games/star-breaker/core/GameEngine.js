@@ -268,22 +268,31 @@ export default class GameEngine {
 
   collectExperienceOrbs() {
     const magnetRadius = 186;
-    const pickupRadius = this.player.radius + 9;
+    // Include the orb's visible radius and a small tolerance so it cannot
+    // remain visually stuck just outside the player's pickup boundary.
+    const pickupRadius = this.player.radius + 7 + 8;
     const magnetSpeed = 78;
 
     this.experienceOrbs = this.experienceOrbs.filter((orb) => {
-      const dx = this.player.x - orb.x;
-      const dy = this.player.y - orb.y;
-      const distance = Math.hypot(dx, dy);
+      if (this.state.paused) return true;
 
-      if (distance <= magnetRadius && distance > pickupRadius) {
-        const pullDistance = Math.min(distance - pickupRadius, magnetSpeed * 0.05);
+      let dx = this.player.x - orb.x;
+      let dy = this.player.y - orb.y;
+      let distance = Math.hypot(dx, dy);
+
+      if (distance <= magnetRadius && distance > 0) {
+        const pullDistance = Math.min(distance, magnetSpeed * 0.05);
         orb.x += (dx / distance) * pullDistance;
         orb.y += (dy / distance) * pullDistance;
+
+        // Recalculate after moving; the old code tested the pre-move
+        // distance, which could leave an orb sitting on the pickup edge.
+        dx = this.player.x - orb.x;
+        dy = this.player.y - orb.y;
+        distance = Math.hypot(dx, dy);
       }
 
       if (distance <= pickupRadius) {
-        if (this.state.paused) return true;
         this.state.addExperience(orb.value);
         if (this.state.paused) this.createUpgradeChoices();
         return false;
