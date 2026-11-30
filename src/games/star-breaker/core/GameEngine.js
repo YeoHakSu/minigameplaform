@@ -81,10 +81,75 @@ export default class GameEngine {
     this.playTone(1450, 0.055, "square", 0.018, 420);
   }
 
+  startBackgroundMusic() {
+    if (!this.audioEnabled || !this.audioContext || this.musicTimer) return;
+    const context = this.audioContext;
+    const master = context.createGain();
+    master.gain.setValueAtTime(0.0001, context.currentTime);
+    master.gain.linearRampToValueAtTime(0.018, context.currentTime + 1.2);
+    master.connect(context.destination);
+    this.musicGain = master;
+
+    // Original, looping synth-arcade motif; intentionally softer than effects.
+    const notes = [220, 261.63, 329.63, 392, 329.63, 293.66, 261.63, 329.63,
+      196, 246.94, 293.66, 369.99, 293.66, 261.63, 246.94, 293.66];
+    let step = 0;
+    const playMusicNote = () => {
+      if (!this.audioContext || !this.musicGain || this.audioContext.state !== "running") return;
+      const now = this.audioContext.currentTime;
+      const frequency = notes[step % notes.length];
+      const lead = context.createOscillator();
+      const leadGain = context.createGain();
+      lead.type = "triangle";
+      lead.frequency.setValueAtTime(frequency, now);
+      leadGain.gain.setValueAtTime(0.0001, now);
+      leadGain.gain.linearRampToValueAtTime(0.22, now + 0.025);
+      leadGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      lead.connect(leadGain);
+      leadGain.connect(master);
+      lead.start(now);
+      lead.stop(now + 0.24);
+
+      if (step % 4 === 0) {
+        const bass = context.createOscillator();
+        const bassGain = context.createGain();
+        bass.type = "sine";
+        bass.frequency.setValueAtTime(frequency / 2, now);
+        bassGain.gain.setValueAtTime(0.0001, now);
+        bassGain.gain.linearRampToValueAtTime(0.28, now + 0.02);
+        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        bass.connect(bassGain);
+        bassGain.connect(master);
+        bass.start(now);
+        bass.stop(now + 0.36);
+      }
+      step += 1;
+    };
+    playMusicNote();
+    this.musicTimer = window.setInterval(playMusicNote, 250);
+  }
+
+  stopBackgroundMusic() {
+    if (this.musicTimer) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.musicGain && this.audioContext) {
+      const gain = this.musicGain;
+      gain.gain.cancelScheduledValues(this.audioContext.currentTime);
+      gain.gain.setTargetAtTime(0.0001, this.audioContext.currentTime, 0.08);
+      window.setTimeout(() => {
+        try { gain.disconnect(); } catch {}
+      }, 500);
+      this.musicGain = null;
+    }
+  }
+
   start() {
     if (this.running) return;
 
     this.initAudio();
+    this.startBackgroundMusic();
     this.running = true;
     this.state.start();
 
@@ -788,6 +853,7 @@ export default class GameEngine {
     if (this.state.gameOver) {
       this.running = false;
       this.animationId = null;
+      this.stopBackgroundMusic();
       return;
     }
 
@@ -806,6 +872,7 @@ export default class GameEngine {
 
   destroy() {
     this.running = false;
+    this.stopBackgroundMusic();
 
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
