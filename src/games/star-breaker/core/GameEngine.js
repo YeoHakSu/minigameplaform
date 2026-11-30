@@ -14,7 +14,7 @@ export default class GameEngine {
 
     this.config = {
       duration: 90,
-      enemySpawnInterval: 1.2,
+      enemySpawnInterval: 0.6,
       ...config,
     };
 
