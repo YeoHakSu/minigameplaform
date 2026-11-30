@@ -135,6 +135,8 @@ export default class GameEngine {
     this.weaponManager.update(deltaTime, {
       player: this.player,
       enemies: this.enemies,
+      width: this.width,
+      height: this.height,
     });
 
     this.checkProjectileCollisions();
@@ -381,7 +383,7 @@ export default class GameEngine {
       case "homing":
         if (weapon.homing) return false;
         weapon.homing = true;
-        weapon.homingTurnRate = 4.2;
+        weapon.homingTurnRate = 2.1;
         levels.homing = 1;
         break;
       default:
