@@ -68,7 +68,11 @@ export default class WeaponManager {
     const baseAngle = Math.atan2(dy, dx);
 
     for (let i = 0; i < count; i++) {
-      const spread = count === 1 ? 0 : ((i / (count - 1)) - 0.5) * 0.9;
+      // Spread into a fan only after the homing upgrade is acquired.
+      // Without homing, every projectile travels along the same straight line.
+      const spread = weapon.homing && count > 1
+        ? ((i / (count - 1)) - 0.5) * 0.9
+        : 0;
       const angle = baseAngle + spread;
 
       const projectileTarget = {
