@@ -106,8 +106,10 @@ export default class GameEngine {
     });
 
     this.spawnTimer += deltaTime;
+    const difficultyTime = this.state.elapsedTime;
+    const spawnInterval = Math.max(0.42, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15)));
 
-    if (this.spawnTimer >= this.config.enemySpawnInterval) {
+    if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
       this.spawnEnemy();
     }
@@ -164,7 +166,16 @@ export default class GameEngine {
       type = "fast";
     }
 
-    this.enemies.push(new Enemy(x, y, type));
+    const enemy = new Enemy(x, y, type);
+    const difficultyStage = Math.floor(this.state.elapsedTime / 15);
+    const hpMultiplier = Math.pow(1.18, difficultyStage);
+    const speedMultiplier = Math.pow(1.07, difficultyStage);
+    const damageMultiplier = Math.pow(1.10, difficultyStage);
+    enemy.maxHp = Math.round(enemy.maxHp * hpMultiplier);
+    enemy.hp = enemy.maxHp;
+    enemy.speed *= speedMultiplier;
+    enemy.damage = Math.round(enemy.damage * damageMultiplier);
+    this.enemies.push(enemy);
   }
 
   autoAttack(deltaTime) {
@@ -241,9 +252,22 @@ export default class GameEngine {
   }
 
   collectExperienceOrbs() {
+    const magnetRadius = 190;
+    const pickupRadius = this.player.radius + 9;
+    const magnetSpeed = 520;
+
     this.experienceOrbs = this.experienceOrbs.filter((orb) => {
-      const distance = Math.hypot(orb.x - this.player.x, orb.y - this.player.y);
-      if (distance <= this.player.radius + orb.radius + 12) {
+      const dx = this.player.x - orb.x;
+      const dy = this.player.y - orb.y;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance <= magnetRadius && distance > pickupRadius) {
+        const pullDistance = Math.min(distance - pickupRadius, magnetSpeed * 0.05);
+        orb.x += (dx / distance) * pullDistance;
+        orb.y += (dy / distance) * pullDistance;
+      }
+
+      if (distance <= pickupRadius) {
         if (this.state.paused) return true;
         this.state.addExperience(orb.value);
         if (this.state.paused) this.createUpgradeChoices();
