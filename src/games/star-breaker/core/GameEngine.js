@@ -573,61 +573,12 @@ export default class GameEngine {
   drawProjectiles(ctx) {
     this.weaponManager.getProjectiles().forEach((projectile) => {
       ctx.save();
-      if (projectile.weaponId === "missile") {
-        const angle = Math.atan2(projectile.dy, projectile.dx);
-        ctx.translate(projectile.x, projectile.y);
-        ctx.rotate(angle);
-        ctx.shadowColor = "#ff8a32";
-        ctx.shadowBlur = 14;
-
-        // Bright exhaust trail.
-        const flame = ctx.createLinearGradient(-18, 0, 2, 0);
-        flame.addColorStop(0, "rgba(255,90,30,0)");
-        flame.addColorStop(0.65, "#ff8a32");
-        flame.addColorStop(1, "#fff4c2");
-        ctx.fillStyle = flame;
-        ctx.beginPath();
-        ctx.moveTo(-19, 0);
-        ctx.lineTo(-5, -3);
-        ctx.lineTo(-5, 3);
-        ctx.closePath();
-        ctx.fill();
-
-        // Pointed orange missile body and small stabilizer fins.
-        ctx.fillStyle = "#fff0c2";
-        ctx.strokeStyle = "#ff9b45";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(10, 0);
-        ctx.lineTo(3, -4);
-        ctx.lineTo(-8, -3);
-        ctx.lineTo(-10, 0);
-        ctx.lineTo(-8, 3);
-        ctx.lineTo(3, 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#e45b27";
-        ctx.beginPath();
-        ctx.moveTo(-5, -2);
-        ctx.lineTo(-11, -7);
-        ctx.lineTo(-9, -1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-5, 2);
-        ctx.lineTo(-11, 7);
-        ctx.lineTo(-9, 1);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillStyle = projectile.color;
-        ctx.shadowColor = projectile.color;
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = projectile.color;
+      ctx.shadowColor = projectile.homing ? "#b9fbff" : projectile.color;
+      ctx.shadowBlur = projectile.homing ? 13 : 8;
+      ctx.beginPath();
+      ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
   }
