@@ -294,8 +294,8 @@ export default function StarBreaker({ onExit, autoStart = false }) {
               background: "rgba(5,8,20,0.94)", backdropFilter: "blur(10px)"
             }}>
               <div style={{ color: "#ffd66b", fontSize: "12px", letterSpacing: "3px" }}>BOSS DEFEATED</div>
-              <h2 style={{ margin: "8px 0 6px", color: "#fff0b0" }}>강력 버프 선택!</h2>
-              <p style={{ margin: "0 0 18px", color: "#c7cbe0", fontSize: "13px" }}>하나를 선택할 때까지 전투가 정지됩니다</p>
+              <h2 style={{ margin: "8px 0 6px", color: "#fff0b0" }}>보조 무기 선택!</h2>
+              <p style={{ margin: "0 0 18px", color: "#c7cbe0", fontSize: "13px" }}>3개 중 하나를 선택하세요. 이미 가진 무기를 고르면 해당 무기가 강화됩니다.</p>
               <div style={{ width: "100%", maxWidth: "520px", display: "grid", gap: "10px" }}>
                 {bossUpgradeChoices.map((choice) => (
                   <button key={choice.id} onClick={() => chooseBossUpgrade(choice.id)} style={{
