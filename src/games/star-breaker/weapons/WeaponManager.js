@@ -88,6 +88,7 @@ export default class WeaponManager {
           lifetime: 2,
           piercing: weapon.piercing,
           homing: weapon.homing,
+          weaponId: id,
         })
       );
     }
