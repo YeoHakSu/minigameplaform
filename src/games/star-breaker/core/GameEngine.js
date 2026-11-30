@@ -444,114 +444,114 @@ export default class GameEngine {
 
   drawPlayer(ctx) {
     const player = this.player;
-    const t = performance.now() * 0.012;
-    const enginePulse = 0.82 + Math.sin(t) * 0.18;
+    const pulse = 0.88 + Math.sin(performance.now() * 0.012) * 0.12;
 
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Soft cyan energy field keeps the ship readable in crowded battles.
-    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 42);
-    glow.addColorStop(0, "rgba(80,220,255,0.30)");
-    glow.addColorStop(0.55, "rgba(45,150,255,0.13)");
-    glow.addColorStop(1, "rgba(45,150,255,0)");
-    ctx.fillStyle = glow;
+    // Omnidirectional energy core: the four emitters make its attack coverage clear.
+    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 43);
+    aura.addColorStop(0, "rgba(170,250,255,0.32)");
+    aura.addColorStop(0.48, "rgba(48,190,255,0.16)");
+    aura.addColorStop(1, "rgba(30,110,255,0)");
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.arc(0, 0, 43, 0, Math.PI * 2);
     ctx.fill();
 
-    // Twin blue engine trails.
-    ctx.save();
-    ctx.shadowColor = "#28cfff";
-    ctx.shadowBlur = 18;
-    const flame = ctx.createLinearGradient(0, 10, 0, 34 * enginePulse);
-    flame.addColorStop(0, "#eaffff");
-    flame.addColorStop(0.35, "#45eaff");
-    flame.addColorStop(1, "rgba(30,115,255,0)");
-    ctx.fillStyle = flame;
-    for (const x of [-7, 7]) {
+    // Four radial weapon pods, evenly spaced around the central reactor.
+    const podAngles = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+    podAngles.forEach((angle) => {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.shadowColor = "#38dfff";
+      ctx.shadowBlur = 13;
+
+      // Short energy barrel pointing outward.
+      ctx.fillStyle = "#d9fbff";
+      ctx.strokeStyle = "#46dfff";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(x - 3, 9);
-      ctx.lineTo(x, 34 * enginePulse);
-      ctx.lineTo(x + 3, 9);
+      ctx.moveTo(-4, -10);
+      ctx.lineTo(-3, -24);
+      ctx.lineTo(0, -29);
+      ctx.lineTo(3, -24);
+      ctx.lineTo(4, -10);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Blue armored pod around the emitter.
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#247fc9";
+      ctx.beginPath();
+      ctx.moveTo(-8, -8);
+      ctx.lineTo(-7, -17);
+      ctx.lineTo(0, -21);
+      ctx.lineTo(7, -17);
+      ctx.lineTo(8, -8);
+      ctx.lineTo(0, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#aaf8ff";
+      ctx.beginPath();
+      ctx.arc(0, -17, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Four short thruster flames reinforce the all-direction movement motif.
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.shadowColor = "#26cfff";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#54eaff";
+    for (const angle of podAngles) {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(-2.5, 12);
+      ctx.lineTo(0, 23 * pulse);
+      ctx.lineTo(2.5, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
 
-    // White-and-blue fighter silhouette, pointing toward the top of the arena.
-    ctx.shadowColor = "#42dfff";
-    ctx.shadowBlur = 15;
-    ctx.fillStyle = "#dffaff";
-    ctx.strokeStyle = "#55ddff";
-    ctx.lineWidth = 1.8;
+    // Central reactor and segmented circular hull.
+    ctx.shadowColor = "#50eaff";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#e7fdff";
+    ctx.strokeStyle = "#56e6ff";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, -25);
-    ctx.lineTo(6, -13);
-    ctx.lineTo(10, -2);
-    ctx.lineTo(23, 11);
-    ctx.lineTo(22, 16);
-    ctx.lineTo(9, 12);
-    ctx.lineTo(6, 19);
-    ctx.lineTo(0, 15);
-    ctx.lineTo(-6, 19);
-    ctx.lineTo(-9, 12);
-    ctx.lineTo(-22, 16);
-    ctx.lineTo(-23, 11);
-    ctx.lineTo(-10, -2);
-    ctx.lineTo(-6, -13);
-    ctx.closePath();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Blue wing panels and center fuselage.
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#238bdc";
+    ctx.fillStyle = "#1678c9";
     ctx.beginPath();
-    ctx.moveTo(-17, 10);
-    ctx.lineTo(-8, -1);
-    ctx.lineTo(-6, 12);
-    ctx.lineTo(-12, 14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(17, 10);
-    ctx.lineTo(8, -1);
-    ctx.lineTo(6, 12);
-    ctx.lineTo(12, 14);
-    ctx.closePath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    const body = ctx.createLinearGradient(-5, -20, 6, 16);
-    body.addColorStop(0, "#ffffff");
-    body.addColorStop(0.5, "#8cecff");
-    body.addColorStop(1, "#287bd8");
-    ctx.fillStyle = body;
+    const reactor = ctx.createRadialGradient(-2, -3, 1, 0, 0, 7);
+    reactor.addColorStop(0, "#ffffff");
+    reactor.addColorStop(0.45, "#a7ffff");
+    reactor.addColorStop(1, "#26aaff");
+    ctx.fillStyle = reactor;
     ctx.beginPath();
-    ctx.moveTo(0, -21);
-    ctx.lineTo(5, -8);
-    ctx.lineTo(4, 13);
-    ctx.lineTo(0, 17);
-    ctx.lineTo(-4, 13);
-    ctx.lineTo(-5, -8);
-    ctx.closePath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cockpit highlight.
-    ctx.fillStyle = "#07528f";
-    ctx.beginPath();
-    ctx.ellipse(0, -6, 2.6, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#d8ffff";
-    ctx.beginPath();
-    ctx.ellipse(-0.8, -8, 0.9, 3.2, -0.15, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Small glowing wing lights.
-    ctx.fillStyle = "#a8f7ff";
-    for (const x of [-17, 17]) {
+    // Four small cyan markers between the weapon pods.
+    ctx.fillStyle = "#c8fbff";
+    for (let i = 0; i < 4; i += 1) {
+      const angle = Math.PI / 4 + i * Math.PI / 2;
       ctx.beginPath();
-      ctx.arc(x, 11, 1.5, 0, Math.PI * 2);
+      ctx.arc(Math.cos(angle) * 17, Math.sin(angle) * 17, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
