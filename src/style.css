@@ -257,3 +257,8 @@ footer {
 }
 @media (min-width:768px){.mobile-joystick{display:none!important}}
 @media(max-width:767px){body{overscroll-behavior:none}}
+
+/* Full-canvas invisible touch capture; visual joystick appears at finger position */
+.mobile-touch-layer{position:absolute;inset:0;z-index:8;touch-action:none;pointer-events:auto;}
+.mobile-touch-layer .mobile-joystick{position:absolute;left:0;top:0;bottom:auto;transform:translate(-50%,-50%);}
+@media(min-width:768px){.mobile-touch-layer{display:none!important}}
