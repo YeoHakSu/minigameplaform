@@ -444,41 +444,118 @@ export default class GameEngine {
 
   drawPlayer(ctx) {
     const player = this.player;
+    const t = performance.now() * 0.012;
+    const enginePulse = 0.82 + Math.sin(t) * 0.18;
 
-    const gradient = ctx.createRadialGradient(
-      player.x,
-      player.y,
-      2,
-      player.x,
-      player.y,
-      player.radius * 2.5
-    );
+    ctx.save();
+    ctx.translate(player.x, player.y);
 
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.3, "#8cecff");
-    gradient.addColorStop(1, "rgba(80,180,255,0)");
-
-    ctx.fillStyle = gradient;
+    // Soft cyan energy field keeps the ship readable in crowded battles.
+    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 42);
+    glow.addColorStop(0, "rgba(80,220,255,0.30)");
+    glow.addColorStop(0.55, "rgba(45,150,255,0.13)");
+    glow.addColorStop(1, "rgba(45,150,255,0)");
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(
-      player.x,
-      player.y,
-      player.radius * 2.5,
-      0,
-      Math.PI * 2
-    );
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#8cecff";
+    // Twin blue engine trails.
+    ctx.save();
+    ctx.shadowColor = "#28cfff";
+    ctx.shadowBlur = 18;
+    const flame = ctx.createLinearGradient(0, 10, 0, 34 * enginePulse);
+    flame.addColorStop(0, "#eaffff");
+    flame.addColorStop(0.35, "#45eaff");
+    flame.addColorStop(1, "rgba(30,115,255,0)");
+    ctx.fillStyle = flame;
+    for (const x of [-7, 7]) {
+      ctx.beginPath();
+      ctx.moveTo(x - 3, 9);
+      ctx.lineTo(x, 34 * enginePulse);
+      ctx.lineTo(x + 3, 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // White-and-blue fighter silhouette, pointing toward the top of the arena.
+    ctx.shadowColor = "#42dfff";
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = "#dffaff";
+    ctx.strokeStyle = "#55ddff";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(
-      player.x,
-      player.y,
-      player.radius,
-      0,
-      Math.PI * 2
-    );
+    ctx.moveTo(0, -25);
+    ctx.lineTo(6, -13);
+    ctx.lineTo(10, -2);
+    ctx.lineTo(23, 11);
+    ctx.lineTo(22, 16);
+    ctx.lineTo(9, 12);
+    ctx.lineTo(6, 19);
+    ctx.lineTo(0, 15);
+    ctx.lineTo(-6, 19);
+    ctx.lineTo(-9, 12);
+    ctx.lineTo(-22, 16);
+    ctx.lineTo(-23, 11);
+    ctx.lineTo(-10, -2);
+    ctx.lineTo(-6, -13);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Blue wing panels and center fuselage.
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#238bdc";
+    ctx.beginPath();
+    ctx.moveTo(-17, 10);
+    ctx.lineTo(-8, -1);
+    ctx.lineTo(-6, 12);
+    ctx.lineTo(-12, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(17, 10);
+    ctx.lineTo(8, -1);
+    ctx.lineTo(6, 12);
+    ctx.lineTo(12, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    const body = ctx.createLinearGradient(-5, -20, 6, 16);
+    body.addColorStop(0, "#ffffff");
+    body.addColorStop(0.5, "#8cecff");
+    body.addColorStop(1, "#287bd8");
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(0, -21);
+    ctx.lineTo(5, -8);
+    ctx.lineTo(4, 13);
+    ctx.lineTo(0, 17);
+    ctx.lineTo(-4, 13);
+    ctx.lineTo(-5, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit highlight.
+    ctx.fillStyle = "#07528f";
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 2.6, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#d8ffff";
+    ctx.beginPath();
+    ctx.ellipse(-0.8, -8, 0.9, 3.2, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small glowing wing lights.
+    ctx.fillStyle = "#a8f7ff";
+    for (const x of [-17, 17]) {
+      ctx.beginPath();
+      ctx.arc(x, 11, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   drawProjectiles(ctx) {
