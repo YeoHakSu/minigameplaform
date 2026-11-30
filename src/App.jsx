@@ -14,7 +14,7 @@ export default function App() {
   const [activeGame, setActiveGame] = useState(null);
 
   if (activeGame === "star-breaker") {
-    return <StarBreaker onExit={() => setActiveGame(null)} />;
+    return <StarBreaker autoStart onExit={() => setActiveGame(null)} />;
   }
 
   return (
