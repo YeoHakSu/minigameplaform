@@ -22,7 +22,9 @@ export default function StarBreaker({ onExit }) {
   const [score, setScore] = useState(0);
   const [kills, setKills] = useState(0);
   const [hp, setHp] = useState(100);
-  const [level, setLevel] = useState(1);\n  const [xp, setXp] = useState(0);\n  const [xpToNextLevel, setXpToNextLevel] = useState(10);
+  const [level, setLevel] = useState(1);
+  const [xp, setXp] = useState(0);
+  const [xpToNextLevel, setXpToNextLevel] = useState(10);
 
   const [started, setStarted] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -78,7 +80,9 @@ export default function StarBreaker({ onExit }) {
     setScore(0);
     setKills(0);
     setHp(100);
-    setLevel(1);\n    setXp(0);\n    setXpToNextLevel(10);
+    setLevel(1);
+    setXp(0);
+    setXpToNextLevel(10);
 
     setStatus("PLAYING");
     setStarted(true);
@@ -97,7 +101,9 @@ export default function StarBreaker({ onExit }) {
       setScore(engine.state.score);
       setKills(engine.state.kills);
       setHp(Math.ceil(engine.player.hp));
-      setLevel(engine.state.level);\n      setXp(engine.state.xp);\n      setXpToNextLevel(engine.state.xpToNextLevel);
+      setLevel(engine.state.level);
+      setXp(engine.state.xp);
+      setXpToNextLevel(engine.state.xpToNextLevel);
 
       if (engine.state.gameOver) {
         setStatus("GAME OVER");
