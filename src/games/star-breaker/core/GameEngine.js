@@ -187,27 +187,7 @@ export default class GameEngine {
 
     this.player.updateStatusEffects(deltaTime);
 
-    let dx = 0;
-    let dy = 0;
-
-    if (this.keys.w || this.keys.arrowup) dy -= 1;
-    dy += this.mobileInput.y;
-    if (this.keys.s || this.keys.arrowdown) dy += 1;
-    if (this.keys.a || this.keys.arrowleft) dx -= 1;
-    dx += this.mobileInput.x;
-    if (this.keys.d || this.keys.arrowright) dx += 1;
-
-    const length = Math.hypot(dx, dy);
-
-    if (length > 0) {
-      dx /= length;
-      dy /= length;
-    }
-
-    this.player.move(dx, dy, deltaTime, {
-      width: this.width,
-      height: this.height,
-    });
+    // Fixed-position turret mode: the player remains at the arena center.
 
     if (this.state.elapsedTime >= this.nextBossTime) {
       this.spawnBoss();
@@ -375,7 +355,8 @@ export default class GameEngine {
   }
 
   collectExperienceOrbs() {
-    const magnetRadius = 186;
+    const magnetLevel = this.player.buffLevels?.magnetRange || 0;
+    const magnetRadius = 186 * Math.pow(1.25, magnetLevel);
     // Include the orb's visible radius and a small tolerance so it cannot
     // remain visually stuck just outside the player's pickup boundary.
     const pickupRadius = this.player.radius + 7 + 8;
@@ -525,7 +506,7 @@ export default class GameEngine {
     const pool = [
       { id: "attackSpeed", name: "공속 +30%", description: "발사 간격 감소", icon: "⚡" },
       { id: "damage", name: "공격력 +25%", description: "레이저 피해 증가", icon: "💥" },
-      { id: "moveSpeed", name: "이동 속도 +15%", description: "이동 속도 증가", icon: "👟" },
+      { id: "magnetRange", name: "자석 범위 +25%", description: "경험치 구슬을 더 먼 거리에서 끌어옵니다.", icon: "🧲" },
       { id: "piercing", name: "관통 +1", description: "적 추가 관통", icon: "➤" },
       { id: "projectileCount", name: "발사체 +1", description: "한 번 공격할 때 발사되는 탄환 수 증가", icon: "✦" },
       { id: "homing", name: "유도 탄환", description: "일반 탄환을 유도 탄환으로 변환", icon: "🎯" },
@@ -547,9 +528,8 @@ export default class GameEngine {
         weapon.damage *= 1.25;
         levels.damage = (levels.damage || 1) + 1;
         break;
-      case "moveSpeed":
-        this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * 1.15);
-        levels.moveSpeed = (levels.moveSpeed || 1) + 1;
+      case "magnetRange":
+        levels.magnetRange = (levels.magnetRange || 0) + 1;
         break;
       case "piercing":
         weapon.piercing = (weapon.piercing || 0) + 1;
