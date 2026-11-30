@@ -24,6 +24,7 @@ export default class GameEngine {
 
     this.enemies = [];
     this.experienceOrbs = [];
+    this.upgradeChoices = [];
     this.keys = {};
     this.mobileInput = { x: 0, y: 0 };
 
@@ -131,10 +132,6 @@ export default class GameEngine {
     this.checkProjectileCollisions();
     this.checkPlayerCollisions();
 
-    // 레벨업 선택창을 연결하기 전까지 전투가 멈추지 않도록 처리
-    if (this.state.paused && !this.state.gameOver) {
-      this.state.resumeAfterUpgrade();
-    }
   }
 
   spawnEnemy() {
@@ -173,7 +170,8 @@ export default class GameEngine {
   autoAttack(deltaTime) {
     this.lastShot += deltaTime;
 
-    if (this.lastShot < 0.7 || this.enemies.length === 0) {
+    const weapon = this.weaponManager.weapons.laser;
+    if (!weapon || this.lastShot < weapon.cooldown || this.enemies.length === 0) {
       return;
     }
 
@@ -246,11 +244,63 @@ export default class GameEngine {
     this.experienceOrbs = this.experienceOrbs.filter((orb) => {
       const distance = Math.hypot(orb.x - this.player.x, orb.y - this.player.y);
       if (distance <= this.player.radius + orb.radius + 12) {
+        if (this.state.paused) return true;
         this.state.addExperience(orb.value);
+        if (this.state.paused) this.createUpgradeChoices();
         return false;
       }
       return true;
     });
+  }
+
+  createUpgradeChoices() {
+    const pool = [
+      { id: "attackSpeed", name: "공격 속도 +15%", description: "레이저 발사 간격이 짧아집니다.", icon: "⚡" },
+      { id: "range", name: "공격 사거리 +20%", description: "더 멀리 있는 적을 공격합니다.", icon: "🎯" },
+      { id: "damage", name: "공격력 +25%", description: "레이저 한 발의 피해량이 증가합니다.", icon: "💥" },
+      { id: "moveSpeed", name: "이동 속도 +15%", description: "더 빠르게 이동합니다.", icon: "👟" },
+      { id: "maxHp", name: "최대 체력 +20", description: "최대 체력이 증가하고 체력을 회복합니다.", icon: "❤️" },
+      { id: "multiShot", name: "다중 발사 +1", description: "한 번에 발사하는 레이저가 하나 늘어납니다.", icon: "✦" },
+    ];
+    this.upgradeChoices = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+  }
+
+  chooseUpgrade(id) {
+    if (!this.state.paused || this.state.gameOver) return false;
+    const weapon = this.weaponManager.weapons.laser;
+    const levels = this.player.buffLevels || (this.player.buffLevels = {});
+    switch (id) {
+      case "attackSpeed":
+        weapon.cooldown = Math.max(0.18, weapon.cooldown * 0.85);
+        levels.attackSpeed = (levels.attackSpeed || 1) + 1;
+        break;
+      case "range":
+        weapon.range *= 1.2;
+        levels.range = (levels.range || 1) + 1;
+        break;
+      case "damage":
+        weapon.damage *= 1.25;
+        levels.damage = (levels.damage || 1) + 1;
+        break;
+      case "moveSpeed":
+        this.player.setSpeedMultiplier(this.player.speed / this.player.baseSpeed * 1.15);
+        levels.moveSpeed = (levels.moveSpeed || 1) + 1;
+        break;
+      case "maxHp":
+        this.player.maxHp += 20;
+        this.player.heal(20);
+        levels.maxHp = (levels.maxHp || 1) + 1;
+        break;
+      case "multiShot":
+        weapon.projectileCount = Math.min(5, (weapon.projectileCount || 1) + 1);
+        levels.multiShot = (levels.multiShot || 1) + 1;
+        break;
+      default:
+        return false;
+    }
+    this.upgradeChoices = [];
+    this.state.resumeAfterUpgrade();
+    return true;
   }
 
   checkPlayerCollisions() {
