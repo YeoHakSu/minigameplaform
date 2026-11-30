@@ -24,6 +24,7 @@ export default class GameEngine {
 
     this.enemies = [];
     this.keys = {};
+    this.mobileInput = { x: 0, y: 0 };
 
     this.lastTime = 0;
     this.spawnTimer = 0;
@@ -67,6 +68,10 @@ export default class GameEngine {
     this.keys[event.key.toLowerCase()] = false;
   }
 
+  setMobileInput(x, y) {
+    this.mobileInput = { x, y };
+  }
+
   update(deltaTime) {
     if (this.state.gameOver || this.state.paused) return;
 
@@ -80,8 +85,10 @@ export default class GameEngine {
     let dy = 0;
 
     if (this.keys.w || this.keys.arrowup) dy -= 1;
+    dy += this.mobileInput.y;
     if (this.keys.s || this.keys.arrowdown) dy += 1;
     if (this.keys.a || this.keys.arrowleft) dx -= 1;
+    dx += this.mobileInput.x;
     if (this.keys.d || this.keys.arrowright) dx += 1;
 
     const length = Math.hypot(dx, dy);
