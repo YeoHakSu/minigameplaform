@@ -457,3 +457,51 @@ html.star-breaker-playing body {
 .fleet-heading{gap:3px}.fleet-heading button{white-space:nowrap;padding-inline:4px}.fleet-heading strong,.fleet-heading span{white-space:nowrap}
 
 .fleet-merge-row button.fleet-discard{background:#391e2c;color:#ff9aa6;border-color:#a54d62;}
+
+/* V19: one visible control panel; grid overlays preserve arena size when switching. */
+.fleet-controls{flex:0 0 auto;min-height:0;background:#10192b;border-top:1px solid #415670;}
+.fleet-controls-panels{display:grid;grid-template-columns:minmax(0,1fr);max-height:42dvh;overflow-y:auto;touch-action:pan-y;}
+.fleet-controls-panels>section{grid-area:1/1;min-width:0;box-sizing:border-box;border-top:0;padding:7px 8px;}
+.fleet-controls-panels>.control-panel-inactive{visibility:hidden;pointer-events:none;}
+.fleet-control-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px 6px 6px;background:#0a1220;}
+.fleet-control-tabs button{min-height:40px;border:1px solid #425b77;border-radius:8px;background:#19283c;color:#b9cbdf;font-size:15px;font-weight:800;touch-action:manipulation;}
+.fleet-control-tabs button[aria-pressed="true"]{border-color:#8cecff;background:#25465b;color:#eaffff;box-shadow:inset 0 -3px 0 #8cecff;}
+.fleet-control-tabs button small{font-size:11px;color:inherit;margin-left:4px;}
+.fleet-control-tabs button:disabled{opacity:.65;}
+.fleet-controls .fleet-heading{font-size:12px;line-height:24px;gap:4px;flex-wrap:wrap;margin-bottom:4px;}
+.fleet-controls .fleet-heading span{font-size:11px;}
+.fleet-controls .fleet-heading button{min-height:27px;line-height:20px;padding:2px 6px;}
+.fleet-controls .fleet-slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
+.fleet-controls .fleet-slot{min-height:50px;gap:2px;padding:3px 1px;}
+.fleet-controls .fleet-slot span{font-size:25px;}
+.fleet-controls .fleet-slot small{font-size:10px;}
+.fleet-controls .fleet-merge-row{height:34px;font-size:11px;}
+.fleet-controls .fleet-merge-row button{min-height:30px;font-size:11px;padding:3px 7px;}
+.fleet-controls .fleet-selected-detail{height:32px;min-height:32px;max-height:32px;font-size:11px;line-height:14px;}
+.fleet-controls .fleet-synergies{height:28px;min-height:28px;max-height:28px;font-size:10px;line-height:14px;touch-action:pan-y;}
+.fleet-controls .fleet-synergies span{font-size:10px;line-height:14px;}
+.fleet-controls .command-dock{display:flex;flex-direction:column;gap:6px;}
+.fleet-controls .command-caption{font-size:12px;line-height:18px;}
+.fleet-controls .command-grid{flex:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.fleet-controls .command-action{min-height:60px;padding:5px;gap:3px;border-radius:8px;}
+.fleet-controls .command-name,.fleet-controls .command-cost{font-size:12px;}
+.fleet-controls .command-value{font-size:16px;}
+.fleet-controls .command-value small{font-size:10px;}
+@media(max-height:560px){
+  .fleet-controls-panels{max-height:37dvh;}
+  .fleet-controls-panels>section{padding:3px 5px;}
+  .fleet-control-tabs{padding:2px 5px 3px;}
+  .fleet-control-tabs button{min-height:30px;font-size:13px;}
+  .fleet-controls .fleet-heading{line-height:18px;margin-bottom:2px;}
+  .fleet-controls .fleet-slot{min-height:34px;}
+  .fleet-controls .fleet-slot span{font-size:18px;}
+  .fleet-controls .fleet-merge-row{height:27px;}
+  .fleet-controls .fleet-merge-row button{min-height:25px;}
+  .fleet-controls .fleet-selected-detail{height:25px;min-height:25px;max-height:25px;font-size:10px;line-height:12px;}
+  .fleet-controls .fleet-synergies{height:24px;min-height:24px;max-height:24px;line-height:12px;}
+  .fleet-controls .command-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .fleet-controls .command-action{min-height:46px;}
+}
+
+/* Allow scroll in compact menus; the battle canvas retains touch-action:none. */
+.tower-screen{touch-action:pan-y;}

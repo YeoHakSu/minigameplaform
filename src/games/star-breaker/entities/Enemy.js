@@ -58,8 +58,15 @@ export default class Enemy {
 
     if (type !== "boss") {
       Object.assign(this, randomIdentity());
-      this.radius = ({circle:26,triangle:26,square:29,pentagon:32,hexagon:35}[this.shape] || 26);
-      this.color = COLORS[this.colorId].hex;
+      if(this.colorId==='white'){
+        this.radius=16;
+        this.color='#f5f7ff';
+        this.maxHp=Math.max(1,Math.round(this.maxHp*.6));
+        this.hp=this.maxHp;
+      }else{
+        this.radius = ({circle:26,triangle:26,square:29,pentagon:32,hexagon:35}[this.shape] || 26);
+        this.color = COLORS[this.colorId].hex;
+      }
     }
     this.fleetVulnerable = 0;
     this.statusEffects = [];
@@ -186,6 +193,8 @@ export default class Enemy {
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOSS", this.x, this.y - this.radius - 14); }
 
     }
+    // Hide full-health grunt bars to keep crowds visually readable.
+    if(this.colorId==='white' && this.hp===this.maxHp){ctx.restore();return;}
     const barWidth = this.radius * 2;
     const healthRatio = Math.max(0, this.hp / this.maxHp);
 

@@ -68,6 +68,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
   const [gold, setGold] = useState(START_GOLD);
   const [shop, setShop] = useState([]);
   const [fleet, setFleet] = useState([]);
+  const [controlTab,setControlTab]=useState("capture");
   const [captureCost, setCaptureCost] = useState(CAPTURE_COST);
   const [fleetNote, setFleetNote] = useState("적을 터치하여 포획 · 50 GOLD");
   const [selectedSlot, setSelectedSlot] = useState(-1);
@@ -111,6 +112,13 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     const next=!engine.fleet.autoMergeEnabled;engine.fleet.autoMergeEnabled=next;setAutoMerge(next);cancelMerge();cancelDiscard();
     engine.fleet.replaceTarget=null;engine.fleet.notify(`자동 합성 ${next?'ON':'OFF'} · 새 포획부터 적용`);
     syncFleet(engine);
+  };
+  const switchControlTab = (tab) => {
+    if(tab===controlTab||fleetGuide)return;
+    cancelMerge();cancelDiscard();
+    const engine=engineRef.current;
+    if(engine?.fleet.replaceTarget){engine.fleet.cancelReplacement();syncFleet(engine);}
+    setControlTab(tab);
   };
   const captureEnemy = (event) => {
     const engine = engineRef.current;
@@ -187,6 +195,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
     setGold(engine.gold);
     syncFleet(engine);
     setFleetGuide(false);
+    setControlTab("capture");
     setShop(engine.getShop());
     setMaxHp(engine.player.maxHp);
     setWave(1);
@@ -336,14 +345,14 @@ export default function StarBreaker({ onExit, autoStart = false }) {
           <div className="tower-hp"><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>HP {hp} / {maxHp}</span></div>
         </header>
         <div ref={arenaRef} className="tower-arena">
-          <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 적을 터치해 포획" />
+          <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 포획. 흰색 원형은 포획 불가" />
           {started && <div className="tower-arena-label">{`MAX ${fleet.filter(u=>u.shape==='hexagon').length}/6`}</div>}
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력">{abilities.map(a=><div title={a.fullDetail||a.detail} key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id].hex}}><span className="ability-dot">●</span> {a.label}<small className="fleet-ability-detail">{a.detail}</small></div>)}</aside>}
           {started && fleetGuide && <div className="fleet-guide">
-            <h2>포획 도감 · 30종 + 혜성</h2>
+            <h2>포획 도감 · 24종 + 잡졸 + 혜성</h2>
             <div className="fleet-guide-grid">{Object.entries(SHAPES).map(([id,s]) => <div key={id}>{s.symbol} {s.name}</div>)}</div>
             <div className="fleet-guide-grid">{Object.entries(COLORS).map(([id,c]) => <div key={id}><span style={{color:id==='black'?'#a6abc8':c.hex}}>● {c.name}</span> · {c.role}</div>)}</div>
-            <p>삼각 1발 · 사각 2발 · 오각 레이저 1줄 · 육각 레이저 2줄. 능력 배율 1/2.5/6/15배. 일반 적 도형 확률: 삼각 93%, 사각 6%, 오각 0.9%, 육각 0.1%. 무지개 혜성 0.2%. 자동 합성은 같은 색과 같은 도형만 가능 (무료). 빈 슬롯이 없어도 자동 합성 가능한 적은 포획 가능. 다른 적으로 교체하려면 슬롯 선택 후 교체 버튼을 먼저 누르세요. 수동 합성은 ON/OFF와 관계없이 슬롯 선택 후 합성 버튼으로 진행. 수동 합성도 같은 색과 같은 도형만 가능. 육각형은 합성 불가. 동일 도형 2/3/4기 이상: 공격력 +20/50/100%. 동일 색 2/3/4/5/6기: 특수능력 +20/50/100/150/200%. 포획 50골드부터 성공마다 +{CAPTURE_INCREMENT}, 무지개는 50 고정. 부하 슬롯 선택 후 버리기·확정으로 무료 방출 가능 (골드 환급 없음).</p><p>무지개 혜성은 화면을 가로지릅니다. 50골드로 포획하면 만렙이 아닌 보유 부하 중 랜덤 1기가 한 단계 진화합니다 (삼각→사각→오각→육각). 슬롯을 차지하지 않고 자체 능력이나 시너지도 없습니다. 진화 대상이 없으면 골드 차감 없이 포획 불가. 자동합성이 켜져 있으면 진화 후 기존 합성 규칙이 적용됩니다.</p>
+            <p>삼각 1발 · 사각 2발 · 오각 레이저 1줄 · 육각 레이저 2줄. 능력 배율 1/2.5/6/15배. 보스를 제외한 전체 등장 확률: 흰색 원형 잡졸 90% (포획 불가), 삼각 9.67%, 사각 0.25%, 오각 0.05%, 육각 0.005%, 무지개 혜성 0.025%. 자동 합성은 같은 색과 같은 도형만 가능 (무료). 빈 슬롯이 없어도 자동 합성 가능한 적은 포획 가능. 다른 적으로 교체하려면 슬롯 선택 후 교체 버튼을 먼저 누르세요. 수동 합성은 ON/OFF와 관계없이 슬롯 선택 후 합성 버튼으로 진행. 수동 합성도 같은 색과 같은 도형만 가능. 육각형은 합성 불가. 동일 도형 2/3/4기 이상: 공격력 +20/50/100%. 동일 색 2/3/4/5/6기: 특수능력 +20/50/100/150/200%. 포획 50골드부터 성공마다 +{CAPTURE_INCREMENT}, 무지개는 50 고정. 부하 슬롯 선택 후 버리기·확정으로 무료 방출 가능 (골드 환급 없음).</p><p>무지개 혜성은 화면을 가로지릅니다. 50골드로 포획하면 만렙이 아닌 보유 부하 중 랜덤 1기가 한 단계 진화합니다 (삼각→사각→오각→육각). 슬롯을 차지하지 않고 자체 능력이나 시너지도 없습니다. 진화 대상이 없으면 골드 차감 없이 포획 불가. 자동합성이 켜져 있으면 진화 후 기존 합성 규칙이 적용됩니다.</p>
             <button onClick={toggleGuide}>전투 계속</button>
           </div>}
           {!started && (
@@ -413,7 +422,9 @@ export default function StarBreaker({ onExit, autoStart = false }) {
             </div>
           )}
         </div>
-        <section className="fleet-panel" aria-label="포획 함대">
+        <div className="fleet-controls">
+          <div className="fleet-controls-panels">
+        <section className={`fleet-panel ${controlTab==="capture"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="capture"} aria-label="포획 함대">
           <div className="fleet-heading"><strong>포획 함대 {fleet.length}/{MAX_FLEET}</strong><span title={`일반 포획·교체 ${captureCost.toLocaleString("ko-KR")}골드 · 무지개 ${RAINBOW_CAPTURE_COST}골드`}>포획 ◆ {captureCost.toLocaleString("ko-KR")}</span><button onClick={toggleAutoMerge} disabled={!started || fleetGuide} aria-pressed={autoMerge} className={autoMerge?"auto-merge-on":""}>자동합성 {autoMerge?"ON":"OFF"}</button><button onClick={toggleGuide} disabled={!started}>도감</button></div>
           <div className="fleet-slots">{Array.from({length:MAX_FLEET},(_,i)=>{const u=fleet[i], c=u && COLORS[u.colorId], shape=u && SHAPES[u.shape];return <button key={i} disabled={!started || !u || fleetGuide} onClick={()=>selectSlot(i)} className={`fleet-slot ${selectedSlot===i?'fleet-selected':mergeTarget===i&&mergeMode?'fleet-target':compatible[i]?'fleet-compatible':''}`} aria-label={u?`${i+1}번 ${c.name} ${shape.name} ${c.role}${compatible[i]?' · 합성 가능':''}`:`${i+1}번 빈 슬롯`}><span className={u?.colorId==='rainbow'?'fleet-rainbow':''} style={{color:c?(u.colorId==='black'?'#a6abc8':c.hex):'#64748b'}}>{shape?.symbol || '+'}</span><small>{u?`${c.name} ${shape.name}`:'빈 슬롯'}</small></button>;})}</div>
           <div className="fleet-merge-row">
@@ -423,7 +434,7 @@ export default function StarBreaker({ onExit, autoStart = false }) {
           <div className="fleet-selected-detail" aria-live="polite">{selectedSlot >= 0 && fleet[selectedSlot] ? <><strong style={{color:fleet[selectedSlot].colorId==='black'?'#c4c7e3':COLORS[fleet[selectedSlot].colorId].hex}}>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</strong><span>{fleet[selectedSlot].details}</span></> : <span className="fleet-detail-placeholder">{fleet.length===MAX_FLEET ? "부하 슬롯을 선택하면 상세 능력이 표시됩니다" : "포획한 부하의 능력을 확인할 수 있습니다"}</span>}</div>
           <div className="fleet-synergies">{synergies.length>0 ? synergies.map(s => <span key={s}>{s}</span>) : <span className="fleet-detail-placeholder">동일 색상·도형 2기부터 시너지 발동</span>}</div>
         </section>
-        <section className="command-dock" aria-label="실시간 강화">
+        <section className={`command-dock ${controlTab==="upgrade"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="upgrade"} aria-label="실시간 강화">
           <div className="command-caption"><strong>기체 개조</strong><span>골드로 즉시 강화 · 이번 판 적용</span></div>
           <div className="command-grid">
             {shop.map(item => <button key={item.id} className={`command-action command-${item.id}`} disabled={!started || fleetGuide || item.capped || gold < item.cost} onClick={() => buyUpgrade(item.id)}>
@@ -434,6 +445,12 @@ export default function StarBreaker({ onExit, autoStart = false }) {
           </div>
 
         </section>
+          </div>
+          <div className="fleet-control-tabs" role="group" aria-label="하단 조작 메뉴">
+            <button type="button" aria-pressed={controlTab==="upgrade"} disabled={fleetGuide} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
+            <button type="button" aria-pressed={controlTab==="capture"} disabled={fleetGuide} onClick={()=>switchControlTab("capture")}>◎ 포획 <small>{fleet.length}/{MAX_FLEET}</small></button>
+          </div>
+        </div>
       </div>
     </main>
   );

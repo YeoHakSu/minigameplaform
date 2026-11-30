@@ -38,27 +38,41 @@ export const COLORS = {
   purple:{name:'보라',hex:'#be83ff',role:'연쇄 피해 50%',effect:'연쇄 피해',base:50,unit:'%'},
   rainbow:{name:'무지개',hex:'#ff8ee3',role:'포획 즉시 보유 부하 1기 랜덤 진화 · 슬롯 미사용'},
 };
-export const SHAPE_WEIGHTS = {triangle:93,square:6,pentagon:.9,hexagon:.1};
-export const RAINBOW_CHANCE = .002;
+// Absolute percentages across all non-boss spawns, including the comet.
+export const SHAPE_WEIGHTS = {triangle:9.67,square:.25,pentagon:.05,hexagon:.005};
+export const RAINBOW_CHANCE = .00025;
+export const GRUNT_CHANCE = .9;
 export const SHOT_COUNT = {triangle:1,square:2,pentagon:1,hexagon:2};
 const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
 export function randomIdentity(random=Math.random) {
-  if(random()<RAINBOW_CHANCE)return {shape:'circle',colorId:'rainbow'};
-  let roll=random()*100; let shape='hexagon'; for(const [id,weight] of Object.entries(SHAPE_WEIGHTS)){roll-=weight;if(roll<0){shape=id;break;}}
-  return {shape, colorId:colorIds[Math.floor(random()*colorIds.length)]};
+  // Integer buckets prevent rounding gaps at very small probabilities.
+  let roll=Math.floor(random()*100000);
+  const gruntWeight=Math.round(GRUNT_CHANCE*100000);
+  if(roll<gruntWeight)return {shape:'circle',colorId:'white',capturable:false};
+  roll-=gruntWeight;
+  for(const [shape,weight] of Object.entries(SHAPE_WEIGHTS)){
+    const count=Math.round(weight*1000);
+    if(roll<count)return {shape,colorId:colorIds[Math.floor(random()*colorIds.length)],capturable:true};
+    roll-=count;
+  }
+  return {shape:'circle',colorId:'rainbow',capturable:true};
 }
 export function synergy(n) { return [1,1,1.2,1.5,2,2.5,3][Math.min(6,n)] || 1; }
 export function drawShape(ctx,x,y,r,shape,colorId,time=0,ally=false) {
-  const s=shape==='circle' ? {sides:0} : (SHAPES[shape]||SHAPES.triangle), c=COLORS[colorId]||COLORS.red;
+  const s=shape==='circle' ? {sides:0} : (SHAPES[shape]||SHAPES.triangle), c=colorId==='white'?{hex:'#f5f7ff'}:(COLORS[colorId]||COLORS.red);
   ctx.save();ctx.translate(x,y);ctx.beginPath();
   if(!s.sides)ctx.arc(0,0,r,0,Math.PI*2);
   else for(let i=0;i<s.sides;i++){const a=i*Math.PI*2/s.sides-Math.PI/2+(s.sides===4?Math.PI/4:0);const px=Math.cos(a)*r,py=Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();
   let paint=c.hex;
   if(colorId==='rainbow'){paint=ctx.createLinearGradient(-r,-r,r,r);for(let i=0;i<=6;i++)paint.addColorStop(i/6,`hsl(${(i*60+time*130)%360},100%,65%)`);}
-  ctx.fillStyle=paint;ctx.globalAlpha=ally?.38:.24;ctx.fill();ctx.globalAlpha=1;
-  ctx.strokeStyle=colorId==='black'?'#b7bad6':paint;ctx.lineWidth=ally?4:3;ctx.shadowColor=colorId==='black'?'#74718f':c.hex;ctx.shadowBlur=ally?12:5;ctx.stroke();
+  ctx.fillStyle=paint;ctx.globalAlpha=colorId==='white'?.45:(ally?.38:.24);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=colorId==='black'?'#b7bad6':paint;ctx.lineWidth=colorId==='white'?2:(ally?4:3);ctx.shadowColor=colorId==='black'?'#74718f':c.hex;ctx.shadowBlur=ally?12:5;ctx.stroke();
   if(ally){ctx.shadowBlur=0;ctx.strokeStyle='#8cecff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r+7,0,Math.PI*2);ctx.stroke();}
   ctx.restore();
+}
+export function isCapturableEnemy(enemy){
+  return Boolean(enemy?.alive && !enemy.isBoss && enemy.capturable!==false && enemy.colorId!=='white' &&
+    (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
   constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=true;this.captureCount=0;this.message='적을 터치하여 포획 · 50 GOLD (무지개 50)' ;this.messageTime=0;}
@@ -152,6 +166,7 @@ export default class Fleet {
   }
   capture(enemy){
     const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
+    if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 원형 잡졸은 포획할 수 없습니다');return false;}
     const cost=this.captureCost(enemy);
     if(e.gold<cost){this.notify(`포획에 ${cost.toLocaleString('ko-KR')} GOLD가 필요합니다`);return false;}
     if(enemy.colorId==='rainbow'){
@@ -193,7 +208,7 @@ export default class Fleet {
     };
     const hits=candidates.filter(inside);
     if(hits.length)return this.capture(hits[hits.length-1].e); // last drawn enemy is visible on top
-    const nearby=candidates.filter(({e,d})=>d<=e.radius+tolerance).sort((a,b)=>a.d-b.d);
+    const nearby=candidates.filter(({e,d})=>isCapturableEnemy(e)&&d<=e.radius+tolerance).sort((a,b)=>a.d-b.d);
     if(nearby.length>1&&nearby[1].d-nearby[0].d<8){this.notify('적이 겹쳐 있습니다 · 몸통을 정확히 터치하세요');return false;}
     return nearby.length?this.capture(nearby[0].e):false;
   }
