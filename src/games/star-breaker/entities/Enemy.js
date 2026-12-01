@@ -79,7 +79,7 @@ export default class Enemy {
     return this.alive;
   }
 
-  update(deltaTime, target, gameSpeed=1) {
+  update(deltaTime, target, gameSpeed=1, relicSlow=0) {
     if (!this.alive || !target) return;
     if(this.isComet){
       this.x+=this.vx*deltaTime;this.y+=this.vy*deltaTime;
@@ -91,15 +91,15 @@ export default class Enemy {
     this.recruitShield=protectedStep(this.recruitShield,deltaTime,gameSpeed);
     if(protectedRecruit){this.updateStatusEffects(deltaTime);return;}
     this.fleetVulnerable = Math.max(0, this.fleetVulnerable - deltaTime);
-    let speedMultiplier = 1;
+    let slow=Math.max(0,Math.min(.9,relicSlow)),rooted=false;
 
     for (const effect of this.statusEffects) {
       if (effect.id === "slow") {
-        speedMultiplier *= 1 - (effect.value ?? 0);
+        slow=Math.max(slow,Math.min(.9,effect.value??0));
       }
 
       if (effect.id === "root") {
-        speedMultiplier = 0;
+        rooted=true;
       }
     }
 
@@ -108,7 +108,7 @@ export default class Enemy {
     const distance = Math.hypot(dx, dy);
 
     if (distance > this.radius + target.radius && distance > 0) {
-      const movement = this.speed * speedMultiplier * inSlowZone(distance) * deltaTime;
+      const movement = this.speed * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
       this.x += (dx / distance) * movement;
       this.y += (dy / distance) * movement;

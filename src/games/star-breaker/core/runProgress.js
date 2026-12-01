@@ -39,10 +39,19 @@ export function clearRevivalEnemies(engine){for(const e of [...engine.enemies])i
 
 export const RECRUIT_TIME=45, MAX_TRIAL_LIVES=5;
 export const TRIALS=Object.freeze([120,240,360,480,600].map((deadline,i)=>({id:i+1,deadline,duration:40+i*5,hp:Math.round(90*Math.pow(1.7,i)),color:['red','yellow','green','purple','indigo'][i],name:['힘의 시련','장갑의 시련','재생의 시련','소환의 시련','최후의 시련'][i]})));
-const relicEffects={'shape:triangle':'2배속 해금','shape:square':'3배속 해금','shape:pentagon':'4배속 해금','shape:hexagon':'5배속 해금',elite:'부하 공격력 +50%',berserker:'모든 공격력 ×2',gold:'골드 획득 +100%',shield:'초당 최대 체력 1% 회복',abyss:'자동성장 해금',order:'부하 공격력 강화 해금',aim:'본체 공격력 +10%'};
-export const RELICS=[{id:'aim',name:'조준의 눈',description:'빨강·파랑 부하 각 1기 동시 보유',mode:'fleet',hidden:false,requirements:[req('red'),req('blue')]},...LIFE_SETS.map(s=>s.id==='berserker'?{...s,description:'빨강 부하 6기 동시 보유',requirements:repeat(6,req('red'))}:s)].map(s=>({...s,effect:relicEffects[s.id]}));
-export function relicProgress(collection=new Set(),units=[],claims=new Set()){return RELICS.map(s=>{const current=s.mode==='collection'?s.requirements.map(r=>collection.has(r.color+':'+r.shape)):fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
-export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims))if(s.count===s.requirements.length)e.lifeClaims.add(s.id);}
+export const COLOR_RELICS=Object.freeze([
+ ['red','붉은 심장','모든 공격력 +100% · 부하 공격력 강화 해금'],
+ ['orange','치명의 눈','치명타 확률 +50%p'],
+ ['yellow','황금 제국','골드 획득 +100%'],
+ ['green','생명의 핵','초당 최대 체력 3% 회복'],
+ ['blue','빙결의 핵','모든 적 이동속도 60% 감소'],
+ ['purple','번개의 핵','공격 적중 시 주변 적 최대 2기에게 피해 50% 연쇄 · 자동성장 해금']
+].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'같은 색상 육각형 2기 수동합성 · 부하 소모',mode:'fusion',requirements:repeat(2,req(color,'hexagon'))})));
+export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,effect:(i+2)+'배속 해금'}))];
+export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a!==b&&a.shape==='hexagon'&&b.shape==='hexagon'&&a.colorId===b.colorId&&SET_COLORS.includes(a.colorId)&&!claims.has('color:'+a.colorId)?a.colorId:null;}
+export function relicBonuses(claims=new Set()){const rainbow=claims.has('color:rainbow'),m=rainbow?1.2:1,has=c=>claims.has('color:'+c);return {damage:1+(has('red')?m:0),crit:has('orange')?.5*m:0,gold:1+(has('yellow')?m:0),heal:has('green')?.03*m:0,slow:has('blue')?.6*m:0,chain:has('purple')?.5*m:0,speed:rainbow?.2:0,critDamage:rainbow?.2:0};}
+export function relicProgress(collection=new Set(),units=[],claims=new Set()){return RELICS.map(s=>{const current=s.mode==='collection'?s.requirements.map(r=>collection.has(r.color+':'+r.shape)):s.mode==='final'?SET_COLORS.map(c=>claims.has('color:'+c)):fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
+export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims))if(s.mode!=='fusion'&&s.count===s.requirements.length)e.lifeClaims.add(s.id);}
 export function runSpeeds(claims=new Set()){return [.5,1,...SET_SHAPES.map((s,i)=>claims.has('shape:'+s)?i+2:null).filter(v=>v!==null)];}
 export function allowedRunSpeed(value,claims){return runSpeeds(claims).includes(value)?value:1;}
 export function trialRows(e){return TRIALS.map(t=>{const status=e.trialStatus?.[t.id]||(e.state.elapsedTime>=t.deadline?'expired':'ready');return {...t,status,left:Math.max(0,Math.ceil((status==='active'?e.trialEnd:t.deadline)-e.state.elapsedTime))};});}
