@@ -12,3 +12,7 @@ test("life progress carries excess, spends lives and doubles damage",()=>{const 
 
 import {threatTier,lateThreat,coreVisualTier,hpLabel} from "../src/games/star-breaker/core/balance.js";
 test("visual progression and readable enemy HP",()=>{assert.equal(threatTier(60),0);assert.equal(threatTier(150),1);assert.equal(lateThreat(60),1);assert.ok(lateThreat(600)>lateThreat(300));assert.equal(coreVisualTier({damage:3},1,0),1);assert.equal(coreVisualTier({},1,2),4);assert.equal(hpLabel(23.2),"24");assert.equal(hpLabel(1250),"1.3K");});
+
+import {awardLifeSets,collectionProgress,SET_COLORS,SET_SHAPES,clearRevivalEnemies,REVIVE_INVULNERABILITY} from "../src/games/star-breaker/core/runProgress.js";
+test("collection sets pay once, including hexagon double reward",()=>{const s={collection:new Set(SET_COLORS.map(c=>c+":triangle")),lifeClaims:new Set(),lives:0,livesEarned:0};awardLifeSets(s);awardLifeSets(s);assert.equal(s.lives,1);for(const c of SET_COLORS)for(const shape of SET_SHAPES)s.collection.add(c+":"+shape);awardLifeSets(s);assert.equal(s.lives,11);assert.equal(collectionProgress(s.collection).length,10);});
+test("revival clears combat mobs but preserves bosses and comets",()=>{const enemies=[{alive:true,type:"normal"},{alive:true,isBoss:true},{alive:true,isComet:true},{alive:true,type:"tank"}];const e={enemies,defeatEnemy(v){v.alive=false;}};clearRevivalEnemies(e);assert.equal(e.enemies.length,2);assert.equal(e.enemies[0].isBoss,true);assert.equal(REVIVE_INVULNERABILITY,10);});

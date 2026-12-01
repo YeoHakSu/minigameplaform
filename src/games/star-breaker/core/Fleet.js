@@ -160,7 +160,7 @@ export default class Fleet {
     let materialTarget=null;
     if(!replaced&&selected){if(!mergeResult(selected,u)){this.notify('Lv.10은 동일 도형으로만 진화 · 육각 MAX');return false;}materialTarget=selected;}
     else if(!replaced&&this.autoMergeEnabled){materialTarget=this.units.filter(v=>v.shape===u.shape&&v.colorId===u.colorId&&mergeResult(v,u)).sort((a,b)=>(b.level||1)-(a.level||1))[0]||null;}
-    if(materialTarget){pay();this.applyMaterial(materialTarget,u);this.selected=-1;this.replaceTarget=null;return true;}
+    if(materialTarget){pay();this.record(u);this.applyMaterial(materialTarget,u);this.selected=-1;this.replaceTarget=null;return true;}
     if(full&&!replaced){this.notify('슬롯 선택 후 재료 영입 또는 교체');return false;}
     this.ensureSlots();u.slot=replaced?replaced.slot:Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));
     pay();if(replaced)this.units[this.units.indexOf(replaced)]=u;else this.units.push(u);

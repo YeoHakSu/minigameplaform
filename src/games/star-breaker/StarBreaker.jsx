@@ -22,7 +22,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [fullscreen, setFullscreen] = useState(false);
   const [speed,setSpeed]=useState(1);
   const [manualPause,setManualPause]=useState(false);
-  const [life,setLife]=useState({charge:0,goal:100,lives:0,earned:0,used:0,multiplier:1});
+  const [life,setLife]=useState({lives:0,earned:0,used:0,multiplier:1,sets:[],collected:0,invulnerable:0});
   const lifeSeen=useRef({earned:0,used:0});const [lifeEvent,setLifeEvent]=useState(null);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvent(null),1800);return()=>window.clearTimeout(t);},[lifeEvent]);
   const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)setLifeEvent({kind:"revive",value:next.multiplier});else if(next.earned>prev.earned)setLifeEvent({kind:"earned",value:next.earned-prev.earned});lifeSeen.current={earned:next.earned,used:next.used};setLife(next);};
@@ -81,6 +81,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [shop, setShop] = useState([]);
   const [fleet, setFleet] = useState([]);
   const [controlTab,setControlTab]=useState("upgrade");
+  const [controlsCollapsed,setControlsCollapsed]=useState(false);
   const [recruitUnlocked,setRecruitUnlocked]=useState(false);
   const [level,setLevel]=useState(1),[xpProgress,setXpProgress]=useState(0),[bossCountdown,setBossCountdown]=useState(null),[bossColor,setBossColor]=useState('red');
   const [notice,setNotice]=useState(null),[exitOpen,setExitOpen]=useState(false),[rewardOptions,setRewardOptions]=useState(null),[result,setResult]=useState(null),[collection,setCollection]=useState(profile.collection||[]),[detailOpen,setDetailOpen]=useState(false);
@@ -135,8 +136,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     engine.fleet.replaceTarget=null;engine.fleet.notify(`자동 성장 ${next?'ON':'OFF'} · 같은 색·도형 영입 시 적용`);
     syncFleet(engine);
   };
+  const toggleControls=()=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;if(!controlsCollapsed){cancelMerge();cancelDiscard();if(e.fleet.replaceTarget){e.fleet.cancelReplacement();syncFleet(e);}}setControlsCollapsed(!controlsCollapsed);};
   const switchControlTab = (tab) => {
-    if(tab===controlTab||fleetGuide||(tab==='capture'&&!recruitUnlocked))return;
+    if(fleetGuide||(tab==='capture'&&!recruitUnlocked))return;setControlsCollapsed(false);if(tab===controlTab)return;
     cancelMerge();cancelDiscard();
     const engine=engineRef.current;
     if(engine?.fleet.replaceTarget){engine.fleet.cancelReplacement();syncFleet(engine);}
@@ -178,7 +180,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
-  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e?.recruitmentUnlocked)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('capture');if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
+  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e?.recruitmentUnlocked)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('capture');setControlsCollapsed(false);if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
   const chooseReward=id=>{const e=engineRef.current;if(e?.chooseReward(id)){setRewardOptions(null);if(!exitOpen&&!e.unlockNotice&&!fleetGuide)e.resume();safeSave();}};
 
 
@@ -211,7 +213,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const engine = new GameEngine(canvas, GAME_CONFIG);
 
     engineRef.current = engine;
-    setSpeed(engine.setSpeed(1));setManualPause(false);
+    setSpeed(engine.setSpeed(1));setManualPause(false);setControlsCollapsed(false);
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
 
@@ -387,7 +389,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
             
           </div>
           <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString(locale)}</b></div></div>
-          <div className="tower-life" aria-label="부활 코어"><strong>✦ <span>부활</span> {life.lives}</strong><div className="life-charge"><div><span>{life.charge}/{life.goal}</span><span>CORE</span></div><div className="life-track" role="progressbar" aria-label="부활 게이지" aria-valuemin={0} aria-valuemax={life.goal} aria-valuenow={life.charge}><i style={{width:Math.min(100,life.charge/life.goal*100)+"%"}}/></div></div><b title="부활 누적 공격 피해">DMG ×{life.multiplier.toLocaleString()}</b></div>
+          <div className="tower-life" aria-label="부활 코어"><strong>✦ <span>부활</span> {life.lives}</strong><button type="button" className="life-sets-button" onClick={toggleGuide} disabled={!started||manualPause||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title="Collection"><span>SET {life.sets.filter(s=>s.count===s.keys.length).length}/10 · {life.collected}/24</span><span className="life-mini-sets">{life.sets.filter(s=>s.shape).map(s=><span key={s.id} style={{color:s.count===s.keys.length?"#ffe1a0":undefined}}>{SHAPES[s.shape].symbol}{s.count}/6</span>)}</span></button><b title="부활 누적 공격 피해">DMG ×{life.multiplier.toLocaleString()}</b>{life.invulnerable>0&&<small className="life-shield">🛡 {life.invulnerable}s</small>}</div>
           <div className="tower-speed" role="group" aria-label="게임 배속"><span>배속</span>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={n>3||!started||manualPause||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={n>3?"추후 유료 해금":"×"+n} onClick={()=>changeSpeed(n)}>×{n}{n>3&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
@@ -418,7 +420,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
               {gameOver && !revived && (
                 <div style={{display:"grid",gap:"8px",maxWidth:"90%",justifyItems:"center"}}>
-                  <p style={{margin:"0",fontSize:"13px",color:"#d6e9ff"}}>한 판에 1회 · 체력 100% 회복 · 3초 무적<br />기존 점수·부하 및 강화 유지</p>
+                  <p style={{margin:"0",fontSize:"13px",color:"#d6e9ff"}}>한 판에 1회 · 체력 100% 회복 · 10초 무적<br />기존 점수·부하 및 강화 유지</p>
                   {rewardStatus === "available" && <button onClick={watchReward} style={{background:"#ffd66b",color:"#171324",border:0,borderRadius:"10px",padding:"13px 18px",fontWeight:800,cursor:"pointer"}}>{isTestReward ? "▶ 테스트 광고로 부활" : "▶ 광고 보고 부활"}</button>}
                   {rewardStatus === "test" && <div style={{padding:"12px",background:"#20243a",borderRadius:"10px",display:"grid",gap:"8px"}}>
                     <strong>모의 광고 (실제 광고 아님)</strong>
@@ -460,15 +462,16 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
             </div>
           )}
         </div>
-        <div className="fleet-controls">
+        <div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""}`}>
           <div className="fleet-control-tabs" role="group" aria-label="하단 조작 메뉴">
-            <button type="button" aria-pressed={controlTab==="capture"} disabled={fleetGuide||!recruitUnlocked} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 첫 보스 처치":"◎ 영입"} <small>{fleet.length}/{MAX_FLEET}</small></button>
-            <button type="button" aria-pressed={controlTab==="upgrade"} disabled={fleetGuide} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
+            <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="upgrade"} disabled={fleetGuide||manualPause||!started} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
+            <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="capture"} disabled={fleetGuide||manualPause||!started||!recruitUnlocked} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 첫 보스 처치":"◎ 영입"} <small>{fleet.length}/{MAX_FLEET}</small></button>
+            <button type="button" className="fleet-collapse-button" aria-expanded={!controlsCollapsed} aria-controls="fleet-controls-panels" aria-label={controlsCollapsed?"Expand controls":"Collapse controls"} title={controlsCollapsed?"Expand controls":"Collapse controls"} disabled={!started||fleetGuide||manualPause||Boolean(notice||rewardOptions||exitOpen||detailOpen)} onClick={toggleControls}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={controlsCollapsed?"M5 15l7-7 7 7":"M5 9l7 7 7-7"}/></svg></button>
           </div>
-          <div className="fleet-controls-panels">
+          <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
         <section className={`fleet-panel ${controlTab==="capture"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="capture"} aria-label="영입 함대">
           <div className="fleet-heading"><strong>영입 함대 {fleet.length}/{MAX_FLEET}</strong><span title={`일반 영입·교체 ${captureCost.toLocaleString(locale)}골드 · 무지개 ${RAINBOW_CAPTURE_COST}골드`}>영입 ◆ {captureCost.toLocaleString(locale)}</span><button onClick={toggleAutoMerge} disabled={!started || fleetGuide || !recruitUnlocked} aria-pressed={autoMerge} className={autoMerge?"auto-merge-on":""}>자동성장 {autoMerge?"ON":"OFF"}</button><button onClick={toggleGuide} disabled={!started}>설명·도감</button></div>
-          <div className="fleet-slots">{Array.from({length:MAX_FLEET},(_,slot)=>{const i=fleet.findIndex(u=>u.slot===slot),u=fleet[i],c=u&&COLORS[u.colorId],shape=u&&SHAPES[u.shape];return <button key={slot} disabled={!started||!u||fleetGuide} onClick={()=>selectSlot(i)} className={`fleet-slot ${u?"dock-occupied":"dock-empty"} ${u&&selectedSlot===i?'fleet-selected':u&&mergeTarget===i&&mergeMode?'fleet-target':u&&compatible[i]?'fleet-compatible':''}`} style={{"--dock-color":c?.hex||"#526882"}} aria-label={u?`${slot+1}번 ${c.name} ${shape.name} Lv.${u.level}`:`${slot+1}번 빈 슬롯`}><div className="dock-icon"><svg viewBox="0 0 64 70" aria-hidden="true"><path d="M32 3 58 18 58 48 32 63 6 48 6 18Z" fill="#0b1629" stroke="currentColor" strokeWidth="2"/><path d="M32 9 52 21 52 45 32 57 12 45 12 21Z" fill="#15273f" stroke="#3d5575" strokeWidth="1.5"/>{u?<><circle cx="32" cy="33" r="16" fill="#09162a" stroke={c.hex} strokeWidth="2"/>{u.colorId==="green"?<><rect x="24" y="17" width="16" height="25" rx="5" fill="#285146" stroke={c.hex}/><path d="M27 23h10m-5-5v10" stroke="#e3fff2" strokeWidth="3"/></>:u.colorId==="blue"?<path d="M21 38 19 20 29 28 32 10 39 27 46 20 43 38 32 46Z" fill="#1e83af" stroke={c.hex} strokeWidth="2"/>:u.colorId==="purple"?<><path d="M32 12v25" stroke="#c3a7f7" strokeWidth="7"/><ellipse cx="32" cy="18" rx="13" ry="5" fill="none" stroke={c.hex} strokeWidth="2"/><ellipse cx="32" cy="27" rx="10" ry="4" fill="none" stroke={c.hex} strokeWidth="2"/></>:<><rect x={u.shape==="triangle"?27:20} y="13" width="10" height="30" rx="2" fill="#7798b8" stroke="#c1d6e9"/>{u.shape!=="triangle"&&<rect x="34" y="13" width="10" height="30" rx="2" fill="#7798b8" stroke="#c1d6e9"/>}<path d={u.shape==="triangle"?"M32 13v13":"M25 13v13m14-13v13"} stroke={c.hex} strokeWidth="4"/></>}<text x="32" y="48" fontSize="17" textAnchor="middle" fontWeight="bold" fill={c.hex}>{shape.symbol}</text></>:<text x="32" y="40" fontSize="24" textAnchor="middle" fill="#536b89">+</text>}<path d="M18 54h28" stroke={c?.hex||"#31465e"} strokeWidth="2.5"/></svg></div><small>{u?`Lv.${u.level}`:"빈 슬롯"}</small>{u&&<i className="dock-xp" style={{"--xp":`${u.level===10?100:Math.min(100,u.xp/u.goal*100)}%`}}/>}</button>;})}</div>
+          <div className="fleet-slots">{Array.from({length:MAX_FLEET},(_,slot)=>{const i=fleet.findIndex(u=>u.slot===slot),u=fleet[i],c=u&&COLORS[u.colorId],shape=u&&SHAPES[u.shape];return <button key={slot} disabled={!started||!u||fleetGuide} onClick={()=>selectSlot(i)} className={`fleet-slot ${u?"dock-occupied":"dock-empty"} ${u&&selectedSlot===i?'fleet-selected':u&&mergeTarget===i&&mergeMode?'fleet-target':u&&compatible[i]?'fleet-compatible':''}`} style={{"--dock-color":c?.hex||"#526882"}} aria-label={u?`${slot+1}번 ${c.name} ${shape.name} Lv.${u.level}`:`${slot+1}번 빈 슬롯`}><div className="dock-icon"><svg viewBox="0 0 64 64" aria-hidden="true">{u?<polygon points={Array.from({length:shape.sides},(_,k)=>{const a=k*2*Math.PI/shape.sides-Math.PI/2+(shape.sides===4?Math.PI/4:0);return (32+25*Math.cos(a))+","+(32+25*Math.sin(a));}).join(" ")} fill={c.hex} fillOpacity=".28" stroke={c.hex} strokeWidth="3.5" strokeLinejoin="round"/>:<g stroke="#526882" strokeWidth="2" fill="none"><rect x="13" y="13" width="38" height="38" rx="7" strokeDasharray="4 5"/><path d="M32 23v18M23 32h18"/></g>}</svg></div><small>{u?`Lv.${u.level}`:"빈 슬롯"}</small>{u&&<i className="dock-xp" style={{"--xp":`${u.level===10?100:Math.min(100,u.xp/u.goal*100)}%`}}/>}</button>;})}</div>
           <div className="fleet-merge-row">
             <span title={discardTarget?`${COLORS[discardTarget.unit.colorId].name} ${SHAPES[discardTarget.unit.shape].name} 버리기?`:fleetNote}>{discardTarget?`${COLORS[discardTarget.unit.colorId].name} ${SHAPES[discardTarget.unit.shape].name} 버리기?`:mergeMode?(preview?(preview.evolution?`${SHAPES[fleet[selectedSlot].shape].name} → ${SHAPES[preview.shape].name} 진화`:`경험치 +${preview.xp} · 재료 부하 소모`):mergeTarget>=0?'합성 불가능':'밝게 표시된 합성 재료 선택'):fleetNote}</span>
             {discardTarget?<><button className="fleet-discard" disabled={!started||fleetGuide} onClick={confirmDiscard}>버리기 확정</button><button onClick={cancelDiscard}>취소</button></>:mergeMode?<><button disabled={!preview} onClick={confirmMerge}>확정</button><button onClick={cancelMerge}>취소</button></>:<>{selectedSlot>=0&&fleet[selectedSlot]&&<button disabled={!started||!recruitUnlocked||!compatible.some(Boolean)||fleetGuide} onClick={()=>{engineRef.current.fleet.replaceTarget=null;setReplacementArmed(false);setMergeMode(true);setMergeTarget(-1);}}>수동합성</button>}{selectedSlot>=0&&fleet[selectedSlot]&&fleet.length===MAX_FLEET&&<button disabled={!started||fleetGuide} onClick={()=>{const engine=engineRef.current;if(!engine)return;if(replacementArmed)engine.fleet.cancelReplacement();else engine.fleet.armReplacement();syncFleet(engine);}}>{replacementArmed?'교체 취소':'교체'}</button>}{selectedSlot>=0&&fleet[selectedSlot]&&<button className="fleet-discard" disabled={!started||fleetGuide} onClick={requestDiscard}>버리기</button>}</>}
@@ -493,7 +496,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         </div>
       </div>
       {manualPause&&started&&<div className="v20-overlay pause-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="일시정지"><h2>Ⅱ 일시정지</h2><button onClick={togglePause}>▶ 전투 계속하기</button></div></div>}
-      {fleetGuide&&started&&<GameGuide onClose={toggleGuide} collection={collection} inGame locale={locale}/>}
+      {fleetGuide&&started&&<GameGuide onClose={toggleGuide} collection={collection} runSets={life.sets} inGame locale={locale}/>}
       {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{onSave?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"로그인하지 않으면 게임 진행 상황은 저장되지 않습니다."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button onClick={closeExit}>계속하기</button><button onClick={confirmExit}>{onSave?"저장하고 나가기":"나가기"}</button></div></div>}
       {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>첫 보스 처치! 영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 골드 50부터 사용해 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 금색 점선으로 표시되고 12초간 보호됩니다.</p><p><strong>3. 부하를 선택한 뒤 색깔 도형을 터치하면 성장 재료로 사용됩니다.</strong> 부하 Lv.10에서는 같은 모양을 영입하면 진화합니다. 희귀 도형일수록 경험치가 많습니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>}
       {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</h2><p>Lv.{fleet[selectedSlot].level}/10</p><div className="v20-xp"><i style={{width:`${fleet[selectedSlot].level===10?100:Math.min(100,fleet[selectedSlot].xp/fleet[selectedSlot].goal*100)}%`}}/></div><p>{fleet[selectedSlot].details}</p><p>공격력 레벨 보너스 +{(fleet[selectedSlot].level-1)*10}% · 공격속도 +{(fleet[selectedSlot].level-1)*5}% · 주기 {attackInterval(fleet[selectedSlot]).toFixed(2)}초</p><p>{EVOLUTION[fleet[selectedSlot].shape]?"Lv.10에서 같은 도형 영입 시 진화 가능":"최종 진화 단계"}</p><button onClick={()=>{setDetailOpen(false);engineRef.current?.resume();}}>닫기</button></div></div>}
