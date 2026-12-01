@@ -1,10 +1,10 @@
-import {hpLabel} from "../core/balance.js";
+import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
 export const ENEMY_TYPES = {
   normal: {
     id: "normal",
-    hp: 30,
+    hp: ENEMY_BASE_HP.normal,
     speed: 75,
     radius: 12,
     damage: 8,
@@ -15,7 +15,7 @@ export const ENEMY_TYPES = {
 
   fast: {
     id: "fast",
-    hp: 18,
+    hp: ENEMY_BASE_HP.fast,
     speed: 145,
     radius: 9,
     damage: 5,
@@ -24,11 +24,11 @@ export const ENEMY_TYPES = {
     color: "#ffb45c",
   },
 
-  boss: { id: "boss", hp: 900, speed: 38, radius: 46, damage: 25, score: 2500, xp: 60, color: "#ff335d" },
+  boss: { id: "boss", hp: ENEMY_BASE_HP.boss, speed: 38, radius: 46, damage: 25, score: 2500, xp: 60, color: "#ff335d" },
 
   tank: {
     id: "tank",
-    hp: 100,
+    hp: ENEMY_BASE_HP.tank,
     speed: 42,
     radius: 21,
     damage: 18,
@@ -46,7 +46,7 @@ export default class Enemy {
     this.y = y;
 
     this.type = type;
-    this.maxHp = Math.round(config.hp * 1.04 * 0.8);
+    this.maxHp = config.hp;
     this.hp = this.maxHp;
 
     this.speed = config.speed * .8;
@@ -62,7 +62,6 @@ export default class Enemy {
       if(this.colorId==='white'){
         this.radius=16;
         this.color='#f5f7ff';
-        this.maxHp=Math.max(1,Math.round(this.maxHp*.6));
         this.hp=this.maxHp;
       }else{
         this.radius = ({circle:26,triangle:26,square:29,pentagon:32,hexagon:35}[this.shape] || 26);

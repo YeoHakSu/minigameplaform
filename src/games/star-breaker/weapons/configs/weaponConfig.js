@@ -1,7 +1,8 @@
+import {CORE_BASE_DAMAGE} from "../../core/balance.js";
 const WEAPONS = {
   laser: {
     name: "Laser",
-    damage: 20,
+    damage: CORE_BASE_DAMAGE,
     attackRange: 441,
     cooldown: 0.4375,
     projectileSpeed: 520,

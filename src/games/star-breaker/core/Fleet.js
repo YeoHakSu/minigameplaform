@@ -1,3 +1,4 @@
+import {FLEET_BASE_DAMAGE} from "./balance.js";
 import { CAPTURE_BASE, CAPTURE_STEP, SYNERGY_LEVEL, RANK_ATTACK, RANK_SPECIAL, MATERIAL_XP_VALUES, capturePrice, specialValue, goldBonus, healBonus } from "./balance.js";
 import Projectile from "../entities/Projectile.js";
 import { portPosition, drawDockedUnit } from "./StationaryBase.js";
@@ -30,7 +31,7 @@ export const SHAPES = {
   pentagon: { name: '오각', symbol: '⬠', sides: 5 },
   hexagon: { name: '육각', symbol: '⬡', sides: 6 },
 };
-const BASE_DAMAGE = 12, BASE_INTERVAL = 2.125;
+const BASE_DAMAGE = FLEET_BASE_DAMAGE, BASE_INTERVAL = 2.125;
 export const COLORS = {
   red: {name:'빨강', hex:'#ff526a', role:'공격력 +30%', effect:'공격력', base:30, unit:'%'},
   orange:{name:'주황',hex:'#ff9c45',role:'치명타 확률 25% · 치명타 피해 200%',effect:'치명타 확률',base:25,unit:'%'},
