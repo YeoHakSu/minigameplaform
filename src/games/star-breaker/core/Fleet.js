@@ -101,9 +101,9 @@ export default class Fleet {
   putAt(ref,u){if(!u)return;if(ref.kind==='storage')this.storage[ref.index]={...u,slot:-1};else this.units.push({...u,slot:ref.index});}
   moveUnit(from,to,combine=true){if(!this.canMove()||!from||!to||from.kind===to.kind&&from.index===to.index||!['active','storage'].includes(to.kind)||!Number.isInteger(to.index)||to.index<0||to.index>=(to.kind==='active'?MAX_FLEET:STORAGE_SIZE))return false;
     const e=this.engine,target=this.getAt(to);
-    if(from.kind==='rainbow'){if(this.rainbow<1||!target)return false;if(EVOLUTION[target.shape]){this.rainbow--;this.applyMaterial(target,{...target});}else if(target.shape==='hexagon'&&!e.lifeClaims.has('color:'+target.colorId)){this.rainbow--;this.removeAt(to);e.lifeClaims.add('color:'+target.colorId);awardRelics(e);this.notify(COLORS[target.colorId].name+' 유물 해금!');}else return false;}
+    if(from.kind==='rainbow'){if(this.rainbow<1||!target)return false;if(EVOLUTION[target.shape]){this.rainbow--;this.applyMaterial(target,{...target});}else if(target.shape==='hexagon'&&!e.lifeClaims.has('color:'+target.colorId)){this.rainbow--;this.removeAt(to);e.betaDisabled?.delete('color:'+target.colorId);e.lifeClaims.add('color:'+target.colorId);awardRelics(e);this.notify(COLORS[target.colorId].name+' 유물 해금!');}else return false;}
     else {const source=this.getAt(from);if(!source)return false;const color=combine?relicMergeColor(target,source,e.lifeClaims):null;
-      if(color){this.removeAt(from);this.removeAt(to);e.lifeClaims.add('color:'+color);awardRelics(e);this.notify(COLORS[color].name+' 유물 해금!');}
+      if(color){this.removeAt(from);this.removeAt(to);e.betaDisabled?.delete('color:'+color);e.lifeClaims.add('color:'+color);awardRelics(e);this.notify(COLORS[color].name+' 유물 해금!');}
       else if(combine&&target&&mergeResult(target,source)){this.removeAt(from);this.applyMaterial(target,source);}
       else{this.removeAt(from);this.removeAt(to);this.putAt(to,source);this.putAt(from,target);this.notify('부하 편성 변경');}}
     this.selected=-1;this.storageSelected=-1;this.replaceTarget=null;this.positionUnits();return true;
@@ -163,7 +163,7 @@ export default class Fleet {
     this.notify(`${unitName(unit)} 부하 방출 · 빈 슬롯 확보`);
     return true;
   }
-  merge(i,j){const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||i===j)return false;const a=this.units[i],b=this.units[j],color=relicMergeColor(a,b,e.lifeClaims);if(color){this.units=this.units.filter(u=>u!==a&&u!==b);e.lifeClaims.add('color:'+color);awardRelics(e);this.selected=-1;this.replaceTarget=null;this.storageSelected=-1;this.notify(COLORS[color].name+' 유물 획득!');return true;}if(!this.applyMaterial(a,b))return false;this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;return true;}
+  merge(i,j){const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||i===j)return false;const a=this.units[i],b=this.units[j],color=relicMergeColor(a,b,e.lifeClaims);if(color){this.units=this.units.filter(u=>u!==a&&u!==b);e.betaDisabled?.delete('color:'+color);e.lifeClaims.add('color:'+color);awardRelics(e);this.selected=-1;this.replaceTarget=null;this.storageSelected=-1;this.notify(COLORS[color].name+' 유물 획득!');return true;}if(!this.applyMaterial(a,b))return false;this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;return true;}
   capture(enemy){
     const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
     if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 잡졸은 영입 불가');return false;}
