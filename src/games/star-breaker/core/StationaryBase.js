@@ -29,6 +29,7 @@ export function drawBase(ctx,e){
     ctx.shadowColor=c;ctx.shadowBlur=lit?12:0;ctx.strokeStyle=lit?c:'#3a5069';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-18,30);ctx.lineTo(18,30);ctx.stroke();ctx.shadowBlur=0;
     if(!lit){ctx.fillStyle=active?'#5d7896':'#435268';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(active?'+':'·',0,0);}
+    if(e.fleet.storageSelected>=0){poly(ctx,0,0,45);ctx.strokeStyle='#ffe0a0';ctx.lineWidth=2;ctx.stroke();}
     ctx.restore();
   }
   ctx.restore();
@@ -52,7 +53,7 @@ export function drawCore(ctx,e){
   ctx.shadowColor='#7effff';ctx.shadowBlur=14+Math.sin(t*3)*4;ctx.fillStyle='#e5ffff';circle(ctx,0,0,7);ctx.fill();ctx.shadowBlur=0;
   for(let j=0;j<tier;j++){circle(ctx,0,0,62+j*5);ctx.lineWidth=1.5;ctx.strokeStyle=['#54e8ff','#ae8dff','#ffcf72','#e7b1ff','#fff0ae'][j];ctx.stroke();}if(e.livesUsed>0){ctx.save();ctx.rotate(t*.5);ctx.strokeStyle='#c59aff';ctx.shadowColor='#b480ff';ctx.shadowBlur=12;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,69+tier*5,i*2*Math.PI/3,i*2*Math.PI/3+Math.PI/3);ctx.stroke();}ctx.restore();}
   }
-  const relics=[...(e.lifeClaims||[])];for(let i=0;i<relics.length;i++){const a=t*.12+i*Math.PI*2/relics.length;ctx.fillStyle=['#55ddff','#ffcf72','#c59aff'][i%3];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;circle(ctx,Math.cos(a)*88,Math.sin(a)*88,3.5);ctx.fill();ctx.shadowBlur=0;}
+  const relics=[['aim','#ff526a'],['elite','#ff7d80'],['berserker','#ff354e'],['gold','#ffdf52'],['shield','#56e58a'],['abyss','#be83ff'],['order','#ffad75']];for(let i=0;i<relics.length;i++){const [id,color]=relics[i],lit=e.lifeClaims?.has(id),a=-Math.PI/2+i*Math.PI*2/7;ctx.fillStyle=lit?color:'#26384d';ctx.shadowColor=lit?color:'transparent';ctx.shadowBlur=lit?8:0;circle(ctx,Math.cos(a)*88,Math.sin(a)*88,lit?5:3.5);ctx.fill();ctx.shadowBlur=0;}
   if(e.livesUsed>0){ctx.strokeStyle='#c59aff';ctx.lineWidth=2;for(let i=0;i<Math.min(5,e.livesUsed);i++){circle(ctx,0,0,48+i*5);ctx.stroke();}}
   if(!e.autoAim||e.manualAim){ctx.strokeStyle='#a9efff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(Math.cos(e.aimAngle)*36,Math.sin(e.aimAngle)*36);ctx.lineTo(Math.cos(e.aimAngle)*62,Math.sin(e.aimAngle)*62);ctx.stroke();}
   if(full){circle(ctx,0,0,65+tier*5);ctx.strokeStyle='#6deeff';ctx.shadowColor='#6deeff';ctx.shadowBlur=12;ctx.stroke();}
