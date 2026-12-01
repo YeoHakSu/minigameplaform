@@ -587,3 +587,14 @@ html.star-breaker-playing body {
 .tower-stats .tower-level small{font-size:9px;color:#b6ddff;font-weight:700}
 .tower-stats .tower-level b{font-size:clamp(15px,4vw,20px);line-height:1.2;color:#a3eeff;text-shadow:0 0 8px #4bc5ff44}
 .recruit-locked-hint{color:#c8d8ec;border-color:#48627e;background:#111d31df}
+
+
+/* V25: dedicated body-level HUD, independent of the combat stats grid. */
+.tower-top .tower-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:3px}
+.tower-level-hud{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 7px;border:1px solid #4c7eae;border-radius:6px;background:#132944;color:#d9efff}
+.tower-level-hud>strong{display:flex;align-items:baseline;gap:5px;flex:0 0 auto;font-size:10px;white-space:nowrap}
+.tower-level-hud>strong b{color:#a3eeff;font-size:clamp(17px,4.7vw,23px);line-height:1.1;font-variant-numeric:tabular-nums}
+.tower-level-progress{flex:1;min-width:0}
+.tower-level-caption{display:flex;justify-content:space-between;gap:3px;font-size:10px;line-height:1.15;color:#c6dff8;white-space:nowrap}
+.tower-level-hud .v20-xp{height:5px;margin:3px 0 0}
+@media(max-width:320px){.tower-level-hud{gap:5px;padding-inline:4px}.tower-level-caption{font-size:9px}}

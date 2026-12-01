@@ -166,7 +166,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
-  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('capture');if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
+  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e?.recruitmentUnlocked)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('capture');if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
   const chooseReward=id=>{const e=engineRef.current;if(e?.chooseReward(id)){setRewardOptions(null);if(!exitOpen&&!e.unlockNotice&&!fleetGuide)e.resume();safeSave();}};
 
 
@@ -205,7 +205,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     engine.musicMuted = musicMuted;
     if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
     engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();
-    resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setRecruitUnlocked(engine.recruitmentUnlocked);setAutoMerge(engine.fleet.autoMergeEnabled);
+    resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
     setScore(engine.state.score);
@@ -363,14 +363,17 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         <header className="tower-top">
           <div className="tower-title"><button onClick={requestExit} disabled={rewardStatus === "watching" || rewardStatus === "test"} aria-label="메인 메뉴">←</button><strong className="rush-wordmark">✦ STAR RUSH ✦</strong><div className="tower-actions"><button onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? "⤡" : "⛶"}</button><button onClick={toggleMusic} aria-pressed={!musicMuted}>{musicMuted ? "BGM OFF" : "BGM ON"}</button></div></div>
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
+          <div className="tower-level-hud" aria-label={`본체 레벨 ${level}`}>
+            <strong>본체 <b>Lv.{level}</b></strong>
+            <div className="tower-level-progress"><div className="tower-level-caption"><span>{level<15?`Lv.15 시너지 해금`:"시너지 해금 완료"}</span><span>XP {Math.floor(Math.max(0,Math.min(1,xpProgress))*100)}%</span></div><div className="v20-xp" role="progressbar" aria-label="본체 경험치" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(Math.max(0,Math.min(1,xpProgress))*100)}><i style={{width:`${Math.max(0,Math.min(100,xpProgress*100))}%`}}/></div></div>
+          </div>
           <div className="tower-stats">
-            <div className="tower-level"><small>본체 레벨</small><b>Lv. {level}</b></div>
             <div><small>TIME</small><b>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</b></div>
             <div><small>SCORE</small><b>{score.toLocaleString()}</b></div>
             <div><small>KILLS</small><b>{kills}</b></div>
             
           </div>
-          <div className="v20-xp" title="본체 경험치"><i style={{width:`${Math.min(100,xpProgress*100)}%`}}/></div><div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString("ko-KR")}</b></div></div>
+          <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString("ko-KR")}</b></div></div>
         </header>
         <div ref={arenaRef} className="tower-arena">
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
