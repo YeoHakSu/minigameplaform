@@ -324,7 +324,7 @@ export default class GameEngine {
     const x=this.width*.72,y=this.height*.24;
     const v=new Enemy(x,y,'normal',t,false);
     const colorId=this.recruitQueue[0]||Object.keys(COLORS).filter(c=>c!=='rainbow')[Math.floor(Math.random()*6)];
-    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:3,maxHp:3,speed:20,damage:5,recruitTutorial:true,recruitShield:5});
+    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:12,maxHp:12,speed:20,damage:5,recruitTutorial:true,recruitShield:5});
     if(!reserveEnemy(this,v))this.playTone(1047,.16,'sine',.13,1568);this.enemies.push(v);this.nextRecruitTutorialTime=t+16;
   }
 
@@ -371,7 +371,7 @@ export default class GameEngine {
     }
     const {speed:speedMultiplier,damage:damageMultiplier}=enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
     enemy.threatTier=threatTier(this.state.elapsedTime);
-    enemy.maxHp = enemyHealth(type,this.state.elapsedTime,this.recruitUnlockedAt);
+    enemy.maxHp = enemyHealth(type,this.state.elapsedTime,this.recruitUnlockedAt)*(enemy.capturable?4:1);
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * damageMultiplier);

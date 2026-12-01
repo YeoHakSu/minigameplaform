@@ -35,8 +35,13 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const lifeSeen=useRef({earned:0,used:0,relicCount:0});const [lifeEvent,setLifeEvent]=useState(null);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvent(null),4000);return()=>window.clearTimeout(t);},[lifeEvent]);
   const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)setLifeEvent({kind:"revive",value:next.multiplier});else if(next.earned>prev.earned)setLifeEvent({kind:"earned",value:next.earned-prev.earned});else if(next.relicCount>(prev.relicCount||0))setLifeEvent({kind:'relic',value:next.relicCount-(prev.relicCount||0)});lifeSeen.current={earned:next.earned,used:next.used,relicCount:next.relicCount};setLife(next);};
-  const changeSpeed=n=>{const e=engineRef.current;if(e&&!e.availableSpeeds.includes(n)){setScreenHint('유물을 획득하여 배속 잠금을 해제하세요.');setTimeout(()=>setScreenHint(''),2500);return;}if(!e?.running||e.state.paused||e.state.gameOver)return;setSpeed(e.setSpeed(n));};
+  const changeSpeed=n=>{const e=engineRef.current;if(e&&!e.availableSpeeds.includes(n)){showLock('유물을 획득하여 배속 잠금을 해제하세요.');return;}if(!e?.running||e.state.paused||e.state.gameOver)return;setSpeed(e.setSpeed(n));};
   const [screenHint, setScreenHint] = useState("");
+  const [lockToast,setLockToast]=useState(''),toastAt=useRef(-Infinity),toastTimer=useRef(null);
+  const showLock=message=>{if(performance.now()-toastAt.current<3000)return;toastAt.current=performance.now();setLockToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setLockToast(''),2000);};
+  useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
+  const [upgradeChoice,setUpgradeChoice]=useState('damage');
+  const availableShop=shop=>shop.filter(item=>!item.locked);
   useEffect(() => {
     const screen = screenRef.current;
     const sync = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
@@ -154,7 +159,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   };
   const toggleControls=()=>{const e=engineRef.current;if(!e?.running||(e.state.paused&&!e.planning)||e.state.gameOver)return;if(!controlsCollapsed){cancelMerge();cancelDiscard();if(e.fleet.replaceTarget){e.fleet.cancelReplacement();syncFleet(e);}}setControlsCollapsed(!controlsCollapsed);};
   const switchControlTab = (tab) => {
-    if(fleetGuide||(tab==='capture'&&!recruitUnlocked)||(tab==='revival'&&!recruitUnlocked))return;setControlsCollapsed(false);if(tab===controlTab)return;
+    if(fleetGuide)return;if((tab==='capture'||tab==='revival')&&!recruitUnlocked){showLock('게임 시작 45초 후 해금됩니다.');return;}setControlsCollapsed(false);if(tab===controlTab)return;
     cancelMerge();cancelDiscard();
     const engine=engineRef.current;
     if(engine?.fleet.replaceTarget){engine.fleet.cancelReplacement();syncFleet(engine);}
@@ -409,7 +414,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           <div className="tower-speed" role="group" aria-label="게임 배속"><button type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(notice||rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button>{[.5,1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={!started||manualPause||fleetGuide||menuOpen||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={!(life.speeds||[.5,1]).includes(n)?'유물 해금':'×'+n} onClick={()=>changeSpeed(n)}>×{n}{!(life.speeds||[.5,1]).includes(n)&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
-          {started&&<div style={{position:'absolute',right:8,top:8,zIndex:5,background:'#08111bbb',padding:8,borderRadius:9,fontSize:12,border:'1px solid #65dfff66',boxShadow:'0 0 10px #65dfff22'}}>{(life.trials||[]).filter(t=>t.status==='active'||(t.status==='ready'&&!(life.trials||[]).some(v=>v.status==='active'))).slice(0,1).map(t=><div key={t.id}>시련 {t.id} <b style={{color:t.left<=10?'#ff526a':'#fff'}}>{Math.floor(t.left/60)}:{String(t.left%60).padStart(2,'0')}</b> <button className="v36-trial-start" disabled={manualPause||t.status!=='ready'} onClick={()=>{const e=engineRef.current;if(e?.startTrial(t.id)){syncLife(e);safeSave();}}}>시작</button></div>)}<label><input type="checkbox" defaultChecked={!!engineRef.current?.autoTrial} onChange={ev=>{const e=engineRef.current;if(e){e.autoTrial=ev.target.checked;safeSave();}}}/>자동 시련</label></div>}
+          {started&&lockToast&&<div className="v37-lock-toast" role="status">{lockToast}</div>}
+          {started&&manualPause&&!fleetGuide&&!menuOpen&&!exitOpen&&!notice&&!rewardOptions&&!detailOpen&&<div className="v37-pause"><button onClick={togglePause} aria-label="게임 계속하기">▶ <span>계속하기</span></button></div>}
+          {started&&<div style={{position:'absolute',right:8,top:8,zIndex:5,background:'rgba(0,0,0,.15)',padding:3,borderRadius:5,fontSize:10}}>{(life.trials||[]).filter(t=>t.status==='active'||(t.status==='ready'&&!(life.trials||[]).some(v=>v.status==='active'))).slice(0,1).map(t=><div key={t.id}>시련 {t.id} <b style={{color:t.left<=10?'#ff526a':'#fff'}}>{Math.floor(t.left/60)}:{String(t.left%60).padStart(2,'0')}</b> <button className="v36-trial-start" disabled={manualPause||t.status!=='ready'} onClick={()=>{const e=engineRef.current;if(e?.startTrial(t.id)){syncLife(e);safeSave();}}}>시작</button></div>)}<label><input type="checkbox" defaultChecked={!!engineRef.current?.autoTrial} onChange={ev=>{const e=engineRef.current;if(e){e.autoTrial=ev.target.checked;safeSave();}}}/>자동 시련</label></div>}
           {started&&unlockToast&&<div className="boss-unlock-toast" role="status">✦ {unlockToast}</div>}
           {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":lifeEvent.kind==='relic'?'유물 획득!':'부활 코어 획득!'}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span>{lifeEvent.kind==='earned'&&<small>사망 시 1회 부활 · 부활 후 모든 공격 피해 ×2</small>}</div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} onPointerMove={moveAim} onPointerUp={releaseAim} onPointerCancel={releaseAim} onLostPointerCapture={releaseAim} style={{touchAction:'none'}} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
@@ -483,8 +490,8 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
           <div className={`fleet-control-tabs with-revival`} role="group" aria-label="하단 조작 메뉴">
             <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="upgrade"} disabled={fleetGuide||!started} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
-            <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="capture"} disabled={fleetGuide||!started||!recruitUnlocked} title={!recruitUnlocked?"45초 후 해금":undefined} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 영입":"◎ 영입"} {recruitUnlocked&&<small>{fleet.length}/{MAX_FLEET}</small>}</button>
-            {<button type="button" className="revival-tab" aria-pressed={!controlsCollapsed&&controlTab==="revival"} disabled={fleetGuide||!started||!recruitUnlocked} onClick={()=>switchControlTab("revival")}>{recruitUnlocked?"✦ 유물":"🔒 유물"} <small>{life.relicCount||0}/11</small></button>}
+            <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="capture"} disabled={fleetGuide||!started} title={!recruitUnlocked?"45초 후 해금":undefined} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 영입":"◎ 영입"} {recruitUnlocked&&<small>{fleet.length}/{MAX_FLEET}</small>}</button>
+            {<button type="button" className="revival-tab" aria-pressed={!controlsCollapsed&&controlTab==="revival"} disabled={fleetGuide||!started} onClick={()=>switchControlTab("revival")}>{recruitUnlocked?"✦ 유물":"🔒 유물"} <small>{life.relicCount||0}/11</small></button>}
             <button type="button" className="fleet-collapse-button" aria-expanded={!controlsCollapsed} aria-controls="fleet-controls-panels" aria-label={controlsCollapsed?"Expand controls":"Collapse controls"} title={controlsCollapsed?"Expand controls":"Collapse controls"} disabled={!started||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} onClick={toggleControls}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={controlsCollapsed?"M5 15l7-7 7 7":"M5 9l7 7 7-7"}/></svg></button>
           </div>
           <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
@@ -502,14 +509,10 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         {recruitUnlocked&&<section className={`revival-panel ${controlTab==="revival"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="revival"} aria-label="부활 코어"><RevivalPanel sets={life.sets} earned={life.relicCount} locale={locale}/></section>}
         <section className={`command-dock ${controlTab==="upgrade"?"":"control-panel-inactive"} ${recruitUnlocked?"":"early-upgrades"}`} aria-hidden={controlTab!=="upgrade"} aria-label="실시간 강화">
           <div className="command-caption"><strong>강화</strong></div>
-          <div className="command-grid">
-            {shop.filter(item=>!item.locked).map(item => <button key={item.id} className={`command-action command-${item.id}`} disabled={!started || fleetGuide || item.locked || item.capped || gold < item.cost} onClick={() => buyUpgrade(item.id)}>
-              <span className="command-name"><i>{item.icon}</i>{item.name}</span>
-              <span className="command-value">{item.value}<small> Lv.{item.level}</small></span>
-              <span className="command-cost">{item.locked ? "첫 보스 처치" : item.capped ? "MAX" : `＋ ${item.cost.toLocaleString(locale)}`}</span>
-            </button>)}
+          <div className="v37-wheel">
+            {availableShop(shop).map((item,i,arr)=>{const angle=Math.PI-(i/Math.max(1,arr.length-1))*Math.PI;return <button key={item.id} className="v37-wheel-icon" style={{left:(50+43*Math.cos(angle))+'%',top:(76-63*Math.sin(angle))+'%'}} aria-label={item.name} aria-pressed={upgradeChoice===item.id} onClick={()=>setUpgradeChoice(item.id)}><b>{item.icon}</b><small>{item.name}</small></button>;})}
+            {(()=>{const item=availableShop(shop).find(v=>v.id===upgradeChoice)||availableShop(shop)[0];return item&&<div className="v37-wheel-center"><strong>{item.name} · Lv.{item.level}</strong><span>{item.value} → {item.capped?item.value:item.next}</span><button disabled={!started||fleetGuide||item.capped||gold<item.cost} onClick={()=>buyUpgrade(item.id)}>{item.capped?'MAX':'◆ '+item.cost.toLocaleString(locale)+' 강화'}</button></div>;})()}
           </div>
-
         </section>
           </div>
 
