@@ -1,3 +1,4 @@
+import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,lifePower,spendLife,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,clearRevivalEnemies,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,MAX_TRIAL_LIVES,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,trialPower} from "./runProgress.js";
 import Fleet, { COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
@@ -51,7 +52,7 @@ export default class GameEngine {
 
     this.animationId = null;
     this.running = false;
-    this.speed=1;this.lives=0;this.livesEarned=0;this.livesUsed=0;this.lifeClaims=new Set();this.revivePulse=-Infinity;
+    this.recruitQueue=[];this.speed=1;this.lives=0;this.livesEarned=0;this.livesUsed=0;this.lifeClaims=new Set();this.revivePulse=-Infinity;
     this.revived = false;this.aimAngle=-Math.PI/2;this.manualAim=false;this.trialStatus={};this.trialEnd=0;this.planning=false;
     this.musicMuted = false;this.musicVolume=.65;this.effectVolume=.7;
 
@@ -63,6 +64,7 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
+  setRecruitQueue(next){this.recruitQueue=normalizeQueue(next);for(const v of this.enemies)if(v.reservedRecruit&&v.colorId!==this.recruitQueue[0]){v.reservedRecruit=false;v.recruitShield=0;}return [...this.recruitQueue];}
   get recruitmentUnlocked(){return this.recruitUnlockedAt!==null;}
   hasFeature(f){return f==='auto'?this.lifeClaims.has('abyss'):f==='fleetDamage'?this.lifeClaims.has('order'):this.recruitmentUnlocked;}
   get availableSpeeds(){return runSpeeds(this.lifeClaims);}
@@ -81,7 +83,7 @@ export default class GameEngine {
     const enemies=this.enemies.filter(e=>e.alive);
     const clean=o=>JSON.parse(JSON.stringify(o));
     const projectiles=this.weaponManager.getProjectiles().filter(p=>!p.destroyed).map(p=>{const {hitTargets,target,...rest}=p;return {...clean(rest),hitIndices:[...hitTargets].map(e=>enemies.indexOf(e)).filter(i=>i>=0),hitCount:hitTargets.size};});
-    return {version:20,combatScaleVersion:COMBAT_SCALE_VERSION,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,revived:this.revived,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,relicVersion:1,revivePowerVersion:2,trialStatus:{...this.trialStatus},trialEnd:this.trialEnd,aimAngle:this.aimAngle,speed:this.speed,lifeSetVersion:LIFE_SET_VERSION,lifeClaims:[...this.lifeClaims],lives:this.lives,livesEarned:this.livesEarned,livesUsed:this.livesUsed,firstBossDefeated:this.firstBossDefeated,recruitUnlockedAt:this.recruitUnlockedAt,totalGold:this.totalGold,collection:[...this.collection]};
+    return {version:20,combatScaleVersion:COMBAT_SCALE_VERSION,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,revived:this.revived,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,relicVersion:1,revivePowerVersion:2,recruitQueue:[...this.recruitQueue],trialStatus:{...this.trialStatus},trialEnd:this.trialEnd,aimAngle:this.aimAngle,speed:this.speed,lifeSetVersion:LIFE_SET_VERSION,lifeClaims:[...this.lifeClaims],lives:this.lives,livesEarned:this.livesEarned,livesUsed:this.livesUsed,firstBossDefeated:this.firstBossDefeated,recruitUnlockedAt:this.recruitUnlockedAt,totalGold:this.totalGold,collection:[...this.collection]};
   }
   restore(s){
     if(s?.version!==20||s.state?.gameOver||!Array.isArray(s.enemies)||!Array.isArray(s.units)||s.units.length>6)throw Error('저장 기록을 불러올 수 없습니다.');
@@ -93,6 +95,7 @@ export default class GameEngine {
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
     this.lifeClaims=new Set(s.lifeClaims||[]);this.lives=Math.max(0,Math.floor(Number(s.lives)||0));this.livesUsed=Math.max(0,Math.floor(Number(s.livesUsed)||0));this.livesEarned=Math.max(this.lives+this.livesUsed,Math.floor(Number(s.livesEarned)||0));this.livesUsed=Math.min(MAX_TRIAL_LIVES,this.livesUsed);this.lives=Math.min(MAX_TRIAL_LIVES-this.livesUsed,this.lives);this.livesEarned=this.lives+this.livesUsed;this.trialStatus=s.relicVersion?{...(s.trialStatus||{})}:Object.fromEntries(TRIALS.slice(0,this.livesEarned).map(t=>[t.id,'won']));this.trialEnd=Number(s.trialEnd)||0;this.aimAngle=Number.isFinite(s.aimAngle)?s.aimAngle:-Math.PI/2;
     this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.firstBossDefeated=s.firstBossDefeated??((s.bossKills||0)>0);this.recruitUnlockedAt=s.recruitUnlockedAt??(this.state.elapsedTime>=RECRUIT_TIME?RECRUIT_TIME:null);this.unlockShown=Boolean(this.recruitmentUnlocked);this.unlockNotice=false;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=Math.max(0,Number(s.bossKills)||0);this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);for(const u of this.fleet.units)this.collection.add(u.colorId+':'+u.shape);awardRelics(this);
+    this.setRecruitQueue(s.recruitQueue);
     this.setSpeed(s.speed||1);
     // Discard only transient shots with obsolete damage scaling; retain saved progression.
     if(s.revivePowerVersion!==2)this.weaponManager.projectiles=[];
@@ -259,7 +262,7 @@ export default class GameEngine {
         if(enemy.colorId==='green')enemy.hp=Math.min(enemy.maxHp,enemy.hp+enemy.maxHp*(enemy.trialId ? .012 : .003)*deltaTime);
         if(enemy.colorId==='purple'){enemy.summonTimer=(enemy.summonTimer||0)+deltaTime;if(enemy.summonTimer>=(enemy.trialId?4:8)){enemy.summonTimer=0;this.spawnEnemy();}}
       }
-      enemy.update(deltaTime, this.player);
+      enemy.update(deltaTime, this.player,this.speed);
     });
 
     // Prevent any gameplay effect from displacing the stationary player.
@@ -317,9 +320,9 @@ export default class GameEngine {
     // A visible, ordinary-priced starter recruit, briefly protected to allow a deliberate tap.
     const x=this.width*.72,y=this.height*.24;
     const v=new Enemy(x,y,'normal',t,false);
-    const colorId=Object.keys(COLORS).filter(c=>c!=='rainbow')[Math.floor(Math.random()*6)];
-    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:3,maxHp:3,speed:20,damage:5,recruitTutorial:true,recruitShield:12});
-    this.enemies.push(v);this.nextRecruitTutorialTime=t+16;
+    const colorId=this.recruitQueue[0]||Object.keys(COLORS).filter(c=>c!=='rainbow')[Math.floor(Math.random()*6)];
+    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:3,maxHp:3,speed:20,damage:5,recruitTutorial:true,recruitShield:5});
+    if(!reserveEnemy(this,v))this.playTone(1047,.16,'sine',.13,1568);this.enemies.push(v);this.nextRecruitTutorialTime=t+16;
   }
 
   spawnEnemy() {
@@ -369,7 +372,7 @@ export default class GameEngine {
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * damageMultiplier);
-    this.enemies.push(enemy);
+    reserveEnemy(this,enemy);this.enemies.push(enemy);
   }
 
   autoAttack(deltaTime) {

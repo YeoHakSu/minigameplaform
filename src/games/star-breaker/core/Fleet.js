@@ -1,3 +1,4 @@
+import {queueAllows,consumeReservation} from './recruitQueue.js';
 import {FLEET_BASE_DAMAGE} from "./balance.js";
 import { CAPTURE_BASE, CAPTURE_STEP, SYNERGY_LEVEL, RANK_ATTACK, RANK_SPECIAL, MATERIAL_XP_VALUES, capturePrice, specialValue, goldBonus, healBonus } from "./balance.js";
 import Projectile from "../entities/Projectile.js";
@@ -153,8 +154,10 @@ export default class Fleet {
   capture(enemy){
     const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
     if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 잡졸은 영입 불가');return false;}
+    if(!queueAllows(e.recruitQueue,enemy)){this.notify('예약 순번의 색상만 영입할 수 있습니다.');return false;}
+    const queued=Boolean(e.recruitQueue?.length);
     const cost=this.captureCost(enemy);if(e.gold<cost){this.notify(`영입에 ${cost.toLocaleString('ko-KR')} GOLD 필요`);return false;}
-    const pay=()=>{e.gold-=cost;this.captureCount++;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.flash(enemy);};
+    const pay=()=>{e.gold-=cost;this.captureCount++;if(queued)e.setRecruitQueue(consumeReservation(e.recruitQueue,enemy));enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.flash(enemy);};
     if(enemy.colorId==='rainbow'){
       if(!(e.hasFeature?e.hasFeature('evolution'):featureUnlocked(e.bossKills,'evolution')))return false;
       const eligible=this.units.filter(u=>EVOLUTION[u.shape]);if(!eligible.length){this.notify('혜성 진화 대상 없음');return false;}
@@ -166,8 +169,8 @@ export default class Fleet {
     // Explicit selection can feed any rank; automatic mode only consumes matching color and shape.
     const selected=this.units[this.selected];
     let materialTarget=null;
-    if(!replaced&&selected){if(!mergeResult(selected,u)){this.notify('Lv.10 · 진화 버튼으로 도전');return false;}materialTarget=selected;}
-    else if(!replaced&&this.autoMergeEnabled&&(e.hasFeature?e.hasFeature('auto'):featureUnlocked(e.bossKills,'auto'))){materialTarget=this.units.filter(v=>v.shape===u.shape&&v.colorId===u.colorId&&mergeResult(v,u)).sort((a,b)=>(b.level||1)-(a.level||1))[0]||null;}
+    if(!queued&&!replaced&&selected){if(!mergeResult(selected,u)){this.notify('Lv.10 · 진화 버튼으로 도전');return false;}materialTarget=selected;}
+    else if(!queued&&!replaced&&this.autoMergeEnabled&&(e.hasFeature?e.hasFeature('auto'):featureUnlocked(e.bossKills,'auto'))){materialTarget=this.units.filter(v=>v.shape===u.shape&&v.colorId===u.colorId&&mergeResult(v,u)).sort((a,b)=>(b.level||1)-(a.level||1))[0]||null;}
     if(materialTarget){pay();this.record(u);this.applyMaterial(materialTarget,u);this.selected=-1;this.replaceTarget=null;return true;}
     if(full&&!replaced){this.notify('슬롯 선택 후 재료 영입 또는 교체');return false;}
     this.ensureSlots();u.slot=replaced?replaced.slot:Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));
@@ -184,7 +187,7 @@ export default class Fleet {
       for(let k=0;k<n;k++){const [ax,ay]=vertices[k],[bx,by]=vertices[(k+1)%n];const cross=(bx-ax)*(y-ay)-(by-ay)*(x-ax);if(Math.abs(cross)<1e-8)continue;const next=Math.sign(cross);if(sign&&next!==sign)return false;sign=next;}
       return true;
     };
-    const starter=candidates.find(({e,d})=>e.recruitTutorial&&e.recruitShield>0&&d<=e.radius+tolerance);if(starter)return this.capture(starter.e);
+    const starter=candidates.find(({e,d})=>(e.reservedRecruit||e.recruitTutorial)&&e.recruitShield>0&&queueAllows(this.engine.recruitQueue,e)&&d<=e.radius+tolerance);if(starter)return this.capture(starter.e);
     const hits=candidates.filter(inside);
     if(hits.length)return this.capture(hits[hits.length-1].e); // last drawn enemy is visible on top
     const nearby=candidates.filter(({e,d})=>isCapturableEnemy(e)&&d<=e.radius+tolerance).sort((a,b)=>a.d-b.d);

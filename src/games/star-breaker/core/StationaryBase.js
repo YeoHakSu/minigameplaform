@@ -1,3 +1,4 @@
+import {SLOW_ZONE_RADIUS} from './recruitQueue.js';
 import {coreVisualTier} from "./balance.js";
 // V21 stationary hexagonal defense base. Pure canvas geometry, no external assets.
 import { COLORS, SHAPES } from "./Fleet.js";
@@ -17,7 +18,7 @@ export function drawBase(ctx,e){
   const {x,y}=e.player,full=e.fleet.units.length===6,active=e.recruitmentUnlocked;
   const points=Array.from({length:6},(_,i)=>portPosition(e,i));
   const field=ctx.createRadialGradient(x,y,20,x,y,230);field.addColorStop(0,'rgba(32,110,225,.16)');field.addColorStop(1,'rgba(20,80,200,0)');ctx.fillStyle=field;circle(ctx,x,y,230);ctx.fill();
-  ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,181);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   poly(ctx,x,y,126);ctx.fillStyle='rgba(24,52,84,.25)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=3;ctx.shadowColor='#2689ff';ctx.shadowBlur=full?16:5;ctx.stroke();ctx.shadowBlur=0;
   for(let i=0;i<6;i++){
     const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),c=lit?COLORS[u.colorId].hex:'#34577c';

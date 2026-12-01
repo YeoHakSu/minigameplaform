@@ -1,3 +1,4 @@
+import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
 import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
@@ -78,7 +79,7 @@ export default class Enemy {
     return this.alive;
   }
 
-  update(deltaTime, target) {
+  update(deltaTime, target, gameSpeed=1) {
     if (!this.alive || !target) return;
     if(this.isComet){
       this.x+=this.vx*deltaTime;this.y+=this.vy*deltaTime;
@@ -86,7 +87,9 @@ export default class Enemy {
       return;
     }
 
-    this.recruitShield=Math.max(0,(this.recruitShield||0)-deltaTime);
+    const protectedRecruit=this.recruitShield>0&&(this.reservedRecruit||this.recruitTutorial);
+    this.recruitShield=protectedStep(this.recruitShield,deltaTime,gameSpeed);
+    if(protectedRecruit){this.updateStatusEffects(deltaTime);return;}
     this.fleetVulnerable = Math.max(0, this.fleetVulnerable - deltaTime);
     let speedMultiplier = 1;
 
@@ -105,7 +108,7 @@ export default class Enemy {
     const distance = Math.hypot(dx, dy);
 
     if (distance > this.radius + target.radius && distance > 0) {
-      const movement = this.speed * speedMultiplier * deltaTime;
+      const movement = this.speed * speedMultiplier * inSlowZone(distance) * deltaTime;
 
       this.x += (dx / distance) * movement;
       this.y += (dy / distance) * movement;
@@ -196,9 +199,9 @@ export default class Enemy {
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?"TRIAL "+this.trialId:"BOSS", this.x, this.y - this.radius - 14);if(this.trialArmor>0){ctx.fillStyle="#f4dba0";ctx.font="bold 13px sans-serif";ctx.fillText("SHIELD "+this.trialArmor,this.x,this.y+this.radius+15);} }
 
     }
-    if(this.recruitTutorial&&this.recruitShield>0){
-      ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#091323';ctx.fillStyle='#ffe49c';const label='터치하여 영입';ctx.strokeText(label,this.x,this.y-this.radius-24);ctx.fillText(label,this.x,this.y-this.radius-24);ctx.restore();
+    if((this.recruitTutorial||this.reservedRecruit)&&this.recruitShield>0){
+      ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=4;ctx.shadowColor='#ffe49c';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#091323';ctx.fillStyle='#ffe49c';const label='◎ '+Math.ceil(this.recruitShield)+'s';ctx.strokeText(label,this.x,this.y-this.radius-24);ctx.fillText(label,this.x,this.y-this.radius-24);ctx.restore();
     }
     // Stronger enemies gain visible armor rings without changing their collision radius.
     const tier=this.threatTier||0;
