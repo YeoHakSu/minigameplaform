@@ -15,3 +15,7 @@ txt('STAR',74,120,19,[217,239,255]);txt('RUSH',74,267,19,[126,225,255]);rect(76,
 function crc(b){let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}
 function chunk(type,data){let t=Buffer.from(type),h=Buffer.alloc(4),z=Buffer.alloc(4);h.writeUInt32BE(data.length);z.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([h,t,data,z])}
 let ih=Buffer.alloc(13);ih.writeUInt32BE(W);ih.writeUInt32BE(H,4);ih[8]=8;ih[9]=2;mkdirSync('public',{recursive:true});writeFileSync('public/star-rush-og.png',Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
+
+// Versioned share URL avoids stale cached thumbnails; retain previous image URL.
+import {copyFileSync} from 'node:fs';
+copyFileSync('public/star-rush-og.png','public/star-rush-og-v43.png');
