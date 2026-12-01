@@ -29,3 +29,10 @@ export function coreHitDamage(base,level=1,reward=1,life=1){return Math.max(1,Ma
 export function enemyHealth(type,t,unlockAt){return Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*enemyScales(t,unlockAt).hp));}
 export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return stage===1?25:Math.round(35+stage*8+.75*Math.max(0,stage-6)**2);}
 export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(1)));}
+
+export const BOSSES_PER_CHAPTER=7;
+export const BOSS_ORDER=Object.freeze(['red','orange','yellow','green','blue','indigo','purple']);
+export const INDIGO_BOSS=Object.freeze({name:'남색',hex:'#6266dc'});
+export function chapterNumber(kills){return 1+Math.floor(Math.max(0,kills||0)/BOSSES_PER_CHAPTER);}
+export function chapterProgress(kills){return Math.max(0,kills||0)%BOSSES_PER_CHAPTER;}
+export function chapterPalette(chapter){const hues=[220,280,164,18,326,195,48];const h=hues[(chapter-1)%hues.length];return {base:chapter===1?'#090f20':`hsl(${h},55%,8%)`,glow:`hsl(${h},63%,19%)`,grid:`hsla(${h},75%,66%,.13)`,star:`hsla(${h},80%,85%,.37)`};}
