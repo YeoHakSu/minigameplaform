@@ -6,13 +6,13 @@ import { portPosition, drawDockedUnit } from "./StationaryBase.js";
 
 export const CAPTURE_COST = CAPTURE_BASE;
 export const CAPTURE_INCREMENT = CAPTURE_STEP;
-export const RAINBOW_CAPTURE_COST = 50;
+export const RAINBOW_CAPTURE_COST = 5;
 
 export const MAX_FLEET = 6;
 export const START_GOLD = 0;
 export const EVOLUTION = {triangle:'square',square:'pentagon',pentagon:'hexagon'};
 export const COMET_EVOLUTION = {...EVOLUTION};
-export const EVOLUTION_RULES=Object.freeze({triangle:{chance:80,cost:200},square:{chance:50,cost:500},pentagon:{chance:25,cost:1000}});
+export const EVOLUTION_RULES=Object.freeze({triangle:{chance:80,cost:20},square:{chance:50,cost:50},pentagon:{chance:25,cost:100}});
 export function evolutionOffer(u){const rule=EVOLUTION_RULES[u?.shape];if(!rule||u.level<10)return null;return {cost:rule.cost,chance:Math.min(100,rule.chance+5*Math.max(0,Math.floor(u.evolutionFailures||0))),next:EVOLUTION[u.shape]};}
 export const FLEET_XP_MULTIPLIER=5;
 export function unitXpGoal(u){return 20*FLEET_XP_MULTIPLIER*Math.pow(1.25,(u.level||1)-1)*({triangle:1,square:2,pentagon:4,hexagon:8}[u.shape]||1);}
@@ -86,7 +86,7 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 영입 · 50 GOLD' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 영입 · 5 GOLD' ;this.messageTime=0;}
   ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
   positionUnits(){this.ensureSlots();for(const u of this.units){const p=portPosition(this.engine,u.slot);u.x=p.x;u.y=p.y;}}
   get cost(){return capturePrice(this.captureCount);}

@@ -39,7 +39,7 @@ export function clearRevivalEnemies(engine){for(const e of [...engine.enemies])i
 
 export const RECRUIT_TIME=45, MAX_TRIAL_LIVES=5;
 export const TRIALS=Object.freeze([120,240,360,480,600].map((deadline,i)=>({id:i+1,deadline,duration:40+i*5,hp:[45,110,250,520,1000][i],color:['red','yellow','green','purple','indigo'][i],name:['힘의 시련','장갑의 시련','재생의 시련','소환의 시련','최후의 시련'][i]})));
-const relicEffects={'shape:triangle':'2배속 해금','shape:square':'3배속 해금','shape:pentagon':'4배속 해금','shape:hexagon':'5배속 해금',elite:'부하 공격력 +50%',berserker:'모든 공격력 ×2',gold:'골드 획득 +100%',shield:'초당 최대 체력 1% 회복',abyss:'자동성장 해금',order:'부하 공격력 강화 해금',aim:'자동 조준 해금'};
+const relicEffects={'shape:triangle':'2배속 해금','shape:square':'3배속 해금','shape:pentagon':'4배속 해금','shape:hexagon':'5배속 해금',elite:'부하 공격력 +50%',berserker:'모든 공격력 ×2',gold:'골드 획득 +100%',shield:'초당 최대 체력 1% 회복',abyss:'자동성장 해금',order:'부하 공격력 강화 해금',aim:'본체 공격력 +10%'};
 export const RELICS=[{id:'aim',name:'조준의 눈',description:'빨강·파랑 부하 각 1기 동시 보유',mode:'fleet',hidden:false,requirements:[req('red'),req('blue')]},...LIFE_SETS.map(s=>s.id==='berserker'?{...s,description:'빨강 부하 6기 동시 보유',requirements:repeat(6,req('red'))}:s)].map(s=>({...s,effect:relicEffects[s.id]}));
 export function relicProgress(collection=new Set(),units=[],claims=new Set()){return RELICS.map(s=>{const current=s.mode==='collection'?s.requirements.map(r=>collection.has(r.color+':'+r.shape)):fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
 export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims))if(s.count===s.requirements.length)e.lifeClaims.add(s.id);}
