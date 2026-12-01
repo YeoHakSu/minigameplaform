@@ -1,3 +1,4 @@
+import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,lifePower,spendLife,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,clearRevivalEnemies,migrateLifeSets,LIFE_SET_VERSION} from "./runProgress.js";
 import Fleet, { COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
 import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, enemyInterval, enemyScales, bossScale, threatTier, lateThreat, coreVisualTier, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
@@ -52,7 +53,7 @@ export default class GameEngine {
     this.running = false;
     this.speed=1;this.lives=0;this.livesEarned=0;this.livesUsed=0;this.lifeClaims=new Set();this.revivePulse=-Infinity;
     this.revived = false;
-    this.musicMuted = false;
+    this.musicMuted = false;this.musicVolume=.65;this.effectVolume=.7;
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -122,7 +123,8 @@ export default class GameEngine {
   }
 
   playTone(frequency, duration = 0.07, type = "sine", volume = 0.025, endFrequency = null) {
-    if (!this.audioEnabled || !this.audioContext) return;
+    if (!this.audioEnabled || !this.audioContext || this.effectVolume<=0) return;
+    volume=Math.max(.0001,volume*this.effectVolume);
     try {
       const now = this.audioContext.currentTime;
       const oscillator = this.audioContext.createOscillator();
@@ -146,68 +148,11 @@ export default class GameEngine {
   }
 
   startBackgroundMusic() {
-    if (!this.audioEnabled || !this.audioContext || this.musicTimer || this.musicMuted) return;
-    const context = this.audioContext;
-    const master = context.createGain();
-    master.gain.setValueAtTime(0.0001, context.currentTime);
-    master.gain.linearRampToValueAtTime(0.16, context.currentTime + 1.2);
-    master.connect(context.destination);
-    this.musicGain = master;
-
-    // Original, looping synth-arcade motif; intentionally softer than effects.
-    const notes = [220, 261.63, 329.63, 392, 329.63, 293.66, 261.63, 329.63,
-      196, 246.94, 293.66, 369.99, 293.66, 261.63, 246.94, 293.66];
-    let step = 0;
-    const playMusicNote = () => {
-      if (!this.audioContext || !this.musicGain || this.audioContext.state !== "running") return;
-      const now = this.audioContext.currentTime;
-      const frequency = notes[step % notes.length];
-      const lead = context.createOscillator();
-      const leadGain = context.createGain();
-      lead.type = "triangle";
-      lead.frequency.setValueAtTime(frequency, now);
-      leadGain.gain.setValueAtTime(0.0001, now);
-      leadGain.gain.linearRampToValueAtTime(0.22, now + 0.025);
-      leadGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      lead.connect(leadGain);
-      leadGain.connect(master);
-      lead.start(now);
-      lead.stop(now + 0.24);
-
-      if (step % 4 === 0) {
-        const bass = context.createOscillator();
-        const bassGain = context.createGain();
-        bass.type = "sine";
-        bass.frequency.setValueAtTime(frequency / 2, now);
-        bassGain.gain.setValueAtTime(0.0001, now);
-        bassGain.gain.linearRampToValueAtTime(0.28, now + 0.02);
-        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-        bass.connect(bassGain);
-        bassGain.connect(master);
-        bass.start(now);
-        bass.stop(now + 0.36);
-      }
-      step += 1;
-    };
-    playMusicNote();
-    this.musicTimer = window.setInterval(playMusicNote, 220);
+    if(!this.audioEnabled||!this.audioContext||this.spaceMusic||this.musicMuted)return;
+    try{this.spaceMusic=new SpaceMusic(this.audioContext,()=>({chapter:chapterNumber(this.bossKills),boss:this.enemies.some(v=>v.alive&&v.isBoss),revives:this.livesUsed}),this.musicVolume);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
   }
-
-  stopBackgroundMusic() {
-    if (this.musicTimer) {
-      window.clearInterval(this.musicTimer);
-      this.musicTimer = null;
-    }
-    if (this.musicGain && this.audioContext) {
-      const gain = this.musicGain;
-      gain.gain.cancelScheduledValues(this.audioContext.currentTime);
-      gain.gain.setTargetAtTime(0.0001, this.audioContext.currentTime, 0.08);
-      window.setTimeout(() => {
-        try { gain.disconnect(); } catch {}
-      }, 500);
-      this.musicGain = null;
-    }
-  }
+  stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
+  setAudioVolume(kind,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(kind==='music'){this.musicVolume=v;this.spaceMusic?.setVolume(v);}else if(kind==='effects')this.effectVolume=v;}
 
   start() {
     if (this.running) return;
