@@ -22,6 +22,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [fullscreen, setFullscreen] = useState(false);
   const [speed,setSpeed]=useState(1);
   const [life,setLife]=useState({charge:0,goal:100,lives:0,earned:0,used:0,multiplier:1});
+  const lifeSeen=useRef({earned:0,used:0});const [lifeEvent,setLifeEvent]=useState(null);
+  useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvent(null),1800);return()=>window.clearTimeout(t);},[lifeEvent]);
+  const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)setLifeEvent({kind:"revive",value:next.multiplier});else if(next.earned>prev.earned)setLifeEvent({kind:"earned",value:next.earned-prev.earned});lifeSeen.current={earned:next.earned,used:next.used};setLife(next);};
   const changeSpeed=n=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;setSpeed(e.setSpeed(n));};
   const [screenHint, setScreenHint] = useState("");
   useEffect(() => {
@@ -212,7 +215,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
     engine.musicMuted = musicMuted;
     if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
-    engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();setLife(engine.lifeProgress);
+    engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={earned:engine.livesEarned,used:engine.livesUsed};setLifeEvent(null);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -328,7 +331,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
       if (!engine) return;
 
-      setTime(Math.floor(engine.state.elapsedTime));setLife(engine.lifeProgress);
+      setTime(Math.floor(engine.state.elapsedTime));syncLife(engine);
       setScore(engine.state.score);
       setKills(engine.state.kills);
       setHp(Math.ceil(engine.player.hp));
@@ -386,6 +389,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           <div className="tower-speed" role="group" aria-label="게임 배속"><span>배속</span>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={n>3||!started||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={n>3?"추후 유료 해금":"×"+n} onClick={()=>changeSpeed(n)}>×{n}{n>3&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
+          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":"부활 코어 획득!"}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span></div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
           {started&&bossCountdown!==null&&<div className="v20-boss-warning" role="status">{COLORS[bossColor].name} 보스 등장까지 {bossCountdown}초</div>}
           {started&&recruitUnlocked&&fleet.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
