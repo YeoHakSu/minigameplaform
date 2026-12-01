@@ -70,7 +70,7 @@ export default class GameEngine {
   get relicAttack(){return this.lifeClaims.has('berserker')?2:1;}
   get fleetRelic(){return this.lifeClaims.has('elite')?1.5:1;}
   aimAt(x,y){if(Math.hypot(x-this.player.x,y-this.player.y)>1)this.aimAngle=Math.atan2(y-this.player.y,x-this.player.x);}
-  startTrial(id){const t=TRIALS.find(v=>v.id===id);if(!t||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id]||this.state.elapsedTime>=t.deadline||this.enemies.some(v=>v.alive&&v.trialId))return false;const b=new Enemy(this.width*.75,-60,'boss');Object.assign(b,{isBoss:true,trialId:id,stage:id,maxHp:t.hp,hp:t.hp,colorId:t.color,color:BOSS_COLORS[t.color].hex,radius:48,speed:Math.min(72,28+id*7),damage:12+id*4,score:2500,xp:60});this.enemies.push(b);this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+t.duration;return true;}
+  startTrial(id){const t=TRIALS.find(v=>v.id===id);if(!t||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id]||this.state.elapsedTime>=t.deadline||this.enemies.some(v=>v.alive&&v.trialId))return false;const b=new Enemy(this.width*.75,-60,'boss');Object.assign(b,{isBoss:true,trialId:id,stage:id,maxHp:t.hp,hp:t.hp,colorId:t.color,color:BOSS_COLORS[t.color].hex,radius:48,speed:Math.min(72,28+id*7),damage:12+id*4,score:2500,xp:60,trialArmor:id===2?12:id===5?24:0});this.enemies.push(b);this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+t.duration;return true;}
   updateTrials(){if(this.state.elapsedTime>=this.trialEnd){for(const e of this.enemies)if(e.trialId&&e.alive){e.alive=false;this.trialStatus[e.trialId]='failed';}}}
   get lifeMultiplier(){return trialPower(this.livesEarned);}
   get lifeProgress(){return {lives:this.lives,earned:this.livesEarned,used:this.livesUsed,multiplier:this.lifeMultiplier,sets:relicProgress(this.collection,this.fleet.units,this.lifeClaims),relicCount:this.lifeClaims.size,speeds:this.availableSpeeds,autoAim:this.autoAim,trials:trialRows(this),collected:this.collection.size,invulnerable:Math.ceil(this.player.invulnerableTime>1?this.player.invulnerableTime:0)};}
@@ -91,7 +91,7 @@ export default class GameEngine {
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;return e;});
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
-    this.lifeClaims=new Set(s.lifeClaims||[]);this.lives=Math.max(0,Math.floor(Number(s.lives)||0));this.livesUsed=Math.max(0,Math.floor(Number(s.livesUsed)||0));this.livesEarned=Math.max(this.lives+this.livesUsed,Math.floor(Number(s.livesEarned)||0));this.livesUsed=Math.min(MAX_TRIAL_LIVES,this.livesUsed);this.lives=s.relicVersion?Math.min(MAX_TRIAL_LIVES-this.livesUsed,this.lives):0;this.livesEarned=this.lives+this.livesUsed;this.trialStatus=s.relicVersion?{...(s.trialStatus||{})}:Object.fromEntries(TRIALS.slice(0,this.livesUsed).map(t=>[t.id,'won']));this.trialEnd=Number(s.trialEnd)||0;this.aimAngle=Number.isFinite(s.aimAngle)?s.aimAngle:-Math.PI/2;
+    this.lifeClaims=new Set(s.lifeClaims||[]);this.lives=Math.max(0,Math.floor(Number(s.lives)||0));this.livesUsed=Math.max(0,Math.floor(Number(s.livesUsed)||0));this.livesEarned=Math.max(this.lives+this.livesUsed,Math.floor(Number(s.livesEarned)||0));this.livesUsed=Math.min(MAX_TRIAL_LIVES,this.livesUsed);this.lives=Math.min(MAX_TRIAL_LIVES-this.livesUsed,this.lives);this.livesEarned=this.lives+this.livesUsed;this.trialStatus=s.relicVersion?{...(s.trialStatus||{})}:Object.fromEntries(TRIALS.slice(0,this.livesEarned).map(t=>[t.id,'won']));this.trialEnd=Number(s.trialEnd)||0;this.aimAngle=Number.isFinite(s.aimAngle)?s.aimAngle:-Math.PI/2;
     this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.firstBossDefeated=s.firstBossDefeated??((s.bossKills||0)>0);this.recruitUnlockedAt=s.recruitUnlockedAt??(this.state.elapsedTime>=RECRUIT_TIME?RECRUIT_TIME:null);this.unlockShown=Boolean(this.recruitmentUnlocked);this.unlockNotice=false;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=Math.max(0,Number(s.bossKills)||0);this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);for(const u of this.fleet.units)this.collection.add(u.colorId+':'+u.shape);awardRelics(this);
     this.setSpeed(s.speed||1);
     // Migrate old combat values without deleting saved fleets, gold, score or progression.
@@ -186,7 +186,8 @@ export default class GameEngine {
   }
 
   revive() {
-    if (this.running || !this.state.gameOver || this.revived || this.livesEarned>=MAX_TRIAL_LIVES || !this.useLife()) return false;
+    // Trial cores are the only revival route; used automatically on lethal damage.
+    if (this.running || !this.state.gameOver || this.revived || this.lives<=0 || !this.useLife()) return false;
     this.revived = true;
     // Preserve score, gold, stage, upgrades and existing enemies.
     const remaining = Math.max(0, this.state.duration - this.state.elapsedTime);
@@ -253,8 +254,8 @@ export default class GameEngine {
 
     this.enemies.forEach((enemy) => {
       if(enemy.isBoss){
-        if(enemy.colorId==='green')enemy.hp=Math.min(enemy.maxHp,enemy.hp+enemy.maxHp*.003*deltaTime);
-        if(enemy.colorId==='purple'){enemy.summonTimer=(enemy.summonTimer||0)+deltaTime;if(enemy.summonTimer>=8){enemy.summonTimer=0;this.spawnEnemy();}}
+        if(enemy.colorId==='green')enemy.hp=Math.min(enemy.maxHp,enemy.hp+enemy.maxHp*(enemy.trialId ? .012 : .003)*deltaTime);
+        if(enemy.colorId==='purple'){enemy.summonTimer=(enemy.summonTimer||0)+deltaTime;if(enemy.summonTimer>=(enemy.trialId?4:8)){enemy.summonTimer=0;this.spawnEnemy();}}
       }
       enemy.update(deltaTime, this.player);
     });

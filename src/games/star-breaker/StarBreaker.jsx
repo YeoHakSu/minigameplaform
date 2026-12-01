@@ -28,9 +28,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [speed,setSpeed]=useState(1);
   const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const aimPointer=useRef(null);
   const [life,setLife]=useState({lives:0,earned:0,used:0,multiplier:1,sets:[],collected:0,invulnerable:0,speeds:[.5,1],trials:[],relicCount:0});
-  const lifeSeen=useRef({earned:0,used:0});const [lifeEvent,setLifeEvent]=useState(null);
+  const lifeSeen=useRef({earned:0,used:0,relicCount:0});const [lifeEvent,setLifeEvent]=useState(null);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvent(null),1800);return()=>window.clearTimeout(t);},[lifeEvent]);
-  const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)setLifeEvent({kind:"revive",value:next.multiplier});else if(next.earned>prev.earned)setLifeEvent({kind:"earned",value:next.earned-prev.earned});lifeSeen.current={earned:next.earned,used:next.used};setLife(next);};
+  const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)setLifeEvent({kind:"revive",value:next.multiplier});else if(next.earned>prev.earned)setLifeEvent({kind:"earned",value:next.earned-prev.earned});else if(next.relicCount>(prev.relicCount||0))setLifeEvent({kind:'relic',value:next.relicCount-(prev.relicCount||0)});lifeSeen.current={earned:next.earned,used:next.used,relicCount:next.relicCount};setLife(next);};
   const changeSpeed=n=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;setSpeed(e.setSpeed(n));};
   const [screenHint, setScreenHint] = useState("");
   useEffect(() => {
@@ -138,17 +138,17 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const cancelDiscard = () => setDiscardTarget(null);
   const confirmDiscard = () => {
     const engine=engineRef.current;
-    if(!discardTarget||!engine?.running||engine.state.paused)return;
+    if(!discardTarget||!engine?.running||(engine.state.paused&&!engine.planning))return;
     engine.fleet.discard(discardTarget.index,discardTarget.unit);
     cancelDiscard();cancelMerge();syncFleet(engine);
   };
   const toggleAutoMerge = () => {
-    const engine=engineRef.current;if(!engine?.running||engine.state.paused)return;
+    const engine=engineRef.current;if(!engine?.running||(engine.state.paused&&!engine.planning))return;
     const next=!engine.fleet.autoMergeEnabled;engine.fleet.autoMergeEnabled=next;setAutoMerge(next);cancelMerge();cancelDiscard();
     engine.fleet.replaceTarget=null;engine.fleet.notify(`자동 성장 ${next?'ON':'OFF'} · 같은 색·도형 영입 시 적용`);
     syncFleet(engine);
   };
-  const toggleControls=()=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;if(!controlsCollapsed){cancelMerge();cancelDiscard();if(e.fleet.replaceTarget){e.fleet.cancelReplacement();syncFleet(e);}}setControlsCollapsed(!controlsCollapsed);};
+  const toggleControls=()=>{const e=engineRef.current;if(!e?.running||(e.state.paused&&!e.planning)||e.state.gameOver)return;if(!controlsCollapsed){cancelMerge();cancelDiscard();if(e.fleet.replaceTarget){e.fleet.cancelReplacement();syncFleet(e);}}setControlsCollapsed(!controlsCollapsed);};
   const switchControlTab = (tab) => {
     if(fleetGuide||(tab==='capture'&&!recruitUnlocked)||(tab==='revival'&&!recruitUnlocked))return;setControlsCollapsed(false);if(tab===controlTab)return;
     cancelMerge();cancelDiscard();
@@ -165,7 +165,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const x = (event.clientX - rect.left) / scaleX;
     const y = (event.clientY - rect.top) / scaleY;
     if (x < 0 || x > engine.width || y < 0 || y > engine.height) return;
-    engine.aimAt(x,y);engine.manualAim=true;aimPointer.current=event.pointerId;event.currentTarget.setPointerCapture?.(event.pointerId);
+    if(aimPointer.current!==null&&aimPointer.current!==event.pointerId)return;engine.aimAt(x,y);engine.manualAim=true;aimPointer.current=event.pointerId;event.currentTarget.setPointerCapture?.(event.pointerId);
     if(engine.recruitmentUnlocked&&!mergeMode&&!discardTarget)engine.fleet.captureAt(x,y,Math.min(18, 6/Math.min(scaleX,scaleY)));
     setGold(engine.gold); syncFleet(engine);
   };
@@ -182,12 +182,12 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const engine = engineRef.current;
     if (!engine?.running) return;
     cancelDiscard();cancelMerge();
-    if(fleetGuide){setFleetGuide(false);setGuidePlaying(false);if(!engine.unlockNotice&&!engine.rewardOptions&&!exitOpen&&!detailOpen)engine.resume();return;}
+    if(fleetGuide){setFleetGuide(false);setGuidePlaying(false);if(!engine.unlockNotice&&!engine.rewardOptions&&!exitOpen&&!detailOpen){if(manualPause)engine.planning=true;else engine.resume();}return;}
     if((engine.state.paused&&!engine.planning)||engine.state.gameOver)return;
     engine.pause();setGuidePlaying(false);setFleetGuide(true);
   };
-  const openCollection=()=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;cancelMerge();cancelDiscard();e.pause();setGuidePlaying(false);setFleetGuide('collection');};
-  const toggleGuidePlay=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||e.unlockNotice||e.rewardOptions||exitOpen||detailOpen)return;if(e.state.paused){e.resume();setGuidePlaying(true);}else{e.pause();setGuidePlaying(false);safeSave();}};
+  const openCollection=()=>{const e=engineRef.current;if(!e?.running||(e.state.paused&&!e.planning)||e.state.gameOver)return;cancelMerge();cancelDiscard();e.pause();e.planning=false;setGuidePlaying(false);setFleetGuide('collection');};
+  const toggleGuidePlay=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||e.unlockNotice||e.rewardOptions||exitOpen||detailOpen)return;if(e.state.paused){setManualPause(false);e.planning=false;e.resume();setGuidePlaying(true);}else{e.pause();setGuidePlaying(false);safeSave();}};
   const [maxHp, setMaxHp] = useState(100);
   const [wave, setWave] = useState(1);
 
@@ -195,7 +195,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [gameOver, setGameOver] = useState(false);
   const togglePause=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||fleetGuide||exitOpen||menuOpen||notice||rewardOptions||detailOpen)return;if(manualPause){setManualPause(false);e.planning=false;e.resume();}else if(!e.state.paused){e.pause();e.planning=true;setManualPause(true);safeSave();}};
   const openMenu=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||fleetGuide||notice||rewardOptions||detailOpen)return;e.pause();e.planning=false;setMenuOpen(true);};
-  const closeMenu=()=>{setMenuOpen(false);setSettingsOpen(false);const e=engineRef.current;if(e){e.planning=manualPause;if(!manualPause&&!e.unlockNotice&&!e.rewardOptions)e.resume();}};
+  const closeMenu=()=>{setMenuOpen(false);setSettingsOpen(false);setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.unlockNotice&&!e.rewardOptions)e.resume();}};
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
@@ -238,7 +238,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
     engine.musicMuted = musicMuted;engine.setAudioVolume('music',musicVolume);engine.setAudioVolume('effects',effectVolume);setFleetGuide(false);setGuidePlaying(false);
     if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
-    engine.start();setSpeed(engine.speed);if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={earned:engine.livesEarned,used:engine.livesUsed};setLifeEvent(null);setLife(engine.lifeProgress);
+    engine.start();setSpeed(engine.speed);if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={earned:engine.livesEarned,used:engine.livesUsed,relicCount:engine.lifeClaims.size};setLifeEvent(null);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -280,7 +280,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   };
 
   useEffect(() => {
-    if (!gameOver || revived) return;
+    if (!gameOver || revived || !engineRef.current?.lives) return;
     const engine = engineRef.current;
     if (!engine || engine.revived) return;
     let active = true;
@@ -364,7 +364,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       setShop(engine.getShop());
       setMaxHp(engine.player.maxHp);
       setWave(1 + Math.floor(engine.state.elapsedTime / 30));
-      setLevel(engine.state.level);setRecruitUnlocked(engine.recruitmentUnlocked);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);const left=Math.ceil(engine.nextBossTime-engine.state.elapsedTime);setBossCountdown(left>0&&left<=5&&!engine.enemies.some(v=>v.alive&&v.isBoss)&&(engine.bossSpawnCount===0||engine.recruitmentUnlocked)?left:null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
+      setLevel(engine.state.level);setRecruitUnlocked(engine.recruitmentUnlocked);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);const left=Math.ceil(engine.nextBossTime-engine.state.elapsedTime);setBossCountdown(left>0&&left<=5&&!engine.enemies.some(v=>v.alive&&v.isBoss&&!v.trialId)?left:null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
       if(engine.unlockNotice){setNotice('unlock');setFleetGuide(false);setGuidePlaying(false);}if(engine.rewardOptions){setRewardOptions(engine.rewardOptions);setFleetGuide(false);setGuidePlaying(false);}
       const merged=[...new Set([...(profile.collection||[]),...engine.collection])];setCollection(merged);const key=merged.sort().join(',');if(key!==lastProfile.current){lastProfile.current=key;onProfile?.({collection:merged});}
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=10000){lastSave.current=Date.now();safeSave();}
@@ -400,13 +400,13 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
           <div className="compact-status"><span>{chapterLabel(chapterNumber(bossKills),locale)} · {chapterProgress(bossKills)}/7</span><span>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</span><b>{score.toLocaleString(locale)} <small>PTS</small></b>{recruitUnlocked&&<span>Lv.{level}</span>}</div>
           <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width:`${Math.max(0,Math.min(100,hp/maxHp*100))}%`}}/><span>♥ {hp}/{maxHp}</span></div><div className="tower-gold"><b>◆ {gold.toLocaleString(locale)}</b></div></div>
-          {(recruitUnlocked||life.lives>0||life.used>0)&&<div className="tower-life compact-life"><strong>✦ {life.lives}</strong><button type="button" className="life-sets-button" onClick={()=>switchControlTab("revival")} disabled={!started||manualPause||!recruitUnlocked||Boolean(notice||rewardOptions||exitOpen||detailOpen)}>유물 {life.relicCount||0}/11</button><b>DMG ×{life.multiplier.toLocaleString(locale)}</b>{life.invulnerable>0&&<small className="life-shield">🛡 {life.invulnerable}s</small>}</div>}
+          {(recruitUnlocked||life.lives>0||life.used>0)&&<div className="tower-life compact-life"><strong>✦ {life.lives}</strong><button type="button" className="life-sets-button" onClick={()=>switchControlTab("revival")} disabled={!started||manualPause||!recruitUnlocked||Boolean(notice||rewardOptions||exitOpen||detailOpen)}>유물 {life.relicCount||0}/11</button><b>DMG ×{life.multiplier.toLocaleString(locale)}</b><small>{life.autoAim?'AUTO':'MANUAL'}</small>{life.invulnerable>0&&<small className="life-shield">🛡 {life.invulnerable}s</small>}</div>}
           <div className="tower-speed" role="group" aria-label="게임 배속"><button type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(notice||rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button>{[.5,1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={!(life.speeds||[.5,1]).includes(n)||!started||manualPause||fleetGuide||menuOpen||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={!(life.speeds||[.5,1]).includes(n)?'유물 해금':'×'+n} onClick={()=>changeSpeed(n)}>×{n}{!(life.speeds||[.5,1]).includes(n)&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
           {started&&(life.trials||[]).some(t=>t.status==='ready'&&t.left<=15)&&<div className="trial-alert" role="status">시련 도전 마감 임박!</div>}
           {started&&unlockToast&&<div className="boss-unlock-toast" role="status">✦ {unlockToast}</div>}
-          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":"부활 코어 획득!"}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span></div>}
+          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":lifeEvent.kind==='relic'?'유물 획득!':'부활 코어 획득!'}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span></div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} onPointerMove={moveAim} onPointerUp={releaseAim} onPointerCancel={releaseAim} onLostPointerCapture={releaseAim} style={{touchAction:'none'}} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
           {started&&bossCountdown!==null&&<div className="v20-boss-warning" role="status">{BOSS_COLORS[bossColor].name} 보스 등장까지 {bossCountdown}초</div>}
           {started&&recruitUnlocked&&fleet.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
@@ -493,7 +493,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           <div className="v20-unit-actions">{selectedSlot>=0&&fleet[selectedSlot]&&<><button onClick={()=>{engineRef.current?.pause();setDetailOpen(true);}}>상세 정보</button>{recruitUnlocked&&evolutionOffer(fleet[selectedSlot])&&<button className="evolution-button" disabled={gold<evolutionOffer(fleet[selectedSlot]).cost||fleetGuide||mergeMode||Boolean(discardTarget)} onClick={tryEvolution}>✦ 진화 {evolutionOffer(fleet[selectedSlot]).chance}% · {evolutionOffer(fleet[selectedSlot]).cost}G</button>}</>}</div>
           {recruitUnlocked&&synergies.length>0&&<div className="fleet-synergies"><span>시너지 ON</span></div>}
         </section>
-        {recruitUnlocked&&<section className={`revival-panel ${controlTab==="revival"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="revival"} aria-label="부활 코어"><div className="trial-list"><strong>부활 시련 · {life.earned}/5</strong>{(life.trials||[]).map(t=><div key={t.id} className="trial-row"><span>{t.id}. {t.name} · {t.status==='ready'?`${Math.floor(t.left/60)}:${String(t.left%60).padStart(2,'0')}`:t.status==='active'?`${t.left}초`:({won:'완료',failed:'실패',expired:'만료'}[t.status])}</span><button disabled={!started||manualPause||t.status!=='ready'||life.trials.some(v=>v.status==='active')} onClick={()=>{const e=engineRef.current;if(e?.startTrial(t.id)){syncLife(e);safeSave();}}}>도전</button></div>)}</div><RevivalPanel sets={life.sets} earned={life.relicCount} locale={locale}/></section>}
+        {recruitUnlocked&&<section className={`revival-panel ${controlTab==="revival"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="revival"} aria-label="부활 코어"><div className="trial-list"><strong>부활 시련 · {life.earned}/5</strong><small>시련 성공마다 피해 배율 +1 · 최대 5회 부활</small>{(life.trials||[]).map(t=><div key={t.id} className="trial-row"><span>{t.id}. {t.name} · {t.status==='ready'?`${Math.floor(t.left/60)}:${String(t.left%60).padStart(2,'0')}`:t.status==='active'?`${t.left}초`:({won:'완료',failed:'실패',expired:'만료'}[t.status])}</span><button disabled={!started||manualPause||t.status!=='ready'||life.trials.some(v=>v.status==='active')} onClick={()=>{const e=engineRef.current;if(e?.startTrial(t.id)){syncLife(e);safeSave();}}}>도전</button></div>)}</div><RevivalPanel sets={life.sets} earned={life.relicCount} locale={locale}/></section>}
         <section className={`command-dock ${controlTab==="upgrade"?"":"control-panel-inactive"} ${recruitUnlocked?"":"early-upgrades"}`} aria-hidden={controlTab!=="upgrade"} aria-label="실시간 강화">
           <div className="command-caption"><strong>강화</strong></div>
           <div className="command-grid">
@@ -514,7 +514,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       {fleetGuide&&started&&<GameGuide onClose={toggleGuide} collection={collection} runSets={life.sets} earned={life.earned} initialTab={fleetGuide==="collection"?"collection":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} musicVolume={musicVolume} effectVolume={effectVolume} onAudioChange={changeAudio} locale={locale}/>}
       {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{onSave?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"로그인하지 않으면 게임 진행 상황은 저장되지 않습니다."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button onClick={closeExit}>계속하기</button><button onClick={confirmExit}>{onSave?"저장하고 나가기":"나가기"}</button></div></div>}
       {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 골드 50부터 사용해 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 금색 점선으로 표시되고 12초간 보호됩니다.</p><p><strong>3. 부하를 선택한 뒤 색깔 도형을 터치하면 성장 재료로 사용됩니다.</strong> 희귀 도형일수록 경험치가 많습니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>}
-      {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</h2><p>Lv.{fleet[selectedSlot].level}/10</p><div className="v20-xp"><i style={{width:`${fleet[selectedSlot].level===10?100:Math.min(100,fleet[selectedSlot].xp/fleet[selectedSlot].goal*100)}%`}}/></div><p>{fleet[selectedSlot].details}</p><p>공격력 레벨 보너스 +{(fleet[selectedSlot].level-1)*10}% · 공격속도 +{(fleet[selectedSlot].level-1)*5}% · 주기 {attackInterval(fleet[selectedSlot]).toFixed(2)}초</p><p>{EVOLUTION[fleet[selectedSlot].shape]?"Lv.10 · 확률 진화":"최종 진화 단계"}</p><button onClick={()=>{setDetailOpen(false);engineRef.current?.resume();}}>닫기</button></div></div>}
+      {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</h2><p>Lv.{fleet[selectedSlot].level}/10</p><div className="v20-xp"><i style={{width:`${fleet[selectedSlot].level===10?100:Math.min(100,fleet[selectedSlot].xp/fleet[selectedSlot].goal*100)}%`}}/></div><p>{fleet[selectedSlot].details}</p><p>공격력 레벨 보너스 +{(fleet[selectedSlot].level-1)*10}% · 공격속도 +{(fleet[selectedSlot].level-1)*5}% · 주기 {attackInterval(fleet[selectedSlot]).toFixed(2)}초</p><p>{EVOLUTION[fleet[selectedSlot].shape]?"Lv.10 · 확률 진화":"최종 진화 단계"}</p><button onClick={()=>{setDetailOpen(false);if(!manualPause)engineRef.current?.resume();}}>닫기</button></div></div>}
       {!exitOpen&&!notice&&rewardOptions&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>생존 보상</h2><p>보상 하나를 선택하세요.</p>{rewardOptions.map(id=><button key={id} onClick={()=>chooseReward(id)}>{{damage:"본체 공격력 +15%",heal:"최대 체력의 40% 회복",fleet:"모든 부하 레벨 +1",gold:"150 GOLD 획득",hp:"최대 체력 +20"}[id]}</button>)}</div></div>}
     </main>,locale
   );

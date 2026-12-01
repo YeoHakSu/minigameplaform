@@ -117,6 +117,7 @@ export default class Enemy {
   takeDamage(amount) {
     if (this.isComet || this.recruitShield>0 || !this.alive || amount <= 0) return false;
 
+    if(this.trialArmor>0){this.trialArmor--;this.hitAt=performance.now();this.lastDamage=0;return false;}
     let damage = amount * (this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
 
     for (const effect of this.statusEffects) {
@@ -192,7 +193,7 @@ export default class Enemy {
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
     ctx.lineWidth = 2;
     ctx.stroke();
-    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOSS", this.x, this.y - this.radius - 14); }
+    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?"TRIAL "+this.trialId:"BOSS", this.x, this.y - this.radius - 14);if(this.trialArmor>0){ctx.fillStyle="#f4dba0";ctx.font="bold 13px sans-serif";ctx.fillText("SHIELD "+this.trialArmor,this.x,this.y+this.radius+15);} }
 
     }
     if(this.recruitTutorial&&this.recruitShield>0){
