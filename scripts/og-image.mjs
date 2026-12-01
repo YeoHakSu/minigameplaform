@@ -1,3 +1,4 @@
+import jpeg from 'jpeg-js';
 import {writeFileSync,mkdirSync} from 'node:fs';import {deflateSync} from 'node:zlib';
 const W=1200,H=630,raw=Buffer.alloc(H*(W*3+1));const colors=[[255,82,106],[255,156,69],[255,223,82],[86,229,138],[74,167,255],[190,131,255]];
 function pix(x,y,c){x=Math.round(x);y=Math.round(y);if(x<0||x>=W||y<0||y>=H)return;const i=y*(W*3+1)+1+x*3;raw[i]=c[0];raw[i+1]=c[1];raw[i+2]=c[2];}
@@ -19,3 +20,8 @@ let ih=Buffer.alloc(13);ih.writeUInt32BE(W);ih.writeUInt32BE(H,4);ih[8]=8;ih[9]=
 // Versioned share URL avoids stale cached thumbnails; retain previous image URL.
 import {copyFileSync} from 'node:fs';
 copyFileSync('public/star-rush-og.png','public/star-rush-og-v43.png');
+
+// Standard RGB JPEG for link preview crawlers. Keep original PNG aliases.
+const rgba=Buffer.alloc(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*(W*3+1)+1+x*3,j=(y*W+x)*4;rgba[j]=raw[i];rgba[j+1]=raw[i+1];rgba[j+2]=raw[i+2];rgba[j+3]=255;}
+const jpg=jpeg.encode({data:rgba,width:W,height:H},85).data;writeFileSync('public/star-rush-og-v45.jpg',jpg);
+if(jpg.length>300000)throw Error('Share thumbnail exceeds 300 KB');

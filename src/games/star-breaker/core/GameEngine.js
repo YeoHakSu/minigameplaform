@@ -3,7 +3,7 @@ import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,lifePower,spendLife,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,clearRevivalEnemies,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,MAX_TRIAL_LIVES,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,trialPower,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, enemyInterval, enemyScales, bossScale, threatTier, lateThreat, coreVisualTier, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, tunedEnemyInterval, enemyScales, bossScale, threatTier, lateThreat, coreVisualTier, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = BOSS_ORDER;
@@ -260,7 +260,7 @@ export default class GameEngine {
     }
 
     this.spawnTimer += deltaTime;
-    const spawnInterval = enemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval)*(this.enemies.some(v=>v.alive&&v.isBoss)?2:1);
+    const spawnInterval = tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,this.enemies.some(v=>v.alive&&v.isBoss));
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer -= spawnInterval;
@@ -475,7 +475,7 @@ export default class GameEngine {
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 3, max: 12, value: (1 / w.cooldown).toFixed(2), next: (1 / upgradeCooldown(this.shopLevels.attackSpeed+1)).toFixed(2) },
       {id:"critDamage",name:"치명타 피해",icon:"✦",base:5,max:20,value:`+${this.shopLevels.critDamage*10}%`,next:`+${(this.shopLevels.critDamage+1)*10}%`},
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${this.shopLevels.crit*2}%`,next:`+${(this.shopLevels.crit+1)*2}%`},
-      { id: "piercing", name: "관통", icon: "➤", base: 90, max: 5, value: String(w.piercing), next: String(w.piercing + 1) },
+      { id: "piercing", name: "관통", icon: "➤", base: 20, max: 10, value: String(w.piercing), next: String(w.piercing + 1) },
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: String(this.player.maxHp), next: String(this.player.maxHp + 20) },
       { id: "fleetDamage", name: "부하 공격력", icon: "✦", base: 5, max: 25, value: `+${this.shopLevels.fleetDamage*10}%`, next: `+${(this.shopLevels.fleetDamage+1)*10}%`, locked: !this.hasFeature('fleetDamage') },
       {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(1))}/s`,next:`${Number((this.goldRate+.1*this.relicEffects.gold).toFixed(1))}/s`},

@@ -48,3 +48,7 @@ test('same shape six slots unlocks relic without consuming units',()=>{const e={
 
 test('V44 beta unlocks are isolated and slots open every two bosses',()=>{assert.deepEqual([0,2,4,6,8,10,12,14].map(n=>slotCapacity(n)),[0,0,1,2,3,4,5,6]);assert.equal(slotCapacity(0,true),6);assert.equal(shapeSpawnMultiplier(false),1);assert.equal(shapeSpawnMultiplier(true),10);assert.deepEqual(runSpeeds(new Set(),true),[.5,1,2,3,4,5]);assert.deepEqual(runSpeeds(new Set(),false),[.5,1,2]);assert.equal(coreSize(0),1);assert.equal(coreSize(300),1.7);});
 test('V44 three speed unlocks from six mixed units',()=>{const e={collection:new Set(),fleet:{units:SET_COLORS.map((colorId,i)=>({colorId,shape:SET_SHAPES[i%4]}))},lifeClaims:new Set()};awardRelics(e);assert.ok(e.lifeClaims.has('shape:square'));assert.deepEqual(runSpeeds(e.lifeClaims),[.5,1,2,3]);});
+
+import {enemyInterval as oldIntervalV45,tunedEnemyInterval,MIN_ENEMY_INTERVAL} from '../src/games/star-breaker/core/balance.js';
+test('V45 piercing costs 20 then grows 50 percent',()=>{assert.equal(upgradeCost('piercing',20,0),20);assert.equal(upgradeCost('piercing',20,2),45);assert.equal(upgradeCost('piercing',20,9),769);});
+test('V45 opening density doubles, old maximum and boss slowdown remain',()=>{assert.equal(tunedEnemyInterval(0,null),oldIntervalV45(0,null)/2);assert.equal(tunedEnemyInterval(0,null,.4,true),oldIntervalV45(0,null));assert.equal(tunedEnemyInterval(1000,0),MIN_ENEMY_INTERVAL);});
