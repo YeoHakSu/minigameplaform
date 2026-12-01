@@ -11,8 +11,8 @@ const steps=[["01","자동 전투","중앙 본체는 자동으로 공격합니�
 const builds=[["공격형",["red","red","red","red","orange","orange"],"빨강 공격력과 주황 치명타. 빠른 처치가 목표."],["경제형",["yellow","yellow","red","red","green","purple"],"초반 골드를 늘리고 전투력과 회복을 확보. 골드 상한에 도달하면 다른 색으로 전환."],["생존형",["green","green","blue","blue","red","purple"],"회복과 둔화, 공격을 함께 확보. 최대 HP 강화와 잘 어울립니다."],["균형형",colors,"색 시너지는 없지만 다양한 역할을 확보합니다. 같은 도형이면 도형 시너지는 발동."],["광역형",["purple","purple","purple","blue","blue","red"],"연쇄 피해와 둔화. 적이 많을수록 유용합니다."]];
 const bossNotes=["공격력 강화","이동속도 강화","체력 강화 · 골드 보상 증가","지속 체력 회복","본체 공격속도 방해","추가 적 소환"];
 export default function GameGuide({onClose,collection=[],inGame=false}){
-  const [tab,setTab]=useState("start");const panel=useRef(null),close=useRef(null);
-  useEffect(()=>{const previous=document.activeElement;close.current?.focus();const escape=e=>{if(e.key==="Escape"){e.preventDefault();onClose();}};document.addEventListener("keydown",escape);return()=>{document.removeEventListener("keydown",escape);previous?.focus?.();};},[onClose]);
+  const [tab,setTab]=useState("start");const panel=useRef(null),close=useRef(null),closeAction=useRef(onClose);closeAction.current=onClose;
+  useEffect(()=>{const previous=document.activeElement;close.current?.focus();const escape=e=>{if(e.key==="Escape"){e.preventDefault();closeAction.current();}};document.addEventListener("keydown",escape);return()=>{document.removeEventListener("keydown",escape);previous?.focus?.();};},[]);
   const choose=id=>{setTab(id);panel.current?.scrollTo({top:0});};
   return <div className="game-guide-overlay"><div className="game-guide" role="dialog" aria-modal="true" aria-label="STAR RUSH 게임 설명">
     <header className="guide-header"><div><small>STAR RUSH / FIELD MANUAL</small><h2>게임 설명</h2><p>{inGame?"전투 일시정지 · 닫으면 전투 계속":"처음부터 최종 함대까지"}</p></div><button ref={close} onClick={onClose} aria-label="게임 설명 닫기">×</button></header>
