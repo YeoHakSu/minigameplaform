@@ -28,3 +28,6 @@ test("evolution failure keeps ally and consumes only gold",()=>{const e={running
 
 import {chapterLabel} from "../src/games/star-breaker/core/balance.js";
 test("localized chapter names",()=>{assert.equal(chapterLabel(1,'ko'),'챕터 1');assert.equal(chapterLabel(2,'ja'),'第2章');assert.equal(chapterLabel(3,'en'),'Chapter 3');});
+
+import {relicProgress,awardRelics,runSpeeds,allowedRunSpeed,TRIALS,trialPower,MAX_TRIAL_LIVES} from "../src/games/star-breaker/core/runProgress.js";
+test("relics persist without granting lives, manual aim unlock and fractional simulation",()=>{const e={collection:new Set(),fleet:{units:[{colorId:'red',shape:'triangle'},{colorId:'blue',shape:'triangle'}]},lifeClaims:new Set(),lives:0};awardRelics(e);assert.ok(e.lifeClaims.has('aim'));e.fleet.units=[];awardRelics(e);assert.ok(relicProgress(e.collection,[],e.lifeClaims).find(v=>v.id==='aim').claimed);assert.equal(e.lives,0);assert.deepEqual(runSpeeds(e.lifeClaims),[.5,1]);assert.equal(allowedRunSpeed(5,e.lifeClaims),1);let seconds=0;const engine={availableSpeeds:[.5,1],lifeClaims:e.lifeClaims,speed:.5,running:true,state:{paused:false},update(dt){seconds+=dt;}};advanceFrame(engine,.02);assert.equal(seconds,.01);assert.equal(MAX_TRIAL_LIVES,5);assert.equal(trialPower(5),6);assert.deepEqual(TRIALS.map(t=>t.deadline),[120,240,360,480,600]);});

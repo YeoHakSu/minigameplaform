@@ -1,6 +1,6 @@
-export const FREE_SPEEDS=Object.freeze([1,2,3]);
+export const FREE_SPEEDS=Object.freeze([.5,1,2,3]);
 export function allowedSpeed(value){return FREE_SPEEDS.includes(value)?value:1;}
-export function advanceFrame(engine,dt){const count=allowedSpeed(engine.speed);for(let i=0;i<count;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt);}}
+export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?allowedRunSpeed(engine.speed,engine.lifeClaims):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
 export const lifeGoal=earned=>Math.ceil(100*Math.pow(1.6,Math.max(0,earned||0))-1e-9);
 export const lifePower=used=>Math.pow(2,Math.max(0,used||0));
 export const lifeChargeFor=type=>({normal:1,fast:2,tank:3,boss:25}[type]??1);
@@ -36,3 +36,14 @@ export function collectionProgress(collection=new Set(),units=[],claims=new Set(
 export function awardLifeSets(state){for(const s of collectionProgress(state.collection,state.fleet?.units||state.units||[],state.lifeClaims)){if(s.count!==s.requirements.length||state.lifeClaims.has(s.id))continue;if(state.livesEarned>=MAX_LIVES)break;state.lifeClaims.add(s.id);state.lives++;state.livesEarned++;}}
 export function migrateLifeSets(state,version){if(version===LIFE_SET_VERSION)return;state.lifeClaims=new Set([...state.lifeClaims].filter(id=>LIFE_SETS.some(s=>s.id===id)));state.livesUsed=Math.min(MAX_LIVES,state.livesUsed);state.lives=Math.min(MAX_LIVES-state.livesUsed,state.lives);state.livesEarned=Math.min(MAX_LIVES,Math.max(state.lives+state.livesUsed,state.livesEarned));}
 export function clearRevivalEnemies(engine){for(const e of [...engine.enemies])if(e.alive&&!e.isBoss&&e.type!=='boss'&&!e.isComet){e.hp=0;engine.defeatEnemy(e);}engine.enemies=engine.enemies.filter(e=>e.alive);}
+
+export const RECRUIT_TIME=45, MAX_TRIAL_LIVES=5;
+export const TRIALS=Object.freeze([120,240,360,480,600].map((deadline,i)=>({id:i+1,deadline,duration:40+i*5,hp:[45,110,250,520,1000][i],color:['red','yellow','green','purple','indigo'][i],name:['힘의 시련','장갑의 시련','재생의 시련','소환의 시련','최후의 시련'][i]})));
+const relicEffects={'shape:triangle':'2배속 해금','shape:square':'3배속 해금','shape:pentagon':'4배속 해금','shape:hexagon':'5배속 해금',elite:'부하 공격력 +50%',berserker:'모든 공격력 ×2',gold:'골드 획득 +100%',shield:'초당 최대 체력 1% 회복',abyss:'자동성장 해금',order:'부하 공격력 강화 해금',aim:'자동 조준 해금'};
+export const RELICS=[{id:'aim',name:'조준의 눈',description:'빨강·파랑 부하 각 1기 동시 보유',mode:'fleet',hidden:false,requirements:[req('red'),req('blue')]},...LIFE_SETS.map(s=>s.id==='berserker'?{...s,description:'빨강 부하 6기 동시 보유',requirements:repeat(6,req('red'))}:s)].map(s=>({...s,effect:relicEffects[s.id]}));
+export function relicProgress(collection=new Set(),units=[],claims=new Set()){return RELICS.map(s=>{const current=s.mode==='collection'?s.requirements.map(r=>collection.has(r.color+':'+r.shape)):fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
+export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims))if(s.count===s.requirements.length)e.lifeClaims.add(s.id);}
+export function runSpeeds(claims=new Set()){return [.5,1,...SET_SHAPES.map((s,i)=>claims.has('shape:'+s)?i+2:null).filter(v=>v!==null)];}
+export function allowedRunSpeed(value,claims){return runSpeeds(claims).includes(value)?value:1;}
+export function trialRows(e){return TRIALS.map(t=>{const status=e.trialStatus?.[t.id]||(e.state.elapsedTime>=t.deadline?'expired':'ready');return {...t,status,left:Math.max(0,Math.ceil((status==='active'?e.trialEnd:t.deadline)-e.state.elapsedTime))};});}
+export function trialPower(earned){return 1+Math.max(0,Math.min(MAX_TRIAL_LIVES,earned||0));}

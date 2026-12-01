@@ -1,3 +1,4 @@
+import SettingsPanel from './SettingsPanel.jsx';
 import {localizeTree,LANGUAGES,LanguagePicker} from "./i18n.jsx";
 import GameGuide from "./games/star-breaker/GameGuide.jsx";
 import React, { useEffect, useRef, useState } from "react";
@@ -18,6 +19,9 @@ export default function App() {
   const [activeGame, setActiveGame] = useState(null);
   const [locale,setLocale]=useState(()=>{const saved=localRead('star-rush-language');return LANGUAGES.some(x=>x[0]===saved)?saved:null;});
   const [languageOpen,setLanguageOpen]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7},...localRead('star-rush-audio')}));
+  const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
   const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false);
@@ -59,7 +63,7 @@ export default function App() {
 
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker locale={locale} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={session?saveGame:undefined} onClear={session?clearGame:undefined} profile={profile} onProfile={updateProfile} onExit={() => setActiveGame(null)} />;
+    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={session?saveGame:undefined} onClear={session?clearGame:undefined} profile={profile} onProfile={updateProfile} onExit={() => setActiveGame(null)} />;
   }
 
   return localizeTree(
@@ -69,7 +73,7 @@ export default function App() {
           <Gamepad2 size={27} />
           <span>PLAYGROUND</span>
         </div>
-        <div className="home-header-actions"><button className="home-language" onClick={()=>setLanguageOpen(true)} aria-label="언어 설정">🌐 {LANGUAGES.find(x=>x[0]===locale)?.[1]}</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button></div>
+        <div className="home-header-actions"><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button></div>
       </header>
 
       <main className="main">
@@ -154,6 +158,7 @@ export default function App() {
         <br/>
         © 2026 PLAYGROUND. PLAY YOUR BEST.
       </footer>
+      {settingsOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]} locale={locale}/>}
       {newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>setNewConfirm(false)}>취소</button><button onClick={()=>{setNewConfirm(false);clearGame();launch();}}>새로 하기</button></div></div>}

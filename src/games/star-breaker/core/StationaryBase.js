@@ -35,6 +35,8 @@ export function drawBase(ctx,e){
 export function drawCore(ctx,e){
   const {x,y}=e.player,t=e.state.elapsedTime,tier=coreVisualTier(e.shopLevels,e.state.level,e.livesUsed),full=e.fleet.units.length===6;
   ctx.save();ctx.translate(x,y);
+  const upgrades=Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0),rank=[10,25,50,75,100].filter(n=>upgrades>=n).length;
+  if(rank){ctx.save();ctx.rotate(t*.12);for(let j=0;j<rank;j++){poly(ctx,0,0,63+j*4,6,j*.16);ctx.strokeStyle=['#5deaff','#8aafff','#c99aff','#ffd46b','#fff0ae'][j];ctx.lineWidth=2;ctx.stroke();}ctx.restore();}
   circle(ctx,0,4,59);ctx.fillStyle='#040a14';ctx.fill();
   circle(ctx,0,0,57);ctx.fillStyle=metal(ctx,0,0,57);ctx.fill();ctx.strokeStyle='#7598bf';ctx.lineWidth=2;ctx.stroke();
   circle(ctx,0,0,47);ctx.fillStyle='#0c2037';ctx.fill();ctx.strokeStyle='#385d81';ctx.lineWidth=3;ctx.stroke();
@@ -46,6 +48,8 @@ export function drawCore(ctx,e){
   ctx.save();ctx.rotate(t*.22);ctx.strokeStyle='rgba(180,250,255,.8)';ctx.lineWidth=1.5;poly(ctx,0,0,24);ctx.stroke();poly(ctx,0,0,15,3);ctx.stroke();ctx.restore();
   ctx.shadowColor='#7effff';ctx.shadowBlur=14+Math.sin(t*3)*4;ctx.fillStyle='#e5ffff';circle(ctx,0,0,7);ctx.fill();ctx.shadowBlur=0;
   for(let j=0;j<tier;j++){circle(ctx,0,0,62+j*5);ctx.lineWidth=1.5;ctx.strokeStyle=['#54e8ff','#ae8dff','#ffcf72','#e7b1ff','#fff0ae'][j];ctx.stroke();}if(e.livesUsed>0){ctx.save();ctx.rotate(t*.5);ctx.strokeStyle='#c59aff';ctx.shadowColor='#b480ff';ctx.shadowBlur=12;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,69+tier*5,i*2*Math.PI/3,i*2*Math.PI/3+Math.PI/3);ctx.stroke();}ctx.restore();}
+  const relics=[...(e.lifeClaims||[])];for(let i=0;i<relics.length;i++){const a=t*.12+i*Math.PI*2/relics.length;ctx.fillStyle=['#55ddff','#ffcf72','#c59aff'][i%3];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;circle(ctx,Math.cos(a)*88,Math.sin(a)*88,3.5);ctx.fill();ctx.shadowBlur=0;}
+  if(!e.autoAim||e.manualAim){ctx.strokeStyle='#a9efff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(Math.cos(e.aimAngle)*36,Math.sin(e.aimAngle)*36);ctx.lineTo(Math.cos(e.aimAngle)*62,Math.sin(e.aimAngle)*62);ctx.stroke();}
   if(full){circle(ctx,0,0,65+tier*5);ctx.strokeStyle='#6deeff';ctx.shadowColor='#6deeff';ctx.shadowBlur=12;ctx.stroke();}
   ctx.restore();
 }
