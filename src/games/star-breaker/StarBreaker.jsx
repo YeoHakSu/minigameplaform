@@ -457,9 +457,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           )}
         </div>
         <div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""}`}>
-          <div className={`fleet-control-tabs ${recruitUnlocked?"":"early-controls"}`} role="group" aria-label="하단 조작 메뉴">
+          <div className="fleet-control-tabs" role="group" aria-label="하단 조작 메뉴">
             <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="upgrade"} disabled={fleetGuide||manualPause||!started} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
-            {recruitUnlocked&&<button type="button" aria-pressed={!controlsCollapsed&&controlTab==="capture"} disabled={fleetGuide||manualPause||!started||!recruitUnlocked} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 첫 보스 처치":"◎ 영입"} <small>{fleet.length}/{MAX_FLEET}</small></button>}
+            <button type="button" aria-pressed={!controlsCollapsed&&controlTab==="capture"} disabled={fleetGuide||manualPause||!started||!recruitUnlocked} title={!recruitUnlocked?"첫 보스 처치":undefined} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 영입":"◎ 영입"} {recruitUnlocked&&<small>{fleet.length}/{MAX_FLEET}</small>}</button>
             <button type="button" className="fleet-collapse-button" aria-expanded={!controlsCollapsed} aria-controls="fleet-controls-panels" aria-label={controlsCollapsed?"Expand controls":"Collapse controls"} title={controlsCollapsed?"Expand controls":"Collapse controls"} disabled={!started||fleetGuide||manualPause||Boolean(notice||rewardOptions||exitOpen||detailOpen)} onClick={toggleControls}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={controlsCollapsed?"M5 15l7-7 7 7":"M5 9l7 7 7-7"}/></svg></button>
           </div>
           <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
