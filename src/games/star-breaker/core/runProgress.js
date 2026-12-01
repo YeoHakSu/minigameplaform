@@ -1,3 +1,4 @@
+import {bossHealth,BOSS_INTERVAL,FIRST_BOSS_TIME,BOSS_ORDER} from './balance.js';
 export const FREE_SPEEDS=Object.freeze([.5,1,2,3]);
 export function allowedSpeed(value){return FREE_SPEEDS.includes(value)?value:1;}
 export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?allowedRunSpeed(engine.speed,engine.lifeClaims):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
@@ -38,7 +39,7 @@ export function migrateLifeSets(state,version){if(version===LIFE_SET_VERSION)ret
 export function clearRevivalEnemies(engine){for(const e of [...engine.enemies])if(e.alive&&!e.isBoss&&e.type!=='boss'&&!e.isComet){e.hp=0;e.alive=false;e.rewardGiven=true;}engine.enemies=engine.enemies.filter(e=>e.alive);}
 
 export const RECRUIT_TIME=45, MAX_TRIAL_LIVES=5;
-export const TRIALS=Object.freeze([120,240,360,480,600].map((deadline,i)=>({id:i+1,deadline,duration:40+i*5,hp:Math.round(90*Math.pow(1.7,i)),color:['red','yellow','green','purple','indigo'][i],name:['힘의 시련','장갑의 시련','재생의 시련','소환의 시련','최후의 시련'][i]})));
+export const TRIALS=Object.freeze([300,600,900,1200,1500].map((deadline,i)=>{const stage=1+Math.floor((deadline-FIRST_BOSS_TIME)/BOSS_INTERVAL),color=BOSS_ORDER[(stage-1)%BOSS_ORDER.length];return {id:i+1,deadline,duration:40+i*5,hp:Math.round(bossHealth(stage)*(color==='yellow'?1.5:color==='indigo'?1.25:1)*2),damage:(25+stage*4.5)*(color==='red'?1.35:1)*1.5,speed:(color==='orange'?Math.min(120,Math.min(95,(38+stage*4)*.8)*1.45):Math.min(95,(38+stage*4)*.8))*1.2,color:['red','yellow','green','purple','indigo'][i],name:['힘의 시련','장갑의 시련','재생의 시련','소환의 시련','최후의 시련'][i]};}));
 export const COLOR_RELICS=Object.freeze([
  ['red','붉은 심장','모든 공격력 +100% · 부하 공격력 강화 해금'],
  ['orange','치명의 눈','치명타 확률 +50%p'],
@@ -46,13 +47,13 @@ export const COLOR_RELICS=Object.freeze([
  ['green','생명의 핵','초당 최대 체력 3% 회복'],
  ['blue','빙결의 핵','모든 적 이동속도 60% 감소'],
  ['purple','번개의 핵','공격 적중 시 주변 적 최대 2기에게 피해 50% 연쇄']
-].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'같은 색 육각형 2기 또는 육각형+무지개 재료 · 수동합성',mode:'fusion',requirements:repeat(2,req(color,'hexagon'))})));
-export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,effect:(i+2)+'배속 해금'}))];
-export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a!==b&&a.shape==='hexagon'&&b.shape==='hexagon'&&a.colorId===b.colorId&&SET_COLORS.includes(a.colorId)&&!claims.has('color:'+a.colorId)?a.colorId:null;}
-export function relicBonuses(claims=new Set()){const rainbow=claims.has('color:rainbow'),m=rainbow?1.2:1,has=c=>claims.has('color:'+c);return {damage:1+(has('red')?m:0),crit:has('orange')?.5*m:0,gold:1+(has('yellow')?m:0),heal:has('green')?.03*m:0,slow:has('blue')?.6*m:0,chain:has('purple')?.5*m:0,speed:rainbow?.2:0,critDamage:rainbow?.2:0};}
-export function relicProgress(collection=new Set(),units=[],claims=new Set()){return RELICS.map(s=>{const current=s.mode==='collection'?s.requirements.map(r=>collection.has(r.color+':'+r.shape)):s.mode==='final'?SET_COLORS.map(c=>claims.has('color:'+c)):fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
-export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims))if(s.mode!=='fusion'&&s.count===s.requirements.length&&!e.betaDisabled?.has(s.id))e.lifeClaims.add(s.id);}
-export function runSpeeds(claims=new Set()){return [.5,1,...SET_SHAPES.map((s,i)=>claims.has('shape:'+s)?i+2:null).filter(v=>v!==null)];}
+].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'해당 색 육각형 MAX + 무지개 재료 1개 · 두 재료 소모',mode:'fusion',requirements:[req(color,'hexagon',0,10),req('rainbow')]})));
+export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,mode:'fleet',description:'해당 도형 6기 동시 배치 · 색상 무관',requirements:repeat(6,req(null,SET_SHAPES[i])),effect:i===0?'골드 획득 +10%':(i+2)+'배속 해금'}))];
+export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a.shape==='hexagon'&&(a.level||1)>=10&&b.colorId==='rainbow'&&SET_COLORS.includes(a.colorId)&&!claims.has('color:'+a.colorId)?a.colorId:null;}
+export function relicBonuses(claims=new Set()){const rainbow=claims.has('color:rainbow'),m=rainbow?1.2:1,has=c=>claims.has('color:'+c);return {damage:1+(has('red')?m:0),crit:has('orange')?.5*m:0,gold:(1+(has('yellow')?m:0))*(claims.has('shape:triangle')?1.1:1),heal:has('green')?.03*m:0,slow:has('blue')?.6*m:0,chain:has('purple')?.5*m:0,speed:rainbow?.2:0,critDamage:rainbow?.2:0};}
+export function relicProgress(collection=new Set(),units=[],claims=new Set(),rainbow=0,storage=[]){return RELICS.map(s=>{const current=s.mode==='final'?SET_COLORS.map(c=>claims.has('color:'+c)):s.mode==='fusion'?[ [...units,...storage.filter(Boolean)].some(u=>matches(u,s.requirements[0])),rainbow>0]:fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
+export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims,e.fleet?.rainbow||0,e.fleet?.storage||[]))if(s.mode!=='fusion'&&s.count===s.requirements.length&&!e.betaDisabled?.has(s.id))e.lifeClaims.add(s.id);}
+export function runSpeeds(claims=new Set()){return [.5,1,2,...SET_SHAPES.slice(1).map((s,i)=>claims.has('shape:'+s)?i+3:null).filter(v=>v!==null)];}
 export function allowedRunSpeed(value,claims){return runSpeeds(claims).includes(value)?value:1;}
 export function trialRows(e){return TRIALS.map(t=>{const status=e.trialStatus?.[t.id]||(e.state.elapsedTime>=t.deadline?'expired':'ready');return {...t,status,left:Math.max(0,Math.ceil((status==='active'?e.trialEnd:t.deadline)-e.state.elapsedTime))};});}
 export function trialPower(used){return lifePower(Math.max(0,Math.min(MAX_TRIAL_LIVES,Math.floor(Number(used)||0))));}
