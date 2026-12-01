@@ -42,6 +42,7 @@ export default class GameEngine {
     this.lastShot = 0;
     this.nextBossTime = 60;
     this.lastHitTime = -Infinity;
+    this.nextRecruitTutorialTime=0;
     this.bossSpawnCount = 0;
 
     this.animationId = null;
@@ -57,6 +58,7 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
+  get recruitmentUnlocked(){return this.bossKills>0||this.unlockShown;}
   recordUnit(u){if(u?.shape&&u?.colorId)this.collection.add(u.colorId+':'+u.shape);}
   snapshot(){
     const enemies=this.enemies.filter(e=>e.alive);
@@ -72,7 +74,7 @@ export default class GameEngine {
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;return e;});
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
-    this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=this.state.level>=RECRUIT_LEVEL&&Boolean(s.unlockShown);this.unlockNotice=this.state.level>=RECRUIT_LEVEL&&!this.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=s.bossKills;this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
+    this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=Boolean(s.unlockShown||s.units.length||s.captureCount);this.unlockNotice=(s.bossKills||0)>0&&!this.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=s.bossKills;this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
   }
   chooseReward(id){if(!this.rewardOptions?.includes(id))return false;if(id==='damage')this.damageBonus*=1.15;if(id==='heal')this.player.heal(this.player.maxHp*.4);if(id==='fleet')for(const u of this.fleet.units){u.level=Math.min(10,(u.level||1)+1);if(u.level===10)u.xp=0;}if(id==='gold'){this.gold+=150;this.totalGold+=150;}if(id==='hp'){this.player.maxHp+=20;this.player.heal(20);}this.rewardOptions=null;return true;}
   resize(width,height) {
@@ -249,6 +251,7 @@ export default class GameEngine {
 
     if(this.state.elapsedTime>=this.nextRewardTime){this.nextRewardTime+=180;const options=['damage','heal','gold','hp',...(this.fleet.units.length?['fleet']:[])];this.rewardOptions=[];while(this.rewardOptions.length<3)this.rewardOptions.push(options.splice(Math.floor(Math.random()*options.length),1)[0]);this.pause();return;}
     this.player.updateStatusEffects(deltaTime);
+    this.ensureFirstRecruit();
 
     // Hard-lock the turret to the exact arena center every frame.
     this.player.x = this.width / 2;
@@ -264,7 +267,7 @@ export default class GameEngine {
     const density = difficultyTime < 20 ? 0.55 : difficultyTime < 40 ? 0.8 : difficultyTime < 80 ? 1 : 1.15;
     const normalInterval = Math.max(0.28, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15))) / density;
     const openingInterval = 0.86 - 0.26*Math.min(1,difficultyTime/100);
-    const spawnInterval = this.state.level<RECRUIT_LEVEL ? Math.max(normalInterval,openingInterval) : Math.max(normalInterval,openingInterval*Math.max(0,1-(this.state.level-RECRUIT_LEVEL)/8));
+    const spawnInterval = !this.recruitmentUnlocked ? Math.max(normalInterval,openingInterval) : Math.max(normalInterval,openingInterval*Math.max(0,1-(this.state.level-RECRUIT_LEVEL)/8));
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
@@ -307,7 +310,7 @@ export default class GameEngine {
   spawnBoss() {
     const boss = new Enemy(this.width / 2, -60, "boss");
     const stage = Math.max(1,this.bossSpawnCount+1);
-    const openingBossScale = this.bossSpawnCount===0 ? .58 : this.state.level<RECRUIT_LEVEL ? .72 : 1;
+    const openingBossScale = this.bossSpawnCount===0 ? .58 : !this.recruitmentUnlocked ? .72 : 1;
     boss.maxHp = Math.round(900 * 1.04 * 0.8 * (1+stage*.45+Math.floor(stage/10)*1.5)*openingBossScale);
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8);
@@ -321,6 +324,19 @@ export default class GameEngine {
     boss.isBoss = true;
     if(boss.colorId==='red')boss.damage*=1.35;if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
     this.enemies.push(boss);
+  }
+
+  ensureFirstRecruit(){
+    if(!this.recruitmentUnlocked||!this.unlockShown||this.fleet.captureCount>0||this.fleet.units.length||this.state.gameOver)return;
+    const t=this.state.elapsedTime;
+    if(t<this.nextRecruitTutorialTime||this.enemies.some(v=>v.alive&&v.recruitTutorial))return;
+    if(this.gold<this.fleet.cost)return;
+    // A visible, ordinary-priced starter recruit, briefly protected to allow a deliberate tap.
+    const x=this.width*.72,y=this.height*.24;
+    const v=new Enemy(x,y,'normal',t,false);
+    const colorId=Object.keys(COLORS).filter(c=>c!=='rainbow')[Math.floor(Math.random()*6)];
+    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:35,maxHp:35,speed:20,damage:5,recruitTutorial:true,recruitShield:8});
+    this.enemies.push(v);this.nextRecruitTutorialTime=t+12;
   }
 
   spawnEnemy() {
@@ -353,7 +369,7 @@ export default class GameEngine {
       type = "fast";
     }
 
-    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.state.level>=RECRUIT_LEVEL);
+    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.recruitmentUnlocked);
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
       const direction=Math.random()<.5?1:-1;
@@ -363,7 +379,7 @@ export default class GameEngine {
       this.enemies.push(enemy);return;
     }
     const difficultyStage = Math.floor(this.state.elapsedTime / 15);
-    const openingBlend = Math.max(0,Math.min(1,(this.state.level-RECRUIT_LEVEL+2)/8));
+    const openingBlend = this.recruitmentUnlocked?Math.max(0,Math.min(1,(this.state.level-RECRUIT_LEVEL+2)/8)):0;
     const hpMultiplier = (1+difficultyStage*(.055+.105*openingBlend)+Math.floor(difficultyStage/20)*.8)*Math.pow(1.20,Math.max(0,Math.floor((difficultyStage-12)/8)));
     const speedMultiplier = Math.min(2,.82+.18*openingBlend+difficultyStage*.035);
     const damageMultiplier = (.62+.38*openingBlend+difficultyStage*.09);
@@ -395,7 +411,7 @@ export default class GameEngine {
     let nearestDistance = Infinity;
 
     for (const enemy of this.enemies) {
-      if (!enemy.alive || enemy.isComet) continue;
+      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0) continue;
 
       const distance = Math.hypot(
         enemy.x - this.player.x,
@@ -416,7 +432,7 @@ export default class GameEngine {
 
     for (const projectile of projectiles) {
       for (const enemy of this.enemies) {
-        if (!enemy.alive || enemy.isComet) continue;
+        if (!enemy.alive || enemy.isComet || enemy.recruitShield>0) continue;
 
         if(projectile.fleetHit && projectile.canHit(enemy))this.fleet.applyHitEffect(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy);
         if (projectile.hit(enemy)) {
@@ -444,7 +460,7 @@ export default class GameEngine {
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
     this.state.addKill(reward.score);
-    const previous=this.state.level;this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(previous<RECRUIT_LEVEL&&this.state.level>=RECRUIT_LEVEL&&!this.unlockShown){this.unlockNotice=true;this.pause();}if(enemy.isBoss)this.bossKills++;
+    this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(enemy.isBoss){this.bossKills++;if(this.bossKills===1&&!this.unlockShown){this.unlockNotice=true;this.pause();}}
     const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1));
     this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
@@ -457,7 +473,7 @@ export default class GameEngine {
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 25, max: 12, value: (1 / w.cooldown).toFixed(2), next: (1 / Math.max(0.20, w.cooldown * 0.90)).toFixed(2) },
       { id: "piercing", name: "관통", icon: "➤", base: 90, max: 5, value: String(w.piercing), next: String(w.piercing + 1) },
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 20, max: 20, value: String(this.player.maxHp), next: String(this.player.maxHp + 20) },
-      { id: "fleetDamage", name: "부하 공격력", icon: "✦", base: 50, max: 25, value: `+${this.shopLevels.fleetDamage*10}%`, next: `+${(this.shopLevels.fleetDamage+1)*10}%`, locked: this.state.level<RECRUIT_LEVEL },
+      { id: "fleetDamage", name: "부하 공격력", icon: "✦", base: 50, max: 25, value: `+${this.shopLevels.fleetDamage*10}%`, next: `+${(this.shopLevels.fleetDamage+1)*10}%`, locked: !this.recruitmentUnlocked },
     ];
     return definitions.map(item => ({ ...item, level: this.shopLevels[item.id], cost: item.id==='piercing'?([90,500,4000,30000,200000][this.shopLevels[item.id]]??200000):Math.ceil(item.base * Math.pow(({damage:1.45,attackSpeed:1.52,maxHp:1.45,fleetDamage:1.5}[item.id]||1.45), this.shopLevels[item.id])), capped: this.shopLevels[item.id] >= item.max }));
   }
@@ -480,7 +496,7 @@ export default class GameEngine {
 
   checkPlayerCollisions() {
     for (const enemy of this.enemies) {
-      if(enemy.isComet)continue;
+      if(enemy.isComet||enemy.recruitShield>0)continue;
       const distance = Math.hypot(
         enemy.x - this.player.x,
         enemy.y - this.player.y

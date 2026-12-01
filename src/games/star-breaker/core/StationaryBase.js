@@ -13,7 +13,7 @@ function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);}
 function metal(ctx,x,y,r){const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#8395b2');g.addColorStop(.27,'#34485f');g.addColorStop(.6,'#15283f');g.addColorStop(1,'#415976');return g;}
 function glowLine(ctx,x,y,tx,ty,color,w=2){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.shadowColor=color;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();ctx.restore();}
 export function drawBase(ctx,e){
-  const {x,y}=e.player,full=e.fleet.units.length===6,active=e.state.level>=10;
+  const {x,y}=e.player,full=e.fleet.units.length===6,active=e.recruitmentUnlocked;
   const points=Array.from({length:6},(_,i)=>portPosition(e,i));
   const field=ctx.createRadialGradient(x,y,20,x,y,230);field.addColorStop(0,'rgba(32,110,225,.16)');field.addColorStop(1,'rgba(20,80,200,0)');ctx.fillStyle=field;circle(ctx,x,y,230);ctx.fill();
   ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,181);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;

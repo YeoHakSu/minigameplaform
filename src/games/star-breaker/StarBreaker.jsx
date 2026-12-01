@@ -71,6 +71,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [shop, setShop] = useState([]);
   const [fleet, setFleet] = useState([]);
   const [controlTab,setControlTab]=useState("upgrade");
+  const [recruitUnlocked,setRecruitUnlocked]=useState(false);
   const [level,setLevel]=useState(1),[xpProgress,setXpProgress]=useState(0),[bossCountdown,setBossCountdown]=useState(null),[bossColor,setBossColor]=useState('red');
   const [notice,setNotice]=useState(null),[exitOpen,setExitOpen]=useState(false),[rewardOptions,setRewardOptions]=useState(null),[result,setResult]=useState(null),[collection,setCollection]=useState(profile.collection||[]),[detailOpen,setDetailOpen]=useState(false);
   const resumeRef=useRef(resumeData),lastSave=useRef(0),lastProfile=useRef(""),profileBest=useRef(profile.best||0),resultRecorded=useRef(false),runKey=useRef(null);
@@ -81,7 +82,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const confirmExit=async()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave(e.snapshot());}catch{setScreenHint("저장 실패 · 다시 시도하세요.");return;}}onExit();};
 
   const [captureCost, setCaptureCost] = useState(CAPTURE_COST);
-  const [fleetNote, setFleetNote] = useState("적을 터치하여 영입 · 50 GOLD");
+  const [fleetNote, setFleetNote] = useState("전투 화면의 색상 도형을 터치해 영입");
   const [selectedSlot, setSelectedSlot] = useState(-1);
   const [synergies, setSynergies] = useState([]);
   const [abilities, setAbilities] = useState([]);
@@ -91,7 +92,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const [mergeTarget, setMergeTarget] = useState(-1);
   const [discardTarget, setDiscardTarget] = useState(null);
   const [replacementArmed,setReplacementArmed]=useState(false);
-  const compatible = fleet.map((u,i)=>level>=10&&i!==selectedSlot && Boolean(mergeResult(fleet[selectedSlot],u)));
+  const compatible = fleet.map((u,i)=>recruitUnlocked&&i!==selectedSlot && Boolean(mergeResult(fleet[selectedSlot],u)));
   const preview = mergeMode && selectedSlot>=0 && mergeTarget>=0 ? mergeResult(fleet[selectedSlot],fleet[mergeTarget]) : null;
   const cancelMerge = () => {setMergeMode(false);setMergeTarget(-1);};
   const confirmMerge = () => {const engine=engineRef.current;if(!preview||engine?.fleet.selected!==selectedSlot||!engine?.fleet.merge(selectedSlot,mergeTarget))return;cancelMerge();syncFleet(engine);};
@@ -125,7 +126,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     syncFleet(engine);
   };
   const switchControlTab = (tab) => {
-    if(tab===controlTab||fleetGuide||(tab==='capture'&&level<10))return;
+    if(tab===controlTab||fleetGuide||(tab==='capture'&&!recruitUnlocked))return;
     cancelMerge();cancelDiscard();
     const engine=engineRef.current;
     if(engine?.fleet.replaceTarget){engine.fleet.cancelReplacement();syncFleet(engine);}
@@ -133,7 +134,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   };
   const captureEnemy = (event) => {
     const engine = engineRef.current;
-    if (!engine?.running || engine.state.paused || engine.state.level<10 || mergeMode || discardTarget) return;
+    if (!engine?.running || engine.state.paused || !engine.recruitmentUnlocked || mergeMode || discardTarget) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const scaleX = rect.width / engine.width, scaleY = rect.height / engine.height;
     if (!(scaleX > 0 && scaleY > 0)) return;
@@ -165,7 +166,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
-  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e)return;e.unlockNotice=false;e.unlockShown=true;setNotice(null);setControlTab('capture');if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
+  const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('capture');if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
   const chooseReward=id=>{const e=engineRef.current;if(e?.chooseReward(id)){setRewardOptions(null);if(!exitOpen&&!e.unlockNotice&&!fleetGuide)e.resume();safeSave();}};
 
 
@@ -204,7 +205,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     engine.musicMuted = musicMuted;
     if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
     engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();
-    resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setAutoMerge(engine.fleet.autoMergeEnabled);
+    resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setRecruitUnlocked(engine.recruitmentUnlocked);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
     setScore(engine.state.score);
@@ -215,7 +216,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     setGold(engine.gold);
     syncFleet(engine);
     setFleetGuide(false);
-    setControlTab(engine.state.level>=10?"capture":"upgrade");
+    setControlTab(engine.recruitmentUnlocked?"capture":"upgrade");
     setShop(engine.getShop());
     setMaxHp(engine.player.maxHp);
     setWave(1+Math.floor(engine.state.elapsedTime/30));
@@ -329,7 +330,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       setShop(engine.getShop());
       setMaxHp(engine.player.maxHp);
       setWave(1 + Math.floor(engine.state.elapsedTime / 30));
-      setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);const left=Math.ceil(engine.nextBossTime-engine.state.elapsedTime);setBossCountdown(left>0&&left<=5?left:null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
+      setLevel(engine.state.level);setRecruitUnlocked(engine.recruitmentUnlocked);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);const left=Math.ceil(engine.nextBossTime-engine.state.elapsedTime);setBossCountdown(left>0&&left<=5?left:null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
       if(engine.unlockNotice)setNotice('unlock');if(engine.rewardOptions)setRewardOptions(engine.rewardOptions);
       const merged=[...new Set([...(profile.collection||[]),...engine.collection])];setCollection(merged);const key=merged.sort().join(',');if(key!==lastProfile.current){lastProfile.current=key;onProfile?.({collection:merged});}
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=10000){lastSave.current=Date.now();safeSave();}
@@ -363,8 +364,8 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           <div className="tower-title"><button onClick={requestExit} disabled={rewardStatus === "watching" || rewardStatus === "test"} aria-label="메인 메뉴">←</button><strong className="rush-wordmark">✦ STAR RUSH ✦</strong><div className="tower-actions"><button onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? "⤡" : "⛶"}</button><button onClick={toggleMusic} aria-pressed={!musicMuted}>{musicMuted ? "BGM OFF" : "BGM ON"}</button></div></div>
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
           <div className="tower-stats">
-            <div><small>WAVE</small><b>{wave}</b></div>
-            <div><small>TIME · Lv.{level}</small><b>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</b></div>
+            <div className="tower-level"><small>본체 레벨</small><b>Lv. {level}</b></div>
+            <div><small>TIME</small><b>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</b></div>
             <div><small>SCORE</small><b>{score.toLocaleString()}</b></div>
             <div><small>KILLS</small><b>{kills}</b></div>
             
@@ -374,13 +375,15 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         <div ref={arenaRef} className="tower-arena">
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
           {started&&bossCountdown!==null&&<div className="v20-boss-warning" role="status">{COLORS[bossColor].name} 보스 등장까지 {bossCountdown}초</div>}
+          {started&&!recruitUnlocked&&<div className="recruit-first-hint recruit-locked-hint">첫 보스를 처치하면 영입 기능 해금</div>}
+          {started&&recruitUnlocked&&fleet.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
           {started && <div className="tower-arena-label">{`MAX ${fleet.filter(u=>u.shape==='hexagon').length}/6`}</div>}
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력">{abilities.map(a=><div title={a.fullDetail||a.detail} key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id].hex}}><span className="ability-dot">●</span> {a.label}<small className="fleet-ability-detail">{a.detail}</small></div>)}</aside>}
           {started && fleetGuide && <div className="fleet-guide">
             <h2>영입 도감 · {collection.length}/24</h2><div className="v20-collection">{Object.entries(SHAPES).flatMap(([shape,sh])=>Object.entries(COLORS).filter(([id])=>id!=="rainbow").map(([id,c])=><div key={id+shape} style={{color:collection.includes(id+":"+shape)?c.hex:"#657084"}} title={`${c.name} ${sh.name}`}>{collection.includes(id+":"+shape)?sh.symbol:"?"}</div>))}</div>
             <div className="fleet-guide-grid">{Object.entries(SHAPES).map(([id,s]) => <div key={id}>{s.symbol} {s.name}</div>)}</div>
             <div className="fleet-guide-grid">{Object.entries(COLORS).map(([id,c]) => <div key={id}><span style={{color:id==='black'?'#a6abc8':c.hex}}>● {c.name}</span> · {c.role}</div>)}</div>
-            <p>모든 부하가 기본 공격과 고유 능력을 가집니다. 삼각 발사체 1발 · 사각 2발 · 오각 관통 레이저 1줄 · 육각 2줄. 기본 DPS 배율 1/3.5/12/42배, 특수능력 배율 1/2.5/6/15배. 레벨마다 공격력 +10%, 공격속도 +5%. 본체 Lv.10 영입·성장 합성, Lv.15 시너지 해금.</p><p>빈 슬롯이 있으면 적을 터치해 장착합니다. 기존 부하 슬롯을 선택하고 적을 터치하면 성장 재료로 사용합니다. 부하 Lv.1~9: 삼각 100 / 사각 250 / 오각 600 / 육각 1500 XP. Lv.10: 같은 도형(색상 무관)을 영입하면 다음 도형 Lv.1로 진화. 한 번의 재료 영입으로 경험치와 진화를 동시에 얻지는 않습니다. 육각 Lv.10은 최종 단계입니다. 자동성장 ON은 동일 색·도형만 자동 재료 처리하며, OFF일 때는 새 슬롯을 우선 채웁니다. 수동합성은 선택한 보유 부하에 다른 보유 부하를 재료로 사용합니다. 교체 버튼은 가득 찬 슬롯에서 부하를 바꿉니다. 방출·합성은 무료, 영입 50골드부터 성공마다 +{CAPTURE_INCREMENT}. 무지개 혜성은 예외로 50골드에 비최종 도형 부하 1기를 즉시 진화시킵니다.</p><p>동일 도형 2/3/4기 이상: 공격력 +20/50/100%. 동일 색 2/3/4/5/6기: 특수능력 +20/50/100/150/200%. 보스 제외 초기 등장 확률: 흰 잡졸 90%, 삼각 9.67%, 사각 0.25%, 오각 0.05%, 육각 0.005%, 혜성 0.025%. 육각은 시간이 지나면 최대 0.05%까지 증가합니다.</p>
+            <p>모든 부하가 기본 공격과 고유 능력을 가집니다. 삼각 발사체 1발 · 사각 2발 · 오각 관통 레이저 1줄 · 육각 2줄. 기본 DPS 배율 1/3.5/12/42배, 특수능력 배율 1/2.5/6/15배. 레벨마다 공격력 +10%, 공격속도 +5%. 첫 보스 처치 시 영입·성장 합성, 본체 Lv.15 시너지 해금.</p><p>빈 슬롯이 있으면 적을 터치해 장착합니다. 기존 부하 슬롯을 선택하고 적을 터치하면 성장 재료로 사용합니다. 부하 Lv.1~9: 삼각 100 / 사각 250 / 오각 600 / 육각 1500 XP. Lv.10: 같은 도형(색상 무관)을 영입하면 다음 도형 Lv.1로 진화. 한 번의 재료 영입으로 경험치와 진화를 동시에 얻지는 않습니다. 육각 Lv.10은 최종 단계입니다. 자동성장 ON은 동일 색·도형만 자동 재료 처리하며, OFF일 때는 새 슬롯을 우선 채웁니다. 수동합성은 선택한 보유 부하에 다른 보유 부하를 재료로 사용합니다. 교체 버튼은 가득 찬 슬롯에서 부하를 바꿉니다. 방출·합성은 무료, 영입 50골드부터 성공마다 +{CAPTURE_INCREMENT}. 무지개 혜성은 예외로 50골드에 비최종 도형 부하 1기를 즉시 진화시킵니다.</p><p>동일 도형 2/3/4기 이상: 공격력 +20/50/100%. 동일 색 2/3/4/5/6기: 특수능력 +20/50/100/150/200%. 보스 제외 초기 등장 확률: 흰 잡졸 90%, 삼각 9.67%, 사각 0.25%, 오각 0.05%, 육각 0.005%, 혜성 0.025%. 육각은 시간이 지나면 최대 0.05%까지 증가합니다.</p>
             <button onClick={toggleGuide}>전투 계속</button>
           </div>}
           {!started && (
@@ -448,16 +451,16 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         </div>
         <div className="fleet-controls">
           <div className="fleet-control-tabs" role="group" aria-label="하단 조작 메뉴">
-            <button type="button" aria-pressed={controlTab==="capture"} disabled={fleetGuide||level<10} onClick={()=>switchControlTab("capture")}>{level<10?"🔒 영입 Lv.10":"◎ 영입"} <small>{fleet.length}/{MAX_FLEET}</small></button>
+            <button type="button" aria-pressed={controlTab==="capture"} disabled={fleetGuide||!recruitUnlocked} onClick={()=>switchControlTab("capture")}>{!recruitUnlocked?"🔒 첫 보스 처치":"◎ 영입"} <small>{fleet.length}/{MAX_FLEET}</small></button>
             <button type="button" aria-pressed={controlTab==="upgrade"} disabled={fleetGuide} onClick={()=>switchControlTab("upgrade")}>⚡ 강화</button>
           </div>
           <div className="fleet-controls-panels">
         <section className={`fleet-panel ${controlTab==="capture"?"":"control-panel-inactive"}`} aria-hidden={controlTab!=="capture"} aria-label="영입 함대">
-          <div className="fleet-heading"><strong>영입 함대 {fleet.length}/{MAX_FLEET}</strong><span title={`일반 영입·교체 ${captureCost.toLocaleString("ko-KR")}골드 · 무지개 ${RAINBOW_CAPTURE_COST}골드`}>영입 ◆ {captureCost.toLocaleString("ko-KR")}</span><button onClick={toggleAutoMerge} disabled={!started || fleetGuide || level<10} aria-pressed={autoMerge} className={autoMerge?"auto-merge-on":""}>자동성장 {autoMerge?"ON":"OFF"}</button><button onClick={toggleGuide} disabled={!started}>도감</button></div>
+          <div className="fleet-heading"><strong>영입 함대 {fleet.length}/{MAX_FLEET}</strong><span title={`일반 영입·교체 ${captureCost.toLocaleString("ko-KR")}골드 · 무지개 ${RAINBOW_CAPTURE_COST}골드`}>영입 ◆ {captureCost.toLocaleString("ko-KR")}</span><button onClick={toggleAutoMerge} disabled={!started || fleetGuide || !recruitUnlocked} aria-pressed={autoMerge} className={autoMerge?"auto-merge-on":""}>자동성장 {autoMerge?"ON":"OFF"}</button><button onClick={toggleGuide} disabled={!started}>도감</button></div>
           <div className="fleet-slots">{Array.from({length:MAX_FLEET},(_,slot)=>{const i=fleet.findIndex(u=>u.slot===slot),u=fleet[i],c=u&&COLORS[u.colorId],shape=u&&SHAPES[u.shape];return <button key={slot} disabled={!started||!u||fleetGuide} onClick={()=>selectSlot(i)} className={`fleet-slot ${u?"dock-occupied":"dock-empty"} ${u&&selectedSlot===i?'fleet-selected':u&&mergeTarget===i&&mergeMode?'fleet-target':u&&compatible[i]?'fleet-compatible':''}`} style={{"--dock-color":c?.hex||"#526882"}} aria-label={u?`${slot+1}번 ${c.name} ${shape.name} Lv.${u.level}`:`${slot+1}번 빈 슬롯`}><div className="dock-icon"><svg viewBox="0 0 64 70" aria-hidden="true"><path d="M32 3 58 18 58 48 32 63 6 48 6 18Z" fill="#0b1629" stroke="currentColor" strokeWidth="2"/><path d="M32 9 52 21 52 45 32 57 12 45 12 21Z" fill="#15273f" stroke="#3d5575" strokeWidth="1.5"/>{u?<><circle cx="32" cy="33" r="16" fill="#09162a" stroke={c.hex} strokeWidth="2"/>{u.colorId==="green"?<><rect x="24" y="17" width="16" height="25" rx="5" fill="#285146" stroke={c.hex}/><path d="M27 23h10m-5-5v10" stroke="#e3fff2" strokeWidth="3"/></>:u.colorId==="blue"?<path d="M21 38 19 20 29 28 32 10 39 27 46 20 43 38 32 46Z" fill="#1e83af" stroke={c.hex} strokeWidth="2"/>:u.colorId==="purple"?<><path d="M32 12v25" stroke="#c3a7f7" strokeWidth="7"/><ellipse cx="32" cy="18" rx="13" ry="5" fill="none" stroke={c.hex} strokeWidth="2"/><ellipse cx="32" cy="27" rx="10" ry="4" fill="none" stroke={c.hex} strokeWidth="2"/></>:<><rect x={u.shape==="triangle"?27:20} y="13" width="10" height="30" rx="2" fill="#7798b8" stroke="#c1d6e9"/>{u.shape!=="triangle"&&<rect x="34" y="13" width="10" height="30" rx="2" fill="#7798b8" stroke="#c1d6e9"/>}<path d={u.shape==="triangle"?"M32 13v13":"M25 13v13m14-13v13"} stroke={c.hex} strokeWidth="4"/></>}<text x="32" y="48" fontSize="17" textAnchor="middle" fontWeight="bold" fill={c.hex}>{shape.symbol}</text></>:<text x="32" y="40" fontSize="24" textAnchor="middle" fill="#536b89">+</text>}<path d="M18 54h28" stroke={c?.hex||"#31465e"} strokeWidth="2.5"/></svg></div><small>{u?`Lv.${u.level}`:"빈 슬롯"}</small>{u&&<i className="dock-xp" style={{"--xp":`${u.level===10?100:Math.min(100,u.xp/u.goal*100)}%`}}/>}</button>;})}</div>
           <div className="fleet-merge-row">
             <span title={discardTarget?`${COLORS[discardTarget.unit.colorId].name} ${SHAPES[discardTarget.unit.shape].name} 버리기?`:fleetNote}>{discardTarget?`${COLORS[discardTarget.unit.colorId].name} ${SHAPES[discardTarget.unit.shape].name} 버리기?`:mergeMode?(preview?(preview.evolution?`${SHAPES[fleet[selectedSlot].shape].name} → ${SHAPES[preview.shape].name} 진화`:`경험치 +${preview.xp} · 재료 부하 소모`):mergeTarget>=0?'합성 불가능':'밝게 표시된 합성 재료 선택'):fleetNote}</span>
-            {discardTarget?<><button className="fleet-discard" disabled={!started||fleetGuide} onClick={confirmDiscard}>버리기 확정</button><button onClick={cancelDiscard}>취소</button></>:mergeMode?<><button disabled={!preview} onClick={confirmMerge}>확정</button><button onClick={cancelMerge}>취소</button></>:<>{selectedSlot>=0&&fleet[selectedSlot]&&<button disabled={!started||level<10||!compatible.some(Boolean)||fleetGuide} onClick={()=>{engineRef.current.fleet.replaceTarget=null;setReplacementArmed(false);setMergeMode(true);setMergeTarget(-1);}}>수동합성</button>}{selectedSlot>=0&&fleet[selectedSlot]&&fleet.length===MAX_FLEET&&<button disabled={!started||fleetGuide} onClick={()=>{const engine=engineRef.current;if(!engine)return;if(replacementArmed)engine.fleet.cancelReplacement();else engine.fleet.armReplacement();syncFleet(engine);}}>{replacementArmed?'교체 취소':'교체'}</button>}{selectedSlot>=0&&fleet[selectedSlot]&&<button className="fleet-discard" disabled={!started||fleetGuide} onClick={requestDiscard}>버리기</button>}</>}
+            {discardTarget?<><button className="fleet-discard" disabled={!started||fleetGuide} onClick={confirmDiscard}>버리기 확정</button><button onClick={cancelDiscard}>취소</button></>:mergeMode?<><button disabled={!preview} onClick={confirmMerge}>확정</button><button onClick={cancelMerge}>취소</button></>:<>{selectedSlot>=0&&fleet[selectedSlot]&&<button disabled={!started||!recruitUnlocked||!compatible.some(Boolean)||fleetGuide} onClick={()=>{engineRef.current.fleet.replaceTarget=null;setReplacementArmed(false);setMergeMode(true);setMergeTarget(-1);}}>수동합성</button>}{selectedSlot>=0&&fleet[selectedSlot]&&fleet.length===MAX_FLEET&&<button disabled={!started||fleetGuide} onClick={()=>{const engine=engineRef.current;if(!engine)return;if(replacementArmed)engine.fleet.cancelReplacement();else engine.fleet.armReplacement();syncFleet(engine);}}>{replacementArmed?'교체 취소':'교체'}</button>}{selectedSlot>=0&&fleet[selectedSlot]&&<button className="fleet-discard" disabled={!started||fleetGuide} onClick={requestDiscard}>버리기</button>}</>}
           </div>
           <div className="fleet-selected-detail" aria-live="polite">{selectedSlot >= 0 && fleet[selectedSlot] ? <><strong style={{color:fleet[selectedSlot].colorId==='black'?'#c4c7e3':COLORS[fleet[selectedSlot].colorId].hex}}>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</strong><span>Lv.{fleet[selectedSlot].level}/10 · XP {fleet[selectedSlot].level===10?"MAX":Math.floor(fleet[selectedSlot].xp/fleet[selectedSlot].goal*100)+"%"} · {fleet[selectedSlot].details}</span></> : <span className="fleet-detail-placeholder">{fleet.length===MAX_FLEET ? "부하 슬롯을 선택하면 상세 능력이 표시됩니다" : "영입한 부하의 능력을 확인할 수 있습니다"}</span>}</div>
           <div className="v20-unit-actions">{selectedSlot>=0&&fleet[selectedSlot]&&<><button onClick={()=>{engineRef.current?.pause();setDetailOpen(true);}}>상세 정보</button><span>{fleet[selectedSlot].level<10?"적 터치 → 성장 XP":EVOLUTION[fleet[selectedSlot].shape]?"같은 도형 터치 → 진화":"최종 성장 완료"}</span></>}</div>
@@ -469,7 +472,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
             {shop.map(item => <button key={item.id} className={`command-action command-${item.id}`} disabled={!started || fleetGuide || item.locked || item.capped || gold < item.cost} onClick={() => buyUpgrade(item.id)}>
               <span className="command-name"><i>{item.icon}</i>{item.name}</span>
               <span className="command-value">{item.value}<small> Lv.{item.level}</small></span>
-              <span className="command-cost">{item.locked ? "Lv.10 해금" : item.capped ? "MAX" : `＋ ${item.cost.toLocaleString("ko-KR")}`}</span>
+              <span className="command-cost">{item.locked ? "첫 보스 처치" : item.capped ? "MAX" : `＋ ${item.cost.toLocaleString("ko-KR")}`}</span>
             </button>)}
           </div>
 
@@ -479,7 +482,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         </div>
       </div>
       {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{onSave?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"로그인하지 않으면 게임 진행 상황은 저장되지 않습니다."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button onClick={closeExit}>계속하기</button><button onClick={confirmExit}>{onSave?"저장하고 나가기":"나가기"}</button></div></div>}
-      {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>영입 기능 해금!</h2><p>본체 Lv.10 달성! 색상 도형을 터치해 부하를 영입하세요. 모든 부하는 기본 공격과 특수능력을 가집니다.</p><p>슬롯을 선택하고 적을 영입하면 성장 경험치를 얻습니다. 희귀한 도형일수록 경험치가 많습니다. 부하 Lv.10에서 같은 도형을 영입하면 다음 도형으로 진화합니다.</p><button onClick={acknowledgeUnlock}>확인</button></div></div>}
+      {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>첫 보스 처치! 영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 골드 50부터 사용해 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 금색 점선으로 표시됩니다.</p><p><strong>3. 부하를 선택한 뒤 색깔 도형을 터치하면 성장 재료로 사용됩니다.</strong> 부하 Lv.10에서는 같은 모양을 영입하면 진화합니다. 희귀 도형일수록 경험치가 많습니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>
       {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</h2><p>Lv.{fleet[selectedSlot].level}/10</p><div className="v20-xp"><i style={{width:`${fleet[selectedSlot].level===10?100:Math.min(100,fleet[selectedSlot].xp/fleet[selectedSlot].goal*100)}%`}}/></div><p>{fleet[selectedSlot].details}</p><p>공격력 레벨 보너스 +{(fleet[selectedSlot].level-1)*10}% · 공격속도 +{(fleet[selectedSlot].level-1)*5}% · 주기 {attackInterval(fleet[selectedSlot]).toFixed(2)}초</p><p>{EVOLUTION[fleet[selectedSlot].shape]?"Lv.10에서 같은 도형 영입 시 진화 가능":"최종 진화 단계"}</p><button onClick={()=>{setDetailOpen(false);engineRef.current?.resume();}}>닫기</button></div></div>}
       {!exitOpen&&!notice&&rewardOptions&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>생존 보상</h2><p>보상 하나를 선택하세요.</p>{rewardOptions.map(id=><button key={id} onClick={()=>chooseReward(id)}>{{damage:"본체 공격력 +15%",heal:"최대 체력의 40% 회복",fleet:"모든 부하 레벨 +1",gold:"150 GOLD 획득",hp:"최대 체력 +20"}[id]}</button>)}</div></div>}
     </main>

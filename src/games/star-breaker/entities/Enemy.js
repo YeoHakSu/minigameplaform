@@ -86,6 +86,7 @@ export default class Enemy {
       return;
     }
 
+    this.recruitShield=Math.max(0,(this.recruitShield||0)-deltaTime);
     this.fleetVulnerable = Math.max(0, this.fleetVulnerable - deltaTime);
     let speedMultiplier = 1;
 
@@ -114,7 +115,7 @@ export default class Enemy {
   }
 
   takeDamage(amount) {
-    if (this.isComet || !this.alive || amount <= 0) return false;
+    if (this.isComet || this.recruitShield>0 || !this.alive || amount <= 0) return false;
 
     let damage = amount * (this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
 
@@ -192,6 +193,10 @@ export default class Enemy {
     ctx.stroke();
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOSS", this.x, this.y - this.radius - 14); }
 
+    }
+    if(this.recruitTutorial&&this.recruitShield>0){
+      ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#091323';ctx.fillStyle='#ffe49c';const label='터치하여 영입';ctx.strokeText(label,this.x,this.y-this.radius-24);ctx.fillText(label,this.x,this.y-this.radius-24);ctx.restore();
     }
     // Hide full-health grunt bars to keep crowds visually readable.
     if(this.colorId==='white' && this.hp===this.maxHp){ctx.restore();return;}

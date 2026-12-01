@@ -79,7 +79,7 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='적을 터치하여 영입 · 50 GOLD (무지개 50)' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 영입 · 50 GOLD' ;this.messageTime=0;}
   ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
   positionUnits(){this.ensureSlots();for(const u of this.units){const p=portPosition(this.engine,u.slot);u.x=p.x;u.y=p.y;}}
   get cost(){return CAPTURE_COST+CAPTURE_INCREMENT*this.captureCount;}
@@ -157,9 +157,9 @@ export default class Fleet {
     this.notify(`${unitName(unit)} 부하 방출 · 빈 슬롯 확보`);
     return true;
   }
-  merge(i,j){const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||e.state.level<RECRUIT_LEVEL||i===j)return false;const a=this.units[i],b=this.units[j];if(!this.applyMaterial(a,b))return false;this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;return true;}
+  merge(i,j){const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||!e.recruitmentUnlocked||i===j)return false;const a=this.units[i],b=this.units[j];if(!this.applyMaterial(a,b))return false;this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;return true;}
   capture(enemy){
-    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||e.state.level<RECRUIT_LEVEL||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
+    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||!e.recruitmentUnlocked||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
     if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 잡졸은 영입 불가');return false;}
     const cost=this.captureCost(enemy);if(e.gold<cost){this.notify(`영입에 ${cost.toLocaleString('ko-KR')} GOLD 필요`);return false;}
     const pay=()=>{e.gold-=cost;this.captureCount++;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.flash(enemy);};
@@ -191,6 +191,7 @@ export default class Fleet {
       for(let k=0;k<n;k++){const [ax,ay]=vertices[k],[bx,by]=vertices[(k+1)%n];const cross=(bx-ax)*(y-ay)-(by-ay)*(x-ax);if(Math.abs(cross)<1e-8)continue;const next=Math.sign(cross);if(sign&&next!==sign)return false;sign=next;}
       return true;
     };
+    const starter=candidates.find(({e,d})=>e.recruitTutorial&&e.recruitShield>0&&d<=e.radius+tolerance);if(starter)return this.capture(starter.e);
     const hits=candidates.filter(inside);
     if(hits.length)return this.capture(hits[hits.length-1].e); // last drawn enemy is visible on top
     const nearby=candidates.filter(({e,d})=>isCapturableEnemy(e)&&d<=e.radius+tolerance).sort((a,b)=>a.d-b.d);
@@ -201,7 +202,7 @@ export default class Fleet {
   fireBeam(u,target,damage,c,offset){
     const e=this.engine,a=Math.atan2(target.y-u.y,target.x-u.x),dx=Math.cos(a),dy=Math.sin(a);
     const x=u.x-dy*offset,y=u.y+dx*offset,range=Math.hypot(e.width,e.height)+200;
-    const candidates=e.enemies.filter(v=>v.alive&&!v.isComet).map(v=>{const px=v.x-x,py=v.y-y;return {v,d:px*dx+py*dy,side:Math.abs(px*dy-py*dx)};}).filter(({v,d,side})=>d>=0&&d<=range&&side<=v.radius+4).sort((a,b)=>a.d-b.d);
+    const candidates=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)).map(v=>{const px=v.x-x,py=v.y-y;return {v,d:px*dx+py*dy,side:Math.abs(px*dy-py*dx)};}).filter(({v,d,side})=>d>=0&&d<=range&&side<=v.radius+4).sort((a,b)=>a.d-b.d);
     for(const {v} of candidates){if(!v.alive)continue;this.applyHitEffect(u.colorId,c,v);v.takeDamage(damage);if(!v.alive)e.awardEnemy(v);this.chainAttack(u.colorId,c,v,damage);}
     this.effects.push({x,y,tx:x+dx*range,ty:y+dy*range,color:COLORS[u.colorId].hex,until:e.state.elapsedTime+.17});
   }
@@ -210,7 +211,7 @@ export default class Fleet {
   }
   chainAttack(colorId,c,target,damage){
     if(colorId!=='purple')return;
-    const v=this.engine.enemies.find(v=>v!==target&&v.alive&&!v.isComet&&Math.hypot(v.x-target.x,v.y-target.y)<180);
+    const v=this.engine.enemies.find(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<180);
     if(v)this.strike({...target,colorId},v,damage*.5*c);
   }
   update(dt){
@@ -233,7 +234,7 @@ export default class Fleet {
       }
       u.timer-=dt;if(u.timer>0)continue;
       const range=fleetRange(e);
-      const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&Math.hypot(v.x-u.x,v.y-u.y)<=range).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
+      const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-u.x,v.y-u.y)<=range).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
       if(!targets.length)continue;
       const count=SHOT_COUNT[u.shape]||1;
       let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)/count;
