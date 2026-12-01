@@ -222,7 +222,7 @@ export default class Fleet {
       const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-u.x,v.y-u.y)<=range).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
       if(!targets.length)continue;
       const count=SHOT_COUNT[u.shape]||1;
-      let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)/count;
+      let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)*e.lifeMultiplier/count;
       if(u.colorId==='red')baseDamage*=1+specialValue('red',c)/100;
       for(let shot=0;shot<count;shot++){
         const live=targets.filter(v=>v.alive);if(!live.length)break;

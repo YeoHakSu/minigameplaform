@@ -19,6 +19,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const screenRef = useRef(null);
   const arenaRef = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [speed,setSpeed]=useState(1);
+  const [life,setLife]=useState({charge:0,goal:100,lives:0,earned:0,used:0,multiplier:1});
+  const changeSpeed=n=>{const e=engineRef.current;if(!e?.running||e.state.paused||e.state.gameOver)return;setSpeed(e.setSpeed(n));};
   const [screenHint, setScreenHint] = useState("");
   useEffect(() => {
     const screen = screenRef.current;
@@ -202,12 +205,13 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const engine = new GameEngine(canvas, GAME_CONFIG);
 
     engineRef.current = engine;
+    setSpeed(engine.setSpeed(1));
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
 
     engine.musicMuted = musicMuted;
     if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
-    engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();
+    engine.start();if(engine.unlockNotice||engine.rewardOptions)engine.pause();setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -242,7 +246,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     setRewardStatus("idle");
     setGameOver(false);
     setTime(Math.floor(engine.state.elapsedTime));
-    setHp(Math.ceil(engine.player.hp));
+    setHp(Math.ceil(engine.player.hp));setLife(engine.lifeProgress);
     setStatus("PLAYING");
     setStarted(true);
     return true;
@@ -323,7 +327,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
       if (!engine) return;
 
-      setTime(Math.floor(engine.state.elapsedTime));
+      setTime(Math.floor(engine.state.elapsedTime));setLife(engine.lifeProgress);
       setScore(engine.state.score);
       setKills(engine.state.kills);
       setHp(Math.ceil(engine.player.hp));
@@ -377,6 +381,8 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
             
           </div>
           <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString("ko-KR")}</b></div></div>
+          <div className="tower-life" aria-label="부활 코어"><strong>✦ <span>부활</span> {life.lives}</strong><div className="life-charge"><div><span>{life.charge}/{life.goal}</span><span>CORE</span></div><div className="life-track" role="progressbar" aria-label="부활 게이지" aria-valuemin={0} aria-valuemax={life.goal} aria-valuenow={life.charge}><i style={{width:Math.min(100,life.charge/life.goal*100)+"%"}}/></div></div><b title="부활 누적 공격 피해">DMG ×{life.multiplier.toLocaleString()}</b></div>
+          <div className="tower-speed" role="group" aria-label="게임 배속"><span>배속</span>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={n>3||!started||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={n>3?"추후 유료 해금":"×"+n} onClick={()=>changeSpeed(n)}>×{n}{n>3&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
@@ -401,7 +407,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
                 {gameOver ? "MISSION ENDED" : "READY TO FIGHT?"}
               </h2>
 
-              {gameOver&&result&&<div className="v20-result"><strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}<small>생존 {Math.floor(result.time/60)}분 {result.time%60}초 · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 영입 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString()}</small></div>}
+              {gameOver&&result&&<div className="v20-result"><strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}<small>생존 {Math.floor(result.time/60)}분 {result.time%60}초 · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 영입 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString()}</small><small>부활 코어 {life.earned} · 사용 {life.used} · DMG ×{life.multiplier.toLocaleString()}</small></div>}
 
               {gameOver && !revived && (
                 <div style={{display:"grid",gap:"8px",maxWidth:"90%",justifyItems:"center"}}>
