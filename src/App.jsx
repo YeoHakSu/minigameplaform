@@ -1,3 +1,4 @@
+import {localizeTree,LANGUAGES,LanguagePicker} from "./i18n.jsx";
 import GameGuide from "./games/star-breaker/GameGuide.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { cloud, localRead, localWrite, localRemove } from "./account.js";
@@ -15,6 +16,10 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
+  const [locale,setLocale]=useState(()=>{const saved=localRead('star-rush-language');return LANGUAGES.some(x=>x[0]===saved)?saved:null;});
+  const [languageOpen,setLanguageOpen]=useState(false);
+  const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);setLocale(id);setLanguageOpen(false);};
+  useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false);
   const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(!cloud),[loginOpen,setLoginOpen]=useState(false),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMessage,setAuthMessage]=useState(''),[authBusy,setAuthBusy]=useState(false),[saveStatus,setSaveStatus]=useState(''),[resumeData,setResumeData]=useState(null),[saved,setSaved]=useState(null),[newConfirm,setNewConfirm]=useState(false),[showCollection,setShowCollection]=useState(false);
   const [profile,setProfile]=useState(()=>localRead('star-rush-guest-profile')||{collection:[],best:0});
@@ -52,18 +57,19 @@ export default function App() {
     }
   };
 
+  if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={session?saveGame:undefined} onClear={session?clearGame:undefined} profile={profile} onProfile={updateProfile} onExit={() => setActiveGame(null)} />;
+    return <StarBreaker locale={locale} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={session?saveGame:undefined} onClear={session?clearGame:undefined} profile={profile} onProfile={updateProfile} onExit={() => setActiveGame(null)} />;
   }
 
-  return (
+  return localizeTree(
     <div className="app">
       <header className="header">
         <div className="logo">
           <Gamepad2 size={27} />
           <span>PLAYGROUND</span>
         </div>
-        <button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button>
+        <div className="home-header-actions"><button className="home-language" onClick={()=>setLanguageOpen(true)} aria-label="언어 설정">🌐 {LANGUAGES.find(x=>x[0]===locale)?.[1]}</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button></div>
       </header>
 
       <main className="main">
@@ -91,7 +97,7 @@ export default function App() {
           </button>
 
           <button className="install-button home-guide-button" onClick={()=>setShowGuide(true)}>▤ 게임 설명 · 플레이 가이드</button>
-          {saved&&session&&<div className="v20-resume"><button className="start-button" disabled={!authReady} onClick={()=>launch(saved)}>이어하기 <ChevronRight size={20}/></button><small>Lv.{saved.state.level} · {Math.floor(saved.state.elapsedTime/60)}분 {Math.floor(saved.state.elapsedTime%60)}초 · {saved.gold} G · 부하 {saved.units.length}/6</small><small>{new Date(saved.savedAt).toLocaleString('ko-KR')} 저장</small></div>}
+          {saved&&session&&<div className="v20-resume"><button className="start-button" disabled={!authReady} onClick={()=>launch(saved)}>이어하기 <ChevronRight size={20}/></button><small>Lv.{saved.state.level} · {Math.floor(saved.state.elapsedTime/60)}m {Math.floor(saved.state.elapsedTime%60)}s · {saved.gold} G · 부하 {saved.units.length}/6</small><small>{new Date(saved.savedAt).toLocaleString(locale)} 저장</small></div>}
           {!session&&<p className="v20-login-hint">로그인하면 진행 상황을 저장하고 이어서 플레이할 수 있습니다. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
@@ -147,10 +153,11 @@ export default function App() {
         <br/>
         © 2026 PLAYGROUND. PLAY YOUR BEST.
       </footer>
-      {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]}/>}
+      {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
+      {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]} locale={locale}/>}
       {newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>setNewConfirm(false)}>취소</button><button onClick={()=>{setNewConfirm(false);clearGame();launch();}}>새로 하기</button></div></div>}
       {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>로그인하면 게임 진행 상황을 저장하고 이어할 수 있습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={()=>setLoginOpen(false)}>닫기</button></div></div>}
       {showCollection&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>함대 도감 {profile.collection?.length||0}/24</h2><div className="v20-collection">{Object.entries(SHAPES).flatMap(([shape,sh])=>Object.entries(COLORS).filter(([id])=>id!=='rainbow').map(([id,c])=><div key={id+shape} title={c.name+' '+sh.name} style={{color:profile.collection?.includes(id+':'+shape)?c.hex:'#657084'}}>{profile.collection?.includes(id+':'+shape)?sh.symbol:'?'}</div>))}</div><button onClick={()=>setShowCollection(false)}>닫기</button></div></div>}
-    </div>
+    </div>,locale
   );
 }
