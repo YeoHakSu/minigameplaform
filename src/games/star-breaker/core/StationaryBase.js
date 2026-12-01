@@ -1,3 +1,4 @@
+import {coreVisualTier} from "./balance.js";
 // V21 stationary hexagonal defense base. Pure canvas geometry, no external assets.
 import { COLORS, SHAPES } from "./Fleet.js";
 
@@ -32,7 +33,7 @@ export function drawBase(ctx,e){
   ctx.restore();
 }
 export function drawCore(ctx,e){
-  const {x,y}=e.player,t=e.state.elapsedTime,tier=Math.min(3,Math.floor(e.state.level/10)),full=e.fleet.units.length===6;
+  const {x,y}=e.player,t=e.state.elapsedTime,tier=coreVisualTier(e.shopLevels,e.state.level,e.livesUsed),full=e.fleet.units.length===6;
   ctx.save();ctx.translate(x,y);
   circle(ctx,0,4,59);ctx.fillStyle='#040a14';ctx.fill();
   circle(ctx,0,0,57);ctx.fillStyle=metal(ctx,0,0,57);ctx.fill();ctx.strokeStyle='#7598bf';ctx.lineWidth=2;ctx.stroke();
@@ -44,7 +45,7 @@ export function drawCore(ctx,e){
   const g=ctx.createRadialGradient(0,0,0,0,0,33);g.addColorStop(0,'#f1ffff');g.addColorStop(.15,'#b5ffff');g.addColorStop(.42,'#22c7ff');g.addColorStop(.8,'#1264d3');g.addColorStop(1,'#0a254b');ctx.fillStyle=g;circle(ctx,0,0,32);ctx.fill();
   ctx.save();ctx.rotate(t*.22);ctx.strokeStyle='rgba(180,250,255,.8)';ctx.lineWidth=1.5;poly(ctx,0,0,24);ctx.stroke();poly(ctx,0,0,15,3);ctx.stroke();ctx.restore();
   ctx.shadowColor='#7effff';ctx.shadowBlur=14+Math.sin(t*3)*4;ctx.fillStyle='#e5ffff';circle(ctx,0,0,7);ctx.fill();ctx.shadowBlur=0;
-  for(let j=0;j<tier;j++){circle(ctx,0,0,62+j*5);ctx.lineWidth=1.2;ctx.strokeStyle=['#54e8ff','#ae8dff','#ffcf72'][j];ctx.stroke();}
+  for(let j=0;j<tier;j++){circle(ctx,0,0,62+j*5);ctx.lineWidth=1.5;ctx.strokeStyle=['#54e8ff','#ae8dff','#ffcf72','#e7b1ff','#fff0ae'][j];ctx.stroke();}if(e.livesUsed>0){ctx.save();ctx.rotate(t*.5);ctx.strokeStyle='#c59aff';ctx.shadowColor='#b480ff';ctx.shadowBlur=12;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,69+tier*5,i*2*Math.PI/3,i*2*Math.PI/3+Math.PI/3);ctx.stroke();}ctx.restore();}
   if(full){circle(ctx,0,0,65+tier*5);ctx.strokeStyle='#6deeff';ctx.shadowColor='#6deeff';ctx.shadowBlur=12;ctx.stroke();}
   ctx.restore();
 }

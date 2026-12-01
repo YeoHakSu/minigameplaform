@@ -1,3 +1,4 @@
+import {hpLabel} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
 export const ENEMY_TYPES = {
@@ -126,6 +127,7 @@ export default class Enemy {
     }
 
     this.hp = Math.max(0, this.hp - damage);
+    this.hitAt=performance.now();this.lastDamage=damage;
 
     if (this.hp <= 0) {
       this.alive = false;
@@ -169,7 +171,7 @@ export default class Enemy {
     };
   }
 
-  draw(ctx) {
+  draw(ctx,displayTime=performance.now()) {
     ctx.save();
     if(this.isComet){
       const speed=Math.hypot(this.vx,this.vy)||1, dx=this.vx/speed,dy=this.vy/speed;
@@ -198,7 +200,13 @@ export default class Enemy {
       ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#091323';ctx.fillStyle='#ffe49c';const label='터치하여 영입';ctx.strokeText(label,this.x,this.y-this.radius-24);ctx.fillText(label,this.x,this.y-this.radius-24);ctx.restore();
     }
-    // Hide full-health grunt bars to keep crowds visually readable.
+    // Stronger enemies gain visible armor rings without changing their collision radius.
+    const tier=this.threatTier||0;
+    if(tier>0){ctx.save();ctx.strokeStyle=['#b8d8ff','#8bdcff','#ffc96e','#ff9376','#e3a0ff','#ff5c82'][tier];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+    const hitAge=displayTime-(this.hitAt??-1e9);
+    if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    // Remaining HP inside the hull, white with dark outline, including full-health grunts.
+    const label=hpLabel(this.hp);ctx.save();ctx.shadowBlur=0;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${this.isBoss?Math.min(34,this.radius*.65):Math.min(25,this.radius*1.02)}px system-ui,sans-serif`;ctx.lineJoin='round';ctx.strokeStyle='#07101e';ctx.lineWidth=this.isBoss?5:3.5;ctx.fillStyle='#fff';const maxWidth=this.radius*(this.shape==='triangle'?1.0:1.55);ctx.strokeText(label,this.x,this.y,maxWidth);ctx.fillText(label,this.x,this.y,maxWidth);ctx.restore();
     if(this.colorId==='white' && this.hp===this.maxHp){ctx.restore();return;}
     const barWidth = this.radius * 2;
     const healthRatio = Math.max(0, this.hp / this.maxHp);

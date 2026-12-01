@@ -21,6 +21,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const arenaRef = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [speed,setSpeed]=useState(1);
+  const [manualPause,setManualPause]=useState(false);
   const [life,setLife]=useState({charge:0,goal:100,lives:0,earned:0,used:0,multiplier:1});
   const lifeSeen=useRef({earned:0,used:0});const [lifeEvent,setLifeEvent]=useState(null);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvent(null),1800);return()=>window.clearTimeout(t);},[lifeEvent]);
@@ -86,7 +87,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
   const resumeRef=useRef(resumeData),lastSave=useRef(0),lastProfile=useRef(""),profileBest=useRef(profile.best||0),resultRecorded=useRef(false),runKey=useRef(null);
   const saveRef=useRef(onSave);saveRef.current=onSave;
   const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current(e.snapshot())).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
-  const requestExit=()=>{if(fleetGuide){toggleGuide();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){e.pause();setExitOpen(true);}else onExit();};
+  const requestExit=()=>{if(manualPause){togglePause();return;}if(fleetGuide){toggleGuide();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){e.pause();setExitOpen(true);}else onExit();};
   const closeExit=()=>{setExitOpen(false);const e=engineRef.current;if(e&&!e.unlockNotice&&!e.rewardOptions&&!fleetGuide&&!detailOpen)e.resume();};
   const confirmExit=async()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave(e.snapshot());}catch{setScreenHint("저장 실패 · 다시 시도하세요.");return;}}onExit();};
 
@@ -173,6 +174,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
   const [started, setStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const togglePause=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||fleetGuide||exitOpen||notice||rewardOptions||detailOpen)return;if(manualPause){setManualPause(false);e.resume();}else if(!e.state.paused){e.pause();setManualPause(true);safeSave();}};
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
@@ -209,7 +211,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const engine = new GameEngine(canvas, GAME_CONFIG);
 
     engineRef.current = engine;
-    setSpeed(engine.setSpeed(1));
+    setSpeed(engine.setSpeed(1));setManualPause(false);
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
 
@@ -346,7 +348,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       const merged=[...new Set([...(profile.collection||[]),...engine.collection])];setCollection(merged);const key=merged.sort().join(',');if(key!==lastProfile.current){lastProfile.current=key;onProfile?.({collection:merged});}
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=10000){lastSave.current=Date.now();safeSave();}
       if (engine.state.gameOver) {
-        cancelDiscard();cancelMerge();setNotice(null);setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
+        setManualPause(false);cancelDiscard();cancelMerge();setNotice(null);setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
         if(!resultRecorded.current){resultRecorded.current=true;const best=profileBest.current;setResult({score:engine.state.score,kills:engine.state.kills,level:engine.state.level,time:Math.floor(engine.state.elapsedTime),bossKills:engine.bossKills,recruits:engine.fleet.captureCount,gold:engine.totalGold,hex:engine.fleet.units.filter(u=>u.shape==='hexagon').length,record:engine.state.score>best});profileBest.current=Math.max(best,engine.state.score);onProfile?.({best:profileBest.current,collection:merged});onClear?.();}
             setStatus("GAME OVER");
         setGameOver(true);
@@ -372,7 +374,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       <div className="tower-shell">
         <header className="tower-top">
-          <div className="tower-title"><button onClick={requestExit} disabled={rewardStatus === "watching" || rewardStatus === "test"} aria-label="메인 메뉴">←</button><strong className="rush-wordmark">✦ STAR RUSH ✦</strong><div className="tower-actions"><button onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? "⤡" : "⛶"}</button><button className="tower-guide-button" onClick={toggleGuide} disabled={!started||Boolean(notice||rewardOptions||exitOpen||detailOpen)} aria-label="게임 설명">?</button><button onClick={toggleMusic} aria-pressed={!musicMuted}>{musicMuted ? "BGM OFF" : "BGM ON"}</button></div></div>
+          <div className="tower-title"><button onClick={requestExit} disabled={rewardStatus === "watching" || rewardStatus === "test"} aria-label="메인 메뉴">←</button><strong className="rush-wordmark">✦ STAR RUSH ✦</strong><div className="tower-actions"><button className="tower-pause-button" onClick={togglePause} disabled={!started||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} aria-label={manualPause?"전투 계속하기":"일시정지"} aria-pressed={manualPause}>{manualPause?"▶":"Ⅱ"}</button><button onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? "⤡" : "⛶"}</button><button className="tower-guide-button" onClick={toggleGuide} disabled={!started||manualPause||Boolean(notice||rewardOptions||exitOpen||detailOpen)} aria-label="게임 설명">?</button><button onClick={toggleMusic} aria-pressed={!musicMuted}>{musicMuted ? "BGM OFF" : "BGM ON"}</button></div></div>
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
           <div className="tower-level-hud" aria-label={`본체 레벨 ${level}`}>
             <strong>본체 <b>Lv.{level}</b></strong>
@@ -386,14 +388,14 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
           </div>
           <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString(locale)}</b></div></div>
           <div className="tower-life" aria-label="부활 코어"><strong>✦ <span>부활</span> {life.lives}</strong><div className="life-charge"><div><span>{life.charge}/{life.goal}</span><span>CORE</span></div><div className="life-track" role="progressbar" aria-label="부활 게이지" aria-valuemin={0} aria-valuemax={life.goal} aria-valuenow={life.charge}><i style={{width:Math.min(100,life.charge/life.goal*100)+"%"}}/></div></div><b title="부활 누적 공격 피해">DMG ×{life.multiplier.toLocaleString()}</b></div>
-          <div className="tower-speed" role="group" aria-label="게임 배속"><span>배속</span>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={n>3||!started||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={n>3?"추후 유료 해금":"×"+n} onClick={()=>changeSpeed(n)}>×{n}{n>3&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
+          <div className="tower-speed" role="group" aria-label="게임 배속"><span>배속</span>{[1,2,3,4,5].map(n=><button key={n} type="button" aria-pressed={speed===n} disabled={n>3||!started||manualPause||fleetGuide||Boolean(notice||rewardOptions||exitOpen||detailOpen)} title={n>3?"추후 유료 해금":"×"+n} onClick={()=>changeSpeed(n)}>×{n}{n>3&&<small aria-hidden="true"> 🔒</small>}</button>)}</div>
         </header>
         <div ref={arenaRef} className="tower-arena">
           {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":"부활 코어 획득!"}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span></div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
           {started&&bossCountdown!==null&&<div className="v20-boss-warning" role="status">{COLORS[bossColor].name} 보스 등장까지 {bossCountdown}초</div>}
           {started&&recruitUnlocked&&fleet.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
-          {started && <div className="tower-arena-label">{`MAX ${fleet.filter(u=>u.shape==='hexagon').length}/6`}</div>}
+          {started && <div className="tower-arena-label">{`WAVE ${wave} · MAX ${fleet.filter(u=>u.shape==='hexagon').length}/6`}</div>}
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력">{abilities.map(a=><div title={a.fullDetail||a.detail} key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id].hex}}><span className="ability-dot">●</span> {a.label}<small className="fleet-ability-detail">{a.detail}</small></div>)}</aside>}
           {!started && (
             <div style={{
@@ -490,6 +492,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
         </div>
       </div>
+      {manualPause&&started&&<div className="v20-overlay pause-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="일시정지"><h2>Ⅱ 일시정지</h2><button onClick={togglePause}>▶ 전투 계속하기</button></div></div>}
       {fleetGuide&&started&&<GameGuide onClose={toggleGuide} collection={collection} inGame locale={locale}/>}
       {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{onSave?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"로그인하지 않으면 게임 진행 상황은 저장되지 않습니다."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button onClick={closeExit}>계속하기</button><button onClick={confirmExit}>{onSave?"저장하고 나가기":"나가기"}</button></div></div>}
       {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>첫 보스 처치! 영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 골드 50부터 사용해 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 금색 점선으로 표시되고 12초간 보호됩니다.</p><p><strong>3. 부하를 선택한 뒤 색깔 도형을 터치하면 성장 재료로 사용됩니다.</strong> 부하 Lv.10에서는 같은 모양을 영입하면 진화합니다. 희귀 도형일수록 경험치가 많습니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>}
