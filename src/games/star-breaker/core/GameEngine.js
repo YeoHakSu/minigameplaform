@@ -3,6 +3,7 @@ import Fleet, { COLORS, START_GOLD } from "./Fleet.js";
 export const BOSS_COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "purple"];
 
 import Player from "../entities/Player.js";
+import Projectile from "../entities/Projectile.js";
 import Enemy from "../entities/Enemy.js";
 import WeaponManager from "../weapons/WeaponManager.js";
 import GameState from "./GameState.js";
@@ -28,6 +29,7 @@ export default class GameEngine {
     this.fleet = new Fleet(this);
     this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0 };
     this.goldEffects = [];
+    this.unlockNotice=false;this.unlockShown=false;this.nextRewardTime=180;this.rewardOptions=null;this.damageBonus=1;this.bossKills=0;this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
     this.weaponManager.weapons.laser.range = Math.hypot(this.width, this.height) + 100;
 
     this.enemies = [];
@@ -53,11 +55,29 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
+  recordUnit(u){if(u?.shape&&u?.colorId)this.collection.add(u.colorId+':'+u.shape);}
+  snapshot(){
+    const enemies=this.enemies.filter(e=>e.alive);
+    const clean=o=>JSON.parse(JSON.stringify(o));
+    const projectiles=this.weaponManager.getProjectiles().filter(p=>!p.destroyed).map(p=>{const {hitTargets,target,...rest}=p;return {...clean(rest),hitIndices:[...hitTargets].map(e=>enemies.indexOf(e)).filter(i=>i>=0),hitCount:hitTargets.size};});
+    return {version:20,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,revived:this.revived,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,totalGold:this.totalGold,collection:[...this.collection]};
+  }
+  restore(s){
+    if(s?.version!==20||s.state?.gameOver||!Array.isArray(s.enemies)||!Array.isArray(s.units)||s.units.length>6)throw Error('저장 기록을 불러올 수 없습니다.');
+    const dx=(this.width-s.width)/2,dy=(this.height-s.height)/2;
+    Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
+    Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});
+    this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;return e;});
+    this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
+    this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
+    this.gold=s.gold;this.shopLevels=s.shopLevels;this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=s.unlockShown;this.unlockNotice=this.state.level>=5&&!s.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=s.bossKills;this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
+  }
+  chooseReward(id){if(!this.rewardOptions?.includes(id))return false;if(id==='damage')this.damageBonus*=1.15;if(id==='heal')this.player.heal(this.player.maxHp*.4);if(id==='fleet')for(const u of this.fleet.units){u.level=Math.min(10,(u.level||1)+1);if(u.level===10)u.xp=0;}if(id==='gold'){this.gold+=150;this.totalGold+=150;}if(id==='hp'){this.player.maxHp+=20;this.player.heal(20);}this.rewardOptions=null;return true;}
   resize(width,height) {
     if(width===this.width&&height===this.height)return;
     const dx=(width-this.width)/2,dy=(height-this.height)/2;
     const move=o=>{if(Number.isFinite(o.x))o.x+=dx;if(Number.isFinite(o.y))o.y+=dy;if(Number.isFinite(o.tx))o.tx+=dx;if(Number.isFinite(o.ty))o.ty+=dy;};
-    for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.goldEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
+    for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.fleet.recruitEffects,this.goldEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
     this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;
     this.player.x=width/2;this.player.y=height/2;
@@ -225,6 +245,7 @@ export default class GameEngine {
 
     if (this.state.gameOver) return;
 
+    if(this.state.elapsedTime>=this.nextRewardTime){this.nextRewardTime+=180;const options=['damage','heal','gold','hp',...(this.fleet.units.length?['fleet']:[])];this.rewardOptions=[];while(this.rewardOptions.length<3)this.rewardOptions.push(options.splice(Math.floor(Math.random()*options.length),1)[0]);this.pause();return;}
     this.player.updateStatusEffects(deltaTime);
 
     // Hard-lock the turret to the exact arena center every frame.
@@ -247,6 +268,10 @@ export default class GameEngine {
     }
 
     this.enemies.forEach((enemy) => {
+      if(enemy.isBoss){
+        if(enemy.colorId==='green')enemy.hp=Math.min(enemy.maxHp,enemy.hp+enemy.maxHp*.003*deltaTime);
+        if(enemy.colorId==='purple'){enemy.summonTimer=(enemy.summonTimer||0)+deltaTime;if(enemy.summonTimer>=8){enemy.summonTimer=0;this.spawnEnemy();}}
+      }
       enemy.update(deltaTime, this.player);
     });
 
@@ -271,16 +296,16 @@ export default class GameEngine {
     this.fleet.update(deltaTime);
 
     this.checkProjectileCollisions();
-    this.checkPlayerCollisions();
+    if(!this.state.paused)this.checkPlayerCollisions();
 
   }
 
   spawnBoss() {
     const boss = new Enemy(this.width / 2, -60, "boss");
     const stage = Math.floor(this.state.elapsedTime / 30);
-    boss.maxHp = Math.round(900 * 1.04 * 0.8 * Math.pow(1.35, stage));
+    boss.maxHp = Math.round(900 * 1.04 * 0.8 * (1+stage*.45+Math.floor(stage/10)*1.5));
     boss.hp = boss.maxHp;
-    boss.speed = (38 + stage * 4) * .8;
+    boss.speed = Math.min(95,(38 + stage * 4) * .8);
     boss.radius = 52;
     boss.damage = 25 + stage * 5;
     boss.score = 2500;
@@ -289,6 +314,7 @@ export default class GameEngine {
     boss.color = COLORS[boss.colorId].hex;
     this.bossSpawnCount += 1;
     boss.isBoss = true;
+    if(boss.colorId==='red')boss.damage*=1.35;if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
     this.enemies.push(boss);
   }
 
@@ -322,7 +348,7 @@ export default class GameEngine {
       type = "fast";
     }
 
-    const enemy = new Enemy(x, y, type);
+    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.state.level>=5);
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
       const direction=Math.random()<.5?1:-1;
@@ -332,9 +358,9 @@ export default class GameEngine {
       this.enemies.push(enemy);return;
     }
     const difficultyStage = Math.floor(this.state.elapsedTime / 15);
-    const hpMultiplier = Math.pow(1.18, difficultyStage);
-    const speedMultiplier = Math.pow(1.07, difficultyStage);
-    const damageMultiplier = Math.pow(1.10, difficultyStage);
+    const hpMultiplier = (1+difficultyStage*.16+Math.floor(difficultyStage/20)*.8);
+    const speedMultiplier = Math.min(2,1+difficultyStage*.035);
+    const damageMultiplier = (1+difficultyStage*.09);
     enemy.maxHp = Math.round(enemy.maxHp * hpMultiplier);
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
@@ -350,7 +376,10 @@ export default class GameEngine {
     if (!nearestEnemy) return;
     const laserTarget = nearestEnemy;
 
-    if (this.weaponManager.fireWeapon("laser", this.player, laserTarget)) {
+    const base=weapon.damage;weapon.damage*=this.damageBonus;
+    const fired=this.weaponManager.fireWeapon("laser", this.player, laserTarget);weapon.damage=base;
+    if (fired) {
+      if(this.enemies.some(b=>b.alive&&b.isBoss&&b.colorId==='blue'&&Math.hypot(b.x-this.player.x,b.y-this.player.y)<220))weapon.cooldownRemaining*=1.3;
       this.playTone(520, 0.045, "triangle", 0.012, 300);
     }
   }
@@ -409,8 +438,9 @@ export default class GameEngine {
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
     this.state.addKill(reward.score);
-    const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold));
-    this.gold += amount;
+    const previous=this.state.level;this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(previous<5&&this.state.level>=5&&!this.unlockShown){this.unlockNotice=true;this.pause();}if(enemy.isBoss)this.bossKills++;
+    const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1));
+    this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
   }
 
@@ -505,11 +535,12 @@ export default class GameEngine {
 
   drawPlayer(ctx) {
     const player = this.player;
-    const pulse = 0.88 + Math.sin(performance.now() * 0.012) * 0.12;
+    const pulse = 0.88 + Math.sin(this.state.elapsedTime * 12) * 0.12;
 
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.scale(1.18,1.18);
+    const tier=Math.min(3,Math.floor(this.state.level/10));for(let i=0;i<tier;i++){ctx.strokeStyle=['#56e6ff','#a88fff','#ffd66b'][i];ctx.lineWidth=1.5;ctx.setLineDash([5,7]);ctx.beginPath();ctx.arc(0,0,36+i*7,0,Math.PI*2);ctx.stroke();}ctx.setLineDash([]);
 
     // Omnidirectional energy core: the four emitters make its attack coverage clear.
     const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 43);
@@ -643,8 +674,7 @@ export default class GameEngine {
 
     this.lastTime = timestamp;
 
-    this.update(deltaTime);
-    this.render();
+    if(!this.state.paused){this.update(deltaTime);this.render();}
 
     if (this.state.gameOver) {
       this.running = false;

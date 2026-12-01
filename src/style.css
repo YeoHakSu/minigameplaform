@@ -505,3 +505,17 @@ html.star-breaker-playing body {
 
 /* Allow scroll in compact menus; the battle canvas retains touch-action:none. */
 .tower-screen{touch-action:pan-y;}
+
+/* V20 progression, dialogs, account and collection */
+.v20-xp{height:4px;background:#233247;overflow:hidden;border-radius:4px;margin:2px 0}.v20-xp i{display:block;height:100%;background:#7bbdff;transition:width .15s}
+.v20-boss-warning{position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:12;background:#521924e8;border:1px solid #e66b78;color:#ffd5db;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;box-shadow:0 0 10px #e9515c44}
+.v20-overlay{position:fixed;inset:0;z-index:9999;background:#030813c9;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.v20-modal{width:min(100%,360px);box-sizing:border-box;max-height:85dvh;overflow:auto;touch-action:pan-y;display:grid;gap:10px;padding:20px;border:1px solid #42688e;border-radius:15px;background:#111d30;color:#e5f2ff;box-shadow:0 12px 60px #0008;text-align:center}
+.v20-modal h2,.v20-modal p{margin:0}.v20-modal h2{font-size:19px;color:#9ae8ff}.v20-modal p{font-size:13px;line-height:1.55;color:#c1d3e8}.v20-modal button,.v20-unit-actions button{border:1px solid #527799;border-radius:7px;padding:10px;background:#203c56;color:#e7f6ff;font:inherit;font-weight:700;cursor:pointer}.v20-modal button:disabled,.v20-unit-actions button:disabled{opacity:.45;cursor:default}.v20-auth{display:grid;gap:8px}.v20-auth input{border:1px solid #54708c;background:#0a1323;color:#fff;border-radius:7px;padding:11px;min-width:0;font:inherit}
+.v20-unit-actions{display:flex;justify-content:flex-end;gap:5px;padding:2px}.v20-unit-actions button{padding:3px 8px;font-size:11px;min-height:27px}.v20-result{display:grid;gap:3px;text-align:center;padding:4px;color:#e1edff;max-height:34dvh;overflow:auto;touch-action:pan-y}.v20-result strong{font-size:22px;color:#ffd66b}.v20-result b{font-size:12px;color:#ffd66b}.v20-result small{font-size:11px}
+.v20-collection{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.v20-collection div{display:grid;place-items:center;min-height:32px;font-size:23px;font-weight:800;border:1px solid #384b64;background:#0a1322;border-radius:5px}
+.v20-login-hint{font-size:12px!important;color:#a6b7cb!important;line-height:1.5;margin:10px auto!important;max-width:340px}.v20-login-hint button{border:0;background:none;color:#8cecff;font-weight:700;text-decoration:underline;cursor:pointer}
+.v20-resume{display:grid;gap:5px;justify-items:center;margin:9px auto;color:#b7ccdf}.v20-resume small{font-size:11px}.fleet-guide{justify-content:flex-start;overflow-y:auto;touch-action:pan-y}.fleet-controls .fleet-slot small{white-space:normal;line-height:1.15}.fleet-controls .fleet-selected-detail{height:35px;min-height:35px;max-height:35px}
+@media(max-height:560px){.v20-modal{padding:12px;gap:5px}.v20-modal button{padding:5px}.v20-modal h2{font-size:16px}.v20-result{gap:1px;max-height:25dvh}.v20-result strong{font-size:15px}.v20-result small{font-size:9px}}
+
+.v20-unit-actions{min-height:31px;box-sizing:border-box}.v20-unit-actions button{touch-action:manipulation}

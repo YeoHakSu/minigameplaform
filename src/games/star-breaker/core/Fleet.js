@@ -36,7 +36,7 @@ export const COLORS = {
   green:{name:'초록',hex:'#56e58a',role:'초당 체력 회복 1.2',effect:'초당 체력 회복',base:1.2,unit:''},
   blue:{name:'파랑',hex:'#4aa7ff',role:'타격 시 이동속도 -30%',effect:'적 둔화',base:30,unit:'%'},
   purple:{name:'보라',hex:'#be83ff',role:'연쇄 피해 50%',effect:'연쇄 피해',base:50,unit:'%'},
-  rainbow:{name:'무지개',hex:'#ff8ee3',role:'포획 즉시 보유 부하 1기 랜덤 진화 · 슬롯 미사용'},
+  rainbow:{name:'무지개',hex:'#ff8ee3',role:'영입 즉시 보유 부하 1기 랜덤 진화 · 슬롯 미사용'},
 };
 // Absolute percentages across all non-boss spawns, including the comet.
 export const SHAPE_WEIGHTS = {triangle:9.67,square:.25,pentagon:.05,hexagon:.005};
@@ -44,14 +44,16 @@ export const RAINBOW_CHANCE = .00025;
 export const GRUNT_CHANCE = .9;
 export const SHOT_COUNT = {triangle:1,square:2,pentagon:1,hexagon:2};
 const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
-export function randomIdentity(random=Math.random) {
+export function randomIdentity(random=Math.random, elapsed=0, unlocked=true) {
+  if(!unlocked)return {shape:'circle',colorId:'white',capturable:false};
+  const extra=elapsed<300?0:elapsed<600?5:elapsed<1200?15:elapsed<1800?25:45;
   // Integer buckets prevent rounding gaps at very small probabilities.
   let roll=Math.floor(random()*100000);
-  const gruntWeight=Math.round(GRUNT_CHANCE*100000);
+  const gruntWeight=Math.round(GRUNT_CHANCE*100000)-extra;
   if(roll<gruntWeight)return {shape:'circle',colorId:'white',capturable:false};
   roll-=gruntWeight;
   for(const [shape,weight] of Object.entries(SHAPE_WEIGHTS)){
-    const count=Math.round(weight*1000);
+    const count=Math.round(weight*1000)+(shape==='hexagon'?extra:0);
     if(roll<count)return {shape,colorId:colorIds[Math.floor(random()*colorIds.length)],capturable:true};
     roll-=count;
   }
@@ -75,14 +77,15 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=true;this.captureCount=0;this.message='적을 터치하여 포획 · 50 GOLD (무지개 50)' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=true;this.captureCount=0;this.message='적을 터치하여 영입 · 50 GOLD (무지개 50)' ;this.messageTime=0;}
   get cost(){return CAPTURE_COST+CAPTURE_INCREMENT*this.captureCount;}
   captureCost(enemy){return enemy?.colorId==='rainbow'?RAINBOW_CAPTURE_COST:this.cost;}
   rank(u){return RANK_POWER[u.shape]||1;}
-  colorMultiplier(u){return synergy(this.units.filter(v=>v.colorId===u.colorId).length);}
-  shapeMultiplier(u){return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
+  colorMultiplier(u){if(this.engine.state.level<15)return 1;return synergy(this.units.filter(v=>v.colorId===u.colorId).length);}
+  shapeMultiplier(u){if(this.engine.state.level<15)return 1;return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
   get bonuses(){let heal=0,gold=0;for(const u of this.units){const c=this.colorMultiplier(u)*this.rank(u);if(u.colorId==='green')heal+=1.2*c;if(u.colorId==='yellow')gold+=.25*c;}return {heal,defense:0,gold};}
   get activeSynergies(){
+    if(this.engine.state.level<15)return [];
     const result=[];
     for(const [id,s] of Object.entries(SHAPES)){
       const n=this.units.filter(u=>u.shape===id).length;
@@ -130,6 +133,11 @@ export default class Fleet {
     const shapeBonus=Math.round((this.shapeMultiplier(u)-1)*100);
     return `${this.rank(u)}배 · ${SHOT_COUNT[u.shape]}${['pentagon','hexagon'].includes(u.shape)?'줄 레이저':'발'} · ${effects[u.colorId]}${shapeBonus ? ` · 도형 공격력 +${shapeBonus}%` : ''}`;
   }
+  levelGoal(u){return 20*Math.pow(1.25,(u.level||1)-1)*({triangle:1,square:2,pentagon:4,hexagon:8}[u.shape]||1);}
+  gainXp(amount){for(const u of this.units){u.level=u.level||1;u.xp=(u.xp||0)+amount;while(u.level<10&&u.xp>=this.levelGoal(u)){u.xp-=this.levelGoal(u);u.level++;}if(u.level===10)u.xp=0;}}
+  evolve(index){const e=this.engine,u=this.units[index];if(!e.running||e.state.paused||!u||u.level!==10||!EVOLUTION[u.shape])return false;u.shape=EVOLUTION[u.shape];u.level=1;u.xp=0;u.timer=.2;this.record(u);this.flash(u);return true;}
+  record(u){this.engine.recordUnit(u);}
+  flash(u){this.recruitEffects.push({x:u.x,y:u.y,color:COLORS[u.colorId]?.hex||'#fff',time:this.engine.state.elapsedTime});this.engine.playTone(660,.15,'triangle',.035,1100);}
   notify(message){this.message=message;this.messageTime=this.engine.state.elapsedTime;}
   select(index){if(index<0||index>=this.units.length)return false;this.replaceTarget=null;this.selected=this.selected===index?-1:index;this.notify(this.selected>=0?`${index+1}번 선택 · 부하 능력 확인`:'선택 취소');return true;}
   armReplacement(){const u=this.units[this.selected];if(!u||this.units.length!==MAX_FLEET)return false;this.replaceTarget=u;this.notify(`${unitName(u)} 교체 대기 · 새 적을 터치하세요`);return true;}
@@ -144,10 +152,10 @@ export default class Fleet {
     this.notify(`${unitName(unit)} 부하 방출 · 빈 슬롯 확보`);
     return true;
   }
-  merge(i,j){const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||i===j)return false;const a=this.units[i],b=this.units[j],result=mergeResult(a,b);if(!result){this.notify('합성 조건 불충족');return false;}this.units[i]={...a,...result,timer:.2,healTimer:0};this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;this.notify(mergeLabel(a,b,result));e.playTone(660,.15,'triangle',.035,1100);return true;}
+  merge(i,j){const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||e.state.level<10||i===j)return false;const a=this.units[i],b=this.units[j],result=mergeResult(a,b);if(!result){this.notify('합성 조건 불충족');return false;}this.units[i]={...a,...result,level:1,xp:0,timer:.2,healTimer:0};this.record(this.units[i]);this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;this.notify(mergeLabel(a,b,result));e.playTone(660,.15,'triangle',.035,1100);return true;}
   // Automatic fusion uses the same strict rule as manual fusion.
   autoMerge(focus=null){
-    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver)return 0;
+    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||e.state.level<10)return 0;
     const evolved=[];
     while(true){
       const pairs=[];
@@ -159,32 +167,31 @@ export default class Fleet {
       pairs.sort((a,b)=>RANK_POWER[b.result.shape]-RANK_POWER[a.result.shape]||a.i-b.i||a.j-b.j);
       const {i,j,result}=pairs[0];
       evolved.push(mergeLabel(this.units[i],this.units[j],result));
-      this.units[i]={...this.units[i],...result,timer:.2,healTimer:0};if(focus)focus=this.units[i];this.units.splice(j,1);
+      this.units[i]={...this.units[i],...result,level:1,xp:0,timer:.2,healTimer:0};this.record(this.units[i]);if(focus)focus=this.units[i];this.units.splice(j,1);
     }
     if(evolved.length){this.selected=-1;this.replaceTarget=null;this.notify(`자동 합성 ${evolved.length}회 · ${evolved.join(' / ')}`);e.playTone(660,.15,'triangle',.035,1100);}
     return evolved.length;
   }
   capture(enemy){
-    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
-    if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 원형 잡졸은 포획할 수 없습니다');return false;}
+    const e=this.engine;if(!e.running||e.state.paused||e.state.gameOver||e.state.level<5||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
+    if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 원형 잡졸은 영입할 수 없습니다');return false;}
     const cost=this.captureCost(enemy);
-    if(e.gold<cost){this.notify(`포획에 ${cost.toLocaleString('ko-KR')} GOLD가 필요합니다`);return false;}
+    if(e.gold<cost){this.notify(`영입에 ${cost.toLocaleString('ko-KR')} GOLD가 필요합니다`);return false;}
     if(enemy.colorId==='rainbow'){
       const eligible=this.units.map((u,i)=>({u,i})).filter(({u})=>COMET_EVOLUTION[u.shape]);
-      if(!eligible.length){this.notify('혜성 진화 대상 없음 · 부하를 먼저 포획하거나 만렙이 아닌 부하가 필요합니다');return false;}
+      if(!eligible.length){this.notify('혜성 진화 대상 없음 · 부하를 먼저 영입하거나 만렙이 아닌 부하가 필요합니다');return false;}
       const {u,i}=eligible[Math.floor(Math.random()*eligible.length)];
       const shape=COMET_EVOLUTION[u.shape], oldName=SHAPES[u.shape].name;
       e.gold-=cost;this.captureCount++;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);
-      this.units[i]={...u,shape,timer:.2,healTimer:0};this.selected=-1;this.replaceTarget=null;
+      this.units[i]={...u,shape,level:1,xp:0,timer:.2,healTimer:0};this.record(this.units[i]);this.flash(enemy);this.selected=-1;this.replaceTarget=null;
       const message=`혜성 진화! ${COLORS[u.colorId].name} ${oldName} → ${SHAPES[shape].name}`;
       const merges=this.autoMergeEnabled?this.autoMerge(this.units[i]):0;
-      this.notify(merges?`${message} · ${this.message}`:message);
-      if(!merges)e.playTone(660,.15,'triangle',.035,1100);
+      this.message='';
       return true;
     }
-    const u={shape:enemy.shape,colorId:enemy.colorId,x:enemy.x,y:enemy.y,timer:.2,healTimer:0};
+    const u={shape:enemy.shape,colorId:enemy.colorId,x:enemy.x,y:enemy.y,level:1,xp:0,timer:.2,healTimer:0};
     if(!SHAPES[u.shape]||!COLORS[u.colorId])return false;
-    const directMerge=this.autoMergeEnabled&&this.units.some(v=>mergeResult(v,u));
+    const directMerge=e.state.level>=10&&this.autoMergeEnabled&&this.units.some(v=>mergeResult(v,u));
     const full=this.units.length>=MAX_FLEET;
     const replacementIndex=this.units.indexOf(this.replaceTarget);
     if(full&&!directMerge&&replacementIndex<0){this.notify('합성 불가 · 교체 버튼을 먼저 누르세요');return false;}
@@ -192,8 +199,8 @@ export default class Fleet {
     const replaced=full&&!directMerge?this.units[replacementIndex]:null;
     if(!replaced)this.units.push(u);else this.units[replacementIndex]=u;
     this.selected=-1;this.replaceTarget=null;
-    this.notify(replaced?`교체: ${unitName(replaced)} → ${unitName(u)} (합성 아님)`:`${unitName(u)} 포획 성공!`);
-    if(!this.autoMergeEnabled||!this.autoMerge(u))e.playTone(660,.15,'triangle',.035,1100);
+    this.record(u);this.flash(enemy);this.message='';
+    if(this.autoMergeEnabled)this.autoMerge(u);
     return true;
   }
   captureAt(x,y,tolerance=14){
@@ -223,7 +230,7 @@ export default class Fleet {
   }
   update(dt){
     const e=this.engine,t=e.state.elapsedTime;
-    this.effects=this.effects.filter(f=>f.until>t);
+    this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);
     this.healEffects=this.healEffects.filter(f=>t-f.time<.95);
     const units=this.units;
     for(let i=0;i<units.length;i++){
@@ -245,7 +252,7 @@ export default class Fleet {
       const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&Math.hypot(v.x-u.x,v.y-u.y)<=range).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
       if(!targets.length)continue;
       const count=SHOT_COUNT[u.shape]||1;
-      let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*this.shapeMultiplier(u)*this.rank(u)/count;
+      let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*this.shapeMultiplier(u)*this.rank(u)*(1+((u.level||1)-1)*.1)/count;
       if(u.colorId==='red')baseDamage*=1+.3*c;
       for(let shot=0;shot<count;shot++){
         const live=targets.filter(v=>v.alive);if(!live.length)break;
@@ -267,7 +274,7 @@ export default class Fleet {
       u.timer=BASE_INTERVAL;
     }
   }
-  draw(ctx){const e=this.engine;if(this.units.length){ctx.save();ctx.strokeStyle='rgba(100,220,255,.25)';ctx.setLineDash([5,9]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.player.x,e.player.y,126,0,Math.PI*2);ctx.stroke();ctx.restore();}for(const u of this.units)drawShape(ctx,u.x,u.y,({triangle:26,square:29,pentagon:32,hexagon:35}[u.shape]||26),u.shape,u.colorId,e.state.elapsedTime,true);ctx.save();for(const f of this.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.tx,f.ty);ctx.stroke();}ctx.restore();
+  draw(ctx){const e=this.engine;if(this.units.length){ctx.save();ctx.strokeStyle='rgba(100,220,255,.25)';ctx.setLineDash([5,9]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.player.x,e.player.y,126,0,Math.PI*2);ctx.stroke();ctx.restore();}for(const u of this.units){drawShape(ctx,u.x,u.y,({triangle:26,square:29,pentagon:32,hexagon:35}[u.shape]||26),u.shape,u.colorId,e.state.elapsedTime,true);ctx.save();ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Lv.'+(u.level||1),u.x,u.y+54);ctx.restore();}for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}ctx.save();for(const f of this.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.tx,f.ty);ctx.stroke();}ctx.restore();
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 34px sans-serif';ctx.fillStyle='#68ff9c';ctx.strokeStyle='#07180f';ctx.lineWidth=5;ctx.lineJoin='round';
     for(const f of this.healEffects){const age=e.state.elapsedTime-f.time;ctx.globalAlpha=Math.min(1,Math.max(0,(.95-age)/.25));const text='+'+Number(f.amount.toFixed(2));const y=f.y-25-age*65;ctx.strokeText(text,f.x,y);ctx.fillText(text,f.x,y);}
     ctx.restore();}

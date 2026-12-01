@@ -38,7 +38,7 @@ export const ENEMY_TYPES = {
 };
 
 export default class Enemy {
-  constructor(x, y, type = "normal") {
+  constructor(x, y, type = "normal", elapsed=0, unlocked=true) {
     const config = ENEMY_TYPES[type] ?? ENEMY_TYPES.normal;
 
     this.x = x;
@@ -57,7 +57,7 @@ export default class Enemy {
     this.color = config.color;
 
     if (type !== "boss") {
-      Object.assign(this, randomIdentity());
+      Object.assign(this, randomIdentity(Math.random,elapsed,unlocked));
       if(this.colorId==='white'){
         this.radius=16;
         this.color='#f5f7ff';

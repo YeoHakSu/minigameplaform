@@ -52,18 +52,9 @@ export default class GameState {
   addExperience(amount) {
     this.xp += amount;
 
-    if (this.xp >= this.xpToNextLevel) {
-      this.xp -= this.xpToNextLevel;
-      this.level += 1;
-      this.xpToNextLevel = Math.floor(
-        this.xpToNextLevel * 1.35
-      );
-
-      this.pause();
-      return true;
-    }
-
-    return false;
+    let changed=false;
+    while(this.xp>=this.xpToNextLevel){this.xp-=this.xpToNextLevel;this.level++;this.xpToNextLevel=Math.ceil(30+this.level*10);changed=true;}
+    return changed;
   }
 
   resumeAfterUpgrade() {
