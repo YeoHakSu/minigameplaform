@@ -1,4 +1,4 @@
-import Fleet, { COLORS, START_GOLD } from "./Fleet.js";
+import Fleet, { COLORS, START_GOLD, RECRUIT_LEVEL } from "./Fleet.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "purple"];
@@ -28,7 +28,7 @@ export default class GameEngine {
     this.weaponManager = new WeaponManager();
     this.gold = START_GOLD;
     this.fleet = new Fleet(this);
-    this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0 };
+    this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0, fleetDamage: 0 };
     this.goldEffects = [];
     this.unlockNotice=false;this.unlockShown=false;this.nextRewardTime=180;this.rewardOptions=null;this.damageBonus=1;this.bossKills=0;this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
     this.weaponManager.weapons.laser.range = Math.hypot(this.width, this.height) + 100;
@@ -71,7 +71,7 @@ export default class GameEngine {
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;return e;});
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
-    this.gold=s.gold;this.shopLevels=s.shopLevels;this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=s.unlockShown;this.unlockNotice=this.state.level>=5&&!s.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=s.bossKills;this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
+    this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=this.state.level>=RECRUIT_LEVEL&&Boolean(s.unlockShown);this.unlockNotice=this.state.level>=RECRUIT_LEVEL&&!this.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=s.bossKills;this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
   }
   chooseReward(id){if(!this.rewardOptions?.includes(id))return false;if(id==='damage')this.damageBonus*=1.15;if(id==='heal')this.player.heal(this.player.maxHp*.4);if(id==='fleet')for(const u of this.fleet.units){u.level=Math.min(10,(u.level||1)+1);if(u.level===10)u.xp=0;}if(id==='gold'){this.gold+=150;this.totalGold+=150;}if(id==='hp'){this.player.maxHp+=20;this.player.heal(20);}this.rewardOptions=null;return true;}
   resize(width,height) {
@@ -349,7 +349,7 @@ export default class GameEngine {
       type = "fast";
     }
 
-    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.state.level>=5);
+    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.state.level>=RECRUIT_LEVEL);
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
       const direction=Math.random()<.5?1:-1;
@@ -359,7 +359,7 @@ export default class GameEngine {
       this.enemies.push(enemy);return;
     }
     const difficultyStage = Math.floor(this.state.elapsedTime / 15);
-    const hpMultiplier = (1+difficultyStage*.16+Math.floor(difficultyStage/20)*.8);
+    const hpMultiplier = (1+difficultyStage*.16+Math.floor(difficultyStage/20)*.8)*Math.pow(1.20,Math.max(0,Math.floor((difficultyStage-12)/8)));
     const speedMultiplier = Math.min(2,1+difficultyStage*.035);
     const damageMultiplier = (1+difficultyStage*.09);
     enemy.maxHp = Math.round(enemy.maxHp * hpMultiplier);
@@ -439,7 +439,7 @@ export default class GameEngine {
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
     this.state.addKill(reward.score);
-    const previous=this.state.level;this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(previous<5&&this.state.level>=5&&!this.unlockShown){this.unlockNotice=true;this.pause();}if(enemy.isBoss)this.bossKills++;
+    const previous=this.state.level;this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(previous<RECRUIT_LEVEL&&this.state.level>=RECRUIT_LEVEL&&!this.unlockShown){this.unlockNotice=true;this.pause();}if(enemy.isBoss)this.bossKills++;
     const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1));
     this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
@@ -452,14 +452,15 @@ export default class GameEngine {
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 25, max: 12, value: (1 / w.cooldown).toFixed(2), next: (1 / Math.max(0.20, w.cooldown * 0.90)).toFixed(2) },
       { id: "piercing", name: "관통", icon: "➤", base: 90, max: 5, value: String(w.piercing), next: String(w.piercing + 1) },
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 20, max: 20, value: String(this.player.maxHp), next: String(this.player.maxHp + 20) },
+      { id: "fleetDamage", name: "부하 공격력", icon: "✦", base: 50, max: 25, value: `+${this.shopLevels.fleetDamage*10}%`, next: `+${(this.shopLevels.fleetDamage+1)*10}%`, locked: this.state.level<RECRUIT_LEVEL },
     ];
-    return definitions.map(item => ({ ...item, level: this.shopLevels[item.id], cost: Math.ceil(item.base * Math.pow(1.28, this.shopLevels[item.id])), capped: this.shopLevels[item.id] >= item.max }));
+    return definitions.map(item => ({ ...item, level: this.shopLevels[item.id], cost: item.id==='piercing'?([90,500,4000,30000,200000][this.shopLevels[item.id]]??200000):Math.ceil(item.base * Math.pow(({damage:1.45,attackSpeed:1.52,maxHp:1.45,fleetDamage:1.5}[item.id]||1.45), this.shopLevels[item.id])), capped: this.shopLevels[item.id] >= item.max }));
   }
 
   buyUpgrade(id) {
     if (!this.running || this.state.gameOver || this.state.paused) return false;
     const item = this.getShop().find(i => i.id === id);
-    if (!item || item.capped || this.gold < item.cost) return false;
+    if (!item || item.locked || item.capped || this.gold < item.cost) return false;
     const w = this.weaponManager.weapons.laser;
     this.gold -= item.cost;
     this.shopLevels[id] += 1;
