@@ -73,6 +73,7 @@ export default function App() {
       </header>
 
       <main className="main">
+        {!fullscreen&&<p className="fullscreen-recommend">더 넓은 전투 화면과 쾌적한 플레이를 위해 전체화면을 권장합니다.</p>}
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
         <section className="hero">
           <div className="eyebrow">

@@ -36,3 +36,5 @@ export const INDIGO_BOSS=Object.freeze({name:'남색',hex:'#6266dc'});
 export function chapterNumber(kills){return 1+Math.floor(Math.max(0,kills||0)/BOSSES_PER_CHAPTER);}
 export function chapterProgress(kills){return Math.max(0,kills||0)%BOSSES_PER_CHAPTER;}
 export function chapterPalette(chapter){const hues=[220,280,164,18,326,195,48];const h=hues[(chapter-1)%hues.length];return {base:chapter===1?'#090f20':`hsl(${h},55%,8%)`,glow:`hsl(${h},63%,19%)`,grid:`hsla(${h},75%,66%,.13)`,star:`hsla(${h},80%,85%,.37)`};}
+
+export function chapterLabel(n,locale='ko'){const labels={ko:'챕터 ',en:'Chapter ',es:'Capítulo ',fr:'Chapitre ',de:'Kapitel ',pt:'Capítulo '};return locale==='ja'||locale==='zh-CN'?'第'+n+'章':(labels[locale]||labels.en)+n;}
