@@ -1,4 +1,5 @@
 import Fleet, { COLORS, START_GOLD } from "./Fleet.js";
+import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "purple"];
 
@@ -497,10 +498,10 @@ export default class GameEngine {
 
     ctx.clearRect(0, 0, this.width, this.height);
 
-    ctx.fillStyle = "#080b18";
+    ctx.fillStyle = "#090f20";
     ctx.fillRect(0, 0, this.width, this.height);
 
-    ctx.strokeStyle = "rgba(120, 150, 255, 0.07)";
+    ctx.strokeStyle = "rgba(95, 148, 230, 0.095)";
 
     for (let x = 0; x < this.width; x += 48) {
       ctx.beginPath();
@@ -516,6 +517,7 @@ export default class GameEngine {
       ctx.stroke();
     }
 
+    this.fleet.positionUnits();drawBase(ctx,this);drawCore(ctx,this);
     this.enemies.forEach((enemy) => { enemy.draw(ctx); });
 
     ctx.save();
@@ -529,126 +531,7 @@ export default class GameEngine {
     }
     ctx.restore();
     this.fleet.draw(ctx);
-    this.drawPlayer(ctx);
     this.drawProjectiles(ctx);
-  }
-
-  drawPlayer(ctx) {
-    const player = this.player;
-    const pulse = 0.88 + Math.sin(this.state.elapsedTime * 12) * 0.12;
-
-    ctx.save();
-    ctx.translate(player.x, player.y);
-    ctx.scale(1.18,1.18);
-    const tier=Math.min(3,Math.floor(this.state.level/10));for(let i=0;i<tier;i++){ctx.strokeStyle=['#56e6ff','#a88fff','#ffd66b'][i];ctx.lineWidth=1.5;ctx.setLineDash([5,7]);ctx.beginPath();ctx.arc(0,0,36+i*7,0,Math.PI*2);ctx.stroke();}ctx.setLineDash([]);
-
-    // Omnidirectional energy core: the four emitters make its attack coverage clear.
-    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 43);
-    aura.addColorStop(0, "rgba(170,250,255,0.32)");
-    aura.addColorStop(0.48, "rgba(48,190,255,0.16)");
-    aura.addColorStop(1, "rgba(30,110,255,0)");
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(0, 0, 43, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Four radial weapon pods, evenly spaced around the central reactor.
-    const podAngles = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
-    podAngles.forEach((angle) => {
-      ctx.save();
-      ctx.rotate(angle);
-      ctx.shadowColor = "#38dfff";
-      ctx.shadowBlur = 13;
-
-      // Short energy barrel pointing outward.
-      ctx.fillStyle = "#d9fbff";
-      ctx.strokeStyle = "#46dfff";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-4, -10);
-      ctx.lineTo(-3, -24);
-      ctx.lineTo(0, -29);
-      ctx.lineTo(3, -24);
-      ctx.lineTo(4, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Blue armored pod around the emitter.
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#247fc9";
-      ctx.beginPath();
-      ctx.moveTo(-8, -8);
-      ctx.lineTo(-7, -17);
-      ctx.lineTo(0, -21);
-      ctx.lineTo(7, -17);
-      ctx.lineTo(8, -8);
-      ctx.lineTo(0, -4);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#aaf8ff";
-      ctx.beginPath();
-      ctx.arc(0, -17, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    });
-
-    // Four short thruster flames reinforce the all-direction movement motif.
-    ctx.save();
-    ctx.globalAlpha = pulse;
-    ctx.shadowColor = "#26cfff";
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = "#54eaff";
-    for (const angle of podAngles) {
-      ctx.save();
-      ctx.rotate(angle);
-      ctx.beginPath();
-      ctx.moveTo(-2.5, 12);
-      ctx.lineTo(0, 23 * pulse);
-      ctx.lineTo(2.5, 12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-
-    // Central reactor and segmented circular hull.
-    ctx.shadowColor = "#50eaff";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = "#e7fdff";
-    ctx.strokeStyle = "#56e6ff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#1678c9";
-    ctx.beginPath();
-    ctx.arc(0, 0, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    const reactor = ctx.createRadialGradient(-2, -3, 1, 0, 0, 7);
-    reactor.addColorStop(0, "#ffffff");
-    reactor.addColorStop(0.45, "#a7ffff");
-    reactor.addColorStop(1, "#26aaff");
-    ctx.fillStyle = reactor;
-    ctx.beginPath();
-    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Four small cyan markers between the weapon pods.
-    ctx.fillStyle = "#c8fbff";
-    for (let i = 0; i < 4; i += 1) {
-      const angle = Math.PI / 4 + i * Math.PI / 2;
-      ctx.beginPath();
-      ctx.arc(Math.cos(angle) * 17, Math.sin(angle) * 17, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
   }
 
   drawProjectiles(ctx) {

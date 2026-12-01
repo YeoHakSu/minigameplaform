@@ -1,4 +1,5 @@
 import Projectile from "../entities/Projectile.js";
+import { portPosition, drawDockedUnit } from "./StationaryBase.js";
 
 export const CAPTURE_COST = 50;
 export const CAPTURE_INCREMENT = 40;
@@ -78,6 +79,8 @@ export function isCapturableEnemy(enemy){
 }
 export default class Fleet {
   constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=true;this.captureCount=0;this.message='적을 터치하여 영입 · 50 GOLD (무지개 50)' ;this.messageTime=0;}
+  ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
+  positionUnits(){this.ensureSlots();for(const u of this.units){const p=portPosition(this.engine,u.slot);u.x=p.x;u.y=p.y;}}
   get cost(){return CAPTURE_COST+CAPTURE_INCREMENT*this.captureCount;}
   captureCost(enemy){return enemy?.colorId==='rainbow'?RAINBOW_CAPTURE_COST:this.cost;}
   rank(u){return RANK_POWER[u.shape]||1;}
@@ -197,11 +200,11 @@ export default class Fleet {
     if(full&&!directMerge&&replacementIndex<0){this.notify('합성 불가 · 교체 버튼을 먼저 누르세요');return false;}
     e.gold-=cost;this.captureCount++;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);
     const replaced=full&&!directMerge?this.units[replacementIndex]:null;
-    if(!replaced)this.units.push(u);else this.units[replacementIndex]=u;
+    this.ensureSlots();u.slot=replaced?replaced.slot:(Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i))??-1);if(!replaced)this.units.push(u);else this.units[replacementIndex]=u;
     this.selected=-1;this.replaceTarget=null;
     this.record(u);this.flash(enemy);this.message='';
     if(this.autoMergeEnabled)this.autoMerge(u);
-    return true;
+    this.positionUnits();return true;
   }
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
@@ -232,10 +235,9 @@ export default class Fleet {
     const e=this.engine,t=e.state.elapsedTime;
     this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);
     this.healEffects=this.healEffects.filter(f=>t-f.time<.95);
-    const units=this.units;
+    this.positionUnits();const units=this.units;
     for(let i=0;i<units.length;i++){
-      const u=units[i],a=t*.85+i*2*Math.PI/units.length,c=this.colorMultiplier(u)*this.rank(u);
-      u.x=e.player.x+Math.cos(a)*126;u.y=e.player.y+Math.sin(a)*126;
+      const u=units[i],c=this.colorMultiplier(u)*this.rank(u);
       // Each green unit heals once per second and shows only actual HP restored.
       if(u.colorId==='green'){
         u.healTimer=(u.healTimer||0)+dt;
@@ -274,7 +276,7 @@ export default class Fleet {
       u.timer=BASE_INTERVAL;
     }
   }
-  draw(ctx){const e=this.engine;if(this.units.length){ctx.save();ctx.strokeStyle='rgba(100,220,255,.25)';ctx.setLineDash([5,9]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.player.x,e.player.y,126,0,Math.PI*2);ctx.stroke();ctx.restore();}for(const u of this.units){drawShape(ctx,u.x,u.y,({triangle:26,square:29,pentagon:32,hexagon:35}[u.shape]||26),u.shape,u.colorId,e.state.elapsedTime,true);ctx.save();ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Lv.'+(u.level||1),u.x,u.y+54);ctx.restore();}for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}ctx.save();for(const f of this.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.tx,f.ty);ctx.stroke();}ctx.restore();
+  draw(ctx){const e=this.engine;for(const u of this.units)drawDockedUnit(ctx,u,e);for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}ctx.save();for(const f of this.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.tx,f.ty);ctx.stroke();}ctx.restore();
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 34px sans-serif';ctx.fillStyle='#68ff9c';ctx.strokeStyle='#07180f';ctx.lineWidth=5;ctx.lineJoin='round';
     for(const f of this.healEffects){const age=e.state.elapsedTime-f.time;ctx.globalAlpha=Math.min(1,Math.max(0,(.95-age)/.25));const text='+'+Number(f.amount.toFixed(2));const y=f.y-25-age*65;ctx.strokeText(text,f.x,y);ctx.fillText(text,f.x,y);}
     ctx.restore();}

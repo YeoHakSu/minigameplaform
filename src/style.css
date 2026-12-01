@@ -519,3 +519,37 @@ html.star-breaker-playing body {
 @media(max-height:560px){.v20-modal{padding:12px;gap:5px}.v20-modal button{padding:5px}.v20-modal h2{font-size:16px}.v20-result{gap:1px;max-height:25dvh}.v20-result strong{font-size:15px}.v20-result small{font-size:9px}}
 
 .v20-unit-actions{min-height:31px;box-sizing:border-box}.v20-unit-actions button{touch-action:manipulation}
+
+/* V21: metallic neon dock and fixed reactor aesthetic */
+.tower-screen{background:#090f20;color:#d7e8ff}
+.tower-top{background:linear-gradient(160deg,#171e3b,#0a1226 62%,#121c38);border-bottom:1px solid #45618d;box-shadow:0 3px 16px #3d5aa533;padding:5px 6px 6px}
+.tower-title{min-height:29px;gap:5px}
+.rush-wordmark{font-weight:900;letter-spacing:2px;font-style:italic;color:#e7edff;text-shadow:0 0 12px #a38bff;white-space:nowrap;font-size:clamp(12px,3.6vw,19px)}
+.tower-title button{border:1px solid #4d719e;border-radius:6px;background:linear-gradient(#203354,#101a30);color:#dbeaff}
+.tower-stats>div{border-right:1px solid #344a6a}.tower-stats>div:last-child{border-right:0}
+.tower-stats small{color:#a7bddc}.tower-stats b{color:#eef4ff}.tower-stats .tower-gold b{color:#ffd66b}
+.tower-hp{border:1px solid #ef7499;background:#432039;box-shadow:0 0 8px #df679644;border-radius:8px;overflow:hidden;height:14px;line-height:14px}
+.tower-hp>div{background:linear-gradient(180deg,#f57ea7,#c83b72)}
+.fleet-controls{background:#0c1529;border-top:1px solid #5a86bc;box-shadow:0 -3px 16px #4164a333;padding:0 4px 4px}
+.fleet-control-tabs{padding:4px 0 0;gap:4px;background:transparent}
+.fleet-control-tabs button{border:1px solid #36517c;border-radius:13px 13px 2px 2px;background:linear-gradient(165deg,#1c2b49,#10192d);color:#9cb0d4;min-height:38px}
+.fleet-control-tabs button[aria-pressed="true"]{background:linear-gradient(150deg,#28446c,#1b2d54 75%,#213a64);border-color:#80bdff;color:#f1f7ff;box-shadow:inset 0 -3px 0 #55bcff,inset 0 -6px 12px #308cff36;text-shadow:0 0 9px #6aa9ff}
+.fleet-controls-panels{border:1px solid #3d5f8b;border-radius:0 0 12px 12px;background:linear-gradient(150deg,#17253e,#0b1529);max-height:43dvh}
+.fleet-controls-panels>section{background:transparent;padding:6px}
+.fleet-controls .fleet-heading{color:#dceaff;line-height:20px;font-size:11px}
+.fleet-controls .fleet-heading button,.v20-unit-actions button,.fleet-merge-row button{background:linear-gradient(#2a4566,#14243d);border:1px solid #48678e;border-radius:6px}
+.fleet-controls .fleet-slots{gap:3px}
+.fleet-controls .fleet-slot{position:relative;min-height:62px;gap:0;padding:2px 1px;border:1px solid transparent;border-radius:8px;background:transparent;overflow:hidden;justify-content:flex-start;color:var(--dock-color)}
+.fleet-controls .fleet-slot:disabled{opacity:1}
+.fleet-controls .fleet-slot.fleet-selected,.fleet-controls .fleet-slot.fleet-target{border-color:#6ae9ff;background:#16334d;box-shadow:inset 0 0 9px #2bd7ff55,0 0 6px #2bd7ff44}
+.fleet-controls .fleet-slot.fleet-compatible{border-color:#71b6a5;background:#152c36}
+.dock-icon{width:100%;max-width:57px;margin:auto auto 0;line-height:0;color:var(--dock-color)}
+.dock-icon svg{display:block;width:100%;height:auto}
+.dock-occupied .dock-icon{filter:drop-shadow(0 0 3px var(--dock-color))}
+.fleet-controls .fleet-slot small{background:#202f49;border-radius:4px;color:#e4eeff;padding:1px 4px;white-space:nowrap;line-height:13px;font-size:10px}
+.fleet-controls .dock-empty small{color:#7386a1;background:transparent}
+.dock-xp{display:block;width:76%;height:2px;margin-top:2px;background:linear-gradient(to right,var(--dock-color) 0 var(--xp),#25374f var(--xp) 100%);border-radius:3px}
+.fleet-controls .fleet-selected-detail{background:linear-gradient(145deg,#1b304e,#142139);border:1px solid #3a6495;border-radius:7px}
+.fleet-controls .command-action{background:linear-gradient(155deg,#253a56,#111e34);border:1px solid #3c5677;border-top:2px solid var(--accent);box-shadow:inset 0 1px 0 #a4c9ff24}
+.v20-unit-actions{min-height:31px}
+@media(max-height:560px){.fleet-controls .fleet-slot{min-height:42px}.dock-icon{max-width:32px}.fleet-control-tabs button{min-height:28px}.tower-title{min-height:22px}.tower-hp{height:10px;line-height:10px}.fleet-controls-panels{max-height:37dvh}}
