@@ -673,3 +673,15 @@ html,body,#root{background:#090f20}html:fullscreen,html:-webkit-full-screen{back
 .v38-orb small{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:clamp(7px,2vw,10px);line-height:1.15;white-space:nowrap;color:#c1cbe1;text-shadow:0 1px 3px #000;}
 .v38-orb[aria-pressed=true]{color:#fff2dd;border:2px solid #ffe0be;background:radial-gradient(circle,#59403c,#241e2d);box-shadow:0 0 10px #ffc698aa,0 0 18px #ffba7544,inset 0 0 7px #ffd4ac66;}
 @media(max-height:560px){.v38-console{height:115px}.v38-core-content{gap:2px}.v38-core-icon{font-size:14px}.v38-buy{padding:3px 9px;min-height:22px}}
+
+/* V39: single illustrated cockpit, fixed proportions and unified vector icons */
+.fleet-controls .command-dock:has(.v39-console){padding:0!important;background:#090f1c;border:0;overflow:hidden}
+.v39-console{position:relative;width:min(100%,680px);aspect-ratio:2.6;max-height:24dvh;margin:auto;isolation:isolate;overflow:hidden;container-type:inline-size}
+.v39-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.v39-orb{position:absolute;transform:translate(-50%,-50%);width:8.6%;aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid #a6adc2;background:radial-gradient(circle at 35% 24%,#343b52,#171e30 70%);box-shadow:inset 0 1px 3px #e0e6ff44,0 3px 7px #0007;color:#d8def2;cursor:pointer}
+.v39-orb svg{width:53%;height:53%}
+.v39-orb[aria-pressed=true]{border-color:#fff1dc;color:#fff1dc;background:radial-gradient(circle,#71534b,#2a2432);box-shadow:0 0 7px #ffdab5,0 0 15px #ffc59766,inset 0 0 9px #ffc59766}
+.v39-content{position:absolute;left:50%;top:11%;width:39%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.45dvh,5px);font-size:clamp(9px,2.8cqw,16px);line-height:1.15;color:#f2f3ff;white-space:nowrap;text-align:center}
+.v39-main-icon{width:15%;aspect-ratio:1;color:#d8dff7}.v39-main-icon svg{width:100%;height:100%}.v39-content strong{font-size:1.06em}.v39-content em{color:#8ee6a6;font-style:normal;font-weight:700}.v39-divider{width:76%;height:1px;background:linear-gradient(90deg,transparent,#b7bdd544,transparent)}
+.v39-buy{font:inherit;font-weight:800;color:white;border:1.5px solid #f3adff;background:linear-gradient(180deg,#40304e,#201a32);border-radius:999px;padding:4px 12px;box-shadow:0 0 8px #ee91ff99,inset 0 0 5px #ee91ff55;cursor:pointer}.v39-buy span{color:#ffdc85}.v39-buy b{color:#f2c2ff}.v39-buy:disabled{opacity:.42;box-shadow:none}
+@media(max-height:560px){.v39-console{max-width:340px;max-height:none}.v39-content{gap:1px}.v39-buy{padding:2px 9px}}
