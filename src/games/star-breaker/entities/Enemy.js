@@ -120,7 +120,7 @@ export default class Enemy {
   takeDamage(amount) {
     if (this.isComet || this.recruitShield>0 || !this.alive || amount <= 0) return false;
 
-    if(this.trialArmor>0){this.trialArmor--;this.hitAt=performance.now();this.lastDamage=0;return false;}
+    if(this.trialArmor>0){this.trialArmor--;this.hitAt=performance.now();this.lastDamage=1;return false;}
     let damage = amount * (this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
 
     for (const effect of this.statusEffects) {
@@ -206,6 +206,7 @@ export default class Enemy {
     // Stronger enemies gain visible armor rings without changing their collision radius.
     const tier=this.threatTier||0;
     if(tier>0){ctx.save();ctx.strokeStyle=['#b8d8ff','#8bdcff','#ffc96e','#ff9376','#e3a0ff','#ff5c82'][tier];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+    if(this.trialArmor>0&&!this.isBoss){ctx.save();ctx.strokeStyle='#7eeaff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7eeaff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('S '+this.trialArmor,this.x,this.y-this.radius-12);ctx.restore();}
     const hitAge=displayTime-(this.hitAt??-1e9);
     if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
     // Remaining HP inside the hull, white with dark outline, including full-health grunts.

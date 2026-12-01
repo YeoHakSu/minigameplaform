@@ -9,6 +9,12 @@ export const CAPTURE_INCREMENT = CAPTURE_STEP;
 export const RAINBOW_CAPTURE_COST = 5;
 
 export const MAX_FLEET = 6;
+export const ATTACK_TYPES={single:'단일 딜러',rapid:'속사',frost:'전체 감속',splash:'스플래시',chain:'번개'};
+export const SUPPORT_TYPES={crit:'치명타 확률',critDamage:'치명타 피해',damage:'공격력',speed:'공격속도',gold:'골드 획득'};
+export const DEFAULT_ATTACK={red:'single',orange:'rapid',yellow:'single',green:'splash',blue:'frost',purple:'chain'};
+export const DEFAULT_SUPPORT={red:'damage',orange:'crit',yellow:'gold',green:'speed',blue:'critDamage',purple:'damage'};
+export function fusionColor(a,b){if(!a||!b||a.shape!==b.shape||a.colorId===b.colorId)return null;return ({'blue:red':'purple','red:yellow':'orange','blue:yellow':'green'})[[a.colorId,b.colorId].sort().join(':')]||null;}
+
 export const START_GOLD = 0;
 export const EVOLUTION = {triangle:'square',square:'pentagon',pentagon:'hexagon'};
 export const COMET_EVOLUTION = {...EVOLUTION};
@@ -96,7 +102,11 @@ export default class Fleet {
   shapeMultiplier(u){if(!(this.engine.hasFeature?this.engine.hasFeature('synergy'):featureUnlocked(this.engine.bossKills,'synergy')))return 1;return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
   rawSpecial(id){return this.units.filter(u=>u.colorId===id).reduce((sum,u)=>sum+specialValue(id,this.colorMultiplier(u)*this.rank(u)),0);}
   effectiveSpecial(u){const id=u.colorId,raw=specialValue(id,this.colorMultiplier(u)*this.rank(u));if(id==='green'||id==='yellow'){const total=this.rawSpecial(id);const cap=id==='green'?healBonus(total,this.engine.player.maxHp):goldBonus(total/100)*100;return total>0?raw*cap/total:0;}return raw;}
-  get bonuses(){return {heal:healBonus(this.rawSpecial('green'),this.engine.player.maxHp),defense:0,gold:goldBonus(this.rawSpecial('yellow')/100)};}
+  get bonuses(){const b={crit:0,critDamage:0,damage:0,speed:0,gold:0,heal:0,defense:0};for(const u of this.units){const k=u.supportType||DEFAULT_SUPPORT[u.colorId];if(k in SUPPORT_TYPES)b[k]+=.1*this.rank(u)*this.colorMultiplier(u);}b.crit=Math.min(.9,b.crit);b.gold=goldBonus(b.gold);b.speed=Math.min(2,b.speed);return b;}
+  configure(index,kind,value){const u=this.units[index];if(!u||!this.engine.running||this.engine.state.gameOver)return false;if(kind==='attackType'&&value in ATTACK_TYPES||kind==='supportType'&&value in SUPPORT_TYPES){u[kind]=value;return true;}return false;}
+  fuse(i,j){const a=this.units[i],b=this.units[j],colorId=fusionColor(a,b);if(!colorId||!this.engine.running||this.engine.state.gameOver)return false;a.colorId=colorId;a.attackType=DEFAULT_ATTACK[colorId];a.supportType=DEFAULT_SUPPORT[colorId];this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;this.record(a);return true;}
+  hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);const actual=Math.max(0,hp-target.hp)+Math.max(0,shield-(target.trialArmor||0));const s=this.engine.damageStats||(this.engine.damageStats={});const key=(u.slot+1)+' '+unitName(u);s[key]=(s[key]||0)+actual;}
+
   get activeSynergies(){
     if(!(this.engine.hasFeature?this.engine.hasFeature('synergy'):featureUnlocked(this.engine.bossKills,'synergy')))return [];
     const result=[];
@@ -113,6 +123,7 @@ export default class Fleet {
     return result;
   }
   get activeAbilities(){
+    return Object.entries(this.bonuses).filter(([k,v])=>k in SUPPORT_TYPES&&v>0).map(([k,v])=>({id:k,label:SUPPORT_TYPES[k]+' +'+Number((v*100).toFixed(1))+'%',detail:'함대 전체'}));
     const result=[],fmt=v=>Number(v.toFixed(2));
     for(const [id,c] of Object.entries(COLORS)){
       const units=this.units.filter(u=>u.colorId===id);if(!units.length||id==='rainbow')continue;
@@ -125,6 +136,7 @@ export default class Fleet {
     }return result;
   }
   unitDetails(u){
+    return (ATTACK_TYPES[u.attackType||DEFAULT_ATTACK[u.colorId]]||'단일 딜러')+' · '+SUPPORT_TYPES[u.supportType||DEFAULT_SUPPORT[u.colorId]]+' 지원';
     const v=Number(this.effectiveSpecial(u).toFixed(2)),shapeBonus=Math.round((this.shapeMultiplier(u)-1)*100);
     const effect={red:'자신의 공격력 +'+v+'%',orange:'치명타 '+v+'% · 피해 200%',yellow:'골드 획득 +'+v+'%',green:'본체 HP '+v+'/초 회복',blue:'적 이동속도 -'+v+'%',purple:'연쇄 피해 '+v+'%'}[u.colorId]||'';
     return '기본 DPS '+ATTACK_POWER[u.shape]+'배 · '+SHOT_COUNT[u.shape]+(['pentagon','hexagon'].includes(u.shape)?'줄 관통 레이저':'발')+' · '+effect+(shapeBonus?' · 도형 공격력 +'+shapeBonus+'%':'');
@@ -215,44 +227,24 @@ export default class Fleet {
     this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);
     this.healEffects=this.healEffects.filter(f=>t-f.time<.95);
     this.positionUnits();const units=this.units;
-    for(let i=0;i<units.length;i++){
-      const u=units[i],c=this.colorMultiplier(u)*this.rank(u);
-      // Each green unit heals once per second and shows only actual HP restored.
-      if(u.colorId==='green'){
-        u.healTimer=(u.healTimer||0)+dt;
-        while(u.healTimer+1e-9>=1){
-          u.healTimer=Math.max(0,u.healTimer-1);
-          const before=e.player.hp;
-          e.player.heal(this.effectiveSpecial(u));
-          const actual=e.player.hp-before;
-          if(actual>0.0001)this.healEffects.push({x:u.x,y:u.y,amount:actual,time:t});
-        }
-      }
-      u.timer-=dt;if(u.timer>0)continue;
-      const range=fleetRange(e);
-      const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-u.x,v.y-u.y)<=range).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
+    const buffs=this.bonuses;
+    for(const u of units){
+      u.timer=(u.timer||0)-dt;if(u.timer>0)continue;
+      const mode=u.attackType||DEFAULT_ATTACK[u.colorId]||'single',range=fleetRange(e);
+      const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&(mode==='frost'||Math.hypot(v.x-u.x,v.y-u.y)<=range)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
       if(!targets.length)continue;
-      const count=SHOT_COUNT[u.shape]||1;
-      let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)*e.lifeMultiplier*(e.relicAttack||1)*(e.fleetRelic||1)/count;
-      if(u.colorId==='red')baseDamage*=1+specialValue('red',c)/100;
-      for(let shot=0;shot<count;shot++){
-        const live=targets.filter(v=>v.alive);if(!live.length)break;
-        const target=targets[shot%targets.length]?.alive?targets[shot%targets.length]:live[0];
-        let damage=baseDamage;
-        if(u.colorId==='orange'&&Math.random()<specialValue('orange',c)/100)damage*=2;
-        if(['pentagon','hexagon'].includes(u.shape)){
-          this.fireBeam(u,target,damage,c,(shot-(count-1)/2)*7);
-        }else{
-          const angle=Math.atan2(target.y-u.y,target.x-u.x), offset=(shot-(count-1)/2)*10;
-          const x=u.x-Math.sin(angle)*offset,y=u.y+Math.cos(angle)*offset;
-          const projectile=new Projectile({x,y,target,damage,speed:620,radius:8,color:u.colorId==='black'?'#a6abc8':COLORS[u.colorId].hex,lifetime:(range+20)/620,piercing:0});
-          projectile.fleetHit={colorId:u.colorId,power:c};
-          e.weaponManager.projectiles.push(projectile);
-        }
-      }
-      u.timer=attackInterval(u);
+      let d=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)*e.lifeMultiplier*(e.relicAttack||1)*(e.fleetRelic||1)*(1+buffs.damage);
+      if(Math.random()<buffs.crit)d*=2+buffs.critDamage;
+      const hit=(v,m=1,origin=u)=>this.hitUnit({...origin,slot:u.slot,shape:u.shape,colorId:u.colorId},v,d*m);
+      const first=targets[0];
+      if(mode==='frost'){for(const v of targets){v.addStatusEffect({id:'slow',duration:3,value:.1});hit(v,.7);}u.timer=5/(1+buffs.speed);}
+      else if(mode==='rapid'){hit(first,.45);u.timer=.45/(1+buffs.speed);}
+      else if(mode==='splash'){for(const v of targets.filter(v=>Math.hypot(v.x-first.x,v.y-first.y)<=110))hit(v,v===first?1:.65);u.timer=2.5/(1+buffs.speed);}
+      else if(mode==='chain'){let prev=first;const used=new Set([first]);hit(first);for(let j=0;j<3;j++){const next=targets.filter(v=>!used.has(v)&&v.alive&&Math.hypot(v.x-prev.x,v.y-prev.y)<=260).sort((a,b)=>Math.hypot(a.x-prev.x,a.y-prev.y)-Math.hypot(b.x-prev.x,b.y-prev.y))[0];if(!next)break;hit(next,Math.pow(.8,j+1),prev);used.add(next);prev=next;}u.timer=2.125/(1+buffs.speed);}
+      else {hit(first,2);u.timer=attackInterval(u)/(1+buffs.speed);}
     }
   }
+
   draw(ctx){const e=this.engine;for(const u of this.units)drawDockedUnit(ctx,u,e);for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}ctx.save();for(const f of this.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.tx,f.ty);ctx.stroke();}ctx.restore();
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 34px sans-serif';ctx.fillStyle='#68ff9c';ctx.strokeStyle='#07180f';ctx.lineWidth=5;ctx.lineJoin='round';
     for(const f of this.healEffects){const age=e.state.elapsedTime-f.time;ctx.globalAlpha=Math.min(1,Math.max(0,(.95-age)/.25));const text='+'+Number(f.amount.toFixed(2));const y=f.y-25-age*65;ctx.strokeText(text,f.x,y);ctx.fillText(text,f.x,y);}
