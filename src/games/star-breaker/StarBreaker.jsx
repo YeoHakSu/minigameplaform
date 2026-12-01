@@ -381,7 +381,6 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
         <div ref={arenaRef} className="tower-arena">
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
           {started&&bossCountdown!==null&&<div className="v20-boss-warning" role="status">{COLORS[bossColor].name} 보스 등장까지 {bossCountdown}초</div>}
-          {started&&!recruitUnlocked&&<div className="recruit-first-hint recruit-locked-hint">첫 보스를 처치하면 영입 기능 해금</div>}
           {started&&recruitUnlocked&&fleet.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
           {started && <div className="tower-arena-label">{`MAX ${fleet.filter(u=>u.shape==='hexagon').length}/6`}</div>}
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력">{abilities.map(a=><div title={a.fullDetail||a.detail} key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id].hex}}><span className="ability-dot">●</span> {a.label}<small className="fleet-ability-detail">{a.detail}</small></div>)}</aside>}
