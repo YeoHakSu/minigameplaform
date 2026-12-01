@@ -19,7 +19,7 @@ test("revival clears combat mobs but preserves bosses and comets",()=>{const ene
 
 import {coreBaseDamage,coreHitDamage,enemyHealth,bossHealth,damageLabel,FLEET_BASE_DAMAGE} from "../src/games/star-breaker/core/balance.js";
 import {getWeaponConfig} from "../src/games/star-breaker/weapons/configs/weaponConfig.js";
-test("low-number combat starts at one and upgrades add one",()=>{assert.equal(getWeaponConfig("laser").damage,1);assert.deepEqual([0,1,2,3].map(coreBaseDamage),[1,2,3,4]);assert.equal(enemyHealth("normal",0,null),1);assert.equal(enemyHealth("fast",0,null),1);assert.equal(enemyHealth("normal",30,null),2);assert.equal(bossHealth(1),25);assert.ok(bossHealth(2)>bossHealth(1));assert.equal(FLEET_BASE_DAMAGE,1);assert.equal(coreHitDamage(3,1,1,4),12);assert.equal(damageLabel(1.3),"1.3");});
+test("low-number combat starts at one and upgrades add one",()=>{assert.equal(getWeaponConfig("laser").damage,1);assert.deepEqual([0,1,2,3].map(coreBaseDamage),[1,2,3,4]);assert.equal(enemyHealth("normal",0,null),1);assert.equal(enemyHealth("fast",0,null),1);assert.equal(enemyHealth("normal",30,null),2);assert.equal(bossHealth(1),50);assert.ok(bossHealth(2)>bossHealth(1));assert.equal(FLEET_BASE_DAMAGE,1);assert.equal(coreHitDamage(3,1,1,4),12);assert.equal(damageLabel(1.3),"1.3");});
 
 import {evolutionOffer,unitXpGoal,featureUnlocked,SHAPE_WEIGHTS,GRUNT_CHANCE,RAINBOW_CHANCE} from "../src/games/star-breaker/core/Fleet.js";
 import {BOSS_ORDER,chapterNumber,chapterProgress} from "../src/games/star-breaker/core/balance.js";

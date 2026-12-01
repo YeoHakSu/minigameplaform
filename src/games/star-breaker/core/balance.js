@@ -1,5 +1,5 @@
 // Shared balance rules. Keep guide, simulation and UI in sync.
-export const FIRST_BOSS_TIME=60, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
+export const FIRST_BOSS_TIME=50, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
 export const CAPTURE_BASE=5, CAPTURE_STEP=4, GOLD_BONUS_CAP=2, HEAL_HP_CAP=.04;
 export const RANK_ATTACK={triangle:1,square:3.5,pentagon:11,hexagon:32};
 export const RANK_SPECIAL={triangle:1,square:2.5,pentagon:5,hexagon:9};
@@ -27,7 +27,7 @@ export function coreBaseDamage(upgrades=0){return CORE_BASE_DAMAGE+CORE_DAMAGE_S
 // Round once before revival multiplication so each revival always doubles outgoing damage.
 export function coreHitDamage(base,level=1,reward=1,life=1){return Math.max(1,Math.floor(base*(1+bodyDamageBonus(level))*reward+1e-9))*life;}
 export function enemyHealth(type,t,unlockAt){return Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*enemyScales(t,unlockAt).hp));}
-export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return stage===1?25:Math.round(35+stage*8+.75*Math.max(0,stage-6)**2);}
+export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return Math.round(50*Math.pow(1.5,stage-1));}
 export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(1)));}
 
 export const BOSSES_PER_CHAPTER=7;

@@ -190,13 +190,13 @@ export default class Enemy {
     ctx.fillStyle = this.color;
     if (this.isBoss) { ctx.shadowColor = this.color; ctx.shadowBlur = 22; }
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    if(this.trialId){for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,rr=this.radius*(i%2?.52:1.25);const x=this.x+Math.cos(a)*rr,y=this.y+Math.sin(a)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}else ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
     ctx.fill();
 
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
     ctx.lineWidth = 2;
     ctx.stroke();
-    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?"TRIAL "+this.trialId:"BOSS", this.x, this.y - this.radius - 14);if(this.trialArmor>0){ctx.fillStyle="#f4dba0";ctx.font="bold 13px sans-serif";ctx.fillText("SHIELD "+this.trialArmor,this.x,this.y+this.radius+15);} }
+    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?(this.trialLabel||"Trial Boss"):"BOSS", this.x, this.y - this.radius - 14);if(this.trialArmor>0){ctx.fillStyle="#f4dba0";ctx.font="bold 13px sans-serif";ctx.fillText("SHIELD "+this.trialArmor,this.x,this.y+this.radius+15);} }
 
     }
     if((this.recruitTutorial||this.reservedRecruit)&&this.recruitShield>0){
@@ -206,7 +206,7 @@ export default class Enemy {
     // Stronger enemies gain visible armor rings without changing their collision radius.
     const tier=this.threatTier||0;
     if(tier>0){ctx.save();ctx.strokeStyle=['#b8d8ff','#8bdcff','#ffc96e','#ff9376','#e3a0ff','#ff5c82'][tier];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
-    if(this.trialArmor>0&&!this.isBoss){ctx.save();ctx.strokeStyle='#7eeaff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7eeaff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('S '+this.trialArmor,this.x,this.y-this.radius-12);ctx.restore();}
+    if(this.trialArmor>0){ctx.save();ctx.strokeStyle='#7eeaff';ctx.shadowColor='#7eeaff';ctx.shadowBlur=12;ctx.fillStyle='rgba(95,225,255,.15)';ctx.beginPath();ctx.arc(this.x,this.y,this.radius+10,0,Math.PI*2);ctx.fill();ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7eeaff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('S '+this.trialArmor,this.x,this.y-this.radius-12);ctx.restore();}
     const hitAge=displayTime-(this.hitAt??-1e9);
     if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
     // Remaining HP inside the hull, white with dark outline, including full-health grunts.
