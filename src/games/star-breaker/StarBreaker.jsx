@@ -181,8 +181,8 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     if (x < 0 || x > engine.width || y < 0 || y > engine.height) return;
     if(engine.recruitmentUnlocked&&engine.fleet.storageSelected>=0){const port=Array.from({length:MAX_FLEET},(_,i)=>({i,...portPosition(engine,i)})).find(p=>Math.hypot(p.x-x,p.y-y)<=47);if(port){engine.fleet.swapStorage(engine.fleet.storageSelected,port.i);syncFleet(engine);syncLife(engine);safeSave();return;}}
     if(aimPointer.current!==null&&aimPointer.current!==event.pointerId)return;engine.aimAt(x,y);engine.manualAim=true;aimPointer.current=event.pointerId;event.currentTarget.setPointerCapture?.(event.pointerId);
-    if(engine.recruitmentUnlocked&&!mergeMode&&!discardTarget)engine.fleet.captureAt(x,y,Math.min(18, 6/Math.min(scaleX,scaleY)));
-    setGold(engine.gold); syncFleet(engine);syncQueue(engine);safeSave();
+    const captured=engine.recruitmentUnlocked&&!mergeMode&&!discardTarget&&engine.fleet.captureAt(x,y,Math.min(18, 6/Math.min(scaleX,scaleY)));
+    setGold(engine.gold); syncFleet(engine);syncQueue(engine);if(captured)safeSave();
   };
   const moveAim=event=>{const e=engineRef.current;if(!e||aimPointer.current!==event.pointerId)return;const r=event.currentTarget.getBoundingClientRect();if(r.width&&r.height)e.aimAt((event.clientX-r.left)*e.width/r.width,(event.clientY-r.top)*e.height/r.height);};
   const releaseAim=event=>{if(aimPointer.current!==event.pointerId)return;aimPointer.current=null;if(engineRef.current)engineRef.current.manualAim=false;};
