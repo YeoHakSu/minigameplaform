@@ -18,7 +18,7 @@ export function drawBase(ctx,e){
   const {x,y}=e.player,full=e.fleet.units.length===6,active=e.recruitmentUnlocked;
   const points=Array.from({length:6},(_,i)=>portPosition(e,i));
   const field=ctx.createRadialGradient(x,y,20,x,y,230);field.addColorStop(0,'rgba(32,110,225,.16)');field.addColorStop(1,'rgba(20,80,200,0)');ctx.fillStyle=field;circle(ctx,x,y,230);ctx.fill();
-  ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;const phase=e.state.elapsedTime%1;ctx.strokeStyle='#7bdbff';ctx.globalAlpha=.15*(1-phase);ctx.lineWidth=2;circle(ctx,x,y,Math.max(12,SLOW_ZONE_RADIUS*phase));ctx.stroke();ctx.globalAlpha=1;
   poly(ctx,x,y,126);ctx.fillStyle='rgba(24,52,84,.25)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=3;ctx.shadowColor='#2689ff';ctx.shadowBlur=full?16:5;ctx.stroke();ctx.shadowBlur=0;
   for(let i=0;i<6;i++){
     const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),c=lit?COLORS[u.colorId].hex:'#34577c';
@@ -71,8 +71,8 @@ export function drawDockedUnit(ctx,u,e){
   else{const count=n>=4?2:1;for(let i=0;i<count;i++){const bx=(i-(count-1)/2)*12;ctx.fillStyle=metal(ctx,bx,-16,20);ctx.fillRect(bx-5,-28-tier*2,10,33+tier*2);ctx.strokeStyle='#9fb9d4';ctx.lineWidth=1;ctx.strokeRect(bx-5,-28-tier*2,10,33+tier*2);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=7;ctx.fillRect(bx-3,-29-tier*2,6,10);ctx.shadowBlur=0;}}
   ctx.restore();
   poly(ctx,0,4,11+tier*1.5,n);ctx.fillStyle='#0b1a2c';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();
-  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7f6ff';ctx.fillText('Lv.'+(u.level||1),0,47);
-  if(u.level===10&&u.shape!=='hexagon'){ctx.fillStyle='#ffd66b';ctx.fillText('▲',27,-31);}
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7f6ff';ctx.fillText(SHAPES[u.shape]?.symbol||'',0,47);
+  
   if(e.fleet.units[e.fleet.selected]===u){poly(ctx,0,0,44);ctx.strokeStyle='#efffff';ctx.shadowColor=c;ctx.shadowBlur=10;ctx.lineWidth=2;ctx.stroke();}
   ctx.restore();
 }

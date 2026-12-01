@@ -31,12 +31,8 @@ export const fleetRange = engine => Math.hypot(engine.width,engine.height)*.4;
 export const RANK_POWER = RANK_SPECIAL; // Special ability only
 export const ATTACK_POWER = RANK_ATTACK;
 export const MATERIAL_XP = MATERIAL_XP_VALUES;
-export const attackInterval=u=>2.125/(1+.05*((u.level||1)-1));
-export function mergeResult(a,b){
-  if(!a||!b||a===b||!SHAPES[a.shape]||!SHAPES[b.shape]||!COLORS[a.colorId]||!COLORS[b.colorId]||a.colorId==='rainbow'||b.colorId==='rainbow')return null;
-  if((a.level||1)<10)return {shape:a.shape,colorId:a.colorId,xp:MATERIAL_XP[b.shape],evolution:false};
-  return null;
-}
+export const attackInterval=u=>2.125;
+export function mergeResult(a,b){if(!a||!b||a===b||a.colorId!==b.colorId||a.shape!==b.shape||!EVOLUTION[a.shape]||!COLORS[a.colorId])return null;return {shape:EVOLUTION[a.shape],colorId:a.colorId,evolution:true};}
 const unitName=u=>`${COLORS[u.colorId].name} ${SHAPES[u.shape].name}`;
 // Shapes represent evolution rank. The comet is not a fleet unit.
 export const SHAPES = {
@@ -54,7 +50,7 @@ export const COLORS = {
   green:{name:'초록',hex:'#56e58a',role:'초당 체력 회복 1.2',effect:'초당 체력 회복',base:1.2,unit:''},
   blue:{name:'파랑',hex:'#4aa7ff',role:'타격 시 이동속도 -30%',effect:'적 둔화',base:30,unit:'%'},
   purple:{name:'보라',hex:'#be83ff',role:'연쇄 피해 50%',effect:'연쇄 피해',base:50,unit:'%'},
-  rainbow:{name:'무지개',hex:'#ff8ee3',role:'영입 즉시 보유 부하 1기 랜덤 진화 · 슬롯 미사용'},
+  rainbow:{name:'무지개',hex:'#ff8ee3',role:'전용 보관함에 저장 · 모든 색상 진화 재료'},
 };
 // Absolute percentages across all non-boss spawns, including the comet.
 export const SHAPE_WEIGHTS = {triangle:4.88,square:.08,pentagon:.015,hexagon:.002};
@@ -95,16 +91,30 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 영입 · 5 GOLD' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 무료 영입' ;this.messageTime=0;}
   ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
   selectStorage(index){if(!Number.isInteger(index)||index<0||index>=STORAGE_SIZE)return false;this.storageSelected=this.storageSelected===index?-1:index;this.selected=-1;this.replaceTarget=null;return true;}
   swapStorage(index,port){const e=this.engine;if(!e.running||e.state.gameOver||(e.state.paused&&!e.planning)||!e.recruitmentUnlocked||!Number.isInteger(index)||index<0||index>=STORAGE_SIZE||!Number.isInteger(port)||port<0||port>=MAX_FLEET)return false;this.ensureSlots();const active=this.units.find(u=>u.slot===port),stored=this.storage[index];if(!active&&!stored)return false;if(active)this.units.splice(this.units.indexOf(active),1);this.storage[index]=active?{...active,slot:-1}:null;if(stored)this.units.push({...stored,slot:port});this.storageSelected=-1;this.selected=-1;this.replaceTarget=null;this.positionUnits();this.notify('부하 편성 변경');return true;}
+  canMove(){const e=this.engine;return e.running&&!e.state.gameOver&&(!e.state.paused||e.planning)&&e.recruitmentUnlocked;}
+  getAt(ref){return ref?.kind==='storage'?this.storage[ref.index]:ref?.kind==='active'?this.units.find(u=>u.slot===ref.index):null;}
+  removeAt(ref){if(ref.kind==='storage')this.storage[ref.index]=null;else this.units=this.units.filter(u=>u.slot!==ref.index);}
+  putAt(ref,u){if(!u)return;if(ref.kind==='storage')this.storage[ref.index]={...u,slot:-1};else this.units.push({...u,slot:ref.index});}
+  moveUnit(from,to,combine=true){if(!this.canMove()||!from||!to||from.kind===to.kind&&from.index===to.index||!['active','storage'].includes(to.kind)||!Number.isInteger(to.index)||to.index<0||to.index>=(to.kind==='active'?MAX_FLEET:STORAGE_SIZE))return false;
+    const e=this.engine,target=this.getAt(to);
+    if(from.kind==='rainbow'){if(this.rainbow<1||!target)return false;if(EVOLUTION[target.shape]){this.rainbow--;this.applyMaterial(target,{...target});}else if(target.shape==='hexagon'&&!e.lifeClaims.has('color:'+target.colorId)){this.rainbow--;this.removeAt(to);e.lifeClaims.add('color:'+target.colorId);awardRelics(e);this.notify(COLORS[target.colorId].name+' 유물 해금!');}else return false;}
+    else {const source=this.getAt(from);if(!source)return false;const color=combine?relicMergeColor(target,source,e.lifeClaims):null;
+      if(color){this.removeAt(from);this.removeAt(to);e.lifeClaims.add('color:'+color);awardRelics(e);this.notify(COLORS[color].name+' 유물 해금!');}
+      else if(combine&&target&&mergeResult(target,source)){this.removeAt(from);this.applyMaterial(target,source);}
+      else{this.removeAt(from);this.removeAt(to);this.putAt(to,source);this.putAt(from,target);this.notify('부하 편성 변경');}}
+    this.selected=-1;this.storageSelected=-1;this.replaceTarget=null;this.positionUnits();return true;
+  }
+  autoCombine(){if(!this.canMove())return;for(let count=0;count<12;count++){let done=false;for(let i=0;i<this.storage.length;i++){const u=this.storage[i];const target=u&&this.units.find(v=>mergeResult(v,u));if(target){this.storage[i]=null;this.applyMaterial(target,u);done=true;break;}}if(!done){for(let i=0;i<this.units.length&&!done;i++)for(let j=i+1;j<this.units.length;j++)if(mergeResult(this.units[i],this.units[j])){this.applyMaterial(this.units[i],this.units[j]);this.units.splice(j,1);this.selected=-1;done=true;break;}}if(!done)break;}}
   positionUnits(){this.ensureSlots();for(const u of this.units){const p=portPosition(this.engine,u.slot);u.x=p.x;u.y=p.y;}}
-  get cost(){return capturePrice(this.captureCount);}
-  captureCost(enemy){return enemy?.colorId==='rainbow'?RAINBOW_CAPTURE_COST:this.cost;}
+  get cost(){return 0;}
+  captureCost(enemy){return 0;}
   rank(u){return RANK_POWER[u.shape]||1;}
-  colorMultiplier(u){if(!(this.engine.hasFeature?this.engine.hasFeature('synergy'):featureUnlocked(this.engine.bossKills,'synergy')))return 1;return synergy(this.units.filter(v=>v.colorId===u.colorId).length);}
-  shapeMultiplier(u){if(!(this.engine.hasFeature?this.engine.hasFeature('synergy'):featureUnlocked(this.engine.bossKills,'synergy')))return 1;return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
+  colorMultiplier(u){return 1;}
+  shapeMultiplier(u){return 1;}
   rawSpecial(id){return this.units.filter(u=>u.colorId===id).reduce((sum,u)=>sum+specialValue(id,this.colorMultiplier(u)*this.rank(u)),0);}
   effectiveSpecial(u){const id=u.colorId,raw=specialValue(id,this.colorMultiplier(u)*this.rank(u));if(id==='green'||id==='yellow'){const total=this.rawSpecial(id);const cap=id==='green'?healBonus(total,this.engine.player.maxHp):goldBonus(total/100)*100;return total>0?raw*cap/total:0;}return raw;}
   get bonuses(){const b={crit:0,critDamage:0,damage:0,speed:0,gold:0,heal:0,defense:0};for(const u of this.units){const k=u.supportType||DEFAULT_SUPPORT[u.colorId];if(k in SUPPORT_TYPES)b[k]+=.1*this.rank(u)*this.colorMultiplier(u);}b.crit=Math.min(.9,b.crit);b.gold=goldBonus(b.gold);b.speed=Math.min(2,b.speed);return b;}
@@ -112,21 +122,7 @@ export default class Fleet {
   fuse(i,j){const a=this.units[i],b=this.units[j],colorId=fusionColor(a,b);if(!colorId||!this.engine.running||this.engine.state.gameOver)return false;a.colorId=colorId;a.attackType=DEFAULT_ATTACK[colorId];a.supportType=DEFAULT_SUPPORT[colorId];this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;this.record(a);return true;}
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);const actual=Math.max(0,hp-target.hp)+Math.max(0,shield-(target.trialArmor||0));this.engine.relicChain?.(target,damage);const s=this.engine.damageStats||(this.engine.damageStats={});const key=(u.slot+1)+' '+unitName(u);s[key]=(s[key]||0)+actual;}
 
-  get activeSynergies(){
-    if(!(this.engine.hasFeature?this.engine.hasFeature('synergy'):featureUnlocked(this.engine.bossKills,'synergy')))return [];
-    const result=[];
-    for(const [id,s] of Object.entries(SHAPES)){
-      const n=this.units.filter(u=>u.shape===id).length;
-      if(n>=2)result.push(`${s.symbol} ${n}기: 부하 공격력 +${Math.round((synergy(Math.min(4,n))-1)*100)}%`);
-    }
-    for(const [id,c] of Object.entries(COLORS)){
-      if(id==='rainbow')continue;
-      const actual=this.units.filter(u=>u.colorId===id).length;
-      const n=actual;
-      if(actual&&n>=2){const m=synergy(n),bonus=Math.round((m-1)*100);result.push(`${c.name} ${n}기: ${c.effect} +${bonus}%`);}
-    }
-    return result;
-  }
+  get activeSynergies(){return [];}
   get activeAbilities(){
     return Object.entries(this.bonuses).filter(([k,v])=>k in SUPPORT_TYPES&&v>0).map(([k,v])=>({id:k,label:SUPPORT_TYPES[k]+' +'+Number((v*100).toFixed(1))+'%',detail:'함대 전체'}));
     const result=[],fmt=v=>Number(v.toFixed(2));
@@ -147,14 +143,14 @@ export default class Fleet {
     return '기본 DPS '+ATTACK_POWER[u.shape]+'배 · '+SHOT_COUNT[u.shape]+(['pentagon','hexagon'].includes(u.shape)?'줄 관통 레이저':'발')+' · '+effect+(shapeBonus?' · 도형 공격력 +'+shapeBonus+'%':'');
   }
   levelGoal(u){return unitXpGoal(u);}
-  gainUnitXp(u,amount){u.level=u.level||1;if(u.level>=10){u.xp=0;return;}u.xp=(u.xp||0)+amount;while(u.level<10&&u.xp>=this.levelGoal(u)){u.xp-=this.levelGoal(u);u.level++;}if(u.level===10)u.xp=0;}
-  gainXp(amount){for(const u of this.units)this.gainUnitXp(u,amount);}
-  applyMaterial(u,material){const result=mergeResult(u,material);if(!result)return false;this.gainUnitXp(u,result.xp);this.notify(`${unitName(u)} XP +${result.xp}`);return true;}
-  tryEvolution(index,random=Math.random){const e=this.engine,u=this.units[index],offer=evolutionOffer(u);if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!(e.hasFeature?e.hasFeature('evolution'):featureUnlocked(e.bossKills,'evolution'))||!offer||e.gold<offer.cost)return null;e.gold-=offer.cost;if(random()*100>=offer.chance){u.evolutionFailures=(u.evolutionFailures||0)+1;this.notify('진화 실패 · 다음 확률 +5%p');return {success:false};}u.shape=offer.next;u.level=1;u.xp=0;u.timer=.2;u.evolutionFailures=0;this.record(u);this.flash(u);this.notify('진화 성공! '+unitName(u));return {success:true};}
+  gainUnitXp(){}
+  gainXp(){}
+  applyMaterial(u,material){const result=mergeResult(u,material);if(!result)return false;u.shape=result.shape;u.level=1;u.xp=0;u.timer=.2;this.record(u);this.notify(unitName(u)+' 진화!');return true;}
+  tryEvolution(){return null;}
   record(u){this.engine.recordUnit(u);}
   flash(u){this.recruitEffects.push({x:u.x,y:u.y,color:COLORS[u.colorId]?.hex||'#fff',time:this.engine.state.elapsedTime});this.engine.playTone(660,.15,'triangle',.035,1100);}
   notify(message){this.message=message;this.messageTime=this.engine.state.elapsedTime;}
-  select(index){if(index<0||index>=this.units.length)return false;this.storageSelected=-1;this.replaceTarget=null;this.selected=this.selected===index?-1:index;this.notify(this.selected>=0?`${this.units[index].slot+1}번 선택 · 적을 영입하면 성장 재료`:'선택 취소');return true;}
+  select(index){if(index<0||index>=this.units.length)return false;this.storageSelected=-1;this.replaceTarget=null;this.selected=this.selected===index?-1:index;this.notify(this.selected>=0?`${this.units[index].slot+1}번 선택 · 드래그하여 합성`:'선택 취소');return true;}
   armReplacement(){const u=this.units[this.selected];if(!u||this.units.length!==MAX_FLEET)return false;this.replaceTarget=u;this.notify(`${unitName(u)} 교체 대기 · 새 적을 터치하세요`);return true;}
   cancelReplacement(){this.replaceTarget=null;this.notify('교체 취소');}
   discard(index, expectedUnit){
@@ -171,25 +167,18 @@ export default class Fleet {
   capture(enemy){
     const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
     if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 잡졸은 영입 불가');return false;}
-    if(!queueAllows(e.recruitQueue,enemy)){this.notify('예약 순번의 색상만 영입할 수 있습니다.');return false;}
+    if(enemy.colorId!=='rainbow'&&!queueAllows(e.recruitQueue,enemy)){this.notify('예약 순번의 색상만 영입할 수 있습니다.');return false;}
     const queued=Boolean(e.recruitQueue?.length);
     const cost=this.captureCost(enemy);if(e.gold<cost){this.notify(`영입에 ${cost.toLocaleString('ko-KR')} GOLD 필요`);return false;}
     const pay=()=>{e.gold-=cost;this.captureCount++;if(queued)e.setRecruitQueue(consumeReservation(e.recruitQueue,enemy));enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.flash(enemy);};
-    if(enemy.colorId==='rainbow'){
-      if(!(e.hasFeature?e.hasFeature('evolution'):featureUnlocked(e.bossKills,'evolution')))return false;
-      const eligible=this.units.filter(u=>EVOLUTION[u.shape]);if(!eligible.length){this.notify('혜성 진화 대상 없음');return false;}
-      const u=eligible[Math.floor(Math.random()*eligible.length)];pay();u.shape=EVOLUTION[u.shape];u.level=1;u.xp=0;u.timer=.2;u.evolutionFailures=0;this.record(u);this.selected=-1;this.replaceTarget=null;this.notify('혜성 진화! '+unitName(u));return true;
-    }
+    if(enemy.colorId==='rainbow'){pay();this.rainbow++;this.notify('무지개 재료 획득!');return true;}
     const u={shape:enemy.shape,colorId:enemy.colorId,x:enemy.x,y:enemy.y,level:1,xp:0,timer:.2,healTimer:0};
     if(!SHAPES[u.shape]||!COLORS[u.colorId])return false;
     const full=this.units.length>=MAX_FLEET,replaced=full&&this.units.includes(this.replaceTarget)?this.replaceTarget:null;
     const storageIndex=this.storageSelected;
     if(storageIndex>=0){if(this.storage[storageIndex]){this.notify('빈 보관함을 선택하거나 본체 슬롯과 교체하세요');return false;}pay();this.storage[storageIndex]={...u,slot:-1};this.storageSelected=-1;this.record(u);this.notify('보관함에 영입');return true;}
-    // Explicit selection can feed any rank; automatic mode only consumes matching color and shape.
     const selected=this.units[this.selected];
-    let materialTarget=null;
-    if(!queued&&!replaced&&selected){if(!mergeResult(selected,u)){this.notify('Lv.10 · 진화 버튼으로 도전');return false;}materialTarget=selected;}
-    else if(!queued&&!replaced&&this.autoMergeEnabled&&(e.hasFeature?e.hasFeature('auto'):featureUnlocked(e.bossKills,'auto'))){materialTarget=this.units.filter(v=>v.shape===u.shape&&v.colorId===u.colorId&&mergeResult(v,u)).sort((a,b)=>(b.level||1)-(a.level||1))[0]||null;}
+    const materialTarget=!queued&&!replaced&&this.autoMergeEnabled?this.units.find(v=>mergeResult(v,u)):null;
     if(materialTarget){pay();this.record(u);this.applyMaterial(materialTarget,u);this.selected=-1;this.replaceTarget=null;return true;}
     if(full&&!replaced){const empty=this.storage.indexOf(null);if(empty<0){this.notify('전투·보관 슬롯 가득 참');return false;}pay();this.storage[empty]={...u,slot:-1};this.record(u);this.notify('보관함에 영입');return true;}
     this.ensureSlots();u.slot=replaced?replaced.slot:Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));
@@ -233,14 +222,14 @@ export default class Fleet {
     const e=this.engine,t=e.state.elapsedTime;
     this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);
     this.healEffects=this.healEffects.filter(f=>t-f.time<.95);
-    this.positionUnits();const units=this.units;
+    if(this.autoMergeEnabled)this.autoCombine();this.positionUnits();const units=this.units;
     const buffs=this.bonuses;
     for(const u of units){
       u.timer=(u.timer||0)-dt;if(u.timer>0)continue;
       const mode=u.attackType||DEFAULT_ATTACK[u.colorId]||'single',range=fleetRange(e);
       const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&(mode==='frost'||Math.hypot(v.x-u.x,v.y-u.y)<=range)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
       if(!targets.length)continue;
-      let d=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)*e.lifeMultiplier*(e.relicAttack||1)*(e.fleetRelic||1)*(1+buffs.damage);
+      let d=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*e.lifeMultiplier*(e.relicAttack||1)*(e.fleetRelic||1)*(1+buffs.damage);
       if(Math.random()<Math.min(1,buffs.crit+(e.relicEffects?.crit||0)))d*=2+buffs.critDamage+(e.relicEffects?.critDamage||0);
       const hit=(v,m=1,origin=u)=>this.hitUnit({...origin,slot:u.slot,shape:u.shape,colorId:u.colorId},v,d*m);
       const first=targets[0];

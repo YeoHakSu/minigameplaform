@@ -45,8 +45,8 @@ export const COLOR_RELICS=Object.freeze([
  ['yellow','황금 제국','골드 획득 +100%'],
  ['green','생명의 핵','초당 최대 체력 3% 회복'],
  ['blue','빙결의 핵','모든 적 이동속도 60% 감소'],
- ['purple','번개의 핵','공격 적중 시 주변 적 최대 2기에게 피해 50% 연쇄 · 자동성장 해금']
-].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'같은 색상 육각형 2기 수동합성 · 부하 소모',mode:'fusion',requirements:repeat(2,req(color,'hexagon'))})));
+ ['purple','번개의 핵','공격 적중 시 주변 적 최대 2기에게 피해 50% 연쇄']
+].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'같은 색 육각형 2기 또는 육각형+무지개 재료 · 수동합성',mode:'fusion',requirements:repeat(2,req(color,'hexagon'))})));
 export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,effect:(i+2)+'배속 해금'}))];
 export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a!==b&&a.shape==='hexagon'&&b.shape==='hexagon'&&a.colorId===b.colorId&&SET_COLORS.includes(a.colorId)&&!claims.has('color:'+a.colorId)?a.colorId:null;}
 export function relicBonuses(claims=new Set()){const rainbow=claims.has('color:rainbow'),m=rainbow?1.2:1,has=c=>claims.has('color:'+c);return {damage:1+(has('red')?m:0),crit:has('orange')?.5*m:0,gold:1+(has('yellow')?m:0),heal:has('green')?.03*m:0,slow:has('blue')?.6*m:0,chain:has('purple')?.5*m:0,speed:rainbow?.2:0,critDamage:rainbow?.2:0};}

@@ -36,7 +36,7 @@ export default function App() {
   const saveGame=async snapshot=>{const id=userRef.current;if(!id){if(!localWrite('star-rush-guest-save',snapshot))throw Error('저장 실패');savedRef.current=snapshot;setSaved(snapshot);return;}savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
   const updateProfile=patch=>{const old=profileRef.current;const next={collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(next.best===old.best&&next.collection.length===(old.collection||[]).length)return;profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('도감 클라우드 동기화 실패'));else localWrite('star-rush-guest-profile',next);};
-  const launch=(data=null)=>{setResumeData(data);setActiveGame('star-breaker');};
+  const launch=(data=null)=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(saved)setNewConfirm(true);else launch();};
   const [fullscreen,setFullscreen]=useState(false);
   const [fullscreenHint,setFullscreenHint]=useState("");
@@ -63,7 +63,7 @@ export default function App() {
 
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={saveGame} onClear={clearGame} profile={profile} onProfile={updateProfile} onExit={() => setActiveGame(null)} />;
+    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={saveGame} onClear={clearGame} profile={profile} onProfile={updateProfile} onExit={() => {if(document.fullscreenElement||document.webkitFullscreenElement){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}}setActiveGame(null);}} />;
   }
 
   return localizeTree(
@@ -73,7 +73,7 @@ export default function App() {
           <Gamepad2 size={27} />
           <span>PLAYGROUND</span>
         </div>
-        <div className="home-header-actions"><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button></div>
+        <div className="home-header-actions"><button className="home-language" onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"전체화면 종료":"전체화면"}</button></div>
       </header>
 
       <main className="main">
@@ -101,7 +101,7 @@ export default function App() {
             {saved?"새로 하기":"게임 시작하기"} <ChevronRight size={20} />
           </button>
 
-          <button className="install-button home-guide-button" onClick={()=>setShowGuide(true)}>▤ 게임 설명 · 플레이 가이드</button>
+          
           {saved&&<div className="v20-resume"><button className="start-button" disabled={!authReady} onClick={()=>launch(saved)}>이어하기 <ChevronRight size={20}/></button><small>Lv.{saved.state.level} · {Math.floor(saved.state.elapsedTime/60)}m {Math.floor(saved.state.elapsedTime%60)}s · {saved.gold} G · 부하 {saved.units.length}/6</small><small>{new Date(saved.savedAt).toLocaleString(locale)} 저장</small></div>}
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
