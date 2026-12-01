@@ -1,8 +1,9 @@
+import { CAPTURE_BASE, CAPTURE_STEP, SYNERGY_LEVEL, RANK_ATTACK, RANK_SPECIAL, MATERIAL_XP_VALUES, capturePrice, specialValue, goldBonus, healBonus } from "./balance.js";
 import Projectile from "../entities/Projectile.js";
 import { portPosition, drawDockedUnit } from "./StationaryBase.js";
 
-export const CAPTURE_COST = 50;
-export const CAPTURE_INCREMENT = 40;
+export const CAPTURE_COST = CAPTURE_BASE;
+export const CAPTURE_INCREMENT = CAPTURE_STEP;
 export const RAINBOW_CAPTURE_COST = 50;
 
 export const MAX_FLEET = 6;
@@ -11,10 +12,9 @@ export const EVOLUTION = {triangle:'square',square:'pentagon',pentagon:'hexagon'
 export const COMET_EVOLUTION = {...EVOLUTION};
 // Limit only fleet targeting to 80% of the center-to-corner distance.
 export const fleetRange = engine => Math.hypot(engine.width,engine.height)*.4;
-export const RANK_POWER = {triangle:1,square:2.5,pentagon:6,hexagon:15}; // Special ability only
-export const ATTACK_POWER = {triangle:1,square:3.5,pentagon:12,hexagon:42};
-export const MATERIAL_XP = {triangle:100,square:250,pentagon:600,hexagon:1500};
-export const RECRUIT_LEVEL=10;
+export const RANK_POWER = RANK_SPECIAL; // Special ability only
+export const ATTACK_POWER = RANK_ATTACK;
+export const MATERIAL_XP = MATERIAL_XP_VALUES;
 export const attackInterval=u=>2.125/(1+.05*((u.level||1)-1));
 export function mergeResult(a,b){
   if(!a||!b||a===b||!SHAPES[a.shape]||!SHAPES[b.shape]||!COLORS[a.colorId]||!COLORS[b.colorId]||a.colorId==='rainbow'||b.colorId==='rainbow')return null;
@@ -82,14 +82,16 @@ export default class Fleet {
   constructor(engine){this.engine=engine;this.units=[];this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 영입 · 50 GOLD' ;this.messageTime=0;}
   ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
   positionUnits(){this.ensureSlots();for(const u of this.units){const p=portPosition(this.engine,u.slot);u.x=p.x;u.y=p.y;}}
-  get cost(){return CAPTURE_COST+CAPTURE_INCREMENT*this.captureCount;}
+  get cost(){return capturePrice(this.captureCount);}
   captureCost(enemy){return enemy?.colorId==='rainbow'?RAINBOW_CAPTURE_COST:this.cost;}
   rank(u){return RANK_POWER[u.shape]||1;}
-  colorMultiplier(u){if(this.engine.state.level<15)return 1;return synergy(this.units.filter(v=>v.colorId===u.colorId).length);}
-  shapeMultiplier(u){if(this.engine.state.level<15)return 1;return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
-  get bonuses(){let heal=0,gold=0;for(const u of this.units){const c=this.colorMultiplier(u)*this.rank(u);if(u.colorId==='green')heal+=1.2*c;if(u.colorId==='yellow')gold+=.25*c;}return {heal,defense:0,gold};}
+  colorMultiplier(u){if(this.engine.state.level<SYNERGY_LEVEL)return 1;return synergy(this.units.filter(v=>v.colorId===u.colorId).length);}
+  shapeMultiplier(u){if(this.engine.state.level<SYNERGY_LEVEL)return 1;return synergy(Math.min(4,this.units.filter(v=>v.shape===u.shape).length));}
+  rawSpecial(id){return this.units.filter(u=>u.colorId===id).reduce((sum,u)=>sum+specialValue(id,this.colorMultiplier(u)*this.rank(u)),0);}
+  effectiveSpecial(u){const id=u.colorId,raw=specialValue(id,this.colorMultiplier(u)*this.rank(u));if(id==='green'||id==='yellow'){const total=this.rawSpecial(id);const cap=id==='green'?healBonus(total,this.engine.player.maxHp):goldBonus(total/100)*100;return total>0?raw*cap/total:0;}return raw;}
+  get bonuses(){return {heal:healBonus(this.rawSpecial('green'),this.engine.player.maxHp),defense:0,gold:goldBonus(this.rawSpecial('yellow')/100)};}
   get activeSynergies(){
-    if(this.engine.state.level<15)return [];
+    if(this.engine.state.level<SYNERGY_LEVEL)return [];
     const result=[];
     for(const [id,s] of Object.entries(SHAPES)){
       const n=this.units.filter(u=>u.shape===id).length;
@@ -104,38 +106,21 @@ export default class Fleet {
     return result;
   }
   get activeAbilities(){
-    const result=[];
-    const fmt=v=>Number(v.toFixed(2));
+    const result=[],fmt=v=>Number(v.toFixed(2));
     for(const [id,c] of Object.entries(COLORS)){
-      const units=this.units.filter(u=>u.colorId===id);if(!units.length)continue;
-      const n=units.length;
-      if(id==='rainbow')continue;
-      const m=this.colorMultiplier(units[0]);
-      const matching=n;
-      const total=id==='green'||id==='yellow';
-      const cap=id==='orange'?90:id==='blue'?80:Infinity;
-      const names={red:'부하 공격력',orange:'치명타 확률',yellow:'골드 획득',green:'본체 회복',blue:'타격 적 둔화',purple:'연쇄 피해'};
-      const suffix=c.unit+(id==='green'?'/초':'');
-      const ranks=units.map(u=>this.rank(u));
-      const values=ranks.map(r=>Math.min(cap,c.base*r*m));
-      const baseValues=ranks.map(r=>Math.min(cap,c.base*r));
-      const val=values.reduce((a,b)=>a+b,0), base=baseValues.reduce((a,b)=>a+b,0);
-      const match=`${matching}기`;
-      const pct=Math.round((m-1)*100);
-      const valueText=total?`${fmt(val)}`:values.every(v=>v===values[0])?`${fmt(values[0])}`:`${fmt(Math.min(...values))}~${fmt(Math.max(...values))}`;
-      const label=`${c.name} ${n} · ${names[id]} ${valueText}${suffix}${total?' 합':' /기'}`;
-      const formula=total?`${c.base} × (${ranks.join('+')}) × ${fmt(m)} = ${fmt(val)}${suffix} · 추가 +${fmt(val-base)}${suffix}`:Array.from(new Set(ranks)).map(r=>`${c.base}${c.unit} × ${r} × ${fmt(m)} = ${fmt(Math.min(cap,c.base*r*m))}${suffix} (추가 +${fmt(Math.min(cap,c.base*r*m)-Math.min(cap,c.base*r))}${c.unit?'%p':''})`).join(' / ');
-      const compact=total?`${c.base}×(${ranks.join('+')})×${fmt(m)}`:ranks.every(r=>r===ranks[0])?`${c.base}×${ranks[0]}×${fmt(m)}`:`${c.base}×등급×${fmt(m)}`;
-      result.push({id,n,label,detail:`${compact} · 색 +${pct}%${id==='orange'?' · 치피 200%':''}`,fullDetail:`${formula} · 색 시너지 +${pct}% (${match})`});
-    }
-    return result;
+      const units=this.units.filter(u=>u.colorId===id);if(!units.length||id==='rainbow')continue;
+      const m=this.colorMultiplier(units[0]),total=id==='green'||id==='yellow',values=units.map(u=>this.effectiveSpecial(u));
+      const n=units.length,pct=Math.round((m-1)*100),suffix=c.unit+(id==='green'?'/초':'');
+      const value=total?fmt(values.reduce((a,b)=>a+b,0)):values.every(v=>v===values[0])?fmt(values[0]):fmt(Math.min(...values))+'~'+fmt(Math.max(...values));
+      const limit=id==='green'?' · 최대 HP 4%/초':id==='yellow'?' · 최대 +200%':id==='red'||id==='purple'?' · 최대 150%':id==='blue'?' · 최대 80%':id==='orange'?' · 최대 90%':'';
+      const detail='색 시너지 +'+pct+'%'+limit;
+      result.push({id,n,label:c.name+' '+n+' · '+c.effect+' '+value+suffix+(total?' 합':' /기'),detail,fullDetail:detail+' · 상한 적용 후 실제 수치'});
+    }return result;
   }
   unitDetails(u){
-    const m=this.colorMultiplier(u)*this.rank(u), fmt=v=>Number(v.toFixed(2));
-    const c=COLORS[u.colorId];
-    const effects={red:`자신의 공격력 +${fmt(30*m)}%`,orange:`치명타 확률 ${fmt(Math.min(90,25*m))}% · 치명타 피해 200%`,yellow:`골드 획득 +${fmt(25*m)}%`,green:`본체 초당 체력 회복 +${fmt(1.2*m)}`,blue:`타격 적 이동속도 -${fmt(Math.min(80,30*m))}%`,purple:`연쇄 피해 ${fmt(50*m)}%`,rainbow:c.role};
-    const shapeBonus=Math.round((this.shapeMultiplier(u)-1)*100);
-    return `기본 DPS ${ATTACK_POWER[u.shape]}배 · ${SHOT_COUNT[u.shape]}${['pentagon','hexagon'].includes(u.shape)?'줄 관통 레이저':'발'} · ${effects[u.colorId]}${shapeBonus ? ` · 도형 공격력 +${shapeBonus}%` : ''}`;
+    const v=Number(this.effectiveSpecial(u).toFixed(2)),shapeBonus=Math.round((this.shapeMultiplier(u)-1)*100);
+    const effect={red:'자신의 공격력 +'+v+'%',orange:'치명타 '+v+'% · 피해 200%',yellow:'골드 획득 +'+v+'%',green:'본체 HP '+v+'/초 회복',blue:'적 이동속도 -'+v+'%',purple:'연쇄 피해 '+v+'%'}[u.colorId]||'';
+    return '기본 DPS '+ATTACK_POWER[u.shape]+'배 · '+SHOT_COUNT[u.shape]+(['pentagon','hexagon'].includes(u.shape)?'줄 관통 레이저':'발')+' · '+effect+(shapeBonus?' · 도형 공격력 +'+shapeBonus+'%':'');
   }
   levelGoal(u){return 20*Math.pow(1.25,(u.level||1)-1)*({triangle:1,square:2,pentagon:4,hexagon:8}[u.shape]||1);}
   gainUnitXp(u,amount){u.level=u.level||1;if(u.level>=10){u.xp=0;return;}u.xp=(u.xp||0)+amount;while(u.level<10&&u.xp>=this.levelGoal(u)){u.xp-=this.levelGoal(u);u.level++;}if(u.level===10)u.xp=0;}
@@ -207,12 +192,12 @@ export default class Fleet {
     this.effects.push({x,y,tx:x+dx*range,ty:y+dy*range,color:COLORS[u.colorId].hex,until:e.state.elapsedTime+.17});
   }
   applyHitEffect(colorId,c,target){
-    if(colorId==='blue')target.addStatusEffect({id:'slow',duration:1.5,value:Math.min(.8,.3*c)});
+    if(colorId==='blue')target.addStatusEffect({id:'slow',duration:1.5,value:specialValue('blue',c)/100});
   }
   chainAttack(colorId,c,target,damage){
     if(colorId!=='purple')return;
     const v=this.engine.enemies.find(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<180);
-    if(v)this.strike({...target,colorId},v,damage*.5*c);
+    if(v)this.strike({...target,colorId},v,damage*specialValue('purple',c)/100);
   }
   update(dt){
     const e=this.engine,t=e.state.elapsedTime;
@@ -227,7 +212,7 @@ export default class Fleet {
         while(u.healTimer+1e-9>=1){
           u.healTimer=Math.max(0,u.healTimer-1);
           const before=e.player.hp;
-          e.player.heal(1.2*c);
+          e.player.heal(this.effectiveSpecial(u));
           const actual=e.player.hp-before;
           if(actual>0.0001)this.healEffects.push({x:u.x,y:u.y,amount:actual,time:t});
         }
@@ -238,12 +223,12 @@ export default class Fleet {
       if(!targets.length)continue;
       const count=SHOT_COUNT[u.shape]||1;
       let baseDamage=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+((u.level||1)-1)*.1)/count;
-      if(u.colorId==='red')baseDamage*=1+.3*c;
+      if(u.colorId==='red')baseDamage*=1+specialValue('red',c)/100;
       for(let shot=0;shot<count;shot++){
         const live=targets.filter(v=>v.alive);if(!live.length)break;
         const target=targets[shot%targets.length]?.alive?targets[shot%targets.length]:live[0];
         let damage=baseDamage;
-        if(u.colorId==='orange'&&Math.random()<Math.min(.9,.25*c))damage*=2;
+        if(u.colorId==='orange'&&Math.random()<specialValue('orange',c)/100)damage*=2;
         if(['pentagon','hexagon'].includes(u.shape)){
           this.fireBeam(u,target,damage,c,(shot-(count-1)/2)*7);
         }else{

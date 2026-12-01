@@ -1,4 +1,5 @@
-import Fleet, { COLORS, START_GOLD, RECRUIT_LEVEL } from "./Fleet.js";
+import Fleet, { COLORS, START_GOLD } from "./Fleet.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, enemyInterval, enemyScales, bossScale } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = ["red", "orange", "yellow", "green", "blue", "purple"];
@@ -30,7 +31,7 @@ export default class GameEngine {
     this.fleet = new Fleet(this);
     this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0, fleetDamage: 0 };
     this.goldEffects = [];
-    this.unlockNotice=false;this.unlockShown=false;this.nextRewardTime=180;this.rewardOptions=null;this.damageBonus=1;this.bossKills=0;this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
+    this.unlockNotice=false;this.unlockShown=false;this.nextRewardTime=180;this.rewardOptions=null;this.damageBonus=1;this.bossKills=0;this.firstBossDefeated=false;this.recruitUnlockedAt=null;this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
     this.weaponManager.weapons.laser.range = Math.hypot(this.width, this.height) + 100;
 
     this.enemies = [];
@@ -40,7 +41,7 @@ export default class GameEngine {
     this.lastTime = 0;
     this.spawnTimer = 0;
     this.lastShot = 0;
-    this.nextBossTime = 60;
+    this.nextBossTime = FIRST_BOSS_TIME;
     this.lastHitTime = -Infinity;
     this.nextRecruitTutorialTime=0;
     this.bossSpawnCount = 0;
@@ -58,13 +59,13 @@ export default class GameEngine {
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
-  get recruitmentUnlocked(){return this.bossKills>0;}
+  get recruitmentUnlocked(){return this.firstBossDefeated;}
   recordUnit(u){if(u?.shape&&u?.colorId)this.collection.add(u.colorId+':'+u.shape);}
   snapshot(){
     const enemies=this.enemies.filter(e=>e.alive);
     const clean=o=>JSON.parse(JSON.stringify(o));
     const projectiles=this.weaponManager.getProjectiles().filter(p=>!p.destroyed).map(p=>{const {hitTargets,target,...rest}=p;return {...clean(rest),hitIndices:[...hitTargets].map(e=>enemies.indexOf(e)).filter(i=>i>=0),hitCount:hitTargets.size};});
-    return {version:20,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,revived:this.revived,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,totalGold:this.totalGold,collection:[...this.collection]};
+    return {version:20,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,revived:this.revived,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,firstBossDefeated:this.firstBossDefeated,recruitUnlockedAt:this.recruitUnlockedAt,totalGold:this.totalGold,collection:[...this.collection]};
   }
   restore(s){
     if(s?.version!==20||s.state?.gameOver||!Array.isArray(s.enemies)||!Array.isArray(s.units)||s.units.length>6)throw Error('저장 기록을 불러올 수 없습니다.');
@@ -74,7 +75,7 @@ export default class GameEngine {
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;return e;});
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
-    this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.unlockShown=(s.bossKills||0)>0&&Boolean(s.unlockShown||s.units.length||s.captureCount);this.unlockNotice=(s.bossKills||0)>0&&!this.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=Math.max(0,Number(s.bossKills)||0);this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
+    this.gold=s.gold;this.shopLevels={fleetDamage:0,...s.shopLevels};this.fleet.units=s.units;this.fleet.captureCount=s.captureCount;this.fleet.autoMergeEnabled=s.autoMerge;this.spawnTimer=s.spawnTimer;this.nextBossTime=s.bossSpawnCount===0?Math.max(60,s.nextBossTime):s.nextBossTime;this.bossSpawnCount=s.bossSpawnCount;this.revived=s.revived;this.firstBossDefeated=s.firstBossDefeated??((s.bossKills||0)>0);this.recruitUnlockedAt=this.firstBossDefeated?(s.recruitUnlockedAt??Math.max(FIRST_BOSS_TIME,this.state.elapsedTime-90)):null;this.unlockShown=this.firstBossDefeated&&Boolean(s.unlockShown||s.units.length||s.captureCount);this.unlockNotice=this.firstBossDefeated&&!this.unlockShown;this.nextRewardTime=s.nextRewardTime;this.rewardOptions=s.rewardOptions;this.damageBonus=s.damageBonus;this.bossKills=Math.max(0,Number(s.bossKills)||0);this.totalGold=s.totalGold;this.collection=new Set(s.collection||[]);
   }
   chooseReward(id){if(!this.rewardOptions?.includes(id))return false;if(id==='damage')this.damageBonus*=1.15;if(id==='heal')this.player.heal(this.player.maxHp*.4);if(id==='fleet')for(const u of this.fleet.units){u.level=Math.min(10,(u.level||1)+1);if(u.level===10)u.xp=0;}if(id==='gold'){this.gold+=150;this.totalGold+=150;}if(id==='hp'){this.player.maxHp+=20;this.player.heal(20);}this.rewardOptions=null;return true;}
   resize(width,height) {
@@ -257,17 +258,13 @@ export default class GameEngine {
     this.player.x = this.width / 2;
     this.player.y = this.height / 2;
 
-    if (this.state.elapsedTime >= this.nextBossTime) {
+    if (this.state.elapsedTime >= this.nextBossTime && (this.bossSpawnCount===0||this.recruitmentUnlocked)) {
       this.spawnBoss();
-      this.nextBossTime += 30;
+      this.nextBossTime = this.state.elapsedTime+BOSS_INTERVAL;
     }
 
     this.spawnTimer += deltaTime;
-    const difficultyTime = this.state.elapsedTime;
-    const density = difficultyTime < 20 ? 0.55 : difficultyTime < 40 ? 0.8 : difficultyTime < 80 ? 1 : 1.15;
-    const normalInterval = Math.max(0.28, this.config.enemySpawnInterval * Math.pow(0.88, Math.floor(difficultyTime / 15))) / density;
-    const openingInterval = 0.86 - 0.26*Math.min(1,difficultyTime/100);
-    const spawnInterval = !this.recruitmentUnlocked ? Math.max(normalInterval,openingInterval) : Math.max(normalInterval,openingInterval*Math.max(0,1-(this.state.level-RECRUIT_LEVEL)/8));
+    const spawnInterval = enemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval);
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer = 0;
@@ -310,12 +307,13 @@ export default class GameEngine {
   spawnBoss() {
     const boss = new Enemy(this.width / 2, -60, "boss");
     const stage = Math.max(1,this.bossSpawnCount+1);
-    const openingBossScale = this.bossSpawnCount===0 ? .58 : !this.recruitmentUnlocked ? .72 : 1;
-    boss.maxHp = Math.round(900 * 1.04 * 0.8 * (1+stage*.45+Math.floor(stage/10)*1.5)*openingBossScale);
+    const openingBossScale = bossScale(stage,this.recruitmentUnlocked);
+    boss.stage=stage;
+    boss.maxHp = Math.round(900 * 1.04 * 0.8 * (1+stage*.38+Math.max(0,stage-10)*.12)*Math.pow(1.12,Math.max(0,(stage-12)/6))*openingBossScale);
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8);
     boss.radius = 52;
-    boss.damage = (25 + stage * 5)*openingBossScale;
+    boss.damage = (25 + stage * 4.5)*openingBossScale;
     boss.score = 2500;
     boss.xp = 60;
     boss.colorId = BOSS_COLOR_ORDER[this.bossSpawnCount % BOSS_COLOR_ORDER.length];
@@ -335,8 +333,8 @@ export default class GameEngine {
     const x=this.width*.72,y=this.height*.24;
     const v=new Enemy(x,y,'normal',t,false);
     const colorId=Object.keys(COLORS).filter(c=>c!=='rainbow')[Math.floor(Math.random()*6)];
-    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:35,maxHp:35,speed:20,damage:5,recruitTutorial:true,recruitShield:8});
-    this.enemies.push(v);this.nextRecruitTutorialTime=t+12;
+    Object.assign(v,{shape:'triangle',colorId,color:COLORS[colorId].hex,capturable:true,radius:32,hp:35,maxHp:35,speed:20,damage:5,recruitTutorial:true,recruitShield:12});
+    this.enemies.push(v);this.nextRecruitTutorialTime=t+16;
   }
 
   spawnEnemy() {
@@ -378,11 +376,7 @@ export default class GameEngine {
       enemy.arenaWidth=this.width;enemy.vx=direction*720;enemy.vy=(endY-startY)*720/(this.width+2*enemy.radius);
       this.enemies.push(enemy);return;
     }
-    const difficultyStage = Math.floor(this.state.elapsedTime / 15);
-    const openingBlend = this.recruitmentUnlocked?Math.max(0,Math.min(1,(this.state.level-RECRUIT_LEVEL+2)/8)):0;
-    const hpMultiplier = (1+difficultyStage*(.055+.105*openingBlend)+Math.floor(difficultyStage/20)*.8)*Math.pow(1.20,Math.max(0,Math.floor((difficultyStage-12)/8)));
-    const speedMultiplier = Math.min(2,.82+.18*openingBlend+difficultyStage*.035);
-    const damageMultiplier = (.62+.38*openingBlend+difficultyStage*.09);
+    const {hp:hpMultiplier,speed:speedMultiplier,damage:damageMultiplier}=enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
     enemy.maxHp = Math.round(enemy.maxHp * hpMultiplier);
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
@@ -398,7 +392,7 @@ export default class GameEngine {
     if (!nearestEnemy) return;
     const laserTarget = nearestEnemy;
 
-    const base=weapon.damage;weapon.damage*=this.damageBonus;
+    const base=weapon.damage;weapon.damage*=this.damageBonus*(1+bodyDamageBonus(this.state.level));
     const fired=this.weaponManager.fireWeapon("laser", this.player, laserTarget);weapon.damage=base;
     if (fired) {
       if(this.enemies.some(b=>b.alive&&b.isBoss&&b.colorId==='blue'&&Math.hypot(b.x-this.player.x,b.y-this.player.y)<220))weapon.cooldownRemaining*=1.3;
@@ -432,6 +426,7 @@ export default class GameEngine {
 
     for (const projectile of projectiles) {
       for (const enemy of this.enemies) {
+        if(projectile.destroyed)break;
         if (!enemy.alive || enemy.isComet || enemy.recruitShield>0) continue;
 
         if(projectile.fleetHit && projectile.canHit(enemy))this.fleet.applyHitEffect(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy);
@@ -460,7 +455,7 @@ export default class GameEngine {
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
     this.state.addKill(reward.score);
-    this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(enemy.isBoss){this.bossKills++;if(this.bossKills===1&&!this.unlockShown){this.unlockNotice=true;this.pause();}}
+    this.state.addExperience(reward.xp);this.fleet.gainXp(reward.xp);if(enemy.isBoss){this.bossKills++;if(!this.firstBossDefeated&&(enemy.stage===1||(!enemy.stage&&enemy.colorId==='red'))){this.firstBossDefeated=true;this.recruitUnlockedAt=this.state.elapsedTime;this.nextBossTime=Math.max(this.nextBossTime,this.state.elapsedTime+BOSS_INTERVAL);this.unlockNotice=true;this.pause();}}
     const amount = Math.round(({ normal: 10, fast: 13, tank: 24, boss: 90 }[enemy.type] ?? 10) * (1 + this.fleet.bonuses.gold)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1));
     this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
@@ -469,7 +464,7 @@ export default class GameEngine {
   getShop() {
     const w = this.weaponManager.weapons.laser;
     const definitions = [
-      { id: "damage", name: "공격력", icon: "⚔", base: 20, max: 25, value: w.damage.toFixed(1), next: (w.damage + 5).toFixed(1) },
+      { id: "damage", name: "공격력", icon: "⚔", base: 20, max: 25, value: (w.damage*this.damageBonus*(1+bodyDamageBonus(this.state.level))).toFixed(1), next: ((w.damage+5)*this.damageBonus*(1+bodyDamageBonus(this.state.level))).toFixed(1) },
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 25, max: 12, value: (1 / w.cooldown).toFixed(2), next: (1 / Math.max(0.20, w.cooldown * 0.90)).toFixed(2) },
       { id: "piercing", name: "관통", icon: "➤", base: 90, max: 5, value: String(w.piercing), next: String(w.piercing + 1) },
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 20, max: 20, value: String(this.player.maxHp), next: String(this.player.maxHp + 20) },
@@ -506,7 +501,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        if (enemy.alive) {const before=this.player.hp;this.player.takeDamage(enemy.damage * (1 - this.fleet.bonuses.defense));if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
+        if (enemy.alive) {const before=this.player.hp;this.player.takeDamage(enemy.damage * (1 - 0));if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
       }
     }
 

@@ -1,3 +1,4 @@
+import GameGuide from "./games/star-breaker/GameGuide.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { cloud, localRead, localWrite, localRemove } from "./account.js";
 import { COLORS, SHAPES } from "./games/star-breaker/core/Fleet.js";
@@ -14,12 +15,13 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
+  const [showGuide,setShowGuide]=useState(false);
   const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(!cloud),[loginOpen,setLoginOpen]=useState(false),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMessage,setAuthMessage]=useState(''),[authBusy,setAuthBusy]=useState(false),[saveStatus,setSaveStatus]=useState(''),[resumeData,setResumeData]=useState(null),[saved,setSaved]=useState(null),[newConfirm,setNewConfirm]=useState(false),[showCollection,setShowCollection]=useState(false);
   const [profile,setProfile]=useState(()=>localRead('star-rush-guest-profile')||{collection:[],best:0});
   const profileRef=useRef(profile),savedRef=useRef(null),userRef=useRef(undefined),queue=useRef(Promise.resolve()),revision=useRef(0);
   const persist=(id,snapshot,stats)=>{if(!id)return Promise.resolve();const localOk=localWrite('star-rush-account-'+id,{snapshot,profile:stats,updatedAt:Date.now()});const payload={user_id:id,snapshot,profile:stats,updated_at:new Date().toISOString()};queue.current=queue.current.catch(()=>{}).then(async()=>{if(userRef.current!==id)return;const {error}=await cloud.from('star_rush_saves').upsert(payload,{onConflict:'user_id'});if(error){const failure=new Error(error.message);failure.localSaved=localOk;throw failure;}});return queue.current;};
   useEffect(()=>{if(!cloud)return;let mounted=true;const load=async s=>{if(!mounted)return;const id=s?.user?.id||null;if(userRef.current===id){setSession(s);return;}const token=++revision.current;userRef.current=id;setSession(s);setAuthReady(false);setSaveStatus('');if(!id){const guest=localRead('star-rush-guest-profile')||{collection:[],best:0};profileRef.current=guest;setProfile(guest);savedRef.current=null;setSaved(null);setAuthReady(true);return;}let record=localRead('star-rush-account-'+id);try{const {data,error}=await cloud.from('star_rush_saves').select('snapshot,profile,updated_at').eq('user_id',id).maybeSingle();if(error)throw error;if(data&&(!record||Date.parse(data.updated_at)>=record.updatedAt))record={snapshot:data.snapshot,profile:data.profile,updatedAt:Date.parse(data.updated_at)};}catch{if(mounted&&revision.current===token)setSaveStatus('클라우드 연결 불가 · 이 기기의 저장 기록을 사용합니다.');}if(!mounted||revision.current!==token)return;const stats=record?.profile||{collection:[],best:0};profileRef.current=stats;setProfile(stats);const snapshot=record?.snapshot?.version===20?record.snapshot:null;savedRef.current=snapshot;setSaved(snapshot);setAuthReady(true);};
-    const {data:{subscription}}=cloud.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>load(s),0);});cloud.auth.getSession().then(({data})=>load(data.session));return()=>{mounted=false;subscription.unsubscribe();};},[]);
+    const {data:{subscription}}=cloud.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>load(s),0);});cloud.auth.getSession().then(({data,error})=>{if(error)throw error;return load(data.session);}).catch(()=>{if(mounted&&userRef.current===undefined){setAuthReady(true);setSaveStatus("로그인 연결 불가 · 게스트 플레이 가능");}});return()=>{mounted=false;subscription.unsubscribe();};},[]);
   const openLogin=()=>{setAuthMode('login');setAuthMessage('');setLoginOpen(true);};
   const submitAuth=async e=>{e.preventDefault();if(!cloud||authBusy)return;setAuthBusy(true);setAuthMessage('');try{const response=authMode==='signup'?await cloud.auth.signUp({email,password}):await cloud.auth.signInWithPassword({email,password});if(response.error)throw response.error;if(response.data.session){setLoginOpen(false);setPassword('');}else setAuthMessage('가입 확인 메일을 확인한 후 로그인해 주세요.');}catch(err){setAuthMessage(err.message||'로그인에 실패했습니다.');}finally{setAuthBusy(false);}};
   const saveGame=async snapshot=>{const id=userRef.current;if(!id)return;savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
@@ -88,12 +90,13 @@ export default function App() {
             {saved?"새로 하기":"게임 시작하기"} <ChevronRight size={20} />
           </button>
 
+          <button className="install-button home-guide-button" onClick={()=>setShowGuide(true)}>▤ 게임 설명 · 플레이 가이드</button>
           {saved&&session&&<div className="v20-resume"><button className="start-button" disabled={!authReady} onClick={()=>launch(saved)}>이어하기 <ChevronRight size={20}/></button><small>Lv.{saved.state.level} · {Math.floor(saved.state.elapsedTime/60)}분 {Math.floor(saved.state.elapsedTime%60)}초 · {saved.gold} G · 부하 {saved.units.length}/6</small><small>{new Date(saved.savedAt).toLocaleString('ko-KR')} 저장</small></div>}
           {!session&&<p className="v20-login-hint">로그인하면 진행 상황을 저장하고 이어서 플레이할 수 있습니다. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            오늘의 무료 도전 기회 <strong>3회</strong>
+            현재 버전 <strong>무료 플레이</strong>
           </div>
         </section>
 
@@ -104,7 +107,7 @@ export default function App() {
             </div>
             <div>
               <h3>고스트 대결</h3>
-              <p>친구의 플레이 기록에 도전하세요.</p>
+              <p>준비 중 · 친구 기록 도전</p>
             </div>
             <ChevronRight />
           </div>
@@ -115,7 +118,7 @@ export default function App() {
             </div>
             <div>
               <h3>전체 랭킹</h3>
-              <p>최고의 플레이어를 확인하세요.</p>
+              <p>개인 최고 점수 {(profile.best||0).toLocaleString()} · 전체 랭킹 준비 중</p>
             </div>
             <ChevronRight />
           </div>
@@ -126,7 +129,7 @@ export default function App() {
             </div>
             <div>
               <h3>친구와 경쟁</h3>
-              <p>기록을 공유하고 승부하세요.</p>
+              <p>준비 중 · 친구 기록 공유</p>
             </div>
             <ChevronRight />
           </div>
@@ -144,6 +147,7 @@ export default function App() {
         <br/>
         © 2026 PLAYGROUND. PLAY YOUR BEST.
       </footer>
+      {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]}/>}
       {newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>setNewConfirm(false)}>취소</button><button onClick={()=>{setNewConfirm(false);clearGame();launch();}}>새로 하기</button></div></div>}
       {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>로그인하면 게임 진행 상황을 저장하고 이어할 수 있습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={()=>setLoginOpen(false)}>닫기</button></div></div>}
       {showCollection&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>함대 도감 {profile.collection?.length||0}/24</h2><div className="v20-collection">{Object.entries(SHAPES).flatMap(([shape,sh])=>Object.entries(COLORS).filter(([id])=>id!=='rainbow').map(([id,c])=><div key={id+shape} title={c.name+' '+sh.name} style={{color:profile.collection?.includes(id+':'+shape)?c.hex:'#657084'}}>{profile.collection?.includes(id+':'+shape)?sh.symbol:'?'}</div>))}</div><button onClick={()=>setShowCollection(false)}>닫기</button></div></div>}

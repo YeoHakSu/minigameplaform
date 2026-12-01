@@ -598,3 +598,29 @@ html.star-breaker-playing body {
 .tower-level-caption{display:flex;justify-content:space-between;gap:3px;font-size:10px;line-height:1.15;color:#c6dff8;white-space:nowrap}
 .tower-level-hud .v20-xp{height:5px;margin:3px 0 0}
 @media(max-width:320px){.tower-level-hud{gap:5px;padding-inline:4px}.tower-level-caption{font-size:9px}}
+
+/* V26 visual field manual, shared by lobby and paused game. */
+.home-guide-button{border-color:#6595c8;color:#d9efff;background:#203b59;font-weight:800}
+.game-guide-overlay{position:fixed;inset:0;z-index:10010;background:#030813e8;display:flex;justify-content:center;align-items:center;padding:10px;box-sizing:border-box;touch-action:pan-y}
+.game-guide{width:min(100%,620px);height:min(92dvh,850px);min-height:0;display:flex;flex-direction:column;overflow:hidden;color:#e7f1ff;background:#101b2e;border:1px solid #527ca8;border-radius:15px;box-shadow:0 20px 60px #0009;text-align:left;touch-action:pan-y;font-family:system-ui,sans-serif}
+.guide-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;background:#172a43;border-bottom:1px solid #365878}
+.guide-header small{font-size:10px;letter-spacing:1.3px;color:#8bb8e5}.guide-header h2{font-size:23px;margin:2px 0;color:#b3edff}.guide-header p{font-size:11px;margin:0;color:#a9c5df}
+.game-guide button{border:1px solid #466d92;color:#e7f4ff;background:#233953;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:9px 10px;touch-action:manipulation}
+.guide-header button{font-size:23px;line-height:1;padding:6px 12px}
+.guide-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;background:#0d192b}
+.guide-tabs button[aria-pressed=true]{background:#294f75;border-color:#8edaff;color:#fff}
+.guide-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px;display:block}
+.guide-section{padding:12px;margin:0 0 10px;background:#17263c;border:1px solid #334e6e;border-radius:9px}
+.guide-section h3{font-size:16px;color:#9ce9ff;margin:0 0 10px}.guide-section p{font-size:13px;line-height:1.55;margin:6px 0;color:#c3d4e9}.guide-section .guide-muted{font-size:11px;color:#94abc3}
+.guide-step,.guide-color{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #314660}.guide-step:last-child,.guide-color:last-child{border:0}.guide-step>b{background:#24486e;color:#a4e7ff;border-radius:7px;padding:10px}.guide-step>div,.guide-color>div{flex:1;min-width:0}.guide-step strong,.guide-color strong{font-size:14px}.guide-step p,.guide-color p{margin:3px 0}.guide-step svg,.guide-color svg{flex:0 0 auto}
+.guide-demo{background:#0a1427;border:1px solid #42638b;border-radius:8px;padding:8px}.guide-demo-top,.guide-demo-vitals{display:flex;gap:4px;justify-content:space-between;font-size:11px;align-items:center;padding:4px}.guide-demo-top b{color:#9eeaff}.guide-demo-vitals b{background:#74304d;padding:5px;border-radius:4px}.guide-demo-vitals b:last-child{background:#47371f;color:#ffdc86}.guide-demo>svg{width:100%;height:auto;display:block}
+.guide-shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.guide-shapes>div{display:grid;justify-items:center;text-align:center;background:#0e1b2e;border-radius:6px;padding:5px 2px;gap:3px}.guide-shapes b{font-size:12px}.guide-shapes small{font-size:10px;color:#c1d8ed;line-height:1.2}
+.guide-data-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px solid #314660}.guide-data-row strong{text-align:right;color:#e6f2ff}
+.guide-bar-row{display:grid;grid-template-columns:40px 1fr 50px;gap:8px;align-items:center;font-size:12px;padding:5px 0}.guide-bar-row b{text-align:right}.guide-bar{height:11px;border-radius:5px;background:#0b1728;overflow:hidden}.guide-bar i{display:block;height:100%;border-radius:5px}
+.guide-build{padding:8px 0;border-bottom:1px solid #314660}.guide-build-shapes{display:flex;justify-content:space-between;gap:2px;background:#0d1b30;padding:4px;border-radius:6px}.guide-build-shapes svg{max-width:15%;height:auto}
+.guide-collection{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.guide-collection>div{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d1b30;min-height:65px;border-radius:6px;padding:4px;text-align:center}.guide-collection small{font-size:10px}.guide-collection .unseen{color:#728ba6}.guide-collection .unseen span{font-size:24px}
+.guide-footer{padding:8px 10px;background:#14243a;border-top:1px solid #365878}.guide-footer button{width:100%;background:#2a5278;font-size:14px}
+.tower-actions .tower-guide-button{font-size:15px;font-weight:900;color:#a7eeff;min-width:26px;padding:2px 5px}
+.tower-level-caption{font-size:clamp(8px,2.7vw,11px)}.tower-level-caption span:first-child{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:360px){.rush-wordmark{letter-spacing:.3px;font-size:11px}.tower-actions{gap:2px}.tower-actions button{padding:2px 4px;font-size:9px}.game-guide-overlay{padding:5px}.guide-section{padding:9px}}
+@media(max-height:560px){.game-guide{height:96dvh}.guide-header{padding:5px 10px}.guide-header h2{font-size:17px}.guide-header p{display:none}.guide-tabs{padding:4px}.guide-tabs button{padding:4px}.guide-footer{padding:4px}}
