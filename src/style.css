@@ -564,3 +564,16 @@ html.star-breaker-playing body {
 .fleet-controls .command-fleetDamage{--accent:#8cecff}
 .v20-unit-actions span{font-size:10px;color:#9bc9e9;align-self:center}
 @media(max-height:560px){.fleet-controls-panels{height:min(132px,37dvh);max-height:37dvh}.fleet-controls .command-grid{grid-auto-rows:43px;gap:4px}.fleet-controls .command-action{height:43px}}
+
+/* V23: prominent vitals and brief peripheral damage feedback */
+.tower-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tower-vitals{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(108px,1fr);align-items:stretch;gap:6px;margin-top:4px}
+.tower-vitals .tower-hp{height:32px;line-height:32px;font-size:clamp(13px,3.6vw,18px);font-weight:900;margin:0;border:1px solid #ff82a1;border-radius:7px;background:#351729;box-shadow:0 0 8px #e45c7f30;font-variant-numeric:tabular-nums}
+.tower-vitals .tower-hp>div{background:linear-gradient(180deg,#f4869e,#ba315e)}
+.tower-vitals .tower-hp span{color:#fff;text-shadow:0 1px 3px #14040c,0 0 4px #14040c}
+.tower-vitals .tower-gold{display:flex;justify-content:center;align-items:center;gap:4px;min-width:0;white-space:nowrap;background:linear-gradient(150deg,#3b301e,#1e1b24);border:1px solid #b88c46;border-radius:7px;padding:0 5px;color:#ffd773}
+.tower-vitals .tower-gold small{font-size:9px;font-weight:700;color:#dbb576}
+.tower-vitals .tower-gold b{font-size:clamp(14px,4vw,20px);font-weight:900;color:#ffe49c;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #d98b3555}
+.tower-damage-flash{position:absolute;inset:0;z-index:44;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,24,45,.055) 0%,rgba(255,24,45,.10) 57%,rgba(255,24,45,.32) 100%);box-shadow:inset 0 0 26px #ff35484d}
+@media(max-height:560px){.tower-vitals .tower-hp{height:24px;line-height:24px;font-size:12px}.tower-vitals .tower-gold b{font-size:13px}.tower-vitals{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){.tower-damage-flash{display:none}}

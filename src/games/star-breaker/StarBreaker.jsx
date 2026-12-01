@@ -12,6 +12,8 @@ const GAME_CONFIG = {
 
 export default function StarBreaker({ onExit, autoStart = false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null }) {
   const canvasRef = useRef(null);
+  const damageFlashRef=useRef(null);
+  const seenHitRef=useRef(-Infinity);
   const screenRef = useRef(null);
   const arenaRef = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -196,6 +198,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
     const engine = new GameEngine(canvas, GAME_CONFIG);
 
     engineRef.current = engine;
+    seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
 
     engine.musicMuted = musicMuted;
@@ -320,6 +323,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
       setScore(engine.state.score);
       setKills(engine.state.kills);
       setHp(Math.ceil(engine.player.hp));
+      if(engine.lastHitTime>seenHitRef.current){seenHitRef.current=engine.lastHitTime;damageFlashRef.current?.animate?.([{opacity:0.72},{opacity:0}],{duration:320,easing:"ease-out"});}
       setGold(engine.gold);
       syncFleet(engine);
       setShop(engine.getShop());
@@ -353,6 +357,7 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
 
   return (
     <main ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen ${started ? "tower-active" : ""}`}>
+      <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       <div className="tower-shell">
         <header className="tower-top">
           <div className="tower-title"><button onClick={requestExit} disabled={rewardStatus === "watching" || rewardStatus === "test"} aria-label="메인 메뉴">←</button><strong className="rush-wordmark">✦ STAR RUSH ✦</strong><div className="tower-actions"><button onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? "전체화면 종료" : "전체화면"}>{fullscreen ? "⤡" : "⛶"}</button><button onClick={toggleMusic} aria-pressed={!musicMuted}>{musicMuted ? "BGM OFF" : "BGM ON"}</button></div></div>
@@ -362,9 +367,9 @@ export default function StarBreaker({ onExit, autoStart = false, resumeData=null
             <div><small>TIME · Lv.{level}</small><b>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</b></div>
             <div><small>SCORE</small><b>{score.toLocaleString()}</b></div>
             <div><small>KILLS</small><b>{kills}</b></div>
-            <div className="tower-gold"><small>GOLD</small><b>◆ {gold}</b></div>
+            
           </div>
-          <div className="v20-xp" title="본체 경험치"><i style={{width:`${Math.min(100,xpProgress*100)}%`}}/></div><div className="tower-hp"><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>HP {hp} / {maxHp}</span></div>
+          <div className="v20-xp" title="본체 경험치"><i style={{width:`${Math.min(100,xpProgress*100)}%`}}/></div><div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width: `${Math.max(0, Math.min(100, hp / maxHp * 100))}%`}}/><span>♥ HP {hp} / {maxHp}</span></div><div className="tower-gold"><small>GOLD</small><b>◆ {gold.toLocaleString("ko-KR")}</b></div></div>
         </header>
         <div ref={arenaRef} className="tower-arena">
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} aria-label="전투 화면: 색상 도형이나 무지개 혜성을 터치해 영입. 흰색 원형은 영입 불가" />
