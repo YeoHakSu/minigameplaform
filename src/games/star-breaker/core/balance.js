@@ -17,7 +17,7 @@ export function healBonus(raw,maxHp){return Math.max(0,Math.min(raw,Math.max(0,m
 // Visual ranks are tied to elapsed simulation time, not frame rate or player speed.
 export function threatTier(t){return Math.min(5,Math.max(0,Math.floor((t-60)/90)));}
 export function lateThreat(t){return 1+Math.max(0,t-150)/480;}
-export function coreVisualTier(upgrades,level,revives){return Math.min(5,Math.max(0,Math.floor(((upgrades?.damage||0)+(upgrades?.attackSpeed||0)+(upgrades?.piercing||0))/3)+Math.floor((level||1)/15)+2*(revives||0)));}
+export function coreVisualTier(upgrades,level,revives){return Math.min(5,Math.max(0,Math.floor(Object.values(upgrades||{}).reduce((a,b)=>a+b,0)/60)+Math.floor((level||1)/45)+Math.min(1,revives||0)));}
 export function hpLabel(hp){const n=Math.max(0,Math.ceil(hp));if(n<1000)return String(n);for(const [v,s] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(n>=v)return (n/v).toFixed(n/v<10?1:0).replace(/\.0$/,'')+s;return String(n);}
 
 export const COMBAT_SCALE_VERSION=1;

@@ -1,7 +1,7 @@
 import {bossHealth,BOSS_INTERVAL,FIRST_BOSS_TIME,BOSS_ORDER} from './balance.js';
 export const FREE_SPEEDS=Object.freeze([.5,1,2,3]);
 export function allowedSpeed(value){return FREE_SPEEDS.includes(value)?value:1;}
-export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?allowedRunSpeed(engine.speed,engine.lifeClaims):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
+export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?allowedRunSpeed(engine.speed,engine.lifeClaims,engine.betaMode):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
 export const lifeGoal=earned=>Math.ceil(100*Math.pow(1.6,Math.max(0,earned||0))-1e-9);
 export const lifePower=used=>Math.pow(2,Math.max(0,used||0));
 export const lifeChargeFor=type=>({normal:1,fast:2,tank:3,boss:25}[type]??1);
@@ -48,12 +48,12 @@ export const COLOR_RELICS=Object.freeze([
  ['blue','빙결의 핵','모든 적 이동속도 60% 감소'],
  ['purple','번개의 핵','공격 적중 시 주변 적 최대 2기에게 피해 50% 연쇄']
 ].map(([color,name,effect])=>({id:'color:'+color,name,effect,description:'해당 색 육각형 MAX + 무지개 재료 1개 · 두 재료 소모',mode:'fusion',requirements:[req(color,'hexagon',0,10),req('rainbow')]})));
-export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,mode:'fleet',description:'해당 도형 6기 동시 배치 · 색상 무관',requirements:repeat(6,req(null,SET_SHAPES[i])),effect:i===0?'골드 획득 +10%':(i+2)+'배속 해금'}))];
+export const RELICS=[...COLOR_RELICS,{id:'color:rainbow',name:'무지개 코어',description:'색상 유물 6개 모두 획득',effect:'6색 유물의 보너스 효과 20% 강화 · 공격속도 +20% · 치명타 피해 +20%',mode:'final',requirements:SET_COLORS.map(c=>req(c,'hexagon'))},...LIFE_SETS.filter(s=>s.mode==='collection').map((s,i)=>({...s,mode:'fleet',name:i===1?'완성된 함대':s.name,description:i===1?'전투 슬롯 6기 동시 배치 · 색상·도형·레벨 무관':'해당 도형 6기 동시 배치 · 색상 무관',requirements:repeat(6,req(null,i===1?null:SET_SHAPES[i])),effect:i===0?'골드 획득 +10%':(i+2)+'배속 해금'}))];
 export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a.shape==='hexagon'&&(a.level||1)>=10&&b.colorId==='rainbow'&&SET_COLORS.includes(a.colorId)&&!claims.has('color:'+a.colorId)?a.colorId:null;}
 export function relicBonuses(claims=new Set()){const rainbow=claims.has('color:rainbow'),m=rainbow?1.2:1,has=c=>claims.has('color:'+c);return {damage:1+(has('red')?m:0),crit:has('orange')?.5*m:0,gold:(1+(has('yellow')?m:0))*(claims.has('shape:triangle')?1.1:1),heal:has('green')?.03*m:0,slow:has('blue')?.6*m:0,chain:has('purple')?.5*m:0,speed:rainbow?.2:0,critDamage:rainbow?.2:0};}
 export function relicProgress(collection=new Set(),units=[],claims=new Set(),rainbow=0,storage=[]){return RELICS.map(s=>{const current=s.mode==='final'?SET_COLORS.map(c=>claims.has('color:'+c)):s.mode==='fusion'?[ [...units,...storage.filter(Boolean)].some(u=>matches(u,s.requirements[0])),rainbow>0]:fleetLights(s.requirements,units);const claimed=claims.has(s.id);const lights=claimed?current.map(()=>true):current;return {...s,lights,count:lights.filter(Boolean).length,claimed};});}
 export function awardRelics(e){for(const s of relicProgress(e.collection,e.fleet?.units||[],e.lifeClaims,e.fleet?.rainbow||0,e.fleet?.storage||[]))if(s.mode!=='fusion'&&s.count===s.requirements.length&&!e.betaDisabled?.has(s.id))e.lifeClaims.add(s.id);}
-export function runSpeeds(claims=new Set()){return [.5,1,2,...SET_SHAPES.slice(1).map((s,i)=>claims.has('shape:'+s)?i+3:null).filter(v=>v!==null)];}
-export function allowedRunSpeed(value,claims){return runSpeeds(claims).includes(value)?value:1;}
+export function runSpeeds(claims=new Set(),beta=false){if(beta)return [.5,1,2,3,4,5];return [.5,1,2,...SET_SHAPES.slice(1).map((s,i)=>claims.has('shape:'+s)?i+3:null).filter(v=>v!==null)];}
+export function allowedRunSpeed(value,claims,beta=false){return runSpeeds(claims,beta).includes(value)?value:1;}
 export function trialRows(e){return TRIALS.map(t=>{const status=e.trialStatus?.[t.id]||(e.state.elapsedTime>=t.deadline?'expired':'ready');return {...t,status,left:Math.max(0,Math.ceil((status==='active'?e.trialEnd:t.deadline)-e.state.elapsedTime))};});}
 export function trialPower(used){return lifePower(Math.max(0,Math.min(MAX_TRIAL_LIVES,Math.floor(Number(used)||0))));}

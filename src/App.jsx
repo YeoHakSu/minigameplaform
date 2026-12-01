@@ -26,6 +26,8 @@ export default function App() {
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false);
   const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(!cloud),[loginOpen,setLoginOpen]=useState(false),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMessage,setAuthMessage]=useState(''),[authBusy,setAuthBusy]=useState(false),[saveStatus,setSaveStatus]=useState(''),[resumeData,setResumeData]=useState(null),[saved,setSaved]=useState(()=>localRead('star-rush-guest-save')||null),[newConfirm,setNewConfirm]=useState(false),[showCollection,setShowCollection]=useState(false);
+  const [betaMode,setBetaMode]=useState(false);
+  const normalSaved=saved&&!saved.betaUsed?saved:null;
   const [profile,setProfile]=useState(()=>localRead('star-rush-guest-profile')||{collection:[],best:0});
   const profileRef=useRef(profile),savedRef=useRef(saved),userRef=useRef(undefined),queue=useRef(Promise.resolve()),revision=useRef(0);
   const persist=(id,snapshot,stats)=>{if(!id)return Promise.resolve();const localOk=localWrite('star-rush-account-'+id,{snapshot,profile:stats,updatedAt:Date.now()});const payload={user_id:id,snapshot,profile:stats,updated_at:new Date().toISOString()};queue.current=queue.current.catch(()=>{}).then(async()=>{if(userRef.current!==id)return;const {error}=await cloud.from('star_rush_saves').upsert(payload,{onConflict:'user_id'});if(error){const failure=new Error(error.message);failure.localSaved=localOk;throw failure;}});return queue.current;};
@@ -36,8 +38,8 @@ export default function App() {
   const saveGame=async snapshot=>{const id=userRef.current;if(!id){if(!localWrite('star-rush-guest-save',snapshot))throw Error('저장 실패');savedRef.current=snapshot;setSaved(snapshot);return;}savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
   const updateProfile=patch=>{const old=profileRef.current;const next={collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(next.best===old.best&&next.collection.length===(old.collection||[]).length)return;profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('도감 클라우드 동기화 실패'));else localWrite('star-rush-guest-profile',next);};
-  const launch=(data=null)=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
-  const newGame=()=>{if(saved)setNewConfirm(true);else launch();};
+  const launch=(data=null,beta=false)=>{setBetaMode(beta);if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
+  const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);launch();}};
   const [fullscreen,setFullscreen]=useState(false);
   const [fullscreenHint,setFullscreenHint]=useState("");
   useEffect(()=>{const sync=()=>setFullscreen(Boolean(document.fullscreenElement||document.webkitFullscreenElement));document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync);sync();return()=>{document.removeEventListener('fullscreenchange',sync);document.removeEventListener('webkitfullscreenchange',sync);};},[]);
@@ -63,7 +65,7 @@ export default function App() {
 
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart resumeData={resumeData} accountId={session?.user?.id||null} onSave={saveGame} onClear={clearGame} profile={profile} onProfile={updateProfile} onExit={() => {if(document.fullscreenElement||document.webkitFullscreenElement){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}}setActiveGame(null);}} />;
+    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart betaMode={betaMode} resumeData={resumeData} accountId={session?.user?.id||null} onSave={betaMode?undefined:saveGame} onClear={betaMode?undefined:clearGame} profile={profile} onProfile={betaMode?undefined:updateProfile} onExit={() => {if(document.fullscreenElement||document.webkitFullscreenElement){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}}setActiveGame(null);}} />;
   }
 
   return localizeTree(
@@ -98,11 +100,12 @@ export default function App() {
             className="start-button"
             disabled={!authReady} onClick={newGame}
           >
-            {saved?"새로 하기":"게임 시작하기"} <ChevronRight size={20} />
+            새로하기 <ChevronRight size={20} />
           </button>
 
           
-          {saved&&<div className="v20-resume"><button className="start-button" disabled={!authReady} onClick={()=>launch(saved)}>이어하기 <ChevronRight size={20}/></button><small>Lv.{saved.state.level} · {Math.floor(saved.state.elapsedTime/60)}m {Math.floor(saved.state.elapsedTime%60)}s · {saved.gold} G · 부하 {saved.units.length}/6</small><small>{new Date(saved.savedAt).toLocaleString(locale)} 저장</small></div>}
+          <div className="v20-resume"><button className="start-button" disabled={!authReady||!normalSaved} onClick={()=>launch(normalSaved)}>이어하기 <ChevronRight size={20}/></button>{normalSaved&&<><small>Lv.{normalSaved.state.level} · {Math.floor(normalSaved.state.elapsedTime/60)}m {Math.floor(normalSaved.state.elapsedTime%60)}s · {Math.floor(normalSaved.gold)} G · 부하 {normalSaved.units.length}</small><small>{new Date(normalSaved.savedAt).toLocaleString(locale)} 저장</small></>}</div>
+          <button className="start-button v44-beta-start" disabled={!authReady} onClick={()=>launch(null,true)}>⚗ 베타테스트 <ChevronRight size={20}/></button><small className="v44-beta-hint">전체 슬롯·배속 해금 · 도형 출현율 10배 · 저장/기록 제외</small>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
@@ -146,7 +149,7 @@ export default function App() {
           </div>
         </section>
 
-        <button className="install-button" onClick={()=>setShowCollection(true)}>함대 도감 {profile.collection?.length||0}/24 · 최고 점수 {(profile.best||0).toLocaleString()}</button>
+        <p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
         <section className="coming-soon">
           <Swords size={20} />
           <span>YOUR RECORD. YOUR CHALLENGE.</span>
@@ -163,7 +166,6 @@ export default function App() {
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]} locale={locale}/>}
       {newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>setNewConfirm(false)}>취소</button><button onClick={()=>{setNewConfirm(false);clearGame();launch();}}>새로 하기</button></div></div>}
       {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>로그인하면 게임 진행 상황을 저장하고 이어할 수 있습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={()=>setLoginOpen(false)}>닫기</button></div></div>}
-      {showCollection&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>함대 도감 {profile.collection?.length||0}/24</h2><div className="v20-collection">{Object.entries(SHAPES).flatMap(([shape,sh])=>Object.entries(COLORS).filter(([id])=>id!=='rainbow').map(([id,c])=><div key={id+shape} title={c.name+' '+sh.name} style={{color:profile.collection?.includes(id+':'+shape)?c.hex:'#657084'}}>{profile.collection?.includes(id+':'+shape)?sh.symbol:'?'}</div>))}</div><button onClick={()=>setShowCollection(false)}>닫기</button></div></div>}
     </div>,locale
   );
 }

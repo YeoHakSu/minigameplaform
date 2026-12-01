@@ -1,4 +1,4 @@
-import {BOSS_RECRUIT_CHANCE,SHAPE_SPAWN_MULTIPLIER} from './betaConfig.js';
+import {BOSS_RECRUIT_CHANCE,BOSS_RECRUIT_COST,shapeSpawnMultiplier} from './betaConfig.js';
 import {queueAllows,consumeReservation} from './recruitQueue.js';
 import {FLEET_BASE_DAMAGE} from "./balance.js";
 import { CAPTURE_BASE, CAPTURE_STEP, SYNERGY_LEVEL, RANK_ATTACK, RANK_SPECIAL, MATERIAL_XP_VALUES, capturePrice, specialValue, goldBonus, healBonus } from "./balance.js";
@@ -59,16 +59,17 @@ export const RAINBOW_CHANCE = .00023;
 export const GRUNT_CHANCE = .95;
 export const SHOT_COUNT = {triangle:1,square:2,pentagon:1,hexagon:2};
 const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
-export function randomIdentity(random=Math.random, elapsed=0, unlocked=true) {
+export function randomIdentity(random=Math.random, elapsed=0, unlocked=true,beta=false) {
+  const multiplier=shapeSpawnMultiplier(beta);
   if(!unlocked)return {shape:'circle',colorId:'white',capturable:false};
   const extra=elapsed<300?0:elapsed<600?2:elapsed<1200?5:elapsed<1800?10:18;
   // Integer buckets prevent rounding gaps at very small probabilities.
   let roll=Math.floor(random()*100000);
-  const gruntWeight=100000-Math.round((1-GRUNT_CHANCE)*100000)*SHAPE_SPAWN_MULTIPLIER-extra*SHAPE_SPAWN_MULTIPLIER;
+  const gruntWeight=100000-Math.round((1-GRUNT_CHANCE)*100000)*multiplier-extra*multiplier;
   if(roll<gruntWeight)return {shape:'circle',colorId:'white',capturable:false};
   roll-=gruntWeight;
   for(const [shape,weight] of Object.entries(SHAPE_WEIGHTS)){
-    const count=(Math.round(weight*1000)+(shape==='hexagon'?extra:0))*SHAPE_SPAWN_MULTIPLIER;
+    const count=(Math.round(weight*1000)+(shape==='hexagon'?extra:0))*multiplier;
     if(roll<count)return {shape,colorId:colorIds[Math.floor(random()*colorIds.length)],capturable:true};
     roll-=count;
   }
@@ -93,14 +94,15 @@ export function isCapturableEnemy(enemy){
 }
 export default class Fleet {
   constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.autoFillEnabled=true;this.captureCount=0;this.message='색깔 도형을 직접 터치해 무료 영입' ;this.messageTime=0;}
-  ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<MAX_FLEET&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:MAX_FLEET},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
+  get capacity(){return this.engine.slotCapacity??MAX_FLEET;}
+  ensureSlots(){const used=new Set();for(const u of this.units){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<this.capacity&&!used.has(u.slot))used.add(u.slot);else u.slot=-1;}for(const u of this.units){if(u.slot>=0)continue;const i=Array.from({length:this.capacity},(_,j)=>j).find(j=>!used.has(j));if(i!==undefined){u.slot=i;used.add(i);}}}
   selectStorage(index){if(!Number.isInteger(index)||index<0||index>=STORAGE_SIZE)return false;this.storageSelected=this.storageSelected===index?-1:index;this.selected=-1;this.replaceTarget=null;return true;}
-  swapStorage(index,port){const e=this.engine;if(!e.running||e.state.gameOver||(e.state.paused&&!e.planning)||!e.recruitmentUnlocked||!Number.isInteger(index)||index<0||index>=STORAGE_SIZE||!Number.isInteger(port)||port<0||port>=MAX_FLEET)return false;this.ensureSlots();const active=this.units.find(u=>u.slot===port),stored=this.storage[index];if(!active&&!stored)return false;if(active)this.units.splice(this.units.indexOf(active),1);this.storage[index]=active?{...active,slot:-1}:null;if(stored)this.units.push({...stored,slot:port});this.storageSelected=-1;this.selected=-1;this.replaceTarget=null;this.positionUnits();this.notify('부하 편성 변경');return true;}
+  swapStorage(index,port){const e=this.engine;if(!e.running||e.state.gameOver||(e.state.paused&&!e.planning)||!e.recruitmentUnlocked||!Number.isInteger(index)||index<0||index>=STORAGE_SIZE||!Number.isInteger(port)||port<0||port>=this.capacity)return false;this.ensureSlots();const active=this.units.find(u=>u.slot===port),stored=this.storage[index];if(!active&&!stored)return false;if(active)this.units.splice(this.units.indexOf(active),1);this.storage[index]=active?{...active,slot:-1}:null;if(stored)this.units.push({...stored,slot:port});this.storageSelected=-1;this.selected=-1;this.replaceTarget=null;this.positionUnits();this.notify('부하 편성 변경');return true;}
   canMove(){const e=this.engine;return e.running&&!e.state.gameOver&&(!e.state.paused||e.planning)&&e.recruitmentUnlocked;}
   getAt(ref){return ref?.kind==='storage'?this.storage[ref.index]:ref?.kind==='active'?this.units.find(u=>u.slot===ref.index):null;}
   removeAt(ref){if(ref.kind==='storage')this.storage[ref.index]=null;else this.units=this.units.filter(u=>u.slot!==ref.index);}
   putAt(ref,u){if(!u)return;if(ref.kind==='storage')this.storage[ref.index]={...u,slot:-1};else this.units.push({...u,slot:ref.index});}
-  moveUnit(from,to,combine=true){if(!this.canMove()||!from||!to||from.kind===to.kind&&from.index===to.index||!['active','storage'].includes(to.kind)||!Number.isInteger(to.index)||to.index<0||to.index>=(to.kind==='active'?MAX_FLEET:STORAGE_SIZE))return false;
+  moveUnit(from,to,combine=true){if(!this.canMove()||!from||!to||from.kind===to.kind&&from.index===to.index||!['active','storage'].includes(to.kind)||!Number.isInteger(to.index)||to.index<0||to.index>=(to.kind==='active'?this.capacity:STORAGE_SIZE))return false;
     const e=this.engine,target=this.getAt(to);
     if(from.kind==='rainbow'){if(this.rainbow<1||!target)return false;if(EVOLUTION[target.shape]){this.rainbow--;target.shape=EVOLUTION[target.shape];target.level=1;target.xp=0;target.timer=.2;this.record(target);this.notify(unitName(target)+' 진화!');}else if(relicMergeColor(target,{colorId:'rainbow'},e.lifeClaims)){this.rainbow--;this.removeAt(to);e.betaDisabled?.delete('color:'+target.colorId);e.lifeClaims.add('color:'+target.colorId);awardRelics(e);this.notify(COLORS[target.colorId].name+' 유물 해금!');}else return false;}
     else {const source=this.getAt(from);if(!source)return false;
@@ -152,7 +154,7 @@ export default class Fleet {
   flash(u){this.recruitEffects.push({x:u.x,y:u.y,color:COLORS[u.colorId]?.hex||'#fff',time:this.engine.state.elapsedTime});this.engine.playTone(660,.15,'triangle',.035,1100);}
   notify(message){this.message=message;this.messageTime=this.engine.state.elapsedTime;}
   select(index){if(index<0||index>=this.units.length)return false;this.storageSelected=-1;this.replaceTarget=null;this.selected=this.selected===index?-1:index;this.notify(this.selected>=0?`${this.units[index].slot+1}번 선택 · 드래그하여 합성`:'선택 취소');return true;}
-  armReplacement(){const u=this.units[this.selected];if(!u||this.units.length!==MAX_FLEET)return false;this.replaceTarget=u;this.notify(`${unitName(u)} 교체 대기 · 새 적을 터치하세요`);return true;}
+  armReplacement(){const u=this.units[this.selected];if(!u||this.units.length!==this.capacity)return false;this.replaceTarget=u;this.notify(`${unitName(u)} 교체 대기 · 새 적을 터치하세요`);return true;}
   cancelReplacement(){this.replaceTarget=null;this.notify('교체 취소');}
   discard(index, expectedUnit){
     const e=this.engine;
@@ -165,8 +167,8 @@ export default class Fleet {
     return true;
   }
   merge(i,j){if(!this.canMove()||i===j)return false;const a=this.units[i],b=this.units[j];if(!this.applyMaterial(a,b))return false;this.units.splice(j,1);this.selected=-1;this.replaceTarget=null;return true;}
-  autoFill(){if(!this.autoFillEnabled||!this.canMove()||this.storageSelected>=0)return;this.ensureSlots();for(let slot=0;slot<MAX_FLEET;slot++){if(this.units.some(u=>u.slot===slot))continue;const i=this.storage.findIndex(Boolean);if(i<0)break;const u=this.storage[i];this.storage[i]=null;this.units.push({...u,slot});}this.positionUnits();}
-  captureBoss(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||!enemy.isBoss||enemy.trialId||enemy.recruitAttempted||!e.enemies.includes(enemy))return false;if(this.units.length>=MAX_FLEET&&this.storage.every(Boolean)){this.notify('전투·보관 슬롯 가득 참');return false;}enemy.recruitAttempted=true;if(Math.random()>=BOSS_RECRUIT_CHANCE){this.notify('보스 영입 실패 · 기회 소진');return false;}const u={shape:'pentagon',colorId:enemy.colorId==='indigo'?'blue':enemy.colorId,level:1,xp:0,timer:.2,healTimer:0,x:enemy.x,y:enemy.y};if(!COLORS[u.colorId])return false;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;if(this.units.length<MAX_FLEET){this.ensureSlots();u.slot=Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));this.units.push(u);}else this.storage[this.storage.indexOf(null)]={...u,slot:-1};this.record(u);this.positionUnits();this.flash(enemy);this.notify('보스 영입 성공! '+unitName(u));return true;}
+  autoFill(){if(!this.autoFillEnabled||!this.canMove()||this.storageSelected>=0)return;this.ensureSlots();for(let slot=0;slot<this.capacity;slot++){if(this.units.some(u=>u.slot===slot))continue;const i=this.storage.findIndex(Boolean);if(i<0)break;const u=this.storage[i];this.storage[i]=null;this.units.push({...u,slot});}this.positionUnits();}
+  captureBoss(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||!enemy.isBoss||enemy.trialId||enemy.recruitAttempted||!e.enemies.includes(enemy))return false;if(this.units.length>=this.capacity&&this.storage.every(Boolean)){this.notify('전투·보관 슬롯 가득 참');return false;}if(e.gold<BOSS_RECRUIT_COST){this.notify('보스 영입에 100 G 필요');return false;}e.gold-=BOSS_RECRUIT_COST;enemy.recruitAttempted=true;if(Math.random()>=BOSS_RECRUIT_CHANCE){this.notify('보스 영입 실패 · 기회 소진');return false;}const u={shape:'pentagon',colorId:enemy.colorId==='indigo'?'blue':enemy.colorId,level:1,xp:0,timer:.2,healTimer:0,x:enemy.x,y:enemy.y};if(!COLORS[u.colorId])return false;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;if(this.units.length<this.capacity){this.ensureSlots();u.slot=Array.from({length:this.capacity},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));this.units.push(u);}else this.storage[this.storage.indexOf(null)]={...u,slot:-1};this.record(u);this.positionUnits();this.flash(enemy);this.notify('보스 영입 성공! '+unitName(u));return true;}
   capture(enemy){
     const e=this.engine;if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!e.recruitmentUnlocked||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy))return false;
     if(!isCapturableEnemy(enemy)){if(enemy.colorId==='white')this.notify('흰색 잡졸은 영입 불가');return false;}
@@ -177,19 +179,18 @@ export default class Fleet {
     if(enemy.colorId==='rainbow'){pay();this.rainbow++;this.notify('무지개 재료 획득!');return true;}
     const u={shape:enemy.shape,colorId:enemy.colorId,x:enemy.x,y:enemy.y,level:1,xp:0,timer:.2,healTimer:0};
     if(!SHAPES[u.shape]||!COLORS[u.colorId])return false;
-    const full=this.units.length>=MAX_FLEET,replaced=full&&this.units.includes(this.replaceTarget)?this.replaceTarget:null;
+    const full=this.units.length>=this.capacity,replaced=full&&this.units.includes(this.replaceTarget)?this.replaceTarget:null;
     const storageIndex=this.storageSelected;
     if(storageIndex>=0){if(this.storage[storageIndex]){this.notify('빈 보관함을 선택하거나 본체 슬롯과 교체하세요');return false;}pay();this.storage[storageIndex]={...u,slot:-1};this.storageSelected=-1;this.record(u);this.notify('보관함에 영입');return true;}
     const selected=this.units[this.selected];
     const materialTarget=!queued&&!replaced&&this.autoMergeEnabled?this.units.find(v=>mergeResult(v,u)):null;
     if(materialTarget){pay();this.record(u);this.applyMaterial(materialTarget,u);this.selected=-1;this.replaceTarget=null;return true;}
     if(full&&!replaced){const empty=this.storage.indexOf(null);if(empty<0){this.notify('전투·보관 슬롯 가득 참');return false;}pay();this.storage[empty]={...u,slot:-1};this.record(u);this.notify('보관함에 영입');return true;}
-    this.ensureSlots();u.slot=replaced?replaced.slot:Array.from({length:MAX_FLEET},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));
+    this.ensureSlots();u.slot=replaced?replaced.slot:Array.from({length:this.capacity},(_,i)=>i).find(i=>!this.units.some(v=>v.slot===i));
     pay();if(replaced)this.units[this.units.indexOf(replaced)]=u;else this.units.push(u);
     this.selected=-1;this.replaceTarget=null;this.record(u);this.message='';this.positionUnits();return true;
   }
   captureAt(x,y,tolerance=14){
-    const boss=this.engine.enemies.filter(e=>e.alive&&e.isBoss&&!e.trialId&&Math.hypot(e.x-x,e.y-y)<=e.radius).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(boss&&this.canMove()){this.captureBoss(boss);return true;}
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
     const inside=({e,d})=>{
       const n=SHAPES[e.shape]?.sides||0;
