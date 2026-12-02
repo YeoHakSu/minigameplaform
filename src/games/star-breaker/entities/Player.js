@@ -68,7 +68,7 @@ export default class Player {
     }
 
     this.hp = Math.max(0, this.hp - damage);
-    this.invulnerableTime = 0.625;
+    this.invulnerableTime = 0.4;
 
     if (this.hp <= 0) {
       this.alive = false;
