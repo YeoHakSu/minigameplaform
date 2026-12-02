@@ -40,12 +40,12 @@ test('ordered recruitment never skips and protection uses active real time',()=>
 
 
 import {upgradeCooldown,upgradeCost,slotCapacity,coreSize,shapeSpawnMultiplier} from '../src/games/star-breaker/core/betaConfig.js';
-test('V43 upgrades reach attack speed cap only at level 20',()=>{assert.equal(1/upgradeCooldown(20),10);for(let i=0;i<20;i++)assert.ok(upgradeCooldown(i)>upgradeCooldown(i+1));assert.ok(upgradeCost('damage',2,10)<Math.ceil(2*1.45**10));});
+test('V43 upgrades reach attack speed cap only at level 20',()=>{assert.equal(1/upgradeCooldown(0),1);assert.equal(1/upgradeCooldown(20),10);for(let i=0;i<20;i++)assert.ok(upgradeCooldown(i)>upgradeCooldown(i+1));assert.ok(upgradeCost('damage',2,10)<Math.ceil(2*1.45**10));});
 
 test('V44 beta unlocks are isolated and slots open every two bosses',()=>{assert.deepEqual([0,2,4,6,7,9,11,13,15,17].map(n=>slotCapacity(n)),[0,0,0,0,1,2,3,4,5,6]);assert.equal(slotCapacity(0,true),6);assert.equal(shapeSpawnMultiplier(false),1);assert.equal(shapeSpawnMultiplier(true),10);assert.deepEqual(runSpeeds(new Set(),true),[.5,1,2,3,4,5]);assert.deepEqual(runSpeeds(new Set(),false),[.5,1,2]);assert.equal(coreSize(0),1);assert.equal(coreSize(99),1);assert.equal(coreSize(100),1.1);assert.equal(coreSize(300),1.3);});
 
 import {enemyInterval as oldIntervalV45,tunedEnemyInterval,MIN_ENEMY_INTERVAL} from '../src/games/star-breaker/core/balance.js';
-test('V45 opening density doubles, old maximum and boss slowdown remain',()=>{assert.equal(tunedEnemyInterval(0,null),oldIntervalV45(0,null)/2);assert.equal(tunedEnemyInterval(0,null,.4,true),oldIntervalV45(0,null));assert.equal(tunedEnemyInterval(1000,0),MIN_ENEMY_INTERVAL);});
+test('Opening spawn rate is halved and grows gradually to the existing maximum',()=>{assert.equal(tunedEnemyInterval(0,null),oldIntervalV45(0,null));assert.equal(tunedEnemyInterval(0,null,.4,true),2*oldIntervalV45(0,null));assert.ok(tunedEnemyInterval(30,null)<tunedEnemyInterval(0,null));assert.ok(tunedEnemyInterval(90,null)<tunedEnemyInterval(30,null));assert.ok(tunedEnemyInterval(180,null)<tunedEnemyInterval(90,null));assert.equal(tunedEnemyInterval(1000,0),MIN_ENEMY_INTERVAL);});
 
 import {ACHIEVEMENTS,achievementBonuses,earnedAchievements} from '../src/games/star-breaker/core/achievements.js';
 import {spawnWeights,recruitResult} from '../src/games/star-breaker/core/Fleet.js';

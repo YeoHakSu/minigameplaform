@@ -1,10 +1,11 @@
 import {CORE_BASE_DAMAGE} from "../../core/balance.js";
+import {upgradeCooldown} from "../../core/betaConfig.js";
 const WEAPONS = {
   laser: {
     name: "Laser",
     damage: CORE_BASE_DAMAGE,
     attackRange: 441,
-    cooldown: 0.4375,
+    cooldown: upgradeCooldown(0),
     projectileSpeed: 520,
     projectileCount: 1,
     radius: 5,
