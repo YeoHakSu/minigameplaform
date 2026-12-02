@@ -75,11 +75,11 @@ export default function App() {
   return localizeTree(
     <div className="app">
       <header className="header">
-        <div className="logo">
+        <div className="logo" style={{fontSize:"clamp(12px,3.5vw,24px)",gap:5,minWidth:0}}>
           <Gamepad2 size={27} />
           <span>PLAYGROUND</span>
         </div>
-        <div className="home-header-actions"><button className="home-language" onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"창 모드":"전체화면"}</button></div>
+        <div className="home-header-actions" style={{display:"flex",flexShrink:0,gap:6,alignItems:"center"}}><button className="home-language" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"창 모드":"전체화면"}</button></div>
       </header>
 
       <main className="main">
