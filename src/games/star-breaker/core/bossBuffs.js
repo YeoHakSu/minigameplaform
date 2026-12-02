@@ -1,4 +1,4 @@
-export const BOSS_BUFFS=Object.freeze({damage:{name:'공격력',amount:.10},speed:{name:'공격속도',amount:.05},gold:{name:'골드 획득량',amount:.10},hp:{name:'최대 체력',amount:.10},crit:{name:'치명타 확률',amount:.02,cap:.2},critDamage:{name:'치명타 피해',amount:.10}});
+export const BOSS_BUFFS=Object.freeze({damage:{name:'기본공격력',amount:.10},speed:{name:'공격속도',amount:.05},gold:{name:'골드 획득량',amount:.10},hp:{name:'최대 체력',amount:.10},crit:{name:'치명타 확률',amount:.02,cap:.2},critDamage:{name:'치명타 피해',amount:.10}});
 export const MAX_BOSS_BUFF_LEVEL=99;
 export function bossBuffCap(id){const b=BOSS_BUFFS[id];return b?Math.min(b.cap??Infinity,b.amount*MAX_BOSS_BUFF_LEVEL):0;}
 export function bossBuffLevel(id,previous={}){const b=BOSS_BUFFS[id];return b?Math.min(MAX_BOSS_BUFF_LEVEL,Math.max(0,Math.round((previous[id]||0)/b.amount))):0;}
