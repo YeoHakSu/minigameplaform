@@ -112,7 +112,7 @@ export default function App() {
 
           
           <div className="v20-resume"><button className="start-button" disabled={!authReady||!normalSaved} onClick={()=>launch(normalSaved)}>이어하기 <ChevronRight size={20}/></button>{normalSaved&&<><small>Lv.{normalSaved.state.level} · {Math.floor(normalSaved.state.elapsedTime/60)}m {Math.floor(normalSaved.state.elapsedTime%60)}s · {Math.floor(normalSaved.gold)} G · 부하 {normalSaved.units.length}</small><small>{new Date(normalSaved.savedAt).toLocaleString(locale)} 저장</small></>}</div>
-          <button className="start-button v44-beta-start" disabled={!authReady} onClick={()=>launch(null,true)}>⚗ 베타테스트 <ChevronRight size={20}/></button><small className="v44-beta-hint">골드 100만 · 별의 조각 100만 · 전체 슬롯·배속 해금 · 도형 출현율 10배 · 저장/기록 제외</small>
+          <button className="start-button v44-beta-start" disabled={!authReady} onClick={()=>launch(null,true)}>⚗ 베타테스트 <ChevronRight size={20}/></button><small className="v44-beta-hint">골드 100만 · 별의 조각 0 · 전체 슬롯·배속 해금 · 도형 출현율 10배 · 저장/기록 제외</small>
           <button className="install-button" disabled={!authReady} onClick={resetFromStart}>초기화 및 처음부터 시작</button>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}

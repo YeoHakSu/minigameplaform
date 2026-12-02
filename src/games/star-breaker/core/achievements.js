@@ -19,7 +19,7 @@ make('fleet:elite','최정예 함대','육각형 부하 6기를 동시에 배치
 make('fleet:veteran','베테랑 함대','6개 슬롯의 부하를 모두 Lv.10으로 강화 (도형 무관)','hp',.03,e=>distinct(e.fleet.units)===6&&e.fleet.units.every(u=>u.level>=10))
 ];
 export const ACHIEVEMENT_MAX=10;
-export function achievementLevel(ids=[],levels={},id){return new Set(ids).has(id)?Math.min(ACHIEVEMENT_MAX,Math.max(1,Math.floor(Number(levels[id])||1))):0;}
+export function achievementLevel(ids=[],levels={},id){return new Set(ids).has(id)?ACHIEVEMENT_MAX:0;}
 export function achievementBonuses(ids=[],levels={}){const out=Object.fromEntries(Object.keys(STAT_NAMES).map(k=>[k,0]));for(const a of ACHIEVEMENTS)out[a.stat]+=a.amount*achievementLevel(ids,levels,a.id);return out;}
 export function earnedAchievements(e,ids=[]){const old=new Set(ids);return e.betaUsed||e.betaMode?[]:ACHIEVEMENTS.filter(a=>!old.has(a.id)&&a.check(e));}
 export const rewardText=(a,level=1)=>STAT_NAMES[a.stat]+' +'+Number((a.amount*level*100).toFixed(2))+(a.stat==='crit'?'%p':'%');
@@ -30,6 +30,6 @@ export function upgradeAchievement(profile,id){const a=ACHIEVEMENTS.find(a=>a.id
 export function runShardReward({time=0,bossKills=0,relicCount=0,beta=false}={}){if(beta||time<60)return 0;return Math.floor(time/60)*2+Math.max(0,Math.floor(bossKills))*3+Math.max(0,Math.floor(relicCount))*5;}
 export function rewardFinishedRun(profile,runId,amount){if(!runId||typeof runId!=='string')return profile;const old=profile.rewardedRuns||{},previous=Math.max(0,Number(old[runId])||0),total=Math.max(previous,Math.floor(Number(amount)||0));if(total<=previous)return profile;return {...profile,starShards:Math.max(0,Math.floor(Number(profile.starShards)||0))+total-previous,rewardedRuns:{...old,[runId]:total}};}
 
-// One-time starting allocation; preserve existing balances and earned upgrades.
-export const START_STAR_SHARDS=1_000_000;
-export function withStartingShards(profile){const p=profile||{collection:[],best:0};if(p.startingShardsVersion===1)return p;return {...p,starShards:Math.max(0,Math.floor(Number(p.starShards)||0))+START_STAR_SHARDS,startingShardsVersion:1};}
+// One-time reset of the temporary shard allocation; future earned rewards are preserved.
+export const START_STAR_SHARDS=0;
+export function withStartingShards(profile){const p=profile||{collection:[],best:0};if(p.startingShardsVersion===2)return p;return {...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};}
