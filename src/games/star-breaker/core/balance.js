@@ -40,6 +40,6 @@ export function chapterPalette(chapter){const hues=[220,280,164,18,326,195,48];c
 
 export function chapterLabel(n,locale='ko'){const labels={ko:'챕터 ',en:'Chapter ',es:'Capítulo ',fr:'Chapitre ',de:'Kapitel ',pt:'Capítulo '};return locale==='ja'||locale==='zh-CN'?'第'+n+'章':(labels[locale]||labels.en)+n;}
 
-// Opening: half the previous spawn rate initially, gradually restoring density over 180 seconds.
+// Opening density is capped by a gradual ten-minute ramp, independent of recruitment unlock.
 export const MIN_ENEMY_INTERVAL=.28/1.15;
-export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const progress=Math.max(0,Math.min(1,(t-15)/165));const density=.5+.5*progress;return Math.max(MIN_ENEMY_INTERVAL,enemyInterval(t,unlockAt,base)/2)/density*(bossAlive?2:1);}
+export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const time=Math.max(0,t);const openingFloor=time<=240?1.8-time/240:.8-(.8-MIN_ENEMY_INTERVAL)*Math.min(1,(time-240)/360);return Math.max(MIN_ENEMY_INTERVAL,openingFloor,enemyInterval(time,unlockAt,base)/2)*(bossAlive?2:1);}
