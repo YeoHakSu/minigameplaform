@@ -325,7 +325,7 @@ export default class GameEngine {
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
     boss.radius = 52;
-    boss.damage = (25 + stage * 4.5)*openingBossScale;const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);boss.damage=Math.min(boss.damage,4+(boss.damage-4)*p);
+    boss.damage = (25 + stage * 4.5)*openingBossScale;const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);boss.damage=Math.min(boss.damage,4+(boss.damage-4)*p)*.9;
     boss.score = 2500;
     boss.xp = 60;
     boss.colorId = BOSS_COLOR_ORDER[this.bossSpawnCount % BOSS_COLOR_ORDER.length];

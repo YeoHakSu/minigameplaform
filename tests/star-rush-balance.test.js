@@ -92,3 +92,6 @@ test('Hard trials have increased armor and progressively demanding health',()=>{
 
 import {openingBossHealth,openingGoldMultiplier} from '../src/games/star-breaker/core/balance.js';
 test('Beginner difficulty remains gentle until recruitment and restores normal stats afterwards',()=>{assert.equal(enemyHealth('normal',300,null),1);assert.equal(enemyScales(300,null).speed,.45);assert.equal(openingBossHealth(1,null,80),20);assert.equal(openingBossHealth(20,null,300),150);assert.equal(openingBossHealth(1,100,190),50);assert.equal(openingGoldMultiplier(80,null),2);assert.equal(openingGoldMultiplier(190,100),1);});
+
+import OpeningPlayer from '../src/games/star-breaker/entities/Player.js';
+test('Player contact damage has a half-second recovery window',()=>{const player=new OpeningPlayer(0,0);player.takeDamage(10);assert.equal(player.hp,90);player.takeDamage(10);assert.equal(player.hp,90);player.updateStatusEffects(.49);player.takeDamage(10);assert.equal(player.hp,90);player.updateStatusEffects(.02);player.takeDamage(10);assert.equal(player.hp,80);});
