@@ -87,3 +87,5 @@ test('Boss enemies cannot be directly recruited even through the internal accept
 
 import {FIRST_BOSS_TIME,BOSS_INTERVAL} from '../src/games/star-breaker/core/balance.js';
 test('First boss gives players 80 seconds to prepare while later boss intervals remain 30 seconds',()=>{assert.equal(FIRST_BOSS_TIME,80);assert.equal(BOSS_INTERVAL,30);});
+
+test('Hard trials have increased armor and progressively demanding health',()=>{assert.deepEqual(TRIALS.map(t=>t.armor),[0,24,0,0,48]);for(let i=1;i<TRIALS.length;i++)assert.ok(TRIALS[i].hp>TRIALS[i-1].hp);assert.deepEqual(TRIALS.map(t=>t.duration),[40,45,50,55,60]);});

@@ -778,7 +778,7 @@ body,.tower-screen {font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'S
 .fleet-controls .v54-unlock {min-width:0;max-width:100%;word-break:keep-all;overflow-wrap:break-word;}
 .fleet-controls .v48-compact-upgrades {grid-template-columns:repeat(7,minmax(0,1fr));}
 /* Keep the requested larger tutorial lettering without the new opaque panel. */
-.tower-arena .v42-tutorial {font-size:15px!important;font-weight:700!important;background:rgba(7,17,29,.45)!important;line-height:1.5!important;}
+.tower-arena .v42-tutorial {font-size:15px!important;font-weight:700!important;background:rgba(7,17,29,.32)!important;opacity:.90;line-height:1.5!important;}
 
 /* Stack left-side HUD cards in normal layout so neither covers the other. */
 .v61-left-hud{position:absolute;top:5px;left:5px;z-index:11;display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:48%;pointer-events:none}
