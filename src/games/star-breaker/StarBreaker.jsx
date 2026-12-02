@@ -1,3 +1,4 @@
+import {runShardReward} from './core/achievements.js';
 
 import SettingsPanel from '../../SettingsPanel.jsx';
 import {RECRUIT_TIME,relicMergeColor} from './core/runProgress.js';
@@ -53,9 +54,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
     return () => {
       document.removeEventListener("fullscreenchange", sync);
       document.removeEventListener("webkitfullscreenchange", sync);
-      if ((document.fullscreenElement || document.webkitFullscreenElement) === screen) {
-        try { const exit = document.exitFullscreen || document.webkitExitFullscreen; Promise.resolve(exit?.call(document)).catch(()=>{}); } catch {}
-      }
+
     };
   }, []);
   const toggleFullscreen = async () => {
@@ -120,8 +119,9 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
   const saveRef=useRef(onSave);saveRef.current=onSave;
   const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current(e.snapshot())).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
   const requestExit=()=>{if(fleetGuide){toggleGuide();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){e.pause();setExitOpen(true);}else onExit();};
-  const closeExit=()=>{setExitOpen(false);if(menuOpen||manualPause)return;const e=engineRef.current;if(e&&!e.unlockNotice&&!e.rewardOptions&&!fleetGuide&&!detailOpen)e.resume();};
-  const confirmExit=async()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave(e.snapshot());}catch{setScreenHint("저장 실패 · 다시 시도하세요.");return;}}onExit();};
+  const closeExit=()=>{setExitOpen(false);setMenuOpen(false);setSettingsOpen(false);if(manualPause)return;const e=engineRef.current;if(e&&!e.unlockNotice&&!e.rewardOptions&&!fleetGuide&&!detailOpen)e.resume();};
+  const exitBusy=useRef(false),[savingExit,setSavingExit]=useState(false);
+  const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave(e.snapshot());}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}onExit();};
 
   const [captureCost, setCaptureCost] = useState(CAPTURE_COST);
   const [fleetNote, setFleetNote] = useState("전투 화면의 색상 도형을 터치해 영입");
@@ -227,7 +227,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
   const closeMenu=()=>{setMenuOpen(false);setSettingsOpen(false);setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.unlockNotice&&!e.rewardOptions)e.resume();}};
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
-  useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);if(history.state?.starRushGuard)history.back();};},[started]);
+  useEffect(()=>{if(!started)return;const marker={starRushGuard:true};if(!history.state?.starRushGuard)history.pushState(marker,'',location.href);const back=()=>{history.pushState(marker,'',location.href);exitRef.current();};window.addEventListener('popstate',back);return()=>{window.removeEventListener('popstate',back);/* Do not navigate on unmount; the document must stay fullscreen. */};},[started]);
   const acknowledgeUnlock=()=>{const e=engineRef.current;if(!e?.recruitmentUnlocked)return;e.unlockNotice=false;e.unlockShown=true;e.ensureFirstRecruit();setNotice(null);setControlTab('upgrade');setControlsCollapsed(false);if(!exitOpen&&!e.rewardOptions)e.resume();safeSave();};
   const chooseReward=id=>{const e=engineRef.current;if(e?.chooseReward(id)){setRewardOptions(null);if(!exitOpen&&!e.unlockNotice&&!fleetGuide)e.resume();safeSave();}};
 
@@ -259,7 +259,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
     const canvas = canvasRef.current;
     if (!canvas) { startLockRef.current = false; return; }
 
-    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode,achievements:profile.achievements||[],onAchievements:(ids,gained)=>{onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '));}});
+    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode,achievements:profile.achievements||[],achievementLevels:profile.achievementLevels||{},onAchievements:(ids,gained)=>{onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '));}});
 
     engineRef.current = engine;engine.locale=locale;
     setSpeed(engine.setSpeed(1));setManualPause(false);setMenuOpen(false);setSettingsOpen(false);setControlsCollapsed(false);
@@ -400,7 +400,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=30000){lastSave.current=Date.now();safeSave();}
       if (engine.state.gameOver) {
         setManualPause(false);setMenuOpen(false);setSettingsOpen(false);setFleetGuide(false);setGuidePlaying(false);cancelDiscard();cancelMerge();setNotice(null);setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
-        if(!resultRecorded.current){resultRecorded.current=true;const best=profileBest.current;setResult({score:engine.state.score,kills:engine.state.kills,level:engine.state.level,time:Math.floor(engine.state.elapsedTime),bossKills:engine.bossKills,recruits:engine.fleet.captureCount,gold:engine.totalGold,bonusGold:engine.bonusGold,damageStats:{...engine.damageStats},hex:engine.fleet.units.filter(u=>u.shape==='hexagon').length,beta:engine.betaUsed,record:!engine.betaUsed&&engine.state.score>best});if(!engine.betaUsed)profileBest.current=Math.max(best,engine.state.score);if(!engine.betaUsed)onProfile?.({best:profileBest.current});onClear?.();}
+        if(!resultRecorded.current){resultRecorded.current=true;const best=profileBest.current,shards=runShardReward({time:engine.state.elapsedTime,bossKills:engine.bossKills,relicCount:engine.lifeProgress.relicCount,beta:engine.betaUsed});setResult({shards,score:engine.state.score,kills:engine.state.kills,level:engine.state.level,time:Math.floor(engine.state.elapsedTime),bossKills:engine.bossKills,recruits:engine.fleet.captureCount,gold:engine.totalGold,bonusGold:engine.bonusGold,damageStats:{...engine.damageStats},hex:engine.fleet.units.filter(u=>u.shape==='hexagon').length,beta:engine.betaUsed,record:!engine.betaUsed&&engine.state.score>best});if(!engine.betaUsed)profileBest.current=Math.max(best,engine.state.score);if(!engine.betaUsed)onProfile?.({best:profileBest.current,finishedRun:{id:engine.runId,shards}});onClear?.();}
             setStatus("GAME OVER");
         setGameOver(true);
         setStarted(false);
@@ -462,7 +462,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
                 {gameOver ? "MISSION ENDED" : "READY TO FIGHT?"}
               </h2>
 
-              {gameOver&&result&&<div className="v20-result"><strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}{result.beta&&<b>베타 테스트 · 기록 제외</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 영입 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div><small>부활 코어 {life.earned} · 사용 {life.used} · DMG ×{life.multiplier.toLocaleString()}</small></div>}
+              {gameOver&&result&&<div className="v20-result"><strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}{result.beta&&<b>베타 테스트 · 기록 제외</b>}{!result.beta&&<b className="v47-result-shards">✦ 별의 조각 {result.shards||0}개 획득</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 영입 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div><small>부활 코어 {life.earned} · 사용 {life.used} · DMG ×{life.multiplier.toLocaleString()}</small></div>}
 
               {false && gameOver && !revived && (
                 <div style={{display:"grid",gap:"8px",maxWidth:"90%",justifyItems:"center"}}>
@@ -524,11 +524,11 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
 
         </div>
       </div>
-      {menuOpen&&!settingsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2><button onClick={closeMenu}>▶ 게임 계속하기</button><button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button><button onClick={toggleFullscreen}>⛶ {fullscreen?'전체화면 종료':'전체화면'}</button><button onClick={requestExit}>메인 메뉴로 돌아가기</button></div></div>}
+      {menuOpen&&!settingsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2><button onClick={closeMenu}>▶ 게임 계속하기</button><button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button><button onClick={toggleFullscreen}>⛶ {fullscreen?'창 모드로 전환':'전체화면'}</button><button onClick={requestExit}>게임 종료</button></div></div>}
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide&&started&&<GameGuide onClose={toggleGuide} collection={collection} runSets={life.sets} earned={life.earned} onToggleRelic={betaMode?toggleBetaRelic:undefined} relicOnly={fleetGuide==="relics"} initialTab={fleetGuide==="collection"?"collection":fleetGuide==="relics"?"relics":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} musicVolume={musicVolume} effectVolume={effectVolume} onAudioChange={changeAudio} locale={locale}/>}
-      {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{betaMode?"베타 테스트는 저장하거나 최고 기록에 반영하지 않습니다.":accountId?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정 저장을 원하시면 로그인해 주세요."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button onClick={closeExit}>계속하기</button><button onClick={confirmExit}>{onSave?"저장하고 나가기":"나가기"}</button></div></div>}
-      {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 무료로 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 5초 동안 보호됩니다.</p><p><strong>3. 같은 색·도형 2기를 드래그해 진화합니다.</strong> 육각형은 유물 합성에 사용합니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>}
+      {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{betaMode?"베타 테스트는 저장하거나 최고 기록에 반영하지 않습니다.":accountId?"진행 상황을 저장하고 메인 화면으로 이동합니다.":"현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정 저장을 원하시면 로그인해 주세요."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button disabled={savingExit} onClick={confirmExit}>{savingExit?'저장 중…':'저장하고 메인 메뉴'}</button><button disabled={savingExit} onClick={closeExit}>취소</button></div></div>}
+      {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>영입 해금</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 영입할 수 없습니다.</p><p><strong>2. 무료로 빈 슬롯에 부하를 장착합니다.</strong> 첫 영입 대상은 5초 동안 보호됩니다.</p><p><strong>3. 같은 색·도형을 영입하면 Lv.1씩 올라갑니다.</strong> 상위 도형을 직접 영입해야 교체됩니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 영입하기</button></div></div>}
       {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} {SHAPES[fleet[selectedSlot].shape].name}</h2><p>{fleet[selectedSlot].details}</p><label>공격 유형 <select value={fleet[selectedSlot].attackType} onChange={ev=>{engineRef.current.fleet.configure(selectedSlot,'attackType',ev.target.value);syncFleet(engineRef.current);safeSave();}}>{Object.entries(ATTACK_TYPES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>지원 유형 <select value={fleet[selectedSlot].supportType} onChange={ev=>{engineRef.current.fleet.configure(selectedSlot,'supportType',ev.target.value);syncFleet(engineRef.current);safeSave();}}>{Object.entries(SUPPORT_TYPES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><p>{fleet[selectedSlot].shape==='hexagon'&&fleet[selectedSlot].level>=10?'MAX':'Lv.'+fleet[selectedSlot].level} · 같은 색·도형 영입 시 레벨 +1. 상위 도형을 직접 영입하면 교체됩니다.</p>{discardTarget?<><p>이 부하를 방출하시겠습니까?</p><button onClick={()=>{const e=engineRef.current;if(e.fleet.units.includes(discardTarget.unit)){e.fleet.units=e.fleet.units.filter(u=>u!==discardTarget.unit);e.fleet.selected=-1;syncFleet(e);setDetailOpen(false);if(!manualPause)e.resume();safeSave();}cancelDiscard();}}>방출 확정</button><button onClick={cancelDiscard}>취소</button></>:<button onClick={()=>{const e=engineRef.current,u=e.fleet.units[selectedSlot];if(u)setDiscardTarget({index:selectedSlot,unit:u});}}>부하 방출</button>}<button onClick={()=>{cancelDiscard();setDetailOpen(false);if(!manualPause)engineRef.current?.resume();}}>닫기</button></div></div>}
       {!exitOpen&&!notice&&rewardOptions&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>생존 보상</h2><p>보상 하나를 선택하세요.</p>{rewardOptions.map(id=><button key={id} onClick={()=>chooseReward(id)}>{{damage:"본체 공격력 +15%",heal:"최대 체력의 40% 회복",fleet:"30 GOLD 획득",material:"30 GOLD 획득",gold:"15 GOLD 획득",hp:"최대 체력 +20"}[id]}</button>)}</div></div>}
     </main>,locale

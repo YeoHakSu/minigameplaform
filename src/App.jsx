@@ -1,3 +1,4 @@
+import {upgradeAchievement,rewardFinishedRun} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 import {localizeTree,LANGUAGES,LanguagePicker} from "./i18n.jsx";
@@ -38,7 +39,9 @@ export default function App() {
   const submitAuth=async e=>{e.preventDefault();if(!cloud||authBusy)return;setAuthBusy(true);setAuthMessage('');try{const response=authMode==='signup'?await cloud.auth.signUp({email,password}):await cloud.auth.signInWithPassword({email,password});if(response.error)throw response.error;if(response.data.session){setLoginOpen(false);setPassword('');}else setAuthMessage('가입 확인 메일을 확인한 후 로그인해 주세요.');}catch(err){setAuthMessage(err.message||'로그인에 실패했습니다.');}finally{setAuthBusy(false);}};
   const saveGame=async snapshot=>{const id=userRef.current;if(!id){if(!localWrite('star-rush-guest-save',snapshot))throw Error('저장 실패');savedRef.current=snapshot;setSaved(snapshot);return;}savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
-  const updateProfile=patch=>{const old=profileRef.current;const next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length)return;profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('도감 클라우드 동기화 실패'));else localWrite('star-rush-guest-profile',next);};
+  const commitProfile=next=>{profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
+  const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
+  const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.finishedRun)next=rewardFinishedRun(next,patch.finishedRun.id,patch.finishedRun.shards);if(next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
   const launch=(data=null,beta=false)=>{setBetaMode(beta);if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);launch();}};
   const [fullscreen,setFullscreen]=useState(false);
@@ -150,7 +153,7 @@ export default function App() {
           </div>
         </section>
 
-        <button className="install-button v46-ach-button" onClick={()=>setShowAchievements(true)}>🏆 업적 {(profile.achievements||[]).length}/30</button><p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
+        <button className="install-button v46-ach-button" onClick={()=>setShowAchievements(true)}>🏆 업적 {(profile.achievements||[]).length}/30 <small>✦ {profile.starShards||0}</small></button><p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
         <section className="coming-soon">
           <Swords size={20} />
           <span>YOUR RECORD. YOUR CHALLENGE.</span>
@@ -164,7 +167,7 @@ export default function App() {
       </footer>
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
-      {showAchievements&&<Achievements ids={profile.achievements||[]} onClose={()=>setShowAchievements(false)}/>}
+      {showAchievements&&<Achievements ids={profile.achievements||[]} levels={profile.achievementLevels||{}} shards={profile.starShards||0} onUpgrade={upgradePermanent} onClose={()=>setShowAchievements(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]} locale={locale}/>}
       {newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>setNewConfirm(false)}>취소</button><button onClick={()=>{setNewConfirm(false);clearGame();launch();}}>새로 하기</button></div></div>}
       {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>로그인하면 게임 진행 상황을 저장하고 이어할 수 있습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={()=>setLoginOpen(false)}>닫기</button></div></div>}
