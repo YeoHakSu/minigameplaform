@@ -1,5 +1,5 @@
 // Shared balance rules. Keep guide, simulation and UI in sync.
-export const FIRST_BOSS_TIME=50, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
+export const FIRST_BOSS_TIME=80, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
 export const CAPTURE_BASE=5, CAPTURE_STEP=4, GOLD_BONUS_CAP=2, HEAL_HP_CAP=.04;
 export const RANK_ATTACK={triangle:1,square:3.5,pentagon:11,hexagon:32};
 export const RANK_SPECIAL={triangle:1,square:2.5,pentagon:5,hexagon:9};
