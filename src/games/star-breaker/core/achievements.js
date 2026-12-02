@@ -24,6 +24,7 @@ export function achievementBonuses(ids=[],levels={}){const out=Object.fromEntrie
 export function earnedAchievements(e,ids=[]){const old=new Set(ids);return e.betaUsed||e.betaMode?[]:ACHIEVEMENTS.filter(a=>!old.has(a.id)&&a.check(e));}
 export const rewardText=(a,level=1)=>STAT_NAMES[a.stat]+' +'+Number((a.amount*level*100).toFixed(2))+(a.stat==='crit'?'%p':'%');
 
+export function toggleBetaAchievement(profile,id){if(!ACHIEVEMENTS.some(a=>a.id===id))return profile;const ids=new Set(profile.achievements||[]);if(ids.has(id))ids.delete(id);else ids.add(id);return {...profile,achievements:[...ids]};}
 export const upgradeAchievementCost=level=>level>=1&&level<ACHIEVEMENT_MAX?10*(level+1):null;
 export function upgradeAchievement(profile,id){const a=ACHIEVEMENTS.find(a=>a.id===id),level=achievementLevel(profile.achievements||[],profile.achievementLevels||{},id),cost=upgradeAchievementCost(level),balance=Math.max(0,Math.floor(Number(profile.starShards)||0));if(!a||cost===null||balance<cost)return null;return {...profile,starShards:balance-cost,achievementLevels:{...(profile.achievementLevels||{}),[id]:level+1}};}
 export function runShardReward({time=0,bossKills=0,relicCount=0,beta=false}={}){if(beta||time<60)return 0;return Math.floor(time/60)*2+Math.max(0,Math.floor(bossKills))*3+Math.max(0,Math.floor(relicCount))*5;}

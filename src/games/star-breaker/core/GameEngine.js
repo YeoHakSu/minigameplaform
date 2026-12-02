@@ -1,6 +1,6 @@
 import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './bossBuffs.js';
 import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
-import {RECRUIT_UPGRADE_LEVEL,AUTO_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
+import {BETA_START_GOLD,AUTO_UPGRADE_INTERVAL,RECRUIT_UPGRADE_LEVEL,AUTO_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
 import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,lifePower,spendLife,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,clearRevivalEnemies,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,MAX_TRIAL_LIVES,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,trialPower,relicBonuses} from "./runProgress.js";
@@ -36,7 +36,7 @@ export default class GameEngine {
     this.player = new Player(this.width / 2, this.height / 2);
     this.runId=globalThis.crypto?.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2));this.achievementLevels={...(config.achievementLevels||{})};this.achievements=new Set(config.achievements||[]);this.achievementStats=achievementBonuses(this.achievements,this.achievementLevels);this.hpAchievementFactor=1+this.achievementStats.hp;this.player.maxHp*=this.hpAchievementFactor;this.player.hp=this.player.maxHp;
     this.weaponManager = new WeaponManager();
-    this.gold = START_GOLD;this.damageStats={};this.statsPartial=false;this.bonusGold=0;
+    this.gold = this.betaMode?BETA_START_GOLD:START_GOLD;this.damageStats={};this.statsPartial=false;this.bonusGold=0;
     this.fleet = new Fleet(this);
     this.shopLevels = { damage: 0, attackSpeed: 0, piercing: 0, maxHp: 0, regen: 0, goldRate: 0, crit:0, critDamage:0 };
     this.goldEffects = [];this.damageEffects=[];
@@ -80,6 +80,7 @@ export default class GameEngine {
   get autoAim(){return true;}
   get autoUpgradeUnlocked(){return this.betaMode||this.totalUpgradeLevel>=AUTO_UPGRADE_LEVEL;}
   toggleAutoUpgrade(id){const item=this.getShop().find(v=>v.id===id);if(!this.autoUpgradeUnlocked||!item||item.locked||item.capped)return false;if(this.autoUpgrades.has(id))this.autoUpgrades.delete(id);else {if(this.autoUpgrades.size>=3)return false;this.autoUpgrades.add(id);}return true;}
+  applyBetaAchievements(profile){if(!this.betaMode)return false;this.achievements=new Set((profile.achievements||[]).filter(id=>ACHIEVEMENTS.some(a=>a.id===id)));this.achievementLevels={...(profile.achievementLevels||{})};this.achievementStats=achievementBonuses(this.achievements,this.achievementLevels);const factor=1+this.achievementStats.hp,ratio=factor/this.hpAchievementFactor;this.player.maxHp*=ratio;this.player.hp=Math.min(this.player.maxHp,this.player.hp*ratio);this.hpAchievementFactor=factor;return true;}
   checkAchievements(){const gained=earnedAchievements(this,this.achievements);if(!gained.length)return;for(const a of gained)this.achievements.add(a.id);this.achievementStats=achievementBonuses(this.achievements,this.achievementLevels);const factor=1+this.achievementStats.hp;this.player.maxHp*=factor/this.hpAchievementFactor;this.player.hp=Math.min(this.player.maxHp,this.player.hp*factor/this.hpAchievementFactor);this.hpAchievementFactor=factor;this.config.onAchievements?.([...this.achievements],gained);}
   get relicEffects(){const r=relicBonuses(this.lifeClaims),a=this.achievementStats,b=this.bossBuffs;return {...r,damage:r.damage*(1+a.damage)*(1+b.damage),speed:r.speed+a.speed+b.speed,crit:r.crit+a.crit+b.crit,critDamage:r.critDamage+a.critDamage+b.critDamage,gold:r.gold*(1+a.gold)*(1+b.gold)};}
   get hpBuffFactor(){return 1+(this.bossBuffs.hp||0);}
@@ -257,7 +258,7 @@ export default class GameEngine {
     if (this.state.gameOver) return;
 
     if(!this.recruitmentUnlocked&&(this.betaMode||this.totalUpgradeLevel>=RECRUIT_UPGRADE_LEVEL)){this.recruitUnlockedAt=this.state.elapsedTime;this.unlockShown=true;}
-    if(this.autoUpgradeUnlocked&&this.autoUpgrades.size){this.autoUpgradeTimer+=deltaTime;if(this.autoUpgradeTimer>=.15){this.autoUpgradeTimer=0;const item=this.getShop().filter(v=>this.autoUpgrades.has(v.id)&&!v.locked&&!v.capped&&this.gold>=v.cost).sort((a,b)=>a.cost-b.cost)[0];if(item)this.buyUpgrade(item.id);}}
+    if(this.autoUpgradeUnlocked&&this.autoUpgrades.size){this.autoUpgradeTimer+=deltaTime;if(this.autoUpgradeTimer>=AUTO_UPGRADE_INTERVAL){this.autoUpgradeTimer-=AUTO_UPGRADE_INTERVAL;const item=this.getShop().filter(v=>this.autoUpgrades.has(v.id)&&!v.locked&&!v.capped&&this.gold>=v.cost).sort((a,b)=>a.cost-b.cost)[0];if(item)this.buyUpgrade(item.id);}}
     this.updateTrials();
     if(this.autoTrial){const t=TRIALS.find(v=>!this.trialStatus[v.id]&&this.state.elapsedTime>=v.deadline-1&&this.state.elapsedTime<v.deadline);if(t)this.startTrial(t.id);}
     this.player.updateStatusEffects(deltaTime);

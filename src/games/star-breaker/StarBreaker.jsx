@@ -1,7 +1,8 @@
-import {AUTO_UPGRADE_LEVEL,RECRUIT_UPGRADE_LEVEL} from './core/betaConfig.js';
+import {BETA_START_SHARDS,AUTO_UPGRADE_LEVEL,RECRUIT_UPGRADE_LEVEL} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
+import Achievements from './Achievements.jsx';
 import {BOSS_BUFFS,bossBuffLabel,bossBuffGain,bossBuffLevel,bossBuffMaxLevel} from './core/bossBuffs.js';
-import {runShardReward} from './core/achievements.js';
+import {runShardReward,upgradeAchievement,toggleBetaAchievement} from './core/achievements.js';
 
 import SettingsPanel from '../../SettingsPanel.jsx';
 import {RECRUIT_TIME,relicMergeColor} from './core/runProgress.js';
@@ -37,7 +38,7 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
   const [recruitQueue,setRecruitQueue]=useState([]),[queueActive,setQueueActive]=useState(false);
   const syncQueue=e=>{setRecruitQueue([...e.recruitQueue]);setQueueActive(e.enemies.some(v=>v.alive&&v.reservedRecruit&&v.recruitShield>0));};
   const changeQueue=next=>{const e=engineRef.current;if(!e?.running||e.state.gameOver)return;e.setRecruitQueue(next);syncQueue(e);safeSave();};
-  const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const aimPointer=useRef(null);
+  const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const [betaAchievementsOpen,setBetaAchievementsOpen]=useState(false);const [betaProfile,setBetaProfile]=useState(()=>({achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS}));const betaProfileRef=useRef(betaProfile);const changeBetaAchievements=(id,upgrade=false)=>{const e=engineRef.current;if(!betaMode||!e?.betaMode)return;const next=upgrade?upgradeAchievement(betaProfileRef.current,id):toggleBetaAchievement(betaProfileRef.current,id);if(!next||!e.applyBetaAchievements(next))return;betaProfileRef.current=next;setBetaProfile(next);setHp(Math.ceil(e.player.hp));setMaxHp(Math.round(e.player.maxHp));setShop(e.getShop());syncLife(e);};const aimPointer=useRef(null);
   const [life,setLife]=useState({lives:0,earned:0,used:0,multiplier:1,sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
   const lifeSeen=useRef({earned:0,used:0,relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),4000);return()=>window.clearTimeout(t);},[lifeEvent]);
@@ -110,7 +111,7 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
   const resumeRef=useRef(resumeData),lastSave=useRef(0),lastProfile=useRef(""),profileBest=useRef(profile.best||0),resultRecorded=useRef(false),runKey=useRef(null);
   const saveRef=useRef(onSave);saveRef.current=onSave;
   const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current(e.snapshot())).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
-  const exitOpenRef=useRef(false);const requestExit=()=>{if(exitBusy.current)return;if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){stopHold(null,true);e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setExitOpen(true);}else onExit();};
+  const exitOpenRef=useRef(false);const requestExit=()=>{if(exitBusy.current)return;if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){stopHold(null,true);e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setBetaAchievementsOpen(false);setExitOpen(true);}else onExit();};
   const closeExit=()=>{if(exitBusy.current)return;exitOpenRef.current=false;setExitOpen(false);setMenuOpen(false);setSettingsOpen(false);setManualPause(false);setDetailOpen(false);const e=engineRef.current;if(e){e.planning=false;if(!e.unlockNotice&&!e.rewardOptions&&!e.state.gameOver){if(guideReading.current||guideAction.current){e.pause();e.planning=!guideReading.current;}else e.resume();}}};
   const exitBusy=useRef(false),[savingExit,setSavingExit]=useState(false);
   const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave(e.snapshot());}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}onExit();};
@@ -259,7 +260,8 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
     const canvas = canvasRef.current;
     if (!canvas) { startLockRef.current = false; return; }
 
-    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode,achievements:profile.achievements||[],achievementLevels:profile.achievementLevels||{},onAchievements:(ids,gained)=>{onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
+    const testProfile={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS};if(betaMode){betaProfileRef.current=testProfile;setBetaProfile(testProfile);setBetaAchievementsOpen(false);}const runProfile=betaMode?testProfile:profile;
+    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
 
     engineRef.current = engine;engine.locale=locale;
     setSpeed(engine.setSpeed(1));setManualPause(false);setMenuOpen(false);setSettingsOpen(false);setControlsCollapsed(false);
@@ -551,7 +553,8 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
         </div>
       </div>
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!notice&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>화면 아무 곳이나 터치하여 계속하기</small></button>}
-      {menuOpen&&!settingsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2><button onClick={closeMenu}>▶ 게임 계속하기</button><button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button><button onClick={requestExit}>게임 종료</button></div></div>}
+      {menuOpen&&!settingsOpen&&!betaAchievementsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2><button onClick={closeMenu}>▶ 게임 계속하기</button><button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>{betaMode&&<button onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}<button onClick={requestExit}>게임 종료</button></div></div>}
+      {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats stats={engineRef.current?.battleStats} onClose={toggleGuide} locale={locale}/>}
       {fleetGuide==='buffs'&&started&&!exitOpen&&<div className="v20-overlay"><div className="v20-modal v51-buff-panel" role="dialog" aria-modal="true" aria-label="버프 현황"><h2>⚡ 버프 현황</h2><p>이번 판 누적 효과 · 유물 및 영구 업적 별도</p><div className="v51-buff-list">{Object.entries(BOSS_BUFFS).map(([id,b])=>{const n=life.bossBuffs?.[id]||0,max=bossBuffGain(id,1,life.bossBuffs||{})<=1e-9;return <div className="v51-buff-row" key={id} data-active={n>0}><span>{b.name} <small className="v53-buff-level">{bossBuffLevel(id,life.bossBuffs||{})}/{bossBuffMaxLevel(id)}</small></span><strong data-max={max}>+{Math.round(n*100)}%{max?' · MAX':''}</strong></div>;})}</div><button onClick={toggleGuide}>닫기</button></div></div>}

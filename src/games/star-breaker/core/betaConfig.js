@@ -1,4 +1,6 @@
 // V44 per-run configuration. Beta never writes the normal save or best score.
+export const BETA_START_GOLD=1_000_000, BETA_START_SHARDS=1_000_000;
+export const AUTO_UPGRADE_INTERVAL=.15/.8;
 export const RECRUIT_BOSS_KILLS=7, AUTO_UPGRADE_BOSS_KILLS=0;
 export const SLOT_UNLOCK_KILLS=Object.freeze([7,9,11,13,15,17]);
 export const slotCapacity=(kills=0,beta=false)=>beta?6:SLOT_UNLOCK_KILLS.filter(n=>kills>=n).length;

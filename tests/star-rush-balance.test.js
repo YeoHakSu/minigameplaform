@@ -95,3 +95,7 @@ test('Beginner difficulty remains gentle until recruitment and restores normal s
 
 import OpeningPlayer from '../src/games/star-breaker/entities/Player.js';
 test('Player contact damage has a half-second recovery window',()=>{const player=new OpeningPlayer(0,0);player.takeDamage(10);assert.equal(player.hp,90);player.takeDamage(10);assert.equal(player.hp,90);player.updateStatusEffects(.49);player.takeDamage(10);assert.equal(player.hp,90);player.updateStatusEffects(.02);player.takeDamage(10);assert.equal(player.hp,80);});
+
+import {BETA_START_GOLD,BETA_START_SHARDS,AUTO_UPGRADE_INTERVAL} from '../src/games/star-breaker/core/betaConfig.js';
+import {toggleBetaAchievement} from '../src/games/star-breaker/core/achievements.js';
+test('Beta resources and achievement toggle are isolated; automatic upgrades are 80 percent speed',()=>{assert.equal(BETA_START_GOLD,1000000);assert.equal(BETA_START_SHARDS,1000000);assert.ok(Math.abs(AUTO_UPGRADE_INTERVAL-.1875)<1e-9);const p={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS},id=ACHIEVEMENTS[0].id;const q=toggleBetaAchievement(p,id);assert.equal(achievementLevel(q.achievements,q.achievementLevels,id),1);const r=upgradeAchievement(q,id);assert.equal(achievementLevel(r.achievements,r.achievementLevels,id),2);const locked=toggleBetaAchievement(r,id);assert.equal(achievementLevel(locked.achievements,locked.achievementLevels,id),0);assert.equal(achievementLevel(toggleBetaAchievement(locked,id).achievements,locked.achievementLevels,id),2);assert.deepEqual(p.achievements,[]);});
