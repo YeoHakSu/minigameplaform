@@ -43,7 +43,7 @@ export default function App() {
   const commitProfile=next=>{profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
   const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.finishedRun)next=rewardFinishedRun(next,patch.finishedRun.id,patch.finishedRun.shards);if(next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
-  const launch=(data=null,beta=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(beta);if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
+  const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(beta);if(!fullscreenRequested&&!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);beginNew();}};
   const [fullscreen,setFullscreen]=useState(false);
   const [fullscreenHint,setFullscreenHint]=useState("");
@@ -68,7 +68,7 @@ export default function App() {
     }
   };
 
-  if(!locale)return <div className="app"><div style={{display:"flex",justifyContent:"center",gap:8,padding:12}}><button className="home-fullscreen" onClick={toggleFullscreen}>{fullscreen?"Window mode / 창 모드":"Fullscreen / 전체화면"}</button></div>{fullscreenHint&&<p role="status">{fullscreenHint}</p>}<LanguagePicker onSelect={id=>{selectLanguage(id);if(!authReady||savedRef.current)return;localWrite('star-rush-tutorial-choice','yes');setGuided(true);launch();}}/></div>;
+  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);if(!authReady||savedRef.current)return;localWrite('star-rush-tutorial-choice','yes');setGuided(true);launch(null,false,true);}}/>;
   if (activeGame === "star-breaker") {
     return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&!betaMode&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={session?.user?.id||null} onSave={betaMode?undefined:saveGame} onClear={betaMode?undefined:clearGame} profile={profile} onProfile={betaMode?undefined:updateProfile} onExit={() => setActiveGame(null)} />;
   }
