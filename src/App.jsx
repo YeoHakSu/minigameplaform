@@ -19,7 +19,9 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
-  const [locale,setLocale]=useState(()=>{const saved=localRead('star-rush-language');return LANGUAGES.some(x=>x[0]===saved)?saved:null;});
+  // Beta onboarding: every new page load begins with language selection.
+  const [locale,setLocale]=useState(null);
+  const [freshTutorialRun,setFreshTutorialRun]=useState(false);
   const [languageOpen,setLanguageOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7},...localRead('star-rush-audio')}));
@@ -68,9 +70,9 @@ export default function App() {
     }
   };
 
-  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);if(!authReady||savedRef.current)return;localWrite('star-rush-tutorial-choice','yes');setGuided(true);launch(null,false,true);}}/>;
+  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);setFreshTutorialRun(true);setGuided(true);launch(null,false,true);}}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&!betaMode&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={session?.user?.id||null} onSave={betaMode?undefined:saveGame} onClear={betaMode?undefined:clearGame} profile={profile} onProfile={betaMode?undefined:updateProfile} onExit={() => {setGuided(false);setActiveGame(null);}} />;
+    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&!betaMode&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun?undefined:saveGame} onClear={betaMode||freshTutorialRun?undefined:clearGame} profile={freshTutorialRun?{collection:[],best:0}:profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onExit={() => {setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} />;
   }
 
   return localizeTree(
