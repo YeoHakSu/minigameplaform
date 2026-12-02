@@ -29,3 +29,7 @@ export const upgradeAchievementCost=level=>level>=1&&level<ACHIEVEMENT_MAX?10*(l
 export function upgradeAchievement(profile,id){const a=ACHIEVEMENTS.find(a=>a.id===id),level=achievementLevel(profile.achievements||[],profile.achievementLevels||{},id),cost=upgradeAchievementCost(level),balance=Math.max(0,Math.floor(Number(profile.starShards)||0));if(!a||cost===null||balance<cost)return null;return {...profile,starShards:balance-cost,achievementLevels:{...(profile.achievementLevels||{}),[id]:level+1}};}
 export function runShardReward({time=0,bossKills=0,relicCount=0,beta=false}={}){if(beta||time<60)return 0;return Math.floor(time/60)*2+Math.max(0,Math.floor(bossKills))*3+Math.max(0,Math.floor(relicCount))*5;}
 export function rewardFinishedRun(profile,runId,amount){if(!runId||typeof runId!=='string')return profile;const old=profile.rewardedRuns||{},previous=Math.max(0,Number(old[runId])||0),total=Math.max(previous,Math.floor(Number(amount)||0));if(total<=previous)return profile;return {...profile,starShards:Math.max(0,Math.floor(Number(profile.starShards)||0))+total-previous,rewardedRuns:{...old,[runId]:total}};}
+
+// One-time starting allocation; preserve existing balances and earned upgrades.
+export const START_STAR_SHARDS=1_000_000;
+export function withStartingShards(profile){const p=profile||{collection:[],best:0};if(p.startingShardsVersion===1)return p;return {...p,starShards:Math.max(0,Math.floor(Number(p.starShards)||0))+START_STAR_SHARDS,startingShardsVersion:1};}
