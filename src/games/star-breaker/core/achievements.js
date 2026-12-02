@@ -6,6 +6,10 @@ const distinct=units=>new Set(units.map(u=>u.colorId)).size;
 const rank=u=>SET_SHAPES.indexOf(u.shape);
 const make=(id,name,description,stat,amount,check)=>({id,name,description,stat,amount,check});
 export const ACHIEVEMENTS=[
+make('first:boss','첫 번째 승리','일반 보스 1기 처치','damage',.005,e=>e.bossKills>=1),
+make('first:recruit','첫 동료','부하 1기 영입','fleet',.005,e=>e.fleet.captureCount>=1),
+make('first:upgrade','성장의 시작','합계 강화 Lv.50 달성','gold',.005,e=>e.totalUpgradeLevel>=50),
+make('first:survive','생존자','5분 생존','hp',.005,e=>e.state.elapsedTime>=300),
 ...RELICS.map((r,i)=>make('relic:'+r.id,r.name+'의 주인',r.name+' 유물 획득',stats[i%stats.length],i===6?.03:.01,e=>e.lifeClaims.has(r.id))),
 ...SET_COLORS.map((color,i)=>make('hex:'+color,colors[i]+' 정예',colors[i]+' 육각형 부하를 직접 영입','fleet',.01,e=>e.fleet.units.some(u=>u.colorId===color&&u.shape==='hexagon'))),
 ...SET_COLORS.map((color,i)=>make('max:'+color,colors[i]+' 마스터',colors[i]+' 육각형 부하를 Lv.10까지 강화',stats[i],.02,e=>e.fleet.units.some(u=>u.colorId===color&&u.shape==='hexagon'&&u.level>=10))),
@@ -18,7 +22,7 @@ export const ACHIEVEMENT_MAX=10;
 export function achievementLevel(ids=[],levels={},id){return new Set(ids).has(id)?Math.min(ACHIEVEMENT_MAX,Math.max(1,Math.floor(Number(levels[id])||1))):0;}
 export function achievementBonuses(ids=[],levels={}){const out=Object.fromEntries(Object.keys(STAT_NAMES).map(k=>[k,0]));for(const a of ACHIEVEMENTS)out[a.stat]+=a.amount*achievementLevel(ids,levels,a.id);return out;}
 export function earnedAchievements(e,ids=[]){const old=new Set(ids);return e.betaUsed||e.betaMode?[]:ACHIEVEMENTS.filter(a=>!old.has(a.id)&&a.check(e));}
-export const rewardText=(a,level=1)=>STAT_NAMES[a.stat]+' +'+Math.round(a.amount*level*100)+(a.stat==='crit'?'%p':'%');
+export const rewardText=(a,level=1)=>STAT_NAMES[a.stat]+' +'+Number((a.amount*level*100).toFixed(2))+(a.stat==='crit'?'%p':'%');
 
 export const upgradeAchievementCost=level=>level>=1&&level<ACHIEVEMENT_MAX?10*(level+1):null;
 export function upgradeAchievement(profile,id){const a=ACHIEVEMENTS.find(a=>a.id===id),level=achievementLevel(profile.achievements||[],profile.achievementLevels||{},id),cost=upgradeAchievementCost(level),balance=Math.max(0,Math.floor(Number(profile.starShards)||0));if(!a||cost===null||balance<cost)return null;return {...profile,starShards:balance-cost,achievementLevels:{...(profile.achievementLevels||{}),[id]:level+1}};}
