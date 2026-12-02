@@ -8,8 +8,10 @@ export function capturePrice(n){n=Math.max(0,Math.floor(n||0));return Math.ceil(
 export function bodyDamageBonus(level){return Math.min(.35,Math.max(0,(level||1)-1)*.01);}
 export function openingProgress(elapsed,unlockAt){return unlockAt==null?0:Math.max(0,Math.min(1,(elapsed-unlockAt)/90));}
 export function enemyInterval(t,unlockAt,base=.4){const density=t<20?.55:t<40?.8:t<80?1:1.15;const normal=Math.max(.28,base*Math.pow(.88,Math.floor(t/15)))/density;const opening=1.02-.23*Math.min(1,t/100);return Math.max(normal,opening*(1-openingProgress(t,unlockAt)));}
-export function enemyScales(t,unlockAt){const stage=t/15,b=openingProgress(t,unlockAt),after=unlockAt==null?0:Math.max(0,t-unlockAt);return {hp:1+Math.floor(Math.max(0,Math.min(t,60))/30)+Math.floor(after/30)+Math.floor(Math.pow(after/120,1.5)),speed:Math.min(2,.78+.22*b+stage*.033),damage:.54+.46*b+stage*.085};}
-export function bossScale(stage,unlocked){return stage===1?.48:!unlocked?.65:1;}
+export function enemyScales(t,unlockAt){const stage=t/15,b=openingProgress(t,unlockAt),after=unlockAt==null?0:Math.max(0,t-unlockAt);const hp=1+Math.floor(Math.max(0,Math.min(t,60))/30)+Math.floor(after/30)+Math.floor(Math.pow(after/120,1.5));return {hp:Math.round(1+(hp-1)*b),speed:.45+(Math.min(2,1+stage*.033)-.45)*b,damage:.125+(1+stage*.085-.125)*b};}
+export function bossScale(stage,unlocked){return !unlocked?.15:stage===1?.48:1;}
+export function openingBossHealth(stage,unlockAt,t){const hp=bossHealth(stage),p=openingProgress(t,unlockAt),easy=Math.min(150,Math.round(hp*.4));return Math.round(easy+(hp-easy)*p);}
+export function openingGoldMultiplier(t,unlockAt){return 2-openingProgress(t,unlockAt);}
 export function specialValue(id,m){const bases={red:30,orange:25,yellow:25,green:1.2,blue:30,purple:50};const caps={red:150,orange:90,blue:80,purple:150};return Math.min(caps[id]??Infinity,(bases[id]||0)*m);}
 export function goldBonus(raw){return Math.max(0,Math.min(GOLD_BONUS_CAP,raw));}
 export function healBonus(raw,maxHp){return Math.max(0,Math.min(raw,Math.max(0,maxHp)*HEAL_HP_CAP));}
@@ -42,4 +44,4 @@ export function chapterLabel(n,locale='ko'){const labels={ko:'챕터 ',en:'Chapt
 
 // Opening density is capped by a gradual ten-minute ramp, independent of recruitment unlock.
 export const MIN_ENEMY_INTERVAL=.28/1.15;
-export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const time=Math.max(0,t);const openingFloor=time<=240?1.8-time/240:.8-(.8-MIN_ENEMY_INTERVAL)*Math.min(1,(time-240)/360);return Math.max(MIN_ENEMY_INTERVAL,openingFloor,enemyInterval(time,unlockAt,base)/2)*(bossAlive?2:1);}
+export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const time=Math.max(0,t);const openingFloor=time<=240?1.8-time/240:.8-(.8-MIN_ENEMY_INTERVAL)*Math.min(1,(time-240)/360);const recruitFloor=2.2*(1-openingProgress(time,unlockAt));return Math.max(MIN_ENEMY_INTERVAL,openingFloor,recruitFloor,enemyInterval(time,unlockAt,base)/2)*(bossAlive?2:1);}

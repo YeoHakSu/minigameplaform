@@ -5,7 +5,7 @@ import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,lifePower,spendLife,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,clearRevivalEnemies,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,MAX_TRIAL_LIVES,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,trialPower,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, tunedEnemyInterval, enemyScales, bossScale, threatTier, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, tunedEnemyInterval, enemyScales, bossScale, openingBossHealth, openingGoldMultiplier, threatTier, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = BOSS_ORDER;
@@ -321,11 +321,11 @@ export default class GameEngine {
     const stage = Math.max(1,this.bossSpawnCount+1);
     const openingBossScale = bossScale(stage,this.recruitmentUnlocked);
     boss.stage=stage;boss.threatTier=threatTier(this.state.elapsedTime);
-    boss.maxHp = bossHealth(stage);
+    boss.maxHp = openingBossHealth(stage,this.recruitUnlockedAt,this.state.elapsedTime);
     boss.hp = boss.maxHp;
-    boss.speed = Math.min(95,(38 + stage * 4) * .8);
+    boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
     boss.radius = 52;
-    boss.damage = (25 + stage * 4.5)*openingBossScale;
+    boss.damage = (25 + stage * 4.5)*openingBossScale;const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);boss.damage=Math.min(boss.damage,4+(boss.damage-4)*p);
     boss.score = 2500;
     boss.xp = 60;
     boss.colorId = BOSS_COLOR_ORDER[this.bossSpawnCount % BOSS_COLOR_ORDER.length];
@@ -373,7 +373,7 @@ export default class GameEngine {
 
     let type = "normal";
 
-    const ch=chapterNumber(this.bossKills),tank=[.15,.28,.1,.35][(ch-1)%4],fast=[.4,.43,.7,.55][(ch-1)%4];
+    const ch=chapterNumber(this.bossKills),p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt),tank=[.15,.28,.1,.35][(ch-1)%4]*p,fast=.08+([.4,.43,.7,.55][(ch-1)%4]-.08)*p;
     if (roll < tank && this.state.elapsedTime>=30) {
       type = "tank";
     } else if (roll < fast) {
@@ -396,7 +396,7 @@ export default class GameEngine {
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * damageMultiplier);
-    if(type==='tank'&&enemy.colorId==='white'&&this.state.elapsedTime>=90&&Math.random()<.35){enemy.trialArmor=5+Math.floor(this.state.elapsedTime/60);this.shieldEncountered=true;}
+    if(type==='tank'&&enemy.colorId==='white'&&this.recruitmentUnlocked&&this.state.elapsedTime>=90&&Math.random()<.35){enemy.trialArmor=5+Math.floor(this.state.elapsedTime/60);this.shieldEncountered=true;}
     reserveEnemy(this,enemy);this.enemies.push(enemy);
   }
 
@@ -486,7 +486,7 @@ export default class GameEngine {
     this.state.addKill(reward.score);
     this.state.addExperience(reward.xp);this.fleet.grantCombatXp(enemy.isBoss?25:enemy.type==='tank'?3:1);if(enemy.trialId&&this.trialStatus[enemy.trialId]==='active'){this.trialStatus[enemy.trialId]='won';if(this.livesEarned<MAX_TRIAL_LIVES){this.lives++;this.livesEarned++;}}else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(!this.recruitmentUnlocked&&this.totalUpgradeLevel>=RECRUIT_UPGRADE_LEVEL){this.recruitUnlockedAt=this.state.elapsedTime;this.unlockShown=true;}if(!this.betaMode&&[7,9,11,13,15,17].includes(this.bossKills))this.playTone(880,.16,'sine',.045,1320);this.bossReward=rollBossReward(enemy.colorId,Math.random,this.bossBuffs);this.rewardOptions=this.bossReward.options.length?this.bossReward.options:null;if(this.rewardOptions){this.planning=false;this.pause();}else this.bossReward=null;}awardRelics(this);
     const baseGold=({normal:1,fast:1,tank:3,boss:50}[enemy.type]??1)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1);
-    const amount=baseGold*(1+this.fleet.bonuses.gold)*this.relicEffects.gold;this.bonusGold+=amount-baseGold;
+    const amount=baseGold*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(enemy.trialId?1:openingGoldMultiplier(this.state.elapsedTime,this.recruitUnlockedAt));this.bonusGold+=amount-baseGold;
     this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
   }

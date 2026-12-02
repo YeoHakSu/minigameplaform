@@ -19,7 +19,7 @@ test("revival clears combat mobs but preserves bosses and comets",()=>{const ene
 
 import {coreBaseDamage,coreHitDamage,enemyHealth,bossHealth,damageLabel,FLEET_BASE_DAMAGE} from "../src/games/star-breaker/core/balance.js";
 import {getWeaponConfig} from "../src/games/star-breaker/weapons/configs/weaponConfig.js";
-test("low-number combat starts at one and upgrades add one",()=>{assert.equal(getWeaponConfig("laser").damage,1);assert.deepEqual([0,1,2,3].map(coreBaseDamage),[1,2,3,4]);assert.equal(enemyHealth("normal",0,null),1);assert.equal(enemyHealth("fast",0,null),1);assert.equal(enemyHealth("normal",30,null),2);assert.equal(bossHealth(1),50);assert.ok(bossHealth(2)>bossHealth(1));assert.equal(FLEET_BASE_DAMAGE,1);assert.equal(coreHitDamage(3,1,1,4),12);assert.equal(damageLabel(1.3),"1.3");});
+test("low-number combat starts at one and upgrades add one",()=>{assert.equal(getWeaponConfig("laser").damage,1);assert.deepEqual([0,1,2,3].map(coreBaseDamage),[1,2,3,4]);assert.equal(enemyHealth("normal",0,null),1);assert.equal(enemyHealth("fast",0,null),1);assert.equal(enemyHealth("normal",30,null),1);assert.equal(bossHealth(1),50);assert.ok(bossHealth(2)>bossHealth(1));assert.equal(FLEET_BASE_DAMAGE,1);assert.equal(coreHitDamage(3,1,1,4),12);assert.equal(damageLabel(1.3),"1.3");});
 
 import {evolutionOffer,unitXpGoal,featureUnlocked,SHAPE_WEIGHTS,GRUNT_CHANCE,RAINBOW_CHANCE} from "../src/games/star-breaker/core/Fleet.js";
 import {BOSS_ORDER,chapterNumber,chapterProgress} from "../src/games/star-breaker/core/balance.js";
@@ -45,7 +45,7 @@ test('V43 upgrades reach attack speed cap only at level 20',()=>{assert.equal(1/
 test('V44 beta unlocks are isolated and slots open every two bosses',()=>{assert.deepEqual([0,2,4,6,7,9,11,13,15,17].map(n=>slotCapacity(n)),[0,0,0,0,1,2,3,4,5,6]);assert.equal(slotCapacity(0,true),6);assert.equal(shapeSpawnMultiplier(false),1);assert.equal(shapeSpawnMultiplier(true),10);assert.deepEqual(runSpeeds(new Set(),true),[.5,1,2,3,4,5]);assert.deepEqual(runSpeeds(new Set(),false),[.5,1,2]);assert.equal(coreSize(0),1);assert.equal(coreSize(99),1);assert.equal(coreSize(100),1.1);assert.equal(coreSize(300),1.3);});
 
 import {enemyInterval as oldIntervalV45,tunedEnemyInterval,MIN_ENEMY_INTERVAL} from '../src/games/star-breaker/core/balance.js';
-test('Opening enemies spawn at 1.8 second intervals and density ramps gradually for ten minutes',()=>{assert.equal(tunedEnemyInterval(0,null),1.8);assert.equal(tunedEnemyInterval(0,null,.4,true),3.6);for(const t of [0,30,60,80,120,180,240,360,480,600]){assert.ok(tunedEnemyInterval(t,0)>=MIN_ENEMY_INTERVAL);assert.ok(tunedEnemyInterval(t,0)>=tunedEnemyInterval(t+1,0));assert.equal(tunedEnemyInterval(t,0,.4,true),2*tunedEnemyInterval(t,0));}assert.ok(Math.abs(tunedEnemyInterval(240,0)-.8)<1e-9);assert.equal(tunedEnemyInterval(1000,0),MIN_ENEMY_INTERVAL);});
+test('Opening enemy density stays low until recruitment and ramps gradually afterwards',()=>{assert.equal(tunedEnemyInterval(0,null),2.2);assert.equal(tunedEnemyInterval(0,null,.4,true),4.4);assert.equal(tunedEnemyInterval(300,null),2.2);for(const t of [0,30,60,80,120,180,240,360,480,600]){assert.ok(tunedEnemyInterval(t,0)>=MIN_ENEMY_INTERVAL);assert.ok(tunedEnemyInterval(t,0)>=tunedEnemyInterval(t+1,0));assert.equal(tunedEnemyInterval(t,0,.4,true),2*tunedEnemyInterval(t,0));}assert.ok(Math.abs(tunedEnemyInterval(240,0)-.8)<1e-9);assert.equal(tunedEnemyInterval(1000,0),MIN_ENEMY_INTERVAL);});
 
 import {ACHIEVEMENTS,achievementBonuses,earnedAchievements} from '../src/games/star-breaker/core/achievements.js';
 import {spawnWeights,recruitResult} from '../src/games/star-breaker/core/Fleet.js';
@@ -89,3 +89,6 @@ import {FIRST_BOSS_TIME,BOSS_INTERVAL} from '../src/games/star-breaker/core/bala
 test('First boss gives players 80 seconds to prepare while later boss intervals remain 30 seconds',()=>{assert.equal(FIRST_BOSS_TIME,80);assert.equal(BOSS_INTERVAL,30);});
 
 test('Hard trials have increased armor and progressively demanding health',()=>{assert.deepEqual(TRIALS.map(t=>t.armor),[0,72,0,0,144]);assert.ok(TRIALS[0].hp>=17000);for(let i=1;i<TRIALS.length;i++)assert.ok(TRIALS[i].hp>TRIALS[i-1].hp);assert.deepEqual(TRIALS.map(t=>t.duration),[40,45,50,55,60]);});
+
+import {openingBossHealth,openingGoldMultiplier} from '../src/games/star-breaker/core/balance.js';
+test('Beginner difficulty remains gentle until recruitment and restores normal stats afterwards',()=>{assert.equal(enemyHealth('normal',300,null),1);assert.equal(enemyScales(300,null).speed,.45);assert.equal(openingBossHealth(1,null,80),20);assert.equal(openingBossHealth(20,null,300),150);assert.equal(openingBossHealth(1,100,190),50);assert.equal(openingGoldMultiplier(80,null),2);assert.equal(openingGoldMultiplier(190,100),1);});
