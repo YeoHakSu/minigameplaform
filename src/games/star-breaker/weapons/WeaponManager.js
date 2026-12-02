@@ -53,7 +53,7 @@ export default class WeaponManager {
     });
   }
 
-  fireWeapon(id, owner, target) {
+  fireWeapon(id, owner, target, shotDamage) {
     const weapon = this.weapons[id];
 
     if (!weapon || weapon.cooldownRemaining > 0) {
@@ -95,7 +95,7 @@ export default class WeaponManager {
           x: startX,
           y: startY,
           target: projectileTarget,
-          damage: weapon.damage,
+          damage: shotDamage ?? weapon.damage,
           speed: weapon.projectileSpeed,
           radius: weapon.radius,
           color: weapon.homing ? "#ffd84d" : weapon.color,

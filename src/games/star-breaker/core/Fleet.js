@@ -106,7 +106,7 @@ export default class Fleet {
   get bonuses(){return {crit:0,critDamage:0,damage:0,speed:0,gold:0,heal:0,defense:0};}
   configure(){return false;}
   fuse(){return false;}
-  hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);const actual=Math.max(0,hp-target.hp)+Math.max(0,shield-(target.trialArmor||0));this.engine.relicChain?.(target,damage);const s=this.engine.damageStats||(this.engine.damageStats={});const key=(u.slot+1)+' '+unitName(u);s[key]=(s[key]||0)+actual;}
+  hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);const key=(u.slot+1)+' '+unitName(u);this.engine.recordDamage?.(target,hp,shield,key);this.engine.relicChain?.(target,damage);}
 
   get activeSynergies(){return [];}
   get activeAbilities(){

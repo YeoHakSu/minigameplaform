@@ -25,10 +25,10 @@ export const CORE_BASE_DAMAGE=1,CORE_DAMAGE_STEP=1,FLEET_BASE_DAMAGE=1;
 export const ENEMY_BASE_HP=Object.freeze({normal:1,fast:1,tank:3,boss:25});
 export function coreBaseDamage(upgrades=0){return CORE_BASE_DAMAGE+CORE_DAMAGE_STEP*Math.max(0,Math.floor(upgrades||0));}
 // Round once before revival multiplication so each revival always doubles outgoing damage.
-export function coreHitDamage(base,level=1,reward=1,life=1){return Math.max(1,Math.floor(base*(1+bodyDamageBonus(level))*reward+1e-9))*life;}
+export function coreHitDamage(base,level=1,reward=1,life=1){return Math.max(1,base*(1+bodyDamageBonus(level))*reward)*life;}
 export function enemyHealth(type,t,unlockAt){return Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*enemyScales(t,unlockAt).hp));}
 export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return Math.round(50*Math.pow(1.5,stage-1));}
-export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(1)));}
+export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(2)));}
 
 export const BOSSES_PER_CHAPTER=7;
 export const BOSS_ORDER=Object.freeze(['red','orange','yellow','green','blue','indigo','purple']);
