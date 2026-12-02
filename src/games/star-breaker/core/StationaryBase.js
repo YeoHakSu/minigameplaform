@@ -2,7 +2,7 @@ import {coreSize} from './betaConfig.js';
 import {SLOW_ZONE_RADIUS} from './recruitQueue.js';
 import {coreVisualTier} from "./balance.js";
 // V21 stationary hexagonal defense base. Pure canvas geometry, no external assets.
-import { COLORS, SHAPES } from "./Fleet.js";
+import { COLORS, SHAPES, SLOT_COLORS } from "./Fleet.js";
 
 export function portPosition(engine,index){
   const a=-Math.PI/2+index*Math.PI/3;const radius=126+Math.max(0,coreSize(Object.values(engine.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;
@@ -17,21 +17,21 @@ function metal(ctx,x,y,r){const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.ad
 function glowLine(ctx,x,y,tx,ty,color,w=2){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.shadowColor=color;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();ctx.restore();}
 export function drawBase(ctx,e){
   const {x,y}=e.player,full=e.fleet.units.length===6,active=e.recruitmentUnlocked;
-  const points=Array.from({length:e.slotCapacity??6},(_,i)=>portPosition(e,i));
+  const points=Array.from({length:6},(_,i)=>portPosition(e,i));
   const field=ctx.createRadialGradient(x,y,20,x,y,230);field.addColorStop(0,'rgba(32,110,225,.16)');field.addColorStop(1,'rgba(20,80,200,0)');ctx.fillStyle=field;circle(ctx,x,y,230);ctx.fill();
   ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;const t=e.state.elapsedTime;ctx.strokeStyle='#7bdbff';ctx.lineWidth=3;for(let age=t%1;age<2&&age<=t;age+=1){const phase=age/2;ctx.globalAlpha=.15*(1-phase);circle(ctx,x,y,Math.max(12,SLOW_ZONE_RADIUS*phase));ctx.stroke();}ctx.globalAlpha=1;
-  if(points.length===6){poly(ctx,x,y,Math.hypot(points[0].x-x,points[0].y-y));ctx.fillStyle='rgba(24,52,84,.16)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=2;ctx.stroke();}
+  if((e.slotCapacity??6)===6){poly(ctx,x,y,Math.hypot(points[0].x-x,points[0].y-y));ctx.fillStyle='rgba(24,52,84,.16)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=2;ctx.stroke();}
   for(let i=0;i<points.length;i++){
-    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),c=lit?COLORS[u.colorId].hex:'#34577c';
-    glowLine(ctx,x+Math.cos(p.a)*46,y+Math.sin(p.a)*46,p.x,p.y,lit?'#5deaff':active?'#345a83':'#233448',lit?3:1.5);
-    ctx.save();ctx.translate(p.x,p.y);if(!lit)ctx.globalAlpha=.62;
-    poly(ctx,0,5,42);ctx.fillStyle='#050b15';ctx.fill();poly(ctx,0,0,41);ctx.fillStyle=metal(ctx,0,0,41);ctx.fill();ctx.strokeStyle=lit?'#8baad0':'#40536d';ctx.lineWidth=2;ctx.stroke();
+    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=COLORS[SLOT_COLORS[i]].hex;ctx.save();ctx.globalAlpha=open?1:.1;
+    glowLine(ctx,x+Math.cos(p.a)*46,y+Math.sin(p.a)*46,p.x,p.y,c,lit?3:1.5);
+    ctx.save();ctx.translate(p.x,p.y);if(!lit&&open)ctx.globalAlpha=.62;
+    poly(ctx,0,5,42);ctx.fillStyle='#050b15';ctx.fill();poly(ctx,0,0,41);ctx.fillStyle=metal(ctx,0,0,41);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();
     poly(ctx,0,0,34);ctx.fillStyle=lit?'#12233d':'#0b1728';ctx.fill();ctx.strokeStyle=lit?'#395e85':'#293d56';ctx.lineWidth=2;ctx.stroke();
-    ctx.shadowColor=c;ctx.shadowBlur=lit?12:0;ctx.strokeStyle=lit?c:'#3a5069';ctx.lineWidth=3;
+    ctx.shadowColor=c;ctx.shadowBlur=lit?12:0;ctx.strokeStyle=c;ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(-18,30);ctx.lineTo(18,30);ctx.stroke();ctx.shadowBlur=0;
-    if(!lit){ctx.fillStyle=active?'#5d7896':'#435268';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(active?'+':'·',0,0);}
+    if(!lit){ctx.fillStyle=c;ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(open?'+':'·',0,0);}
     if(e.fleet.storageSelected>=0){poly(ctx,0,0,45);ctx.strokeStyle='#ffe0a0';ctx.lineWidth=2;ctx.stroke();}
-    ctx.restore();
+    ctx.restore();ctx.restore();
   }
   ctx.restore();
 }
