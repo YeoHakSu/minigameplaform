@@ -73,3 +73,6 @@ test('V51 boss crit cap clamps purple bonus and removes maxed crit from choices'
 test('V51 all six fleet colors have distinct visual effects',()=>{assert.equal(new Set(Object.values(FLEET_EFFECT_KIND)).size,6);const fx=makeFleetEffect('chain',1,2,3,4,'#fff',2,.25);assert.equal(fx.until,2.25);assert.equal(fx.kind,'chain');});
 
 test('V52 fractional boss buffs are preserved in hit damage and combat labels',()=>{assert.equal(coreHitDamage(1,1,1.5,1),1.5);assert.equal(coreHitDamage(100,1,1.5,1),150);assert.equal(coreHitDamage(1,2,1,1),1.01);assert.equal(damageLabel(1.5),'1.5');assert.equal(damageLabel(1.01),'1.01');});
+
+import {bossBuffLevel,bossBuffCap,MAX_BOSS_BUFF_LEVEL} from '../src/games/star-breaker/core/bossBuffs.js';
+test('V53 boss rewards cap at 99 levels and never offer maxed buffs',()=>{let b=applyBossBuff({...emptyBossBuffs(),damage:9.8},'damage',3);assert.equal(bossBuffLevel('damage',b),99);assert.equal(b.damage,bossBuffCap('damage'));assert.equal(bossBuffGain('damage',3,b),0);assert.equal(MAX_BOSS_BUFF_LEVEL,99);assert.equal(bossBuffLevel('crit',{crit:.2}),10);const max=Object.fromEntries(Object.keys(emptyBossBuffs()).map(k=>[k,bossBuffCap(k)]));assert.deepEqual(rollBossReward('purple',()=>0,max).options,[]);});
