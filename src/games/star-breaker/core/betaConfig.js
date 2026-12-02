@@ -9,5 +9,5 @@ export const upgradeCooldown=level=>1/(1/.4375+(10-1/.4375)*Math.min(20,Math.max
 export const upgradeCost=(id,base,level)=>Math.ceil((id==='piercing'?20:base)*Math.pow(id==='piercing'?4:Number.isFinite(UPGRADE_MAX[id])?1.25:1.15,Math.max(0,level)));
 export function coreSize(upgrades){return 1+Math.min(7,Math.max(0,Math.floor(upgrades/100)))*.1;}
 
-export const AUTO_UPGRADE_LEVEL=20, RECRUIT_UPGRADE_LEVEL=50;
+export const AUTO_UPGRADE_LEVEL=15, RECRUIT_UPGRADE_LEVEL=50;
 export const totalUpgradeLevel=levels=>Object.keys(UPGRADE_MAX).reduce((sum,id)=>sum+Math.max(0,Number(levels[id])||0),0);

@@ -78,7 +78,7 @@ import {bossBuffLevel,bossBuffCap,MAX_BOSS_BUFF_LEVEL} from '../src/games/star-b
 test('V53 boss rewards cap at 99 levels and never offer maxed buffs',()=>{let b=applyBossBuff({...emptyBossBuffs(),damage:9.8},'damage',3);assert.equal(bossBuffLevel('damage',b),99);assert.equal(b.damage,bossBuffCap('damage'));assert.equal(bossBuffGain('damage',3,b),0);assert.equal(MAX_BOSS_BUFF_LEVEL,99);assert.equal(bossBuffLevel('crit',{crit:.2}),10);const max=Object.fromEntries(Object.keys(emptyBossBuffs()).map(k=>[k,bossBuffCap(k)]));assert.deepEqual(rollBossReward('purple',()=>0,max).options,[]);});
 
 import {totalUpgradeLevel,AUTO_UPGRADE_LEVEL,RECRUIT_UPGRADE_LEVEL} from '../src/games/star-breaker/core/betaConfig.js';
-test('V54 total upgrades unlock thresholds',()=>{assert.equal(totalUpgradeLevel({damage:15,attackSpeed:5,unknown:99}),20);assert.equal(AUTO_UPGRADE_LEVEL,20);assert.equal(RECRUIT_UPGRADE_LEVEL,50);});
+test('V54 total upgrades unlock thresholds',()=>{assert.equal(totalUpgradeLevel({damage:15,attackSpeed:5,unknown:99}),20);assert.equal(AUTO_UPGRADE_LEVEL,15);assert.equal(RECRUIT_UPGRADE_LEVEL,50);});
 
 import {coreEvolutionHp} from '../src/games/star-breaker/core/balance.js';
 test('Core evolution adds 100 base HP every 100 upgrade levels',()=>{assert.deepEqual([0,1,2,3,10].map(coreEvolutionHp),[0,100,200,300,1000]);});
