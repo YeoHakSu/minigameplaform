@@ -77,7 +77,6 @@ export default class GameEngine {
   get coreTier(){return Math.floor(this.totalUpgradeLevel/100);}
   get evolutionHpBonus(){return coreEvolutionHp(this.coreTier)*this.hpAchievementFactor*this.hpBuffFactor;}
   get slotCapacity(){return this.recruitmentUnlocked?Math.max(1,this.legacySlots,slotCapacity(this.bossKills,this.betaMode)):0;}
-  get recruitableBoss(){return this.recruitmentUnlocked?this.enemies.find(v=>v.alive&&v.isBoss&&!v.trialId&&!v.recruitAttempted):null;}
   get autoAim(){return true;}
   get autoUpgradeUnlocked(){return this.betaMode||this.totalUpgradeLevel>=AUTO_UPGRADE_LEVEL;}
   toggleAutoUpgrade(id){const item=this.getShop().find(v=>v.id===id);if(!this.autoUpgradeUnlocked||!item||item.locked||item.capped)return false;if(this.autoUpgrades.has(id))this.autoUpgrades.delete(id);else {if(this.autoUpgrades.size>=3)return false;this.autoUpgrades.add(id);}return true;}

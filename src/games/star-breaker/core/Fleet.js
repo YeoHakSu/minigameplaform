@@ -1,5 +1,5 @@
 import {FLEET_EFFECT_KIND,makeFleetEffect,drawFleetEffect} from './fleetEffects.js';
-import {BOSS_RECRUIT_CHANCE,BOSS_RECRUIT_COST,shapeSpawnMultiplier} from './betaConfig.js';
+import {shapeSpawnMultiplier} from './betaConfig.js';
 import {queueAllows,consumeReservation} from './recruitQueue.js';
 import {FLEET_BASE_DAMAGE} from "./balance.js";
 import { CAPTURE_BASE, CAPTURE_STEP, SYNERGY_LEVEL, RANK_ATTACK, RANK_SPECIAL, MATERIAL_XP_VALUES, capturePrice, specialValue, goldBonus, healBonus } from "./balance.js";
@@ -138,7 +138,6 @@ export default class Fleet {
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
   grantCombatXp(amount){for(const u of this.units){if(gainUnitXp(u,amount)){this.record(u);this.notify(unitName(u)+' Lv.'+u.level+' 성장!');}}}
   accept(enemy,shape,colorId){const e=this.engine,old=this.units.find(u=>u.colorId===colorId),slot=old?old.slot:firstFreeSlot(this.units,this.capacity),next=recruitResult(old,{shape,colorId,x:enemy.x,y:enemy.y,timer:.2,healTimer:0});if(slot<0||slot>=this.capacity||!next)return false;next.slot=slot;next.xp=old&&old.shape===shape&&next.level<10?Math.max(0,Number(old.xp)||0):0;next.timer=.2;if(old)this.units[this.units.indexOf(old)]=next;else this.units.push(next);enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.selected=-1;this.positionUnits();this.record(next);this.flash(enemy);this.notify(unitName(next)+(old?(old.shape===shape?' Lv.'+next.level+' 강화!':' 상위 개체 영입!'):' 영입!'));return true;}
-  captureBoss(enemy){const e=this.engine,colorId=enemy?.colorId==='indigo'?'blue':enemy?.colorId;if(!this.canMove()||!enemy?.alive||!enemy.isBoss||enemy.trialId||enemy.recruitAttempted||!e.enemies.includes(enemy)||!this.canRecruit('pentagon',colorId)||e.gold<BOSS_RECRUIT_COST)return false;e.gold-=BOSS_RECRUIT_COST;enemy.recruitAttempted=true;if(Math.random()>=BOSS_RECRUIT_CHANCE){this.notify('보스 영입 실패 · 기회 소진');return false;}return this.accept(enemy,'pentagon',colorId);}
   capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy)||!isCapturableEnemy(enemy))return false;if(!this.canRecruit(enemy.shape,enemy.colorId)){this.notify(!this.units.some(u=>u.colorId===enemy.colorId)&&firstFreeSlot(this.units,this.capacity)<0?'빈 슬롯이 없습니다. 부하를 방출하거나 다음 슬롯을 해금하세요.':'하위 도형 또는 최대 레벨은 영입 불가');return false;}return this.accept(enemy,enemy.shape,enemy.colorId);}
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
