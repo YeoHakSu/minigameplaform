@@ -2,7 +2,7 @@ import {coreSize} from './betaConfig.js';
 import {SLOW_ZONE_RADIUS} from './recruitQueue.js';
 import {coreVisualTier} from "./balance.js";
 // V21 stationary hexagonal defense base. Pure canvas geometry, no external assets.
-import { COLORS, SHAPES, SLOT_COLORS } from "./Fleet.js";
+import { COLORS, SHAPES, unitXpGoal } from "./Fleet.js";
 
 export function portPosition(engine,index){
   const a=-Math.PI/2+index*Math.PI/3;const radius=126+Math.max(0,coreSize(Object.values(engine.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;
@@ -22,7 +22,7 @@ export function drawBase(ctx,e){
   ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;const t=e.state.elapsedTime;ctx.strokeStyle='#7bdbff';ctx.lineWidth=3;for(let age=t%1;age<2&&age<=t;age+=1){const phase=age/2;ctx.globalAlpha=.15*(1-phase);circle(ctx,x,y,Math.max(12,SLOW_ZONE_RADIUS*phase));ctx.stroke();}ctx.globalAlpha=1;
   if((e.slotCapacity??6)===6){poly(ctx,x,y,Math.hypot(points[0].x-x,points[0].y-y));ctx.fillStyle='rgba(24,52,84,.16)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=2;ctx.stroke();}
   for(let i=0;i<points.length;i++){
-    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=COLORS[SLOT_COLORS[i]].hex;ctx.save();ctx.globalAlpha=open?1:.1;
+    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=u?COLORS[u.colorId].hex:open?'#8da5bb':'#526175';ctx.save();ctx.globalAlpha=open?1:.1;
     glowLine(ctx,x+Math.cos(p.a)*46,y+Math.sin(p.a)*46,p.x,p.y,c,lit?3:1.5);
     ctx.save();ctx.translate(p.x,p.y);if(!lit&&open)ctx.globalAlpha=.62;
     poly(ctx,0,5,42);ctx.fillStyle='#050b15';ctx.fill();poly(ctx,0,0,41);ctx.fillStyle=metal(ctx,0,0,41);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();
@@ -73,7 +73,7 @@ export function drawDockedUnit(ctx,u,e){
   else{const count=n>=4?2:1;for(let i=0;i<count;i++){const bx=(i-(count-1)/2)*12;ctx.fillStyle=metal(ctx,bx,-16,20);ctx.fillRect(bx-5,-28-tier*2,10,33+tier*2);ctx.strokeStyle='#9fb9d4';ctx.lineWidth=1;ctx.strokeRect(bx-5,-28-tier*2,10,33+tier*2);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=7;ctx.fillRect(bx-3,-29-tier*2,6,10);ctx.shadowBlur=0;}}
   ctx.restore();
   poly(ctx,0,4,11+tier*1.5,n);ctx.fillStyle='#0b1a2c';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();
-  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7f6ff';ctx.fillStyle=u.shape==='hexagon'&&u.level>=10?'#ffd46b':'#e7f6ff';ctx.fillText(u.shape==='hexagon'&&u.level>=10?'MAX':'Lv.'+(u.level||1),0,47);
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7f6ff';const max=(u.level||1)>=10;ctx.fillStyle=max?'#ffd46b':'#e7f6ff';ctx.fillText(max?'MAX':'Lv.'+(u.level||1),0,45);const progress=max?1:Math.max(0,Math.min(1,(Number(u.xp)||0)/unitXpGoal(u)));ctx.fillStyle='#07111d';ctx.fillRect(-29,54,58,6);ctx.fillStyle=max?'#ffd46b':c;ctx.fillRect(-28,55,56*progress,4);ctx.strokeStyle='#647a96';ctx.lineWidth=1;ctx.strokeRect(-29,54,58,6);
   
   if(e.fleet.units[e.fleet.selected]===u){poly(ctx,0,0,44);ctx.strokeStyle='#efffff';ctx.shadowColor=c;ctx.shadowBlur=10;ctx.lineWidth=2;ctx.stroke();}
   ctx.restore();
