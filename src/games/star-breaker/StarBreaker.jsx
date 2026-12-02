@@ -24,7 +24,7 @@ const GAME_CONFIG = {
 
 const SHORT_UPGRADE_NAMES={damage:'기본공격력',attackSpeed:'공속',critDamage:'치피',crit:'치확',piercing:'관통',maxHp:'체력',regen:'체력회복',goldRate:'골드생산'};
 function UpgradeGlyph({id}){const shapes={damage:<path d="M19 3 16 12 8 20 4 16 12 8 19 3ZM4 11l9 9M3 21l4-4"/>,attackSpeed:<path d="m14 2-9 12h7l-2 8 9-12h-7z"/>,critDamage:<path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/>,crit:<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></>,piercing:<path d="m3 5 18 7-18 7 4-7z"/>,maxHp:<path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/>,goldRate:<><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></>,regen:<><path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/><path d="M12 9v7m-3.5-3.5h7"/></>};return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[id]||shapes.damage}</svg>;}
-export default function StarBreaker({ onExit, autoStart = false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
+export default function StarBreaker({ onExit, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const damageFlashRef=useRef(null);
   const seenHitRef=useRef(-Infinity);
@@ -93,6 +93,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
   useEffect(()=>()=>{stopHold(null,true);clearTimeout(tutorialTimer.current);clearTimeout(dragRef.current?.timer);clearTimeout(detailOpenTimer.current);},[]);
   const selectStorage=i=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||fleetGuide||notice||rewardOptions||exitOpen||menuOpen||detailOpen||(e.state.paused&&!e.planning))return;if(!e.recruitmentUnlocked){showLock('합계 강화 Lv.50부터 해금됩니다.');return;}cancelMerge();cancelDiscard();e.fleet.selectStorage(i);syncFleet(e);};
   const [controlTab,setControlTab]=useState("upgrade");
+  const guideSteps=useRef(new Set());
   const [controlMode,setControlMode]=useState(0);const controlsCollapsed=controlMode!==0;const setControlsCollapsed=v=>setControlMode(v?2:0);const [trialExpanded,setTrialExpanded]=useState(false);
   const [recruitUnlocked,setRecruitUnlocked]=useState(false);
   const [bossKills,setBossKills]=useState(0);const [unlockToast,setUnlockToast]=useState(null);const bossSeen=useRef(0);
@@ -279,6 +280,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
     setMaxHp(Math.round(engine.player.maxHp));
     setWave(1+Math.floor(engine.state.elapsedTime/30));
 
+    guideSteps.current.clear();if(guided)showTutorial("하단 강화 버튼을 눌러 공격력과 체력을 높이세요.");
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
@@ -377,6 +379,7 @@ export default function StarBreaker({ onExit, autoStart = false, betaMode=false,
       const engine = engineRef.current;
 
       if (!engine) return;
+      if(guided){const lv=engine.totalUpgradeLevel;const step=lv>=50?50:lv>=20?20:lv>=5?5:0;if(step&&!guideSteps.current.has(step)){guideSteps.current.add(step);showTutorial(step===50?'부하 영입이 해금되었습니다.':step===20?'강화 아이콘을 길게 눌러 자동 강화를 설정하세요. 최대 3개까지 가능합니다.':'강화창 상단 손잡이를 위아래로 밀어 크기를 조절하세요.');}}
       if(!shieldSeen.current&&(engine.shieldEncountered||engine.enemies.some(v=>v.alive&&v.trialArmor>0))){shieldSeen.current=true;engine.shieldHintSeen=true;showTutorial('🛡 보호막 적! 공격 1회마다 보호막 1 감소. 보호막을 없애야 체력이 줄어듭니다.');}
       for(const enemy of engine.enemies)if(enemy.trialId)enemy.trialLabel=({ko:'시련 보스',en:'Trial Boss',ja:'試練ボス',zh:'试炼首领',es:'Jefe de prueba',fr:'Boss d’épreuve',de:'Prüfungsboss',pt:'Chefe de desafio'})[locale]||'Trial Boss';setTime(Math.floor(engine.state.elapsedTime));syncLife(engine);syncQueue(engine);setBossKills(engine.bossKills);if(engine.bossKills>bossSeen.current){const labels={7:'챕터 2 진입!',9:'부하 슬롯 2 개방!',11:'부하 슬롯 3 개방!',13:'부하 슬롯 4 개방!',15:'부하 슬롯 5 개방!',17:'부하 슬롯 6 개방!'};const label=(!engine.betaMode&&labels[engine.bossKills])||(engine.bossKills%7===0?chapterLabel(chapterNumber(engine.bossKills),locale):null);if(label)setUnlockToast(label);bossSeen.current=engine.bossKills;}
       setScore(engine.state.score);
