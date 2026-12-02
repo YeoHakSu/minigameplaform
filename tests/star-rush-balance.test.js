@@ -82,3 +82,5 @@ test('V54 total upgrades unlock thresholds',()=>{assert.equal(totalUpgradeLevel(
 
 import {coreEvolutionHp} from '../src/games/star-breaker/core/balance.js';
 test('Core evolution adds 100 base HP every 100 upgrade levels',()=>{assert.deepEqual([0,1,2,3,10].map(coreEvolutionHp),[0,100,200,300,1000]);});
+
+test('Boss enemies cannot be directly recruited even through the internal accept method',()=>{const boss={alive:true,isBoss:true,shape:'pentagon',colorId:'red'};const f=new Fleet({slotCapacity:1,enemies:[boss],gold:100});assert.equal(f.capture(boss),false);assert.equal(f.accept(boss,'pentagon','red'),false);assert.equal(boss.alive,true);assert.equal(f.engine.gold,100);assert.equal(f.units.length,0);});

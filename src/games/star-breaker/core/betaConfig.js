@@ -1,6 +1,5 @@
 // V44 per-run configuration. Beta never writes the normal save or best score.
 export const RECRUIT_BOSS_KILLS=7, AUTO_UPGRADE_BOSS_KILLS=0;
-export const BOSS_RECRUIT_CHANCE=.05, BOSS_RECRUIT_COST=100;
 export const SLOT_UNLOCK_KILLS=Object.freeze([7,9,11,13,15,17]);
 export const slotCapacity=(kills=0,beta=false)=>beta?6:SLOT_UNLOCK_KILLS.filter(n=>kills>=n).length;
 export const shapeSpawnMultiplier=beta=>beta?10:1;

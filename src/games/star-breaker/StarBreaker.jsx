@@ -449,9 +449,11 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
           {started&&unlockToast&&<div className="boss-unlock-toast" role="status">✦ {unlockToast}</div>}
           {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":lifeEvent.kind==='relic'?lifeEvent.relics[0].name+' 유물 해금!':'부활 코어 획득!'}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span>{lifeEvent.kind==='relic'&&lifeEvent.relics?.map(r=><small key={r.id}>{r.effect}</small>)}{lifeEvent.kind==='earned'&&<small>사망 시 1회 부활 · 부활 후 모든 공격 피해 ×2</small>}</div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} onPointerMove={moveAim} onPointerUp={releaseAim} onPointerCancel={releaseAim} onLostPointerCapture={releaseAim} style={{touchAction:'none'}} aria-label="전투 화면: 색상 도형을 터치해 영입. 흰색 원형은 영입 불가" />
+          {started&&<div className="v61-left-hud">
           {started&&guideVisible('summon')&&bossCountdown!==null&&!rewardOptions&&!exitOpen&&<div className="v50-next-boss"><span style={{color:BOSS_COLORS[bossColor].hex}}>{BOSS_COLORS[bossColor].name} 보스 · {bossCountdown}초</span><button type="button" disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen||notice)} onClick={quickBoss}>⚡ 즉시 소환</button></div>}
-          {started&&recruitUnlocked&&fleet.length===0&&recruitQueue.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력">{abilities.map(a=><div key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id]?.hex||'#ffd66b'}}><span className="ability-dot">●</span> {a.label}</div>)}</aside>}
+          </div>}
+          {started&&recruitUnlocked&&fleet.length===0&&recruitQueue.length===0&&<div className="recruit-first-hint">{gold<captureCost?`영입 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
           {!started && (
             <div style={{
               position: "absolute",
