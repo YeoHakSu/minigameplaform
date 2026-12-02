@@ -68,7 +68,7 @@ export default function App() {
     }
   };
 
-  if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
+  if(!locale)return <div className="app"><div style={{display:"flex",justifyContent:"center",gap:8,padding:12}}><button className="home-fullscreen" onClick={toggleFullscreen}>{fullscreen?"Window mode / 창 모드":"Fullscreen / 전체화면"}</button></div>{fullscreenHint&&<p role="status">{fullscreenHint}</p>}<LanguagePicker onSelect={id=>{selectLanguage(id);if(!authReady||savedRef.current)return;localWrite('star-rush-tutorial-choice','yes');setGuided(true);launch();}}/></div>;
   if (activeGame === "star-breaker") {
     return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&!betaMode&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={session?.user?.id||null} onSave={betaMode?undefined:saveGame} onClear={betaMode?undefined:clearGame} profile={profile} onProfile={betaMode?undefined:updateProfile} onExit={() => setActiveGame(null)} />;
   }
