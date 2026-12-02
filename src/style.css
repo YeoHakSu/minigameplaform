@@ -756,3 +756,8 @@ html,body,#root{background:#090f20}html:fullscreen,html:-webkit-full-screen{back
 
 /* V54 */
 .v54-trial-mini{width:auto;display:flex;align-items:center;gap:4px;padding:3px 5px}.v54-trial-toggle{background:none;border:0;color:#cbdcf0;font-size:10px;padding:2px;white-space:nowrap}.v54-trial-mini .v53-trial-heading{border:0;padding:0}.v54-trial-mini .v53-trial-card{display:flex;align-items:center;gap:4px;padding:0}.v54-trial-mini .v53-trial-main strong,.v54-trial-mini .v53-trial-meta,.v54-trial-mini .v53-trial-dots,.v54-trial-mini .v53-trial-auto{display:none}.v54-trial-mini .v53-trial-card button{width:auto;white-space:nowrap;padding:2px 4px}.v54-trial-mini .v53-trial-active{white-space:nowrap}.v54-mid .v48-compact-orb{width:36px;height:36px}.v54-mid .v48-compact-button{padding:4px 1px;gap:3px}.v54-mini .v48-compact-orb{width:23px;height:23px}.v54-mini .v48-compact-button{padding:1px 0;gap:1px}.v54-upgrade-value{color:#bde7ff!important;font-size:10px!important;font-weight:700;white-space:nowrap}.v54-unlock{font-size:10px;color:#a6c7e8;white-space:nowrap}.v54-priority{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}.v54-priority label{font-size:10px;color:#b5c7dc;display:flex;flex-direction:column;gap:3px}.v54-priority select{min-width:0;width:100%;background:#16263b;color:#e1edff;border:1px solid #49627d;border-radius:4px;padding:4px 0;font-size:11px}
+
+/* Gold is now above upgrades: give speed controls the freed HUD space. */
+.tower-vitals{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:5px}
+.tower-vitals .tower-speed{width:100%;min-width:0;gap:3px}
+.tower-vitals .tower-speed button{font-size:11px;line-height:18px;padding:3px 1px;min-width:0}
