@@ -142,7 +142,7 @@ export default class GameEngine {
     if(width===this.width&&height===this.height)return;
     const dx=(width-this.width)/2,dy=(height-this.height)/2;
     const move=o=>{if(Number.isFinite(o.x))o.x+=dx;if(Number.isFinite(o.y))o.y+=dy;if(Number.isFinite(o.tx))o.tx+=dx;if(Number.isFinite(o.ty))o.ty+=dy;};
-    for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.fleet.recruitEffects,this.goldEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
+    for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.fleet.recruitEffects,this.goldEffects,this.damageEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
     this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;
     this.player.x=width/2;this.player.y=height/2;
@@ -578,17 +578,22 @@ export default class GameEngine {
     ctx.save();
     ctx.font = "bold 24px sans-serif";
     ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffd66b";
+    ctx.strokeStyle = "#07101e";ctx.lineWidth=4;ctx.lineJoin='round';
     for (const effect of this.goldEffects) {
       const age = this.state.elapsedTime - effect.time;
       ctx.globalAlpha = Math.max(0, 1 - age);
-      ctx.fillText(`+${Number(effect.amount.toFixed(1))}`, effect.x, effect.y - 22 - age * 45);
+      const label=`+${Number(effect.amount.toFixed(1))} G`, half=ctx.measureText(label).width/2+3;
+      const x=Math.max(half,Math.min(this.width-half,effect.x));
+      const y=Math.max(18,Math.min(this.height-18,effect.y+40-age*20));
+      ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
     }
     ctx.restore();
     this.fleet.draw(ctx);
     this.drawProjectiles(ctx);const freezeAge=this.state.elapsedTime-(this.fleet.freezeFlash??-100);if(freezeAge>=0&&freezeAge<.4){ctx.save();ctx.globalAlpha=.16*(1-freezeAge/.4);ctx.fillStyle='#4aa7ff';ctx.fillRect(0,0,this.width,this.height);ctx.restore();}
     const pulseAge=this.state.elapsedTime-this.revivePulse;if(pulseAge>=0&&pulseAge<.7){ctx.save();ctx.globalAlpha=1-pulseAge/.7;ctx.strokeStyle='#e1c6ff';ctx.shadowColor='#ac79ff';ctx.shadowBlur=22;ctx.lineWidth=9;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+Math.hypot(this.width,this.height)*pulseAge/.7,0,Math.PI*2);ctx.stroke();ctx.restore();}
-    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.strokeStyle="#07101e";ctx.lineWidth=4;    for(const f of this.damageEffects.slice(-32)){const age=this.state.elapsedTime-f.time;if(!f.amount)continue;ctx.globalAlpha=Math.max(0,1-age/.65);ctx.fillStyle=f.boss?"#ffd78d":"#a9e9ff";ctx.font="bold "+(f.boss?28:20)+"px sans-serif";const y=f.y-25-age*45;const label="-"+damageLabel(f.amount);ctx.strokeText(label,f.x,y);ctx.fillText(label,f.x,y);}ctx.restore();
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.strokeStyle="#07101e";ctx.lineWidth=4;    for(const f of this.damageEffects.slice(-32)){const age=this.state.elapsedTime-f.time;if(!f.amount)continue;ctx.globalAlpha=Math.max(0,1-age/.65);ctx.fillStyle=f.boss?"#ffd78d":"#a9e9ff";ctx.font="bold "+(f.boss?28:20)+"px sans-serif";const label="-"+damageLabel(f.amount);const half=ctx.measureText(label).width/2+3;const x=Math.max(half,Math.min(this.width-half,f.x));const y=Math.max(16,Math.min(this.height-56,f.y-30-age*45));ctx.strokeText(label,x,y);ctx.fillText(label,x,y);}ctx.restore();
   }
 
   drawProjectiles(ctx) {
