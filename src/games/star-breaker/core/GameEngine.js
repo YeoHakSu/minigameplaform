@@ -1,5 +1,5 @@
 import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './bossBuffs.js';
-import {achievementBonuses,earnedAchievements} from './achievements.js';
+import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
 import {RECRUIT_UPGRADE_LEVEL,AUTO_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
 import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
@@ -378,7 +378,7 @@ export default class GameEngine {
       type = "fast";
     }
 
-    const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.recruitmentUnlocked,this.betaMode);if(enemy.capturable&&enemy.colorId!=='rainbow'){if(this.slotCapacity>0){enemy.colorId=SLOT_COLORS[Math.floor(Math.random()*SLOT_COLORS.length)];enemy.color=COLORS[enemy.colorId].hex;}else{enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}}
+    const rank=ACHIEVEMENTS.reduce((sum,a)=>sum+achievementLevel(this.achievements,this.achievementLevels,a.id),0);const enemy = new Enemy(x, y, type,this.state.elapsedTime,this.recruitmentUnlocked,this.betaMode,rank);if(enemy.capturable&&enemy.colorId!=='rainbow'){if(this.slotCapacity>0){enemy.colorId=SLOT_COLORS[Math.floor(Math.random()*SLOT_COLORS.length)];enemy.color=COLORS[enemy.colorId].hex;}else{enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}}
     if(enemy.colorId==='rainbow'&&!this.hasFeature('evolution')){enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
