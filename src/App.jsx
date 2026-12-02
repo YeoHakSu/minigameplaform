@@ -116,6 +116,11 @@ export default function App() {
         </section>
 
         <section className="menu-grid">
+          <a className="menu-card" style={{color:"inherit",textDecoration:"none"}} href="https://forge-master2.vercel.app/?daily=today">
+            <div className="menu-icon gold"><Swords size={25}/></div>
+            <div><h3>오늘의 대장간</h3><p>망치 20개로 보스 도전 · 친구 기록 공유</p></div>
+            <ChevronRight/>
+          </a>
           <div className="menu-card">
             <div className="menu-icon purple">
               <Ghost size={25} />
