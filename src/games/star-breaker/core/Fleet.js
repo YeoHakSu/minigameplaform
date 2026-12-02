@@ -45,12 +45,12 @@ export const SHAPES = {
 const SET_RANK={triangle:1,square:2,pentagon:3,hexagon:4};
 const BASE_DAMAGE = FLEET_BASE_DAMAGE, BASE_INTERVAL = 2.125;
 export const COLORS = {
-  red: {name:'빨강', hex:'#ff526a', role:'공격력 +30%', effect:'공격력', base:30, unit:'%'},
-  orange:{name:'주황',hex:'#ff9c45',role:'치명타 확률 25% · 치명타 피해 200%',effect:'치명타 확률',base:25,unit:'%'},
-  yellow:{name:'노랑',hex:'#ffdf52',role:'골드 획득 +25%',effect:'골드 획득',base:25,unit:'%'},
-  green:{name:'초록',hex:'#56e58a',role:'초당 체력 회복 1.2',effect:'초당 체력 회복',base:1.2,unit:''},
-  blue:{name:'파랑',hex:'#4aa7ff',role:'타격 시 이동속도 -30%',effect:'적 둔화',base:30,unit:'%'},
-  purple:{name:'보라',hex:'#be83ff',role:'연쇄 피해 50%',effect:'연쇄 피해',base:50,unit:'%'},
+  red: {name:'빨강', hex:'#ff526a', role:'단일 딜러', effect:'공격력', base:30, unit:'%'},
+  orange:{name:'주황',hex:'#ff9c45',role:'속사',effect:'치명타 확률',base:25,unit:'%'},
+  yellow:{name:'노랑',hex:'#ffdf52',role:'단일 딜러',effect:'골드 획득',base:25,unit:'%'},
+  green:{name:'초록',hex:'#56e58a',role:'스플래시',effect:'초당 체력 회복',base:1.2,unit:''},
+  blue:{name:'파랑',hex:'#4aa7ff',role:'전체 감속 공격',effect:'적 둔화',base:30,unit:'%'},
+  purple:{name:'보라',hex:'#be83ff',role:'번개 연쇄 공격',effect:'연쇄 피해',base:50,unit:'%'},
   rainbow:{name:'무지개',hex:'#ff8ee3',role:'전용 보관함에 저장 · 모든 색상 진화 재료'},
 };
 // Absolute percentages across all non-boss spawns, including the comet.
@@ -62,7 +62,7 @@ const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
 export const SLOT_COLORS=Object.freeze(['red','orange','yellow','green','blue','purple']);
 export function spawnWeights(elapsed=0,beta=false){const m=shapeSpawnMultiplier(beta),i=elapsed<300?0:elapsed<600?1:elapsed<900?2:elapsed<1200?3:elapsed<1800?4:5;const rows=[[5,.1,.02,.002],[5,.3,.05,.01],[5,.6,.1,.02],[5,1,.2,.04],[5,1.5,.35,.07],[5,2,.5,.1]];return Object.fromEntries(Object.keys(SHAPES).map((shape,j)=>[shape,rows[i][j]*m]));}
 export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(5,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
-export function recruitResult(old,incoming){if(!incoming||!SLOT_COLORS.includes(incoming.colorId)||!SHAPES[incoming.shape])return null;if(!old)return {...incoming,level:1};if(old.colorId!==incoming.colorId)return null;const a=SET_RANK[old.shape],b=SET_RANK[incoming.shape];if(b<a||b===a&&(old.level||1)>=10)return null;return b>a?{...incoming,level:1,attackType:old.attackType,supportType:old.supportType}:{...old,level:(old.level||1)+1};}
+export function recruitResult(old,incoming){if(!incoming||!SLOT_COLORS.includes(incoming.colorId)||!SHAPES[incoming.shape])return null;if(!old)return {...incoming,level:1};if(old.colorId!==incoming.colorId)return null;const a=SET_RANK[old.shape],b=SET_RANK[incoming.shape];if(b<a||b===a&&(old.level||1)>=10)return null;return b>a?{...incoming,level:1}:{...old,level:(old.level||1)+1};}
 export function firstFreeSlot(units,capacity){const used=new Set(units.map(u=>u.slot));for(let i=0;i<Math.min(6,capacity);i++)if(!used.has(i))return i;return -1;}
 export function gainUnitXp(u,amount){let gained=0;u.level=Math.min(10,Math.max(1,u.level||1));if(u.level>=10){u.xp=0;return 0;}u.xp=Math.max(0,Number(u.xp)||0)+Math.max(0,Number(amount)||0);while(u.level<10&&u.xp>=unitXpGoal(u)){u.xp-=unitXpGoal(u);u.level++;gained++;}if(u.level>=10)u.xp=0;return gained;}
 export function synergy(n) { return [1,1,1.2,1.5,2,2.5,3][Math.min(6,n)] || 1; }
@@ -102,8 +102,8 @@ export default class Fleet {
   shapeMultiplier(u){return 1;}
   rawSpecial(id){return this.units.filter(u=>u.colorId===id).reduce((sum,u)=>sum+specialValue(id,this.colorMultiplier(u)*this.rank(u)),0);}
   effectiveSpecial(u){const id=u.colorId,raw=specialValue(id,this.colorMultiplier(u)*this.rank(u));if(id==='green'||id==='yellow'){const total=this.rawSpecial(id);const cap=id==='green'?healBonus(total,this.engine.player.maxHp):goldBonus(total/100)*100;return total>0?raw*cap/total:0;}return raw;}
-  get bonuses(){const b={crit:0,critDamage:0,damage:0,speed:0,gold:0,heal:0,defense:0};for(const u of this.units){const k=u.supportType||DEFAULT_SUPPORT[u.colorId];if(k in SUPPORT_TYPES)b[k]+=.1*this.rank(u)*this.colorMultiplier(u);}b.crit=Math.min(.9,b.crit);b.gold=goldBonus(b.gold);b.speed=Math.min(2,b.speed);return b;}
-  configure(index,kind,value){const u=this.units[index];if(!u||!this.engine.running||this.engine.state.gameOver)return false;if(kind==='attackType'&&value in ATTACK_TYPES||kind==='supportType'&&value in SUPPORT_TYPES){u[kind]=value;return true;}return false;}
+  get bonuses(){return {crit:0,critDamage:0,damage:0,speed:0,gold:0,heal:0,defense:0};}
+  configure(){return false;}
   fuse(){return false;}
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);const actual=Math.max(0,hp-target.hp)+Math.max(0,shield-(target.trialArmor||0));this.engine.relicChain?.(target,damage);const s=this.engine.damageStats||(this.engine.damageStats={});const key=(u.slot+1)+' '+unitName(u);s[key]=(s[key]||0)+actual;}
 
@@ -122,7 +122,7 @@ export default class Fleet {
     }return result;
   }
   unitDetails(u){
-    return (ATTACK_TYPES[u.attackType||DEFAULT_ATTACK[u.colorId]]||'단일 딜러')+' · '+SUPPORT_TYPES[u.supportType||DEFAULT_SUPPORT[u.colorId]]+' 지원';
+    return (ATTACK_TYPES[DEFAULT_ATTACK[u.colorId]]||'단일 딜러')+' · 고정 공격 유형';
     const v=Number(this.effectiveSpecial(u).toFixed(2)),shapeBonus=Math.round((this.shapeMultiplier(u)-1)*100);
     const effect={red:'자신의 공격력 +'+v+'%',orange:'치명타 '+v+'% · 피해 200%',yellow:'골드 획득 +'+v+'%',green:'본체 HP '+v+'/초 회복',blue:'적 이동속도 -'+v+'%',purple:'연쇄 피해 '+v+'%'}[u.colorId]||'';
     return '기본 DPS '+ATTACK_POWER[u.shape]+'배 · '+SHOT_COUNT[u.shape]+(['pentagon','hexagon'].includes(u.shape)?'줄 관통 레이저':'발')+' · '+effect+(shapeBonus?' · 도형 공격력 +'+shapeBonus+'%':'');
@@ -188,6 +188,7 @@ export default class Fleet {
     const v=this.engine.enemies.find(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<180);
     if(v)this.strike({...target,colorId},v,damage*specialValue('purple',c)/100);
   }
+  combatStats(u,level=u.level||1){const e=this.engine,mode=DEFAULT_ATTACK[u.colorId]||'single',factor=1+.1*(level-1),speed=1+(e.relicEffects?.speed||0)+.05*(level-1),base=BASE_DAMAGE*(1+(e.shopLevels.damage||0)*.12)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*factor*(e.lifeMultiplier||1)*(e.relicAttack||1)*(e.fleetRelic||1),interval=({frost:5,rapid:.45,splash:2.5,chain:2.125,single:attackInterval(u)})[mode],hitMultiplier=({frost:.7,rapid:.45,single:2})[mode]||1;return {mode,base,damage:base*hitMultiplier,rate:speed/interval,interval:interval/speed};}
   update(dt){
     const e=this.engine,t=e.state.elapsedTime;
     this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);
@@ -196,18 +197,18 @@ export default class Fleet {
     const buffs=this.bonuses;
     for(const u of units){
       u.timer=(u.timer||0)-dt;if(u.timer>0)continue;
-      const mode=u.attackType||DEFAULT_ATTACK[u.colorId]||'single',range=fleetRange(e);
+      const stats=this.combatStats(u),mode=stats.mode,range=fleetRange(e);
       const targets=e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&(mode==='frost'||Math.hypot(v.x-u.x,v.y-u.y)<=range)).sort((a,b)=>(e.bossPriority?Number(b.isBoss||false)-Number(a.isBoss||false):0)||(e.bossPriority&&a.isBoss&&b.isBoss?Math.hypot(a.x-e.player.x,a.y-e.player.y)-Math.hypot(b.x-e.player.x,b.y-e.player.y):Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)));
       if(!targets.length||(!e.autoAim&&!e.manualAim))continue;
-      let d=BASE_DAMAGE*(1+e.shopLevels.damage*.12)*(1+(e.shopLevels.fleetDamage||0)*.1)*this.shapeMultiplier(u)*ATTACK_POWER[u.shape]*(1+.1*((u.level||1)-1))*e.lifeMultiplier*(e.relicAttack||1)*(e.fleetRelic||1)*(1+buffs.damage);
+      let d=stats.base;
       if(Math.random()<Math.min(1,buffs.crit+(e.relicEffects?.crit||0)))d*=2+buffs.critDamage+(e.relicEffects?.critDamage||0);
       const hit=(v,m=1,origin=u)=>this.hitUnit({...origin,slot:u.slot,shape:u.shape,colorId:u.colorId},v,d*m);
       const first=targets[0];
-      if(mode==='frost'){for(const v of targets){v.addStatusEffect({id:'slow',duration:3,value:Math.max(.1,(SET_RANK[u.shape]||1)*.1)});hit(v,.7);}u.timer=5/(1+buffs.speed+(e.relicEffects?.speed||0)+.05*((u.level||1)-1));}
-      else if(mode==='rapid'){hit(first,.45);u.timer=.45/(1+buffs.speed+(e.relicEffects?.speed||0)+.05*((u.level||1)-1));}
-      else if(mode==='splash'){for(const v of targets.filter(v=>Math.hypot(v.x-first.x,v.y-first.y)<=110))hit(v,v===first?1:.65);u.timer=2.5/(1+buffs.speed+(e.relicEffects?.speed||0)+.05*((u.level||1)-1));}
-      else if(mode==='chain'){let prev=first;const used=new Set([first]);hit(first);for(let j=0;j<3;j++){const next=targets.filter(v=>!used.has(v)&&v.alive&&Math.hypot(v.x-prev.x,v.y-prev.y)<=260).sort((a,b)=>Math.hypot(a.x-prev.x,a.y-prev.y)-Math.hypot(b.x-prev.x,b.y-prev.y))[0];if(!next)break;hit(next,Math.pow(.8,j+1),prev);used.add(next);prev=next;}u.timer=2.125/(1+buffs.speed+(e.relicEffects?.speed||0)+.05*((u.level||1)-1));}
-      else {hit(first,2);u.timer=attackInterval(u)/(1+buffs.speed+(e.relicEffects?.speed||0)+.05*((u.level||1)-1));}
+      if(mode==='frost'){for(const v of targets){v.addStatusEffect({id:'slow',duration:3,value:Math.max(.1,(SET_RANK[u.shape]||1)*.1)});hit(v,.7);}u.timer=stats.interval;}
+      else if(mode==='rapid'){hit(first,.45);u.timer=stats.interval;}
+      else if(mode==='splash'){for(const v of targets.filter(v=>Math.hypot(v.x-first.x,v.y-first.y)<=110))hit(v,v===first?1:.65);u.timer=stats.interval;}
+      else if(mode==='chain'){let prev=first;const used=new Set([first]);hit(first);for(let j=0;j<3;j++){const next=targets.filter(v=>!used.has(v)&&v.alive&&Math.hypot(v.x-prev.x,v.y-prev.y)<=260).sort((a,b)=>Math.hypot(a.x-prev.x,a.y-prev.y)-Math.hypot(b.x-prev.x,b.y-prev.y))[0];if(!next)break;hit(next,Math.pow(.8,j+1),prev);used.add(next);prev=next;}u.timer=stats.interval;}
+      else {hit(first,2);u.timer=stats.interval;}
     }
   }
 

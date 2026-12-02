@@ -108,7 +108,7 @@ export default class Enemy {
     const distance = Math.hypot(dx, dy);
 
     if (distance > this.radius + target.radius && distance > 0) {
-      const movement = this.speed * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
+      const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
       this.x += (dx / distance) * movement;
       this.y += (dy / distance) * movement;
