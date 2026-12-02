@@ -786,3 +786,7 @@ body,.tower-screen {font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'S
 .v61-left-hud .v50-next-boss{pointer-events:auto}
 .v61-left-hud .fleet-ability-hud{padding:4px 5px;background:rgba(8,11,24,.55);font-size:10px;line-height:1.3}
 .v61-left-hud .fleet-ability-hud>div{white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+
+/* Keep recruitment prompt away from the trial HUD, and constrain long upgrade stats. */
+.tower-arena .recruit-first-hint{top:auto;bottom:58px;left:50%;max-width:calc(100% - 24px);box-sizing:border-box;white-space:normal;word-break:keep-all;z-index:6}
+.v48-compact-button .v54-upgrade-value{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}

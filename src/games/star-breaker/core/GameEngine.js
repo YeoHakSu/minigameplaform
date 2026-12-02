@@ -498,7 +498,7 @@ export default class GameEngine {
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 3, max: 12, value: this.coreCombatStats.attackSpeed.toFixed(2), next: (this.coreCombatStats.attackSpeed*w.cooldown/upgradeCooldown(this.shopLevels.attackSpeed+1)).toFixed(2) },
       {id:"critDamage",name:"치명타 피해",icon:"✦",base:5,max:20,value:`+${this.shopLevels.critDamage*10}%`,next:`+${(this.shopLevels.critDamage+1)*10}%`},
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${this.shopLevels.crit*2}%`,next:`+${(this.shopLevels.crit+1)*2}%`},
-      { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: String(this.player.maxHp), next: String(Math.round(this.player.maxHp + (20+(this.totalUpgradeLevel%100===99?100:0))*this.hpAchievementFactor*this.hpBuffFactor)) },
+      { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp), next: hpLabel(this.player.maxHp + (20+(this.totalUpgradeLevel%100===99?100:0))*this.hpAchievementFactor*this.hpBuffFactor) },
       { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(2))} HP/s`, next: `${Number((this.healRate+1).toFixed(2))} HP/s` },
       {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(2))}/s`,next:`${Number((this.goldRate+.1*this.relicEffects.gold*(1+this.fleet.bonuses.gold)).toFixed(2))}/s`},
     ];
