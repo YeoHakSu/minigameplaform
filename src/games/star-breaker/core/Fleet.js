@@ -55,14 +55,14 @@ export const COLORS = {
   rainbow:{name:'무지개',hex:'#ff8ee3',role:'전용 보관함에 저장 · 모든 색상 진화 재료'},
 };
 // Absolute percentages across all non-boss spawns, including the comet.
-export const SHAPE_WEIGHTS = {triangle:4.88,square:.08,pentagon:.015,hexagon:.002};
+export const SHAPE_WEIGHTS = {triangle:2,square:.01,pentagon:.001,hexagon:.0001};
 export const RAINBOW_CHANCE = .00023;
 export const GRUNT_CHANCE = .95;
 export const SHOT_COUNT = {triangle:1,square:2,pentagon:1,hexagon:2};
 const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
 export const SLOT_COLORS=Object.freeze(['red','orange','yellow','green','blue','purple']);
-export function spawnWeights(elapsed=0,beta=false){const m=shapeSpawnMultiplier(beta),i=elapsed<300?0:elapsed<600?1:elapsed<900?2:elapsed<1200?3:elapsed<1800?4:5;const rows=[[5,.1,.02,.002],[5,.3,.05,.01],[5,.6,.1,.02],[5,1,.2,.04],[5,1.5,.35,.07],[5,2,.5,.1]];return Object.fromEntries(Object.keys(SHAPES).map((shape,j)=>[shape,rows[i][j]*m]));}
-export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(5,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
+export function spawnWeights(elapsed=0,beta=false,achievementRank=0){if(beta){const i=elapsed<300?0:elapsed<600?1:elapsed<900?2:elapsed<1200?3:elapsed<1800?4:5;const rows=[[5,.1,.02,.002],[5,.3,.05,.01],[5,.6,.1,.02],[5,1,.2,.04],[5,1.5,.35,.07],[5,2,.5,.1]];return Object.fromEntries(Object.keys(SHAPES).map((shape,j)=>[shape,rows[i][j]*shapeSpawnMultiplier(true)]));}const t=Math.min(1,Math.max(0,Number(achievementRank)||0)/100);return {triangle:2+2*t,square:.01+.49*t,pentagon:.001+.119*t*t,hexagon:.0001+.0249*t*t*t};}
+export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6,achievementRank=0){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta,achievementRank);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(5,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
 export function recruitResult(old,incoming){if(!incoming||!SLOT_COLORS.includes(incoming.colorId)||!SHAPES[incoming.shape])return null;if(!old)return {...incoming,level:1};if(old.colorId!==incoming.colorId)return null;const a=SET_RANK[old.shape],b=SET_RANK[incoming.shape];if(b<a||b===a&&(old.level||1)>=10)return null;return b>a?{...incoming,level:1}:{...old,level:(old.level||1)+1};}
 export function firstFreeSlot(units,capacity){const used=new Set(units.map(u=>u.slot));for(let i=0;i<Math.min(6,capacity);i++)if(!used.has(i))return i;return -1;}
 export function gainUnitXp(u,amount){let gained=0;u.level=Math.min(10,Math.max(1,u.level||1));if(u.level>=10){u.xp=0;return 0;}u.xp=Math.max(0,Number(u.xp)||0)+Math.max(0,Number(amount)||0);while(u.level<10&&u.xp>=unitXpGoal(u)){u.xp-=unitXpGoal(u);u.level++;gained++;}if(u.level>=10)u.xp=0;return gained;}
