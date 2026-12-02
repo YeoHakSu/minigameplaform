@@ -118,40 +118,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="menu-grid">
-          <div className="menu-card">
-            <div className="menu-icon purple">
-              <Ghost size={25} />
-            </div>
-            <div>
-              <h3>고스트 대결</h3>
-              <p>준비 중 · 친구 기록 도전</p>
-            </div>
-            <ChevronRight />
-          </div>
-
-          <div className="menu-card">
-            <div className="menu-icon gold">
-              <Trophy size={25} />
-            </div>
-            <div>
-              <h3>전체 랭킹</h3>
-              <p>개인 최고 점수 {(profile.best||0).toLocaleString()} · 전체 랭킹 준비 중</p>
-            </div>
-            <ChevronRight />
-          </div>
-
-          <div className="menu-card">
-            <div className="menu-icon blue">
-              <Users size={25} />
-            </div>
-            <div>
-              <h3>친구와 경쟁</h3>
-              <p>준비 중 · 친구 기록 공유</p>
-            </div>
-            <ChevronRight />
-          </div>
-        </section>
+        
 
         <button className="install-button v46-ach-button" onClick={()=>setShowAchievements(true)}>🏆 업적 {(profile.achievements||[]).length}/30 <small>✦ {profile.starShards||0}</small></button><p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
         <section className="coming-soon">
@@ -161,6 +128,7 @@ export default function App() {
       </main>
 
       <footer>
+        <nav aria-label="사이트 정보" style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"12px",margin:"12px 0"}}>{[["/guide.html","게임 가이드·공략"],["/about.html","소개·문의"],["/privacy.html","개인정보처리방침"],["/terms.html","이용 안내"]].map(([href,label])=><a key={href} href={href} style={{color:"#a6d7ff",fontSize:"13px"}}>{label}</a>)}</nav>
         <button className="login-button home-login" onClick={session?()=>cloud.auth.signOut():openLogin}>{session?"로그아웃":"로그인"}</button>
         <br/>
         © 2026 PLAYGROUND. PLAY YOUR BEST.
