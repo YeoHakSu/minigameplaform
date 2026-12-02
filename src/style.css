@@ -706,3 +706,20 @@ html,body,#root{background:#090f20}html:fullscreen,html:-webkit-full-screen{back
 
 /* V47 persistent upgrade economy */
 .v47-shards{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;padding:11px 13px;background:#392d1e;border:1px solid #9e7845;border-radius:10px;color:#ffda94;font-size:14px;font-weight:700}.v47-shards strong{font-size:20px;letter-spacing:.04em;font-variant-numeric:tabular-nums}.v46-ach-list .v47-ach-row{display:grid;gap:9px;padding:12px}.v47-ach-main,.v47-ach-action{display:flex;align-items:center;justify-content:space-between;gap:10px}.v47-ach-main>div{min-width:0}.v47-ach-main small{line-height:1.45}.v47-ach-level{font-size:11px;white-space:nowrap;color:#9db4d3}.v47-ach-row[data-done=true] .v47-ach-level{color:#8ff0bc}.v47-ach-action{border-top:1px solid #ffffff12;padding-top:8px}.v47-ach-action button{min-width:86px;border:1px solid #c49b5b;border-radius:7px;background:#70512b;color:#fff0c3;padding:8px;font-size:12px;font-weight:700;touch-action:manipulation}.v47-ach-action button:disabled{opacity:.42;cursor:not-allowed}.v47-ach-action small{color:#95acc8}.v47-result-shards{color:#ffd88c!important}.v46-ach-button small{margin-left:8px;color:#ffdc92}.v47-achievements{max-height:90dvh;overflow-y:auto;touch-action:pan-y}
+
+/* V48: precise orb centering, compact quick-upgrade dock, native-picker-free unit details */
+.v39-orb{width:8.855%;display:block;box-sizing:border-box}
+.v39-orb>.v43-orb-icon,.v48-compact-orb>.v43-orb-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
+.v39-orb>.v43-orb-icon>svg,.v48-compact-orb>.v43-orb-icon>svg{display:block;width:53%;height:53%;flex:none;overflow:visible}
+.v48-compact-upgrades{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(100%,680px);margin:0 auto;padding:3px 2px 5px;box-sizing:border-box;align-items:start}
+.v48-compact-button{appearance:none;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:2px 0;border:0;background:transparent;color:#dce8fa;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font:inherit}
+.v48-compact-orb{position:relative;display:block;width:min(84%,44px);aspect-ratio:1;box-sizing:border-box;border:1.5px solid #a6adc2;border-radius:50%;background:radial-gradient(circle at 35% 24%,#343b52,#171e30 70%);box-shadow:inset 0 1px 3px #e0e6ff44,0 3px 7px #0007;color:#d8def2}
+.v48-compact-orb[data-auto=true]{border-color:transparent}
+.v48-compact-orb[data-auto=true]::before{content:'';position:absolute;inset:-2px;border:2px dashed #60e6ce;border-radius:50%;animation:v43-spin 4s linear infinite;pointer-events:none}
+.v48-compact-name{display:block;white-space:nowrap;font-size:clamp(8px,2.25vw,11px);font-weight:700;line-height:1.2;letter-spacing:-.05em}
+.v48-compact-button small{font-size:clamp(8px,2.1vw,10px);line-height:1.1;color:#a5bdd7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v48-compact-button[data-locked=true]{opacity:.48}.v48-compact-button[data-capped=true] small{color:#ffe09b}.v48-compact-button:disabled{opacity:.35}.v48-lock{position:absolute;bottom:-3px;right:-2px;font-size:9px;pointer-events:none}
+.v48-unit-config{display:grid;gap:11px;text-align:left}.v48-unit-config h3{margin:0 0 6px;color:#a9c9e5;font-size:12px;font-weight:700}
+.v48-unit-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.v20-modal .v48-unit-choices button{min-width:0;min-height:34px;padding:7px 4px;font-size:12px;line-height:1.15;border-color:#405b79;background:#192b40;touch-action:manipulation}
+.v20-modal .v48-unit-choices button[aria-pressed=true]{background:#214c56;border-color:#75e0d0;color:#b9fff0;box-shadow:inset 0 0 8px #60e6ce20}
+@media(max-height:560px){.v48-compact-upgrades{max-width:460px;padding:1px 2px 3px;gap:2px}.v48-compact-orb{width:min(70%,32px)}.v48-compact-button{gap:1px}.v48-unit-config{gap:5px}.v20-modal .v48-unit-choices button{min-height:26px;padding:4px 2px}}
