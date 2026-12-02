@@ -790,3 +790,7 @@ body,.tower-screen {font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'S
 /* Keep recruitment prompt away from the trial HUD, and constrain long upgrade stats. */
 .tower-arena .recruit-first-hint{top:auto;bottom:58px;left:50%;max-width:calc(100% - 24px);box-sizing:border-box;white-space:normal;word-break:keep-all;z-index:6}
 .v48-compact-button .v54-upgrade-value{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* The in-game achievement panel scrolls independently of the locked battle screen. */
+.tower-screen .v46-achievements{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.tower-screen .v46-achievements .v46-ach-list,.tower-screen .v46-achievements .v47-ach-row{touch-action:pan-y}

@@ -239,7 +239,7 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
     const root = document.documentElement;
     root.classList.add("star-breaker-playing");
     const preventPageGesture = (event) => {
-      if (event.cancelable && !event.target.closest?.(".fleet-guide,.v20-modal,.v20-result,.fleet-controls-panels,.game-guide,.queue-editor")) event.preventDefault();
+      if (event.cancelable && !event.target.closest?.(".fleet-guide,.v20-modal,.v20-result,.fleet-controls-panels,.game-guide,.queue-editor,.v46-achievements")) event.preventDefault();
     };
     document.addEventListener("touchmove", preventPageGesture, { passive: false });
     return () => {
