@@ -601,7 +601,7 @@ html.star-breaker-playing body {
 
 /* V26 visual field manual, shared by lobby and paused game. */
 .home-guide-button{border-color:#6595c8;color:#d9efff;background:#203b59;font-weight:800}
-.game-guide-overlay{position:fixed;inset:0;z-index:10010;background:#030813e8;display:flex;justify-content:center;align-items:center;padding:10px;box-sizing:border-box;touch-action:pan-y}
+ .game-guide-overlay{position:fixed;inset:0;z-index:10010;background:#030813c9;display:flex;justify-content:center;align-items:center;padding:10px;box-sizing:border-box;touch-action:pan-y}
 .game-guide{width:min(100%,620px);height:min(92dvh,850px);min-height:0;display:flex;flex-direction:column;overflow:hidden;color:#e7f1ff;background:#101b2e;border:1px solid #527ca8;border-radius:15px;box-shadow:0 20px 60px #0009;text-align:left;touch-action:pan-y;font-family:system-ui,sans-serif}
 .guide-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;background:#172a43;border-bottom:1px solid #365878}
 .guide-header small{font-size:10px;letter-spacing:1.3px;color:#8bb8e5}.guide-header h2{font-size:23px;margin:2px 0;color:#b3edff}.guide-header p{font-size:11px;margin:0;color:#a9c5df}
@@ -846,3 +846,10 @@ body,.tower-screen {font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'S
 .relic-star[data-rainbow=true]{background:conic-gradient(#824965,#827039,#43836a,#425a8b,#79568c,#824965)}
 .relic-details{border-inline-start:2px solid var(--relic-color,#667ca3)}
 .relic-time-nodes{grid-template-columns:repeat(auto-fit,minmax(min(100%,60px),1fr))}
+
+.language-version{display:block;margin:14px 0 0;padding-top:10px;border-top:1px solid #36506d;color:#86a7c7;font-size:11px}
+.fleet-ability-hud{max-width:min(190px,45%);max-height:30dvh;overflow:hidden;padding:4px 6px}
+.ability-hud-toggle{display:block;width:100%;padding:5px 6px;border:1px solid #52708b;border-radius:7px;background:#14253a;color:#d9efff;font:inherit;font-size:11px;font-weight:800}
+.ability-hud-list{max-height:22dvh;overflow:auto;padding-top:4px}
+.ability-hud-list>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.35}
+.core-revive-button{width:100%;margin-top:8px;padding:12px;border:1px solid #d2a6ff;border-radius:10px;background:linear-gradient(135deg,#573779,#322548);color:#fff;font-size:14px;font-weight:900;box-shadow:0 0 18px #a76de855}
