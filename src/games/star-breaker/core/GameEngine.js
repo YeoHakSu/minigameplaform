@@ -225,7 +225,7 @@ export default class GameEngine {
 
   revive() {
     // Trial cores are the only revival route; used automatically on lethal damage.
-    if (this.running || !this.state.gameOver || this.revived || this.lives<=0 || !this.useLife()) return false;
+    if (!this.state.gameOver || this.revived || this.lives<=0 || !this.useLife()) return false;
     this.revived = true;
     // Preserve score, gold, stage, upgrades and existing enemies.
     const remaining = Math.max(0, this.state.duration - this.state.elapsedTime);
@@ -235,7 +235,8 @@ export default class GameEngine {
     this.player.hp = this.player.maxHp;
     this.player.invulnerableTime = REVIVE_INVULNERABILITY;
     this.revivePulse=this.state.elapsedTime;clearRevivalEnemies(this);
-    this.start();
+    if (this.running) this.state.start();
+    else this.start();
     return true;
   }
 
