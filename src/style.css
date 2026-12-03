@@ -601,7 +601,7 @@ html.star-breaker-playing body {
 
 /* V26 visual field manual, shared by lobby and paused game. */
 .home-guide-button{border-color:#6595c8;color:#d9efff;background:#203b59;font-weight:800}
- .game-guide-overlay{position:fixed;inset:0;z-index:10010;background:#030813c9;display:flex;justify-content:center;align-items:center;padding:10px;box-sizing:border-box;touch-action:pan-y}
+ .game-guide-overlay{position:fixed;inset:0;z-index:10010;background:#03081388;display:flex;justify-content:center;align-items:center;padding:10px;box-sizing:border-box;touch-action:pan-y}
 .game-guide{width:min(100%,620px);height:min(92dvh,850px);min-height:0;display:flex;flex-direction:column;overflow:hidden;color:#e7f1ff;background:#101b2e;border:1px solid #527ca8;border-radius:15px;box-shadow:0 20px 60px #0009;text-align:left;touch-action:pan-y;font-family:system-ui,sans-serif}
 .guide-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;background:#172a43;border-bottom:1px solid #365878}
 .guide-header small{font-size:10px;letter-spacing:1.3px;color:#8bb8e5}.guide-header h2{font-size:23px;margin:2px 0;color:#b3edff}.guide-header p{font-size:11px;margin:0;color:#a9c5df}
