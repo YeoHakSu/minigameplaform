@@ -794,3 +794,55 @@ body,.tower-screen {font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'S
 /* The in-game achievement panel scrolls independently of the locked battle screen. */
 .tower-screen .v46-achievements{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 .tower-screen .v46-achievements .v46-ach-list,.tower-screen .v46-achievements .v47-ach-row{touch-action:pan-y}
+
+.guide-header-actions .guide-play-button{font-size:.875rem;line-height:1.2;min-height:36px;padding:6px 8px;background:#1c4a60;border-color:#65b4cc;color:#edfbff}
+.guide-play-hint{flex-shrink:0;margin:0;padding:8px 12px;background:#12243a;color:#c7e5f7;font-size:.875rem;line-height:1.4}
+
+.v50-next-boss button[data-summon-guide=true]{outline:2px solid #ffe39a;outline-offset:2px;background:#67451b;color:#fff3cb}
+
+.relic-atlas{display:grid;gap:12px;padding:4px}
+.relic-atlas-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.relic-atlas-heading b{font-size:.875rem;color:#d9baff}
+.relic-map{position:relative;width:min(100%,340px);aspect-ratio:1;margin-inline:auto;border:1px solid #365278;border-radius:16px;background:
+  radial-gradient(circle at 16% 22%,#dae8ff 0 1px,transparent 1.7px),
+  radial-gradient(circle at 81% 18%,#8fc9ff 0 1px,transparent 1.7px),
+  radial-gradient(circle at 89% 65%,#d5ecff 0 1px,transparent 1.7px),
+  radial-gradient(circle at 14% 76%,#9fbbf1 0 1px,transparent 1.7px),
+  radial-gradient(circle at 69% 89%,#adb4e6 0 1px,transparent 1.7px),
+  radial-gradient(ellipse at center,#263556,#0a1224 70%)}
+.relic-map-orbit{position:absolute;inset:15%;border:1px dashed #7894bd80;border-radius:50%;box-shadow:0 0 0 14px #7587bb12,inset 0 0 0 14px #7587bb12;pointer-events:none}
+.relic-map-core{position:absolute;inset:25%;width:50%;height:50%;pointer-events:none}
+.game-guide .relic-node{display:grid;place-items:center;gap:3px;min-width:44px;min-height:44px;padding:4px;border:1px solid #4b5e7b;background:#162238;color:#bdcbe1}
+.game-guide .relic-map-node{position:absolute;transform:translate(-50%,-50%);width:clamp(44px,13%,54px);aspect-ratio:1;border-radius:50%}
+.relic-star{width:16px;height:16px;border-radius:50%;background:#8294b0;box-shadow:0 0 0 4px #8294b020}
+.game-guide .relic-node[data-claimed=true]{border-color:var(--relic-color);color:var(--relic-color);box-shadow:0 0 14px color-mix(in srgb,var(--relic-color) 42%,transparent)}
+.relic-node[data-claimed=true] .relic-star{background:var(--relic-color);box-shadow:0 0 12px var(--relic-color)}
+.relic-node[data-claimed=true] .relic-star[data-rainbow=true]{background:conic-gradient(#ff607d,#ffcc52,#79eaa1,#59a9ff,#cc8cff,#ff607d)}
+.game-guide .relic-node[aria-pressed=true],.game-guide .relic-node:focus-visible{outline:2px solid #f6edff;outline-offset:2px}
+.relic-details{display:grid;gap:5px;padding:10px 12px;border:1px solid #3c4b6e;border-radius:10px;background:#17243c}
+.relic-details p{margin:0;color:#c1cfe6;font-size:.875rem;line-height:1.45}
+.relic-details .relic-effect{color:#ecd7ff;font-weight:700}
+.relic-time-nodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.relic-time-icon{font-size:1.25rem;line-height:1}
+
+.tower-top[data-tutorial-reading=true]{position:relative;z-index:9001;pointer-events:none}
+.tower-top[data-tutorial-reading=true] [data-speed-choice]{pointer-events:auto}
+.relic-map{overflow:hidden;box-shadow:inset 0 0 42px #030818,0 5px 24px #090a1880;background:
+  radial-gradient(circle at 14% 21%,#e8e7fa 0 1px,transparent 2px),
+  radial-gradient(circle at 82% 21%,#97cfff 0 1.4px,transparent 2px),
+  radial-gradient(circle at 88% 70%,#f7d5ee 0 1px,transparent 2px),
+  radial-gradient(circle at 21% 86%,#8bb7ea 0 1px,transparent 2px),
+  radial-gradient(circle at 60% 88%,#f4deff 0 1.3px,transparent 2px),
+  radial-gradient(circle at 10% 56%,#a9b0f3 0 .8px,transparent 1.6px),
+  repeating-radial-gradient(circle at center,transparent 0 28px,#929de816 29px,transparent 30px 46px),
+  radial-gradient(ellipse at 60% 50%,#342961 0,#172542 42%,#090e20 80%)}
+.relic-map-orbit{border-color:#9aa5d46c;box-shadow:0 0 0 11px #7587bb13,inset 0 0 22px #688fff25}
+.relic-map-ray{position:absolute;top:50%;left:50%;width:35%;height:1px;transform-origin:left center;transform:rotate(var(--ray-angle));background:linear-gradient(90deg,transparent 25%,color-mix(in srgb,var(--relic-color) 32%,transparent));pointer-events:none}
+.relic-map-ray[data-claimed=true],.relic-map-ray[data-selected=true]{background:linear-gradient(90deg,transparent 24%,var(--relic-color));box-shadow:0 0 9px color-mix(in srgb,var(--relic-color) 42%,transparent)}
+.relic-core-caption{position:absolute;top:61%;left:50%;transform:translateX(-50%);padding:2px 7px;border-radius:20px;color:#bdeaff;background:#111d34c9;font-size:.75rem;white-space:nowrap;pointer-events:none}
+.game-guide .relic-map-node{border-color:color-mix(in srgb,var(--relic-color) 38%,#344766);background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--relic-color) 22%,#22314f),#111a30 70%);box-shadow:inset 0 0 0 3px #111c32,0 3px 9px #050b20}
+.relic-star{width:22px;height:22px;clip-path:polygon(50% 0,82% 20%,100% 52%,73% 88%,50% 100%,27% 88%,0 52%,18% 20%);background:conic-gradient(from 35deg,color-mix(in srgb,var(--relic-color) 42%,#263450),color-mix(in srgb,var(--relic-color) 22%,#14213d),color-mix(in srgb,var(--relic-color) 65%,#344058),color-mix(in srgb,var(--relic-color) 42%,#263450))}
+.relic-node[data-claimed=true] .relic-star{background:conic-gradient(from 35deg,#fff8fe,var(--relic-color) 22%,color-mix(in srgb,var(--relic-color) 64%,#3b2850),var(--relic-color) 68%,#fff8fe)}
+.relic-star[data-rainbow=true]{background:conic-gradient(#824965,#827039,#43836a,#425a8b,#79568c,#824965)}
+.relic-details{border-inline-start:2px solid var(--relic-color,#667ca3)}
+.relic-time-nodes{grid-template-columns:repeat(auto-fit,minmax(min(100%,60px),1fr))}

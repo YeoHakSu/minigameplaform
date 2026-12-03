@@ -59,7 +59,7 @@ export default class GameEngine {
     this.running = false;
     this.recruitQueue=[];this.betaUsed=this.betaMode;this.betaDisabled=new Set();this.shieldEncountered=false;this.speed=1;this.lives=0;this.livesEarned=0;this.livesUsed=0;this.lifeClaims=new Set();this.revivePulse=-Infinity;
     this.revived = false;this.aimAngle=-Math.PI/2;this.manualAim=false;this.trialStatus={};this.trialEnd=0;this.autoTrial=false;this.planning=false;
-    this.musicMuted = false;this.musicVolume=.65;this.effectVolume=.7;
+    this.musicMuted = false;this.musicInBackground=false;this.musicVolume=.65;this.effectVolume=.7;
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -185,10 +185,20 @@ export default class GameEngine {
   }
 
   startBackgroundMusic() {
-    if(!this.audioEnabled||!this.audioContext||this.spaceMusic||this.musicMuted)return;
+    if(!this.audioEnabled||!this.audioContext||this.spaceMusic||this.musicMuted||this.musicInBackground)return;
     try{this.spaceMusic=new SpaceMusic(this.audioContext,()=>({chapter:chapterNumber(this.bossKills),boss:this.enemies.some(v=>v.alive&&v.isBoss),revives:this.livesUsed}),this.musicVolume);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
   }
   stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
+
+  setMusicInBackground(background) {
+    if (this.musicInBackground === background) return;
+    this.musicInBackground = background;
+    if (background) this.stopBackgroundMusic();
+    else if (this.running && !this.state.gameOver && !this.musicMuted) {
+      this.initAudio();
+      this.startBackgroundMusic();
+    }
+  }
   setAudioVolume(kind,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(kind==='music'){this.musicVolume=v;this.spaceMusic?.setVolume(v);}else if(kind==='effects')this.effectVolume=v;}
 
   start() {
