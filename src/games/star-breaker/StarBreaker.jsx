@@ -247,13 +247,31 @@ export default function StarBreaker({ onExit, autoStart = false, guided=false, b
   };
   const toggleGuide = () => {
     const engine = engineRef.current;
-    if (!engine||guideReading.current||(guideAction.current&&!(guideAction.current==='stats'&&fleetGuide==='stats'))) return;
-    cancelDiscard();cancelMerge();
-    if(guideAction.current==='stats'&&fleetGuide==='stats'){setFleetGuide(false);setGuidePlaying(false);finishGuide();return;}
-    if(fleetGuide){setFleetGuide(false);setGuidePlaying(false);if(!engine.unlockNotice&&!engine.rewardOptions&&!exitOpen&&!detailOpen){if(manualPause)engine.planning=true;else if(!engine.state.gameOver)engine.resume();}return;}
-    if((engine.state.paused&&!engine.planning)||engine.state.gameOver)return;
-    stopHold(null,true);aimPointer.current=null;engine.manualAim=false;
-    engine.pause();engine.planning=false;setGuidePlaying(false);setFleetGuide(true);
+    if (!engine || guideReading.current || (guideAction.current && !(guideAction.current === 'stats' && fleetGuide === 'stats'))) return;
+    cancelDiscard();
+    cancelMerge();
+    if (guideAction.current === 'stats' && fleetGuide === 'stats') {
+      setFleetGuide(false);
+      setGuidePlaying(false);
+      finishGuide();
+      return;
+    }
+    if (fleetGuide) {
+      setFleetGuide(false);
+      setGuidePlaying(false);
+      if (!engine.unlockNotice && !engine.rewardOptions && !exitOpen && !detailOpen) {
+        if (manualPause) engine.planning = true;
+        else if (!engine.state.gameOver) engine.resume();
+      }
+      return;
+    }
+    stopHold(null, true);
+    aimPointer.current = null;
+    engine.manualAim = false;
+    if (!engine.state.paused && !engine.state.gameOver) engine.pause();
+    engine.planning = false;
+    setGuidePlaying(false);
+    setFleetGuide(true);
   };
   const openStats=()=>{const e=engineRef.current;if(guideReading.current||(guideAction.current&&guideAction.current!=='stats')||!e?.running||e.state.gameOver||fleetGuide||menuOpen||notice||rewardOptions||exitOpen||detailOpen||manualPause)return;stopHold(null,true);e.pause();e.planning=false;setGuidePlaying(false);setFleetGuide('stats');};
   const openTrialHelp=()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||e.state.paused||guideAction.current||fleetGuide||menuOpen||notice||rewardOptions||exitOpen||detailOpen)return;stopHold(null,true);e.pause();e.planning=false;setGuidePlaying(false);setFleetGuide('trialHelp');};
