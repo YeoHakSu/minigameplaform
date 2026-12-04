@@ -1,17 +1,50 @@
-import {MODULE_BY_ID,modulePower,activeCombos} from './campaignV30.js';
-export function powers(e){return Object.fromEntries(e.fleet.units.filter(u=>MODULE_BY_ID[u.colorId]).map(u=>[MODULE_BY_ID[u.colorId].effect,modulePower(u,e.campaign)]));}
-export function moduleHit(e,t,p){if(p.moduleSecondary||e.state.gameOver)return;const a=powers(e),d=p.damage,near=r=>e.enemies.filter(v=>v!==t&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-t.x,v.y-t.y)<=r),hit=(v,m,label)=>e.buffDamage(v,d*m,label),fx=(kind,color,radius)=>e.fleet.pushEffect({kind,x:t.x,y:t.y,tx:t.x,ty:t.y,color,radius,duration:.25});
- const chain=(v,color)=>e.fleet.pushEffect({kind:'chain',x:t.x,y:t.y,tx:v.x,ty:v.y,color,duration:.22});
- if(a.chain){for(const v of near(170).slice(0,Math.min(5,1+Math.floor(a.chain)))){hit(v,.25*a.chain,'연쇄 번개');chain(v,'#ffdf52');}}
- if(a.blast){fx('blast','#ff9c45',85);for(const v of near(85+Math.min(75,15*a.blast)))hit(v,.3*a.blast,'폭발 탄환');}
- if(a.freeze&&t.alive)t.addStatusEffect({id:'slow',duration:Math.min(2.5,.8*a.freeze),value:t.isBoss?.25:.8});
- if(a.fire&&t.alive)t.moduleFire={damage:Math.max(t.moduleFire?.damage||0,d*.2*a.fire),left:2};
- if(a.poison&&t.alive)t.modulePoison={damage:Math.min(d*2*a.poison,(t.modulePoison?.damage||0)+d*.12*a.poison),left:3};
- if(a.split){for(const v of near(200).slice(0,Math.min(4,Math.ceil(a.split)))){hit(v,.18*a.split,'분열 탄환');chain(v,'#c084fc');}}
- if(a.gravity){for(const v of near(140))if(!v.isBoss){v.x+=(t.x-v.x)*Math.min(.6,.18*a.gravity);v.y+=(t.y-v.y)*Math.min(.6,.18*a.gravity);}fx('wave','#8270ff',100);}
- if(a.execute&&t.alive&&!t.isBoss&&!t.trialArmor&&t.hp/t.maxHp<=Math.min(.3,.07*a.execute))hit(t,t.hp/Math.max(.001,d)+1,'처형 탄환');
- for(const name of activeCombos(e.fleet.units.map(u=>u.colorId))){if(name==='썬더 스톰')for(const v of near(115).slice(0,4))hit(v,.2*Math.min(a.chain,a.blast),name);else if(name==='블랙홀 폭발')for(const v of near(145).slice(0,5))hit(v,.16*Math.min(a.gravity,a.blast),name);else if(name==='지옥의 독무'&&t.alive&&t.moduleFire&&t.modulePoison)t.moduleFire.damage=Math.min(d*a.fire,t.moduleFire.damage*1.2);else if(name==='프로스트 레일'&&t.alive)hit(t,.12*Math.min(a.freeze,a.pierce),name);else if(name==='메아리 탄막')for(const v of near(180).slice(0,2))hit(v,.12*Math.min(a.split,a.echo),name);else if(name==='절대영도'&&t.alive&&!t.isBoss&&t.hp/t.maxHp<.2&&!t.trialArmor)hit(t,t.hp/Math.max(.001,d)+1,name);}
+import Projectile from '../entities/Projectile.js';
+import {modulePower} from './campaignV30.js';
+import {FOLLOWER_BY_ID,abilityValues} from './growthV31.js';
+const MAX_SHOTS=320;
+const living=e=>e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0));
+const nearby=(e,t,r=280,visited=new Set())=>living(e).filter(v=>v!==t&&!visited.has(v)&&Math.hypot(v.x-t.x,v.y-t.y)<=r).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y));
+export function powers(e){const a={};for(const u of e.fleet.units)if(FOLLOWER_BY_ID[u.colorId])a[u.colorId]=(a[u.colorId]||0)+modulePower(u,e.campaign);return a;}
+function shot(e,origin,target,damage,radius,color,meta={},visited=[]){const list=e.weaponManager.projectiles;if(list.length>=MAX_SHOTS||e.state.gameOver)return null;const p=new Projectile({x:origin.x,y:origin.y,target,damage,speed:meta.speed||720,radius,color,lifetime:2,piercing:0});Object.assign(p,meta,{moduleSecondary:true});for(const v of visited)p.hitTargets.add(v);list.push(p);return p;}
+function aim(origin,angle,dist=300){return {x:origin.x+Math.cos(angle)*dist,y:origin.y+Math.sin(angle)*dist};}
+function fan(e,origin,angle,n,damage,radius,color,meta,visited=[]){for(let i=0;i<Math.min(12,n);i++)shot(e,origin,aim(origin,angle+(i-(n-1)/2)*.25),damage,radius,color,meta,visited);}
+export function fireModules(e,target,damage,weapon){
+ const origin=e.player,angle=Math.atan2(target.y-origin.y,target.x-origin.x);
+ for(const u of e.fleet.units){const m=FOLLOWER_BY_ID[u.colorId];if(!m)continue;const v=abilityValues(u,modulePower(u,e.campaign));if(Math.random()>v.chance)continue;const meta={moduleId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+u.slot,speed:weapon.projectileSpeed||720};
+ switch(m.id){
+ case 'red':fan(e,origin,angle,v.count,damage*.65*v.strength,weapon.radius,m.hex,meta);break;
+ case 'blue':shot(e,origin,target,damage*v.heavy,Math.min(20,weapon.radius*(1.7+.2*v.stars)),m.hex,meta);break;
+ case 'carpet':fan(e,origin,angle,v.count,damage*.65*v.strength,weapon.radius,m.hex,meta);break;
+ case 'cross':{const mid=aim(origin,angle,120),n=Math.min(3,1+v.stars);for(const side of [-1,1]){const from=aim(origin,angle+side*Math.PI/2,26);shot(e,from,mid,damage*.65*v.strength,weapon.radius,m.hex,{...meta,crossSide:side});}e.crossBursts??=[];if(e.crossBursts.length<24)e.crossBursts.push({at:e.state.elapsedTime+Math.hypot(mid.x-origin.x,mid.y-origin.y)/meta.speed,mid,angle,n,damage:damage*v.strength,color:m.hex,meta});break;}
+ case 'focus':{for(const side of [-1,1])e.fleet.pushEffect({kind:'laser',x:origin.x+side*20,y:origin.y,tx:origin.x,ty:origin.y,color:m.hex,duration:.18});shot(e,origin,target,damage*v.heavy*1.35,Math.min(24,weapon.radius*2.3),m.hex,meta);break;}
+ default:shot(e,origin,target,damage*v.strength,['megabomb','accelerate','double'].includes(m.id)?weapon.radius*1.6:weapon.radius,m.hex,meta);
+ }}
 }
-export function tickModules(e,dt){for(const v of [...e.enemies]){if(!v.alive)continue;for(const [key,label] of [['moduleFire','화상'],['modulePoison','중독']]){const s=v[key];if(!s)continue;const time=Math.min(dt,s.left);s.left-=time;e.buffDamage(v,s.damage*time,label);if(s.left<=0)delete v[key];}}}
-export function drawModule(ctx,u,e){const m=MODULE_BY_ID[u.colorId];if(!m)return;const a=Math.atan2(u.y-e.player.y,u.x-e.player.x);ctx.save();ctx.translate(u.x,u.y);ctx.rotate(a+Math.PI/2);ctx.strokeStyle=m.hex;ctx.fillStyle='#18243a';ctx.lineWidth=2.4;ctx.shadowColor=m.hex;ctx.shadowBlur=7;const poly=pts=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.stroke();},circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();};
- switch(m.effect){case 'chain':ctx.fillRect(-15,-18,30,36);for(let i=-12;i<=12;i+=6){ctx.beginPath();ctx.moveTo(-15,i);ctx.lineTo(15,i);ctx.stroke();}break;case 'blast':poly([[-19,-12],[0,-23],[19,-12],[19,12],[0,23],[-19,12]]);circle(0,0,10);break;case 'pierce':poly([[0,-35],[11,-10],[8,20],[-8,20],[-11,-10]]);break;case 'freeze':poly([[0,-27],[18,-5],[11,20],[0,28],[-11,20],[-18,-5]]);ctx.beginPath();ctx.moveTo(0,-27);ctx.lineTo(0,28);ctx.stroke();break;case 'fire':poly([[-18,-22],[18,-22],[12,8],[20,22],[-20,22],[-12,8]]);ctx.fillStyle=m.hex;ctx.fillRect(-6,4,12,16);break;case 'poison':for(const x of [-10,10]){ctx.fillRect(x-7,-20,14,40);ctx.strokeRect(x-7,-20,14,40);ctx.fillStyle=m.hex;ctx.fillRect(x-4,-8,8,24);ctx.fillStyle='#18243a';}break;case 'split':poly([[0,-24],[22,11],[0,24],[-22,11]]);ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(0,24);ctx.stroke();break;case 'gravity':circle(0,0,12);ctx.beginPath();ctx.ellipse(0,0,26,9,.65,0,Math.PI*2);ctx.stroke();break;case 'execute':poly([[0,-30],[22,20],[0,9],[-22,20]]);break;case 'echo':for(const x of [-10,10]){ctx.strokeRect(x-6,-22,12,44);ctx.fillStyle=m.hex;ctx.fillRect(x-3,-18,6,32);}break;}ctx.restore();}
+export function moduleHit(e,t,p){
+ if(!p.moduleId||!p.moduleData||e.state.gameOver)return;
+ const id=p.moduleId,v=p.moduleData,depth=p.moduleDepth||0,d=p.damage,m=FOLLOWER_BY_ID[id];if(!m)return;
+ const visited=new Set(p.hitTargets);visited.add(t);const origin={x:t.x,y:t.y},angle=Math.atan2(p.dy,p.dx),meta={moduleId:id,moduleData:v,moduleDepth:depth+1,volley:p.volley,speed:p.speed};
+ const blast=(r,mult,overlap=false)=>{e.fleet.pushEffect({kind:'blast',x:t.x,y:t.y,tx:t.x,ty:t.y,color:m.hex,radius:r,duration:.28});for(const n of nearby(e,t,r)){let k=mult;if(overlap){if(n.lastCarpet===p.volley)k*=1.5+.15*v.stars;n.lastCarpet=p.volley;}e.buffDamage(n,d*k,m.name);}};
+ const split=(n,ratio,rad=4,nextMeta=meta)=>{const targets=nearby(e,t,400,visited);for(let i=0;i<Math.min(12,n);i++){const target=targets[i]||aim(origin,angle+(i-(n-1)/2)*.55,260);shot(e,origin,target,d*ratio,rad,m.hex,nextMeta,visited);}};
+ const bounce=(ratio,rad=p.radius)=>{if(depth>=v.bounces)return;const next=nearby(e,t,330,visited)[0];if(next)shot(e,origin,next,d*ratio,rad,m.hex,meta,visited);};
+ switch(id){
+ case 'orange':blast(v.radius,.65);break;
+ case 'yellow':bounce(.75);break;
+ case 'green':if(depth===0)split(v.count,.42,Math.max(3,p.radius*.6),{...meta,moduleId:null});break;
+ case 'carpet':blast(v.radius,.65,true);break;
+ case 'multiply':if(depth<Math.min(3,v.depth))split(Math.min(5,v.count),.52);break;
+ case 'chainblast':blast(Math.min(280,v.radius*(1+depth*.25)),.48);bounce(.85);break;
+ case 'cluster':blast(v.radius*(depth===0?1:.65),.5);if(depth===0)split(v.count,.5,4);break;
+ case 'megabomb':{const n=nearby(e,t,v.radius*1.3).length;blast(v.radius*1.3,Math.min(4,.6+n*(.12+.025*v.stars)));break;}
+ case 'chainsplit':if(depth<=v.bounces){split(v.count,.25,4,{...meta,moduleId:null});bounce(.8);}break;
+ case 'accelerate':bounce(1.20+.05*v.stars,Math.min(24,p.radius*1.2));break;
+ case 'double':if(depth===0)split(2,.7,Math.max(6,p.radius*.72));else if(depth<=Math.min(3,v.depth))split(v.count,.48,Math.max(3,p.radius*.65));break;
+ }
+}
+export function tickModules(e,dt){if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
+export function drawModule(ctx,u,e){
+ const m=FOLLOWER_BY_ID[u.colorId];if(!m)return;const n={triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3,r=25+n-3,angle=-Math.PI/2+(n===4?Math.PI/4:0);
+ ctx.save();ctx.translate(u.x,u.y);ctx.strokeStyle=m.hex;ctx.lineWidth=2.5;ctx.shadowColor=m.hex;ctx.shadowBlur=7;ctx.fillStyle='#172437';ctx.beginPath();for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ ctx.fillStyle=m.hex;const index=['red','orange','yellow','green','blue'].indexOf(u.colorId);if(index===0){for(const x of [-8,0,8])ctx.fillRect(x-2,-10,4,20);}else if(index===1){ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.stroke();ctx.fillRect(-3,-3,6,6);}else if(index===2){ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(0,6);ctx.lineTo(10,-7);ctx.stroke();}else if(index===3){for(const x of [-8,0,8]){ctx.beginPath();ctx.arc(x,x===0?-6:5,3,0,Math.PI*2);ctx.fill();}}else if(index===4){ctx.fillRect(-7,-12,14,24);}else{ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(m.name.slice(0,2),0,4);}
+ ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Lv.'+u.level,0,r+13);if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-5);}ctx.restore();
+}

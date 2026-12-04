@@ -68,7 +68,7 @@ export default class GameEngine {
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.loop = this.loop.bind(this);
 
-    this.fleet.positionUnits();window.addEventListener("keydown", this.handleKeyDown);
+    this.fleet.positionUnits();awardRelics(this);window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
   }
 
@@ -274,7 +274,7 @@ export default class GameEngine {
     if(!this.recruitmentUnlocked&&(this.betaMode||this.totalUpgradeLevel>=RECRUIT_UPGRADE_LEVEL)){this.recruitUnlockedAt=this.state.elapsedTime;this.unlockShown=true;}
     if(this.autoUpgradeUnlocked&&this.autoUpgrades.size){this.autoUpgradeTimer+=deltaTime;if(this.autoUpgradeTimer>=AUTO_UPGRADE_INTERVAL){this.autoUpgradeTimer-=AUTO_UPGRADE_INTERVAL;const item=this.getShop().filter(v=>this.autoUpgrades.has(v.id)&&!v.locked&&!v.capped&&this.gold>=v.cost).sort((a,b)=>a.cost-b.cost)[0];if(item)this.buyUpgrade(item.id);}}
     if(this.campaignTrial&&this.state.elapsedTime>=8&&!this.trialStatus[this.campaignTrial])this.startTrial(this.campaignTrial);
-    if(this.campaignTrial){this.updateTrials();if(this.trialStatus[this.campaignTrial]==='failed'){this.state.end();return;}}
+    if(this.campaignTrial){this.updateTrials();if(this.state.gameOver||this.trialStatus[this.campaignTrial]==='failed'){this.state.end();return;}}
     // Trial bosses are exclusive to the trial dungeon.
     this.player.updateStatusEffects(deltaTime);
     if(this.healRate>0)this.player.heal(this.healRate*deltaTime);
@@ -389,7 +389,7 @@ export default class GameEngine {
     }
 
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);const capture=rollCapture(this.campaignStage,this.relicEffects.capture,Math.random,this.dungeon?.mode==='capture');Object.assign(enemy,capture,{color:COLORS[capture.colorId]?.hex||'#f5f7ff',radius:({triangle:26,square:29,pentagon:32,hexagon:35}[capture.shape]||26)});if(capture.capturable){enemy.speed*=.7;enemy.recruitShield=0;this.playTone(880,.12,'triangle',.04,1200);}
-    const scale=stageScale(this.campaignStage);enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*scale.hp));enemy.hp=enemy.maxHp;enemy.damage*=scale.damage;
+    const scale=stageScale(this.dungeon?Math.min(50,1+(this.dungeon.difficulty-1)*5):this.campaignStage);enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*scale.hp));enemy.hp=enemy.maxHp;enemy.damage*=scale.damage;
     if(enemy.colorId==='rainbow'&&!this.hasFeature('evolution')){enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
@@ -463,8 +463,6 @@ export default class GameEngine {
         if (landed) {
           this.recordDamage(enemy,hpBefore,armorBefore,projectile.fleetHit?'부하(이전 탄환)':'본체');
           moduleHit(this,enemy,projectile);
-          const blast=this.fleet.buff('orange');if(blast&&!projectile.isBounce){const radius=95;this.fleet.pushEffect({kind:'blast',x:enemy.x,y:enemy.y,tx:enemy.x,ty:enemy.y,color:'#ff9c45',radius,duration:.3});for(const v of this.enemies){if(v!==enemy&&Math.hypot(v.x-enemy.x,v.y-enemy.y)<=radius)this.buffDamage(v,projectile.damage*blast,'주황 폭발');}}
-          const remaining=projectile.bouncesLeft??this.fleet.buff('purple');if(remaining>0){const visited=[...projectile.hitTargets];const next=this.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0)&&!visited.includes(v)&&Math.hypot(v.x-enemy.x,v.y-enemy.y)<=260).sort((a,b)=>Math.hypot(a.x-enemy.x,a.y-enemy.y)-Math.hypot(b.x-enemy.x,b.y-enemy.y))[0];if(next){const p=new Projectile({x:enemy.x,y:enemy.y,target:next,damage:projectile.damage*.65,speed:projectile.speed,radius:projectile.radius,color:'#be83ff',lifetime:1,piercing:0});p.isBounce=true;p.bouncesLeft=remaining-1;for(const v of visited)p.hitTargets.add(v);p.piercing=p.hitTargets.size;this.weaponManager.projectiles.push(p);}}
           if (!enemy.alive && !enemy.rewardGiven) {
             this.awardEnemy(enemy);
           }

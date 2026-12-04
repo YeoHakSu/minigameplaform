@@ -43,7 +43,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  return {...p,version:31,followers,equipped,shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),relicTickets:nat(p.relicTickets),coins:nat(p.coins),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
- const p=normalizeGrowth(raw),v=id=>p.relics[id]*(RELIC_TYPES.find(t=>t[0]===id)?.[3]||0);
+ const r=raw?.relics||{},v=id=>nat(r[id])*(RELIC_TYPES.find(t=>t[0]===id)?.[3]||0);
  return {damage:1+v('damage'),speed:v('speed'),hp:v('hp'),heal:v('heal'),crit:Math.min(.8,v('crit')),critDamage:v('critDamage'),gold:1+v('gold'),discount:Math.min(.75,v('discount')),xp:1+v('xp'),capture:1+Math.min(4,v('capture')),slow:0,boss:0,chain:0};
 }
 export function shapeRates(stage,boost=1){const a=[[1,.5,0,0,0],[10,.8,0,0,0],[11,.8,.1,0,0],[25,1,.3,0,0],[26,1,.3,.05,0],[40,1.2,.5,.15,0],[41,1.2,.5,.15,.02],[50,1.5,.7,.3,.1]],s=Math.max(1,Math.min(50,stage||1)),i=a.findIndex(x=>x[0]>=s),b=a[i],c=a[Math.max(0,i-1)],t=b[0]===c[0]?0:(s-c[0])/(b[0]-c[0]);return b.slice(1).map((n,j)=>(c[j+1]+(n-c[j+1])*t)*boost);}
