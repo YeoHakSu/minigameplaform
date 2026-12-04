@@ -5,7 +5,7 @@ import {coreVisualTier} from "./balance.js";
 import { COLORS, SHAPES, unitXpGoal } from "./Fleet.js";
 
 export function portPosition(engine,index){
-  const a=-Math.PI/2+index*Math.PI/3;const radius=126+Math.max(0,coreSize(Object.values(engine.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;
+  const a=-Math.PI/2+index*Math.PI/3;const radius=85+Math.max(0,coreSize(Object.values(engine.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;
   // Preserve the V20 firing origin radius: the new docking geometry is visual.
   return {x:engine.player.x+Math.cos(a)*radius,y:engine.player.y+Math.sin(a)*radius,a};
 }
@@ -36,7 +36,7 @@ export function drawBase(ctx,e){
   ctx.restore();
 }
 export function drawCore(ctx,e,{showRelics=true}={}){
-  const {x,y}=e.player,t=e.state.elapsedTime,rank=e.coreTier??coreVisualTier(e.shopLevels),tier=Math.min(5,rank),full=e.fleet.units.length===6;
+  const {x,y}=e.player,t=e.state.elapsedTime,rank=e.coreTier??coreVisualTier(e.shopLevels),tier=Math.min(5,rank+Math.floor(Math.sqrt((e.campaign?.xp||0)/40)/20)),full=e.fleet.units.length===6;
   ctx.save();ctx.translate(x,y);
   const upgrades=e.totalUpgradeLevel??Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0);const size=coreSize(upgrades),bodyScale=size*(rank?43/57:1);ctx.save();ctx.scale(bodyScale,bodyScale);
   if(rank===0){circle(ctx,0,0,43);ctx.fillStyle='#122944';ctx.fill();ctx.strokeStyle='#75c9ff';ctx.lineWidth=3;ctx.stroke();const g=ctx.createRadialGradient(0,0,0,0,0,31);g.addColorStop(0,'#d5ffff');g.addColorStop(.3,'#51dfff');g.addColorStop(1,'#144889');ctx.fillStyle=g;circle(ctx,0,0,30);ctx.fill();} 

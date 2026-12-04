@@ -1,3 +1,5 @@
+import {MODULES,MODULE_BY_ID,modulePower} from './campaignV30.js';
+import {drawModule} from './combatModules.js';
 import {FLEET_EFFECT_KIND,makeFleetEffect,drawFleetEffect} from './fleetEffects.js';
 import {shapeSpawnMultiplier} from './betaConfig.js';
 import {queueAllows,consumeReservation} from './recruitQueue.js';
@@ -59,10 +61,11 @@ export const SHAPE_WEIGHTS = {triangle:2,square:.01,pentagon:.001,hexagon:.0001}
 export const RAINBOW_CHANCE = .00023;
 export const GRUNT_CHANCE = .95;
 export const SHOT_COUNT = {triangle:1,square:2,pentagon:1,hexagon:2};
-const colorIds = Object.keys(COLORS).filter(c=>c!=='rainbow');
-export const SLOT_COLORS=Object.freeze(['red','orange','yellow','green','blue','purple']);
+const colorIds = MODULES.map(m=>m.id);
+for(const m of MODULES)COLORS[m.id]={name:m.name,hex:m.hex,role:m.role,effect:m.role,base:0,unit:''};
+export const SLOT_COLORS=Object.freeze(MODULES.map(m=>m.id));
 export function spawnWeights(elapsed=0,beta=false,achievementRank=0){if(beta){const i=elapsed<300?0:elapsed<600?1:elapsed<900?2:elapsed<1200?3:elapsed<1800?4:5;const rows=[[5,.1,.02,.002],[5,.3,.05,.01],[5,.6,.1,.02],[5,1,.2,.04],[5,1.5,.35,.07],[5,2,.5,.1]];return Object.fromEntries(Object.keys(SHAPES).map((shape,j)=>[shape,rows[i][j]*shapeSpawnMultiplier(true)]));}const t=Math.min(1,Math.max(0,Number(achievementRank)||0)/100);return {triangle:2+2*t,square:.01+.49*t,pentagon:.001+.119*t*t,hexagon:.0001+.0249*t*t*t};}
-export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6,achievementRank=0){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta,achievementRank);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(5,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
+export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6,achievementRank=0){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta,achievementRank);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(SLOT_COLORS.length-1,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
 export function recruitResult(old,incoming){if(!incoming||!SLOT_COLORS.includes(incoming.colorId)||!SHAPES[incoming.shape])return null;if(!old)return {...incoming,level:1};if(old.colorId!==incoming.colorId)return null;const a=SET_RANK[old.shape],b=SET_RANK[incoming.shape];if(b<a||b===a&&(old.level||1)>=10)return null;return b>a?{...incoming,level:1}:{...old,level:(old.level||1)+1};}
 export function firstFreeSlot(units,capacity){const used=new Set(units.map(u=>u.slot));for(let i=0;i<Math.min(6,capacity);i++)if(!used.has(i))return i;return -1;}
 export function gainUnitXp(u,amount){let gained=0;u.level=Math.min(10,Math.max(1,u.level||1));if(u.level>=10){u.xp=0;return 0;}u.xp=Math.max(0,Number(u.xp)||0)+Math.max(0,Number(amount)||0);while(u.level<10&&u.xp>=unitXpGoal(u)){u.xp-=unitXpGoal(u);u.level++;gained++;}if(u.level>=10)u.xp=0;return gained;}
@@ -103,7 +106,7 @@ export default class Fleet {
   shapeMultiplier(u){return 1;}
   rawSpecial(id){return this.units.filter(u=>u.colorId===id).reduce((sum,u)=>sum+specialValue(id,this.colorMultiplier(u)*this.rank(u)),0);}
   effectiveSpecial(u){const id=u.colorId,raw=specialValue(id,this.colorMultiplier(u)*this.rank(u));if(id==='green'||id==='yellow'){const total=this.rawSpecial(id);const cap=id==='green'?healBonus(total,this.engine.player.maxHp):goldBonus(total/100)*100;return total>0?raw*cap/total:0;}return raw;}
-  buff(id,levelOverride){const u=this.units.find(v=>v.colorId===id);if(!u)return 0;return this.buffValue(u,levelOverride??u.level??1);}
+  buff(id,levelOverride){return 0;}
   buffValue(u,level=u.level||1){const r=(SET_RANK[u.shape]||1)-1,l=Math.max(0,Math.min(9,level-1));switch(u.colorId){case 'red':return r+1;case 'orange':return [.25,.4,.6,.8][r]+l*.015;case 'yellow':return [.25,.5,1,2][r]*(1+l*.03);case 'green':return [.5,.8,1.2,1.8][r]+l*.04;case 'blue':return Math.min(.85,[.2,.35,.5,.7][r]+l*.01);case 'purple':return r+1;default:return 0;}}
   get bonuses(){return {crit:0,critDamage:0,damage:0,speed:0,gold:this.buff('yellow'),heal:0,defense:0};}
   configure(){return false;}
@@ -111,7 +114,7 @@ export default class Fleet {
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);this.engine.recordDamage?.(target,hp,shield,'부하(이전 공격)');}
   get activeSynergies(){return [];}
   get activeAbilities(){return this.units.map(u=>({id:u.colorId,label:this.unitDetails(u),detail:'본체 강화'}));}
-  unitDetails(u,level=u.level||1){const v=this.buffValue(u,level),pct=Math.round(v*100);return ({red:'본체 발사체 +'+v+'발',orange:'폭발 · 주변 피해 '+pct+'%',yellow:'골드 획득 +'+pct+'%',green:'충격파 · 본체 피해 '+pct+'% (5회 공격마다)',blue:'전체 적 감속 '+pct+'% · 5초마다 3초',purple:'도탄 '+v+'회 · 타격마다 피해 65%'})[u.colorId]||'';}
+  unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId];return m?m.role+' · 위력 '+Math.round(modulePower({...u,level},this.engine.campaign)*100)+'%':'';}
   levelGoal(u){return unitXpGoal(u);}
   gainUnitXp(){}
   gainXp(){}
@@ -138,7 +141,7 @@ export default class Fleet {
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
   grantCombatXp(amount){for(const u of this.units){if(gainUnitXp(u,amount)){this.record(u);this.notify(unitName(u)+' Lv.'+u.level+' 성장!');}}}
   accept(enemy,shape,colorId){if(!enemy?.alive||enemy.isBoss)return false;const e=this.engine,old=this.units.find(u=>u.colorId===colorId),slot=old?old.slot:firstFreeSlot(this.units,this.capacity),next=recruitResult(old,{shape,colorId,x:enemy.x,y:enemy.y,timer:.2,healTimer:0});if(slot<0||slot>=this.capacity||!next)return false;next.slot=slot;next.xp=old&&old.shape===shape&&next.level<10?Math.max(0,Number(old.xp)||0):0;next.timer=.2;if(old)this.units[this.units.indexOf(old)]=next;else this.units.push(next);enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.selected=-1;this.positionUnits();this.record(next);this.flash(enemy);this.notify(unitName(next)+(old?(old.shape===shape?' Lv.'+next.level+' 강화!':' 상위 개체 영입!'):' 영입!'));return true;}
-  capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy)||!isCapturableEnemy(enemy))return false;if(!this.canRecruit(enemy.shape,enemy.colorId)){this.notify(!this.units.some(u=>u.colorId===enemy.colorId)&&firstFreeSlot(this.units,this.capacity)<0?'빈 슬롯이 없습니다. 부하를 방출하거나 다음 슬롯을 해금하세요.':'하위 도형 또는 최대 레벨은 영입 불가');return false;}return this.accept(enemy,enemy.shape,enemy.colorId);}
+  capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy)||!isCapturableEnemy(enemy))return false;if(!this.canRecruit(enemy.shape,enemy.colorId)){this.notify(!this.units.some(u=>u.colorId===enemy.colorId)&&firstFreeSlot(this.units,this.capacity)<0?'빈 슬롯이 없습니다. 부하를 방출하거나 다른 모듈로 교체하세요.':'하위 도형 또는 최대 레벨은 영입 불가');return false;}return this.accept(enemy,enemy.shape,enemy.colorId);}
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
     const inside=({e,d})=>{
@@ -183,7 +186,7 @@ export default class Fleet {
     if(t<(this.freezeUntil??-1))for(const v of e.enemies){if(v.alive&&!v.isComet&&!(v.recruitShield>0))v.addStatusEffect({id:'slow',duration:Math.max(.01,this.freezeUntil-t),value:slow});}
   }
 
-  draw(ctx){const e=this.engine;for(const u of this.units)drawDockedUnit(ctx,u,e);for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}for(const f of this.effects)drawFleetEffect(ctx,f,e.state.elapsedTime);
+  draw(ctx){const e=this.engine;for(const u of this.units)drawModule(ctx,u,e);for(const f of this.recruitEffects){const age=(e.state.elapsedTime-f.time)/.45;ctx.save();ctx.globalAlpha=Math.max(0,1-age);ctx.strokeStyle=f.color;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,20+age*65,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.fillStyle=f.color;ctx.fillRect(f.x+Math.cos(a)*(18+age*45),f.y+Math.sin(a)*(18+age*45),5,5);}ctx.restore();}for(const f of this.effects)drawFleetEffect(ctx,f,e.state.elapsedTime);
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 34px sans-serif';ctx.fillStyle='#68ff9c';ctx.strokeStyle='#07180f';ctx.lineWidth=5;ctx.lineJoin='round';
     for(const f of this.healEffects){const age=e.state.elapsedTime-f.time;ctx.globalAlpha=Math.min(1,Math.max(0,(.95-age)/.25));const text='+'+Number(f.amount.toFixed(2));const y=f.y-25-age*65;ctx.strokeText(text,f.x,y);ctx.fillText(text,f.x,y);}
     ctx.restore();}

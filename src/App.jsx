@@ -1,3 +1,5 @@
+import CampaignV30Panel from './CampaignV30Panel.jsx';
+import {unlockedStage,finishCampaign} from './games/star-breaker/core/campaignV30.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -20,7 +22,8 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
   // Beta onboarding: every new page load begins with language selection.
-  const [locale,setLocale]=useState(null);
+  const [locale,setLocale]=useState(()=>localRead('star-rush-language')||null);
+  const [stage,setStage]=useState(1),[trialId,setTrialId]=useState(0);
   const [freshTutorialRun,setFreshTutorialRun]=useState(false);
   const [languageOpen,setLanguageOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
@@ -44,8 +47,8 @@ export default function App() {
   const resetFromStart=async()=>{if(!window.confirm('전투 저장 기록, 모든 업적, 최고 점수, 별의 조각, 도감 및 튜토리얼을 모두 초기화하시겠습니까? 복구할 수 없습니다.'))return;const id=userRef.current;const blank=withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0});setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}profileRef.current=blank;setProfile(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('star-rush-language');setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
   const commitProfile=next=>{profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
-  const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.finishedRun)next=rewardFinishedRun(next,patch.finishedRun.id,patch.finishedRun.shards);if(next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
-  const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(beta);if(!fullscreenRequested&&!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
+  const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:finishCampaign(old.campaign,patch.campaignRun)};if(patch.finishedRun)next=rewardFinishedRun(next,patch.finishedRun.id,patch.finishedRun.shards);if(!patch.campaignRun&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
+  const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||1);setTrialId(data.campaignTrial||0);}if(!fullscreenRequested&&!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);beginNew();}};
   const [fullscreen,setFullscreen]=useState(false);
   const [fullscreenHint,setFullscreenHint]=useState("");
@@ -70,9 +73,9 @@ export default function App() {
     }
   };
 
-  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);setFreshTutorialRun(true);setGuided(true);launch(null,false,true);}}/>;
+  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);setFreshTutorialRun(false);setStage(1);setTrialId(0);setGuided(true);launch(null,false,true);}}/>;
   if (activeGame === "star-breaker") {
-    return <StarBreaker locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&!betaMode&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun?undefined:saveGame} onClear={betaMode||freshTutorialRun?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onExit={() => {setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} />;
+    return <StarBreaker stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun?undefined:saveGame} onClear={betaMode||freshTutorialRun?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onExit={() => {setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} />;
   }
 
   return localizeTree(
@@ -105,14 +108,14 @@ export default function App() {
 
           <button
             className="start-button"
-            disabled={!authReady} onClick={newGame}
+            disabled={!authReady} onClick={()=>{setStage(unlockedStage(profile.campaign));setTrialId(0);if(normalSaved)setNewConfirm(true);else launch();}}
           >
-            시작하기 <ChevronRight size={20} />
+            다음 스테이지 <ChevronRight size={20} />
           </button>
 
           
           <div className="v20-resume"><button className="start-button" disabled={!authReady||!normalSaved} onClick={()=>launch(normalSaved)}>이어하기 <ChevronRight size={20}/></button>{normalSaved&&<><small>Lv.{normalSaved.state.level} · {Math.floor(normalSaved.state.elapsedTime/60)}m {Math.floor(normalSaved.state.elapsedTime%60)}s · {Math.floor(normalSaved.gold)} G · 부하 {normalSaved.units.length}</small><small>{new Date(normalSaved.savedAt).toLocaleString(locale)} 저장</small></>}</div>
-          <button className="start-button v44-beta-start" disabled={!authReady} onClick={()=>launch(null,true)}>⚗ 베타테스트 <ChevronRight size={20}/></button><small className="v44-beta-hint">골드 100만 · 별의 조각 0 · 전체 슬롯·배속 해금 · 도형 출현율 10배 · 저장/기록 제외</small>
+          <CampaignV30Panel value={profile.campaign} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(normalSaved&&!window.confirm('저장된 전투 대신 시련에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
           <button className="install-button" disabled={!authReady} onClick={resetFromStart}>초기화 및 처음부터 시작</button>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
