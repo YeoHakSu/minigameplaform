@@ -1,5 +1,5 @@
 export const SLOW_ZONE_RADIUS=181, SLOW_ZONE_FACTOR=.5, RECRUIT_PROTECTION=5, MAX_RECRUIT_QUEUE=12;
-export const QUEUE_COLORS=['red','orange','yellow','green','blue','purple'];
+export const QUEUE_COLORS=['red','orange','yellow','green','blue','purple','cyan','violet','pink','teal'];
 export function normalizeQueue(value){return Array.isArray(value)?value.filter(v=>QUEUE_COLORS.includes(v)).slice(0,MAX_RECRUIT_QUEUE):[];}
 export function queueAllows(queue,enemy){return !queue?.length||queue[0]===enemy?.colorId;}
 export function inSlowZone(distance){return distance<=SLOW_ZONE_RADIUS?SLOW_ZONE_FACTOR:1;}

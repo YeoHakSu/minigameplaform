@@ -1,4 +1,4 @@
-import {MODULES,MODULE_BY_ID,modulePower} from './campaignV30.js';
+import {MODULES,MODULE_BY_ID,modulePower,activeCombos} from './campaignV30.js';
 import {drawModule} from './combatModules.js';
 import {FLEET_EFFECT_KIND,makeFleetEffect,drawFleetEffect} from './fleetEffects.js';
 import {shapeSpawnMultiplier} from './betaConfig.js';
@@ -112,7 +112,7 @@ export default class Fleet {
   configure(){return false;}
   fuse(){return false;}
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);this.engine.recordDamage?.(target,hp,shield,'부하(이전 공격)');}
-  get activeSynergies(){return [];}
+  get activeSynergies(){return activeCombos(this.units.map(u=>u.colorId));}
   get activeAbilities(){return this.units.map(u=>({id:u.colorId,label:this.unitDetails(u),detail:'본체 강화'}));}
   unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId];return m?m.role+' · 위력 '+Math.round(modulePower({...u,level},this.engine.campaign)*100)+'%':'';}
   levelGoal(u){return unitXpGoal(u);}
@@ -176,7 +176,7 @@ export default class Fleet {
     const v=this.engine.enemies.find(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<180);
     if(v)this.strike({...target,colorId},v,damage*specialValue('purple',c)/100);
   }
-  combatStats(u,level=u.level||1){return {mode:DEFAULT_ATTACK[u.colorId],base:0,damage:0,rate:0,interval:0,description:this.unitDetails(u,level)};}
+  combatStats(u,level=u.level||1){return {mode:MODULE_BY_ID[u.colorId]?.effect||'module',base:0,damage:0,rate:0,interval:0,description:this.unitDetails(u,level)};}
   update(dt){
     const e=this.engine,t=e.state.elapsedTime;
     this.effects=this.effects.filter(f=>f.until>t);this.recruitEffects=this.recruitEffects.filter(f=>t-f.time<.45);this.healEffects=this.healEffects.filter(f=>t-f.time<.95);this.positionUnits();
