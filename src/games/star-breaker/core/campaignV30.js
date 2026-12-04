@@ -1,0 +1,37 @@
+// Persistent progression, stage difficulty, and attack module definitions.
+export const STAGE_COUNT=50,SLOT_COUNT=6;
+export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['piercing','관통'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산']];
+export const MODULES=[['yellow','썬더 코일','#ffdf52','연쇄 번개','chain'],['orange','블라스트 코어','#ff9c45','폭발 탄환','blast'],['cyan','피어싱 레일','#60d8ff','관통 탄환','pierce'],['blue','프로스트 코어','#76bbff','빙결 탄환','freeze'],['red','인페르노','#ff526a','화상 피해','fire'],['green','베놈 인젝터','#56e58a','중첩 중독','poison'],['purple','프리즘','#c084fc','분열 탄환','split'],['violet','그래비티 코어','#8270ff','중력 흡인','gravity'],['pink','익스큐셔너','#ff71af','일반 적 처형','execute'],['teal','에코 드라이브','#2dd4bf','추가 공격','echo']].map(([id,name,hex,role,effect])=>({id,name,hex,role,effect}));
+export const MODULE_BY_ID=Object.fromEntries(MODULES.map(m=>[m.id,m]));
+export const GRADES=['일반','고급','희귀','영웅','전설','신화'];
+export const RESEARCH=[['damage','고밀도 에너지'],['attackSpeed','초전도 장치'],['module','모듈 최적화']];
+export const SYNERGIES=[['yellow','orange','썬더 스톰'],['blue','cyan','프로스트 레일'],['red','green','지옥의 독무'],['violet','orange','블랙홀 폭발'],['purple','teal','메아리 탄막'],['blue','pink','절대영도']];
+const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n)),uniq=a=>[...new Set(Array.isArray(a)?a:[])];
+export const stageNumber=n=>Math.max(1,cap(n,STAGE_COUNT));
+export const stageScale=n=>({hp:1.04**(stageNumber(n)-1),damage:1.03**(stageNumber(n)-1)});
+export function normalizeCampaign(raw={}){
+ const p=raw||{},clear=uniq(uniq(p.clear).map(stageNumber)).sort((a,b)=>a-b),slots=Array.from({length:SLOT_COUNT},(_,i)=>cap(p.slots?.[i],100)),gear=Array.from({length:8},(_,i)=>Array.from({length:6},(_,j)=>nat(p.gear?.[i]?.[j])));
+ const equipped=gear.map(row=>row.findLastIndex(n=>n>0));
+ return {...p,clear,slots,gear,equipped,permanent:Object.fromEntries(STATS.map(([k])=>[k,cap(p.permanent?.[k],100)])),currency:nat(p.currency),tickets:nat(p.tickets),xp:nat(p.xp),researchData:nat(p.researchData),research:Object.fromEntries(RESEARCH.map(([k])=>[k,cap(p.research?.[k],30)])),job:p.job&&RESEARCH.some(([k])=>k===p.job.id)&&Number.isFinite(p.job.end)?p.job:null,modules:uniq(p.modules).filter(id=>MODULE_BY_ID[id]),combos:uniq(p.combos),runs:nat(p.runs),kills:nat(p.kills),bosses:nat(p.bosses),seconds:nat(p.seconds),trials:nat(p.trials),rewarded:uniq(p.rewarded),bests:p.bests||{},day:p.day||'',daily:{...(p.daily||{})},week:p.week||'',weekly:{...(p.weekly||{})}};
+}
+export const masteryLevel=xp=>Math.min(1000,1+Math.floor(Math.sqrt(nat(xp)/40)));
+export function unlockedStage(raw){const p=normalizeCampaign(raw);let n=1;while(n<STAGE_COUNT&&p.clear.includes(n))n++;return n;}
+export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [i,[k]] of STATS.entries()){const g=p.equipped[i];r[k]=p.permanent[k]*.025+(g>=0?[.03,.06,.12,.22,.38,.6][g]:0)+(p.research[k]||0)*.015;}r.mastery=(masteryLevel(p.xp)-1)*.005;r.module=(p.research.module||0)*.02;return r;}
+export const upgradePrice=level=>Math.ceil(15*1.12**nat(level));
+export const modulePower=(u,p={})=>(1+cap(p.slots?.[u.slot],100)*.06+cap(p.research?.module,30)*.02)*(1+.1*(Math.max(1,u.level||1)-1))*({triangle:1,square:1.35,pentagon:1.8,hexagon:2.4}[u.shape]||1);
+export const activeCombos=ids=>SYNERGIES.filter(([a,b])=>ids.includes(a)&&ids.includes(b)).map(v=>v[2]);
+export const dayKey=now=>new Date(now+9*3600000).toISOString().slice(0,10),weekKey=now=>String(Math.floor((now+9*3600000+3*86400000)/604800000));
+export function finishCampaign(raw,run,now=Date.now()){
+ const p=normalizeCampaign(raw);if(!run?.id||p.rewarded.includes(run.id))return p;
+ const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=unlockedStage(p);
+ const currency=won&&!trial?20+stage*5+(newClear?30+stage*2:0):0,tickets=won&&trial?Math.max(1,cap(run.trialId,5)):0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
+ const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0)});
+ return {...p,clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,currency:p.currency+currency,tickets:p.tickets+tickets,xp:p.xp+xp,researchData:p.researchData+Math.floor(kills/5)+bosses*3,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
+}
+export function upgrade(raw,kind,id){const p=normalizeCampaign(raw),level=kind==='slot'?p.slots[id]:p.permanent[id];if(!Number.isInteger(level)||level>=100||p.currency<upgradePrice(level))return p;p.currency-=upgradePrice(level);if(kind==='slot')p.slots[id]++;else p.permanent[id]++;return p;}
+export function drawGear(raw,random=Math.random){const p=normalizeCampaign(raw);if(p.tickets<1)return p;const i=Math.min(7,Math.floor(random()*8)),r=random(),g=r<.72?0:r<.92?1:r<.985?2:r<.998?3:4;p.tickets--;p.gear[i][g]++;return {...normalizeCampaign(p),lastDraw:[i,g]};}
+export function mergeGear(raw,i,g){const p=normalizeCampaign(raw);if(!p.gear[i]||g<0||g>=5||p.gear[i][g]<3)return p;p.gear[i][g]-=3;p.gear[i][g+1]++;return normalizeCampaign(p);}
+export function settleResearch(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.job&&now>=p.job.end){p.research[p.job.id]=Math.min(30,p.research[p.job.id]+1);p.job=null;}return p;}
+export function beginResearch(raw,id,now=Date.now()){const p=settleResearch(raw,now),n=p.research[id];if(p.job||!Number.isInteger(n)||n>=30||p.researchData<30+15*n)return p;p.researchData-=30+15*n;p.job={id,end:now+(10+5*n)*60000};return p;}
+export const MISSION_GOALS={daily:[['runs',3,15],['kills',300,15],['clears',2,20]],weekly:[['runs',12,60],['kills',1500,60],['trials',3,80]]};
+export function claimMission(raw,period,id,now=Date.now()){const p=normalizeCampaign(raw),o=p[period],g=MISSION_GOALS[period]?.find(v=>v[0]===id);if(!g||(period==='daily'?p.day!==dayKey(now):p.week!==weekKey(now))||o[id]<g[1]||o['claimed_'+id])return p;p.currency+=g[2];o['claimed_'+id]=true;return p;}
