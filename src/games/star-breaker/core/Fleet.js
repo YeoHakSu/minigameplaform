@@ -1,4 +1,4 @@
-import {BASIC,FOLLOWER_BY_ID,followerLevel,followerShape,ASCEND_XP,SHAPES as GSHAPES,abilityValues} from './growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,followerLevel,followerShape,ASCEND_XP,SHAPES as GSHAPES,abilityValues,xpAt} from './growthV31.js';
 import {MODULES,MODULE_BY_ID,modulePower,activeCombos} from './campaignV30.js';
 import {drawModule} from './combatModules.js';
 import {FLEET_EFFECT_KIND,makeFleetEffect,drawFleetEffect} from './fleetEffects.js';
@@ -66,7 +66,7 @@ const colorIds = MODULES.map(m=>m.id);
 for(const m of MODULES)COLORS[m.id]={name:m.name,hex:m.hex,role:m.role,effect:m.role,base:0,unit:''};
 export const SLOT_COLORS=Object.freeze(MODULES.map(m=>m.id));
 export function spawnWeights(elapsed=0,beta=false,achievementRank=0){if(beta){const i=elapsed<300?0:elapsed<600?1:elapsed<900?2:elapsed<1200?3:elapsed<1800?4:5;const rows=[[5,.1,.02,.002],[5,.3,.05,.01],[5,.6,.1,.02],[5,1,.2,.04],[5,1.5,.35,.07],[5,2,.5,.1]];return Object.fromEntries(Object.keys(SHAPES).map((shape,j)=>[shape,rows[i][j]*shapeSpawnMultiplier(true)]));}const t=Math.min(1,Math.max(0,Number(achievementRank)||0)/100);return {triangle:2+2*t,square:.01+.49*t,pentagon:.001+.119*t*t,hexagon:.0001+.0249*t*t*t};}
-export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6,achievementRank=0){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta,achievementRank);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:SLOT_COLORS[Math.min(SLOT_COLORS.length-1,Math.floor(random()*SLOT_COLORS.length))],capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
+export function randomIdentity(random=Math.random,elapsed=0,unlocked=true,beta=false,capacity=6,achievementRank=0){if(!unlocked||capacity<=0)return {shape:'circle',colorId:'white',capturable:false};const weights=spawnWeights(elapsed,beta,achievementRank);let roll=random()*100;for(const [shape,p] of Object.entries(weights)){if(roll<p)return {shape,colorId:BASIC[Math.min(BASIC.length-1,Math.floor(random()*BASIC.length))].id,capturable:true};roll-=p;}return {shape:'circle',colorId:'white',capturable:false};}
 export function recruitResult(old,incoming){if(!incoming||!SLOT_COLORS.includes(incoming.colorId)||!SHAPES[incoming.shape])return null;if(!old)return {...incoming,level:1};if(old.colorId!==incoming.colorId)return null;const a=SET_RANK[old.shape],b=SET_RANK[incoming.shape];if(b<a||b===a&&(old.level||1)>=10)return null;return b>a?{...incoming,level:1}:{...old,level:(old.level||1)+1};}
 export function firstFreeSlot(units,capacity){const used=new Set(units.map(u=>u.slot));for(let i=0;i<Math.min(6,capacity);i++)if(!used.has(i))return i;return -1;}
 export function gainUnitXp(u,amount){let gained=0;u.level=Math.min(10,Math.max(1,u.level||1));if(u.level>=10){u.xp=0;return 0;}u.xp=Math.max(0,Number(u.xp)||0)+Math.max(0,Number(amount)||0);while(u.level<10&&u.xp>=unitXpGoal(u)){u.xp-=unitXpGoal(u);u.level++;gained++;}if(u.level>=10)u.xp=0;return gained;}
@@ -116,7 +116,7 @@ export default class Fleet {
   get activeSynergies(){return activeCombos(this.units.map(u=>u.colorId));}
   get activeAbilities(){return this.units.map(u=>({id:u.colorId,label:this.unitDetails(u),detail:'본체 강화'}));}
   unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId],v=abilityValues({...u,level},modulePower(u,this.engine.campaign));return m?m.role+' · Lv.'+level+' · ★'+(u.stars||0)+' · 위력 '+Math.round(v.strength*100)+'%':'';}
-  levelGoal(u){return unitXpGoal(u);}
+  levelGoal(u){return xpAt(Math.min(100,(u.level||1)+1));}
   gainUnitXp(){}
   gainXp(){}
   applyMaterial(u,material){const result=mergeResult(u,material);if(!result)return false;u.shape=result.shape;u.level=result.level;u.xp=0;u.timer=.2;this.record(u);this.notify(unitName(u)+(result.evolution?' 진화!':' Lv.'+u.level+' 강화!'));return true;}
@@ -132,7 +132,7 @@ export default class Fleet {
   autoFill(){}
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
   grantCombatXp(amount){const e=this.engine;for(const u of this.units){if(!u.followerId)continue;const gained=Math.min(ASCEND_XP-u.xp,Math.max(0,Math.floor(amount*e.relicEffects.xp)));if(!gained)continue;e.growthRun.xp[u.followerId]=(e.growthRun.xp[u.followerId]||0)+gained;u.xp+=gained;const before=u.level;u.level=followerLevel(u.xp);u.shape=followerShape(u.xp);if(u.level>before)this.notify(FOLLOWER_BY_ID[u.colorId].name+' Lv.'+u.level+' 성장!');}}
-  accept(enemy,shape,colorId){if(!enemy?.alive||enemy.isBoss)return false;const e=this.engine,old=this.units.find(u=>u.colorId===colorId),slot=old?old.slot:firstFreeSlot(this.units,this.capacity),next=recruitResult(old,{shape,colorId,x:enemy.x,y:enemy.y,timer:.2,healTimer:0});if(slot<0||slot>=this.capacity||!next)return false;next.slot=slot;next.xp=old&&old.shape===shape&&next.level<10?Math.max(0,Number(old.xp)||0):0;next.timer=.2;if(old)this.units[this.units.indexOf(old)]=next;else this.units.push(next);enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.selected=-1;this.positionUnits();this.record(next);this.flash(enemy);this.notify(unitName(next)+(old?(old.shape===shape?' Lv.'+next.level+' 강화!':' 상위 개체 영입!'):' 영입!'));return true;}
+  accept(enemy){return this.capture(enemy);}
   capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!enemy.capturable||!BASIC.some(m=>m.id===enemy.colorId)||!e.enemies.includes(enemy))return false;const amount=GSHAPES.indexOf(enemy.shape)+1;if(amount<1)return false;if(!e.campaignTrial)e.growthRun.shards[enemy.colorId]=(e.growthRun.shards[enemy.colorId]||0)+amount;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.flash(enemy);this.notify(FOLLOWER_BY_ID[enemy.colorId].name+' 조각 +'+amount+(e.campaignTrial?' · 포획 목표 진행':''));return true;}
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));

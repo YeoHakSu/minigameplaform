@@ -68,4 +68,4 @@ export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGro
  for(const [id,n0] of Object.entries(run.xp||{})){const n=nat(n0),delta=Math.max(0,n-nat(old.xp?.[id])),u=p.followers.find(v=>v.id===id);if(u)u.xp=cap(u.xp+delta,ASCEND_XP);next.xp[id]=Math.max(n,nat(old.xp?.[id]));}
  p.ledger[run.id]=next;return p;
 }
-export function abilityValues(u,power=1){const stars=cap(u.stars,1000),lv=Math.max(1,u.level||followerLevel(u.xp)),strength=Math.min(8,power*(1+(lv-1)*.008));return {strength,stars,count:Math.min(12,2+stars),bounces:Math.min(12,1+stars),radius:Math.min(240,75*(1+.25*stars)*Math.sqrt(strength)),heavy:Math.min(12,(2+.5*stars)*strength),chance:Math.min(.7,.20+.0025*lv+.025*stars),depth:Math.min(4,1+stars)};}
+export function abilityValues(u,power=1){const stars=cap(u.stars,1000),lv=Math.max(1,u.level||followerLevel(u.xp)),strength=Math.min(30,power*(1+stars*.85+(lv-1)*.008));return {strength,stars,count:Math.min(12,2+stars),bounces:Math.min(12,1+stars),radius:Math.min(240,75*(1+.25*stars)*Math.sqrt(strength)),heavy:Math.min(12,(2+.5*stars)*strength),chance:Math.min(.7,.20+.0025*lv+.025*stars),depth:Math.min(4,1+stars)};}
