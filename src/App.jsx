@@ -1,5 +1,6 @@
+import {applyBattleProgress} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
-import {unlockedStage,finishCampaign} from './games/star-breaker/core/campaignV30.js';
+import {unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -34,7 +35,7 @@ export default function App() {
   const [showGuide,setShowGuide]=useState(false),[showAchievements,setShowAchievements]=useState(false);
   const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(!cloud),[loginOpen,setLoginOpen]=useState(false),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMessage,setAuthMessage]=useState(''),[authBusy,setAuthBusy]=useState(false),[saveStatus,setSaveStatus]=useState(''),[resumeData,setResumeData]=useState(null),[saved,setSaved]=useState(()=>localRead('star-rush-guest-save')||null),[newConfirm,setNewConfirm]=useState(false),[showCollection,setShowCollection]=useState(false);
   const [betaMode,setBetaMode]=useState(false);const [tutorialChoice,setTutorialChoice]=useState(false);const [guided,setGuided]=useState(false);const beginNew=()=>{setGuided(true);launch();};
-  const normalSaved=saved&&!saved.betaUsed?saved:null;
+  const normalSaved=saved&&!saved.betaUsed&&(!saved.campaignTrial||saved.growthVersion===31)?saved:null;
   const [profile,setProfile]=useState(()=>withStartingShards(localRead('star-rush-guest-profile')));
   const profileRef=useRef(profile),savedRef=useRef(saved),userRef=useRef(undefined),queue=useRef(Promise.resolve()),revision=useRef(0);
   const persist=(id,snapshot,stats)=>{if(!id)return Promise.resolve();const localOk=localWrite('star-rush-account-'+id,{snapshot,profile:stats,updatedAt:Date.now()});const payload={user_id:id,snapshot,profile:stats,updated_at:new Date().toISOString()};queue.current=queue.current.catch(()=>{}).then(async()=>{if(userRef.current!==id)return;const {error}=await cloud.from('star_rush_saves').upsert(payload,{onConflict:'user_id'});if(error){const failure=new Error(error.message);failure.localSaved=localOk;throw failure;}});return queue.current;};
@@ -42,7 +43,7 @@ export default function App() {
     const {data:{subscription}}=cloud.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>load(s),0);});cloud.auth.getSession().then(({data,error})=>{if(error)throw error;return load(data.session);}).catch(()=>{if(mounted&&userRef.current===undefined){setAuthReady(true);setSaveStatus("로그인 연결 불가 · 게스트 플레이 가능");}});return()=>{mounted=false;subscription.unsubscribe();};},[]);
   const openLogin=()=>{setAuthMode('login');setAuthMessage('');setLoginOpen(true);};
   const submitAuth=async e=>{e.preventDefault();if(!cloud||authBusy)return;setAuthBusy(true);setAuthMessage('');try{const response=authMode==='signup'?await cloud.auth.signUp({email,password}):await cloud.auth.signInWithPassword({email,password});if(response.error)throw response.error;if(response.data.session){setLoginOpen(false);setPassword('');}else setAuthMessage('가입 확인 메일을 확인한 후 로그인해 주세요.');}catch(err){setAuthMessage(err.message||'로그인에 실패했습니다.');}finally{setAuthBusy(false);}};
-  const saveGame=async snapshot=>{const id=userRef.current;if(!id){if(!localWrite('star-rush-guest-save',snapshot))throw Error('저장 실패');savedRef.current=snapshot;setSaved(snapshot);return;}savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
+  const saveGame=async snapshot=>{if(snapshot.growthRun){const old=profileRef.current,campaign=normalizeCampaign(old.campaign);campaign.growth=applyBattleProgress(campaign.growth,snapshot.growthRun);const next={...old,campaign};profileRef.current=next;setProfile(next);if(!userRef.current)localWrite('star-rush-guest-profile',next);}const id=userRef.current;if(!id){if(!localWrite('star-rush-guest-save',snapshot))throw Error('저장 실패');savedRef.current=snapshot;setSaved(snapshot);return;}savedRef.current=snapshot;setSaved(snapshot);try{await persist(id,snapshot,profileRef.current);setSaveStatus('자동 저장 완료');}catch(err){if(err.localSaved){setSaveStatus('이 기기에 저장됨 · 클라우드 동기화 실패');}else{setSaveStatus('저장 실패');throw err;}}};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
   const resetFromStart=async()=>{if(!window.confirm('전투 저장 기록, 모든 업적, 최고 점수, 별의 조각, 도감 및 튜토리얼을 모두 초기화하시겠습니까? 복구할 수 없습니다.'))return;const id=userRef.current;const blank=withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0});setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}profileRef.current=blank;setProfile(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('super-rush-v30-guide-1');localRemove('super-rush-v30-guide-2');localRemove('star-rush-language');setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
   const commitProfile=next=>{profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,savedRef.current,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
@@ -97,13 +98,13 @@ export default function App() {
           </div>
 
           <h1>
-            <span>STAR RUSH</span>
+            <span>SUPER RUSH</span>
           </h1>
 
           <p>
             아케이드 슈팅 게임
             <br />
-            상위 도형을 영입해 6색 육각형 함대를 완성하세요.
+            부하 조각을 수집하고 부하를 육성·합성·승천하세요.
           </p>
 
           <button

@@ -1,3 +1,4 @@
+import {BASIC,FOLLOWER_BY_ID,followerLevel,followerShape,ASCEND_XP,SHAPES as GSHAPES,abilityValues} from './growthV31.js';
 import {MODULES,MODULE_BY_ID,modulePower,activeCombos} from './campaignV30.js';
 import {drawModule} from './combatModules.js';
 import {FLEET_EFFECT_KIND,makeFleetEffect,drawFleetEffect} from './fleetEffects.js';
@@ -87,9 +88,9 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.autoFillEnabled=false;this.captureCount=0;this.message='색깔 도형을 직접 터치해 무료 영입' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.autoFillEnabled=false;this.captureCount=0;this.message='색깔 도형 터치 · 부하 조각 획득' ;this.messageTime=0;}
   get capacity(){return this.engine.slotCapacity??MAX_FLEET;}
-  ensureSlots(){const selected=this.units[this.selected],best=new Map();for(const u of this.units){if(!SLOT_COLORS.includes(u.colorId)||!SHAPES[u.shape])continue;const old=best.get(u.colorId);if(!old||SET_RANK[u.shape]>SET_RANK[old.shape]||u.shape===old.shape&&(u.level||1)>(old.level||1))best.set(u.colorId,u);}const capacity=this.capacity,placed=[],pending=[],used=new Set();for(const u of best.values()){if(Number.isInteger(u.slot)&&u.slot>=0&&u.slot<capacity&&!used.has(u.slot)){used.add(u.slot);placed.push(u);}else pending.push(u);}for(const u of pending){const slot=firstFreeSlot(placed,capacity);if(slot<0)break;u.slot=slot;placed.push(u);}this.units=placed;this.selected=selected?placed.indexOf(selected):-1;}
+  ensureSlots(){this.units=this.units.filter(u=>FOLLOWER_BY_ID[u.colorId]&&u.slot>=0&&u.slot<this.capacity);}
   selectStorage(){return false;}
   swapStorage(){return false;}
   canMove(){const e=this.engine;return e.running&&!e.state.gameOver&&(!e.state.paused||e.planning)&&e.recruitmentUnlocked;}
@@ -114,7 +115,7 @@ export default class Fleet {
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);this.engine.recordDamage?.(target,hp,shield,'부하(이전 공격)');}
   get activeSynergies(){return activeCombos(this.units.map(u=>u.colorId));}
   get activeAbilities(){return this.units.map(u=>({id:u.colorId,label:this.unitDetails(u),detail:'본체 강화'}));}
-  unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId];return m?m.role+' · 위력 '+Math.round(modulePower({...u,level},this.engine.campaign)*100)+'%':'';}
+  unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId],v=abilityValues({...u,level},modulePower(u,this.engine.campaign));return m?m.role+' · Lv.'+level+' · ★'+(u.stars||0)+' · 위력 '+Math.round(v.strength*100)+'%':'';}
   levelGoal(u){return unitXpGoal(u);}
   gainUnitXp(){}
   gainXp(){}
@@ -126,22 +127,13 @@ export default class Fleet {
   select(index){if(index<0||index>=this.units.length)return false;this.storageSelected=-1;this.replaceTarget=null;this.selected=this.selected===index?-1:index;this.notify(this.selected>=0?`${this.units[index].slot+1}번 선택 · 상세 정보`:'선택 취소');return true;}
   armReplacement(){const u=this.units[this.selected];if(!u||this.units.length!==this.capacity)return false;this.replaceTarget=u;this.notify(`${unitName(u)} 교체 대기 · 새 적을 터치하세요`);return true;}
   cancelReplacement(){this.replaceTarget=null;this.notify('교체 취소');}
-  discard(index, expectedUnit){
-    const e=this.engine;
-    if(!e.running||(e.state.paused&&!e.planning)||e.state.gameOver||!Number.isInteger(index)||index<0||index>=this.units.length)return false;
-    const unit=this.units[index];
-    if(!unit||(expectedUnit&&unit!==expectedUnit))return false;
-    this.units.splice(index,1);
-    this.selected=-1;this.replaceTarget=null;
-    this.notify(`${unitName(unit)} 부하 방출 · 빈 슬롯 확보`);
-    return true;
-  }
+  discard(){return false;}
   merge(){return false;}
   autoFill(){}
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
-  grantCombatXp(amount){for(const u of this.units){if(gainUnitXp(u,amount)){this.record(u);this.notify(unitName(u)+' Lv.'+u.level+' 성장!');}}}
+  grantCombatXp(amount){const e=this.engine;for(const u of this.units){if(!u.followerId)continue;const gained=Math.min(ASCEND_XP-u.xp,Math.max(0,Math.floor(amount*e.relicEffects.xp)));if(!gained)continue;e.growthRun.xp[u.followerId]=(e.growthRun.xp[u.followerId]||0)+gained;u.xp+=gained;const before=u.level;u.level=followerLevel(u.xp);u.shape=followerShape(u.xp);if(u.level>before)this.notify(FOLLOWER_BY_ID[u.colorId].name+' Lv.'+u.level+' 성장!');}}
   accept(enemy,shape,colorId){if(!enemy?.alive||enemy.isBoss)return false;const e=this.engine,old=this.units.find(u=>u.colorId===colorId),slot=old?old.slot:firstFreeSlot(this.units,this.capacity),next=recruitResult(old,{shape,colorId,x:enemy.x,y:enemy.y,timer:.2,healTimer:0});if(slot<0||slot>=this.capacity||!next)return false;next.slot=slot;next.xp=old&&old.shape===shape&&next.level<10?Math.max(0,Number(old.xp)||0):0;next.timer=.2;if(old)this.units[this.units.indexOf(old)]=next;else this.units.push(next);enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.selected=-1;this.positionUnits();this.record(next);this.flash(enemy);this.notify(unitName(next)+(old?(old.shape===shape?' Lv.'+next.level+' 강화!':' 상위 개체 영입!'):' 영입!'));return true;}
-  capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!e.enemies.includes(enemy)||!isCapturableEnemy(enemy))return false;if(!this.canRecruit(enemy.shape,enemy.colorId)){this.notify(!this.units.some(u=>u.colorId===enemy.colorId)&&firstFreeSlot(this.units,this.capacity)<0?'빈 슬롯이 없습니다. 부하를 방출하거나 다른 모듈로 교체하세요.':'하위 도형 또는 최대 레벨은 영입 불가');return false;}return this.accept(enemy,enemy.shape,enemy.colorId);}
+  capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!enemy.capturable||!BASIC.some(m=>m.id===enemy.colorId)||!e.enemies.includes(enemy))return false;const amount=GSHAPES.indexOf(enemy.shape)+1;if(amount<1)return false;if(!e.campaignTrial)e.growthRun.shards[enemy.colorId]=(e.growthRun.shards[enemy.colorId]||0)+amount;enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.flash(enemy);this.notify(FOLLOWER_BY_ID[enemy.colorId].name+' 조각 +'+amount+(e.campaignTrial?' · 포획 목표 진행':''));return true;}
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
     const inside=({e,d})=>{
@@ -154,7 +146,7 @@ export default class Fleet {
     };
     const starter=candidates.find(({e,d})=>(e.reservedRecruit||e.recruitTutorial)&&e.recruitShield>0&&queueAllows(this.engine.recruitQueue,e)&&d<=e.radius+tolerance);if(starter)return this.capture(starter.e);
     const hits=candidates.filter(inside);
-    if(hits.length)return this.capture(hits[hits.length-1].e); // last drawn enemy is visible on top
+    if(hits.length&&hits.some(v=>v.e.capturable))return this.capture(hits.filter(v=>v.e.capturable).at(-1).e); // last drawn enemy is visible on top
     const nearby=candidates.filter(({e,d})=>isCapturableEnemy(e)&&d<=e.radius+tolerance).sort((a,b)=>a.d-b.d);
     if(nearby.length>1&&nearby[1].d-nearby[0].d<8){this.notify('적이 겹쳐 있습니다 · 몸통을 정확히 터치하세요');return false;}
     return nearby.length?this.capture(nearby[0].e):false;
