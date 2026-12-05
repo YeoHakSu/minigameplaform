@@ -100,7 +100,7 @@ export default function App() {
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V45 · 무료 플레이</strong>
+            현재 버전 <strong>V46 · 무료 플레이</strong>
           </div>
         </details>
 

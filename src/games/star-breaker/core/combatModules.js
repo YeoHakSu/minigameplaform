@@ -48,12 +48,27 @@ function applyModuleHit(e,t,p){
  }
 }
 export function tickModules(e,dt){convertSectorShots(e);if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
+// Original geometric silhouettes and ability colors, simplified for small screens.
+function glyph(ctx,id,c,x=0,y=0,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';
+ if(id==='red'){for(const xx of [-8,0,8])ctx.fillRect(xx-1.7,-10,3.4,20);}
+ else if(id==='orange'){ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.stroke();ctx.fillRect(-2.7,-2.7,5.4,5.4);}
+ else if(id==='yellow'){ctx.beginPath();ctx.moveTo(-10,-6);ctx.lineTo(0,6);ctx.lineTo(10,-6);ctx.stroke();}
+ else if(id==='green'){for(const xx of [-7,0,7]){ctx.beginPath();ctx.arc(xx,xx===0?-6:5,3,0,Math.PI*2);ctx.fill();}}
+ else if(id==='homing'){ctx.beginPath();ctx.moveTo(-8,7);ctx.quadraticCurveTo(10,9,3,-9);ctx.lineTo(-3,-4);ctx.moveTo(3,-9);ctx.lineTo(9,-4);ctx.stroke();}
+ ctx.restore();
+}
 export function drawModule(ctx,u,e){
- const m=FOLLOWER_BY_ID[u.colorId];if(!m)return;const n={triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3,r=25+n-3,angle=-Math.PI/2+(n===4?Math.PI/4:0);
- ctx.save();ctx.translate(u.x,u.y);ctx.strokeStyle=m.hex;ctx.lineWidth=2.5;ctx.shadowColor=m.hex;ctx.shadowBlur=7;ctx.fillStyle='#172437';const outline=(radius=r)=>{ctx.beginPath();for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;i?ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius):ctx.moveTo(Math.cos(a)*radius,Math.sin(a)*radius);}ctx.closePath();};outline();ctx.fill();if(m.a){ctx.save();ctx.clip();ctx.shadowBlur=0;ctx.globalAlpha=.45;ctx.lineWidth=5;for(let k=-r*3;k<r*3;k+=10){ctx.strokeStyle=FOLLOWER_BY_ID[Math.round(k/10)%2===0?m.a:m.b].hex;ctx.beginPath();ctx.moveTo(k,-r);ctx.lineTo(k+2*r,r);ctx.stroke();}ctx.restore();
- // Canvas save/restore restores clipping and paint, but not the current path.
- // Rebuild each closed outline after clipping so no stripe can escape the icon.
- outline();ctx.strokeStyle=FOLLOWER_BY_ID[m.a].hex;ctx.lineWidth=2.5;ctx.stroke();outline(r-4);ctx.strokeStyle=FOLLOWER_BY_ID[m.b].hex;ctx.lineWidth=1.5;ctx.stroke();}else{outline();ctx.stroke();}ctx.shadowBlur=0;
- ctx.fillStyle=m.hex;const index=['red','orange','yellow','green','homing'].indexOf(u.colorId);if(index===0){for(const x of [-8,0,8])ctx.fillRect(x-2,-10,4,20);}else if(index===1){ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.stroke();ctx.fillRect(-3,-3,6,6);}else if(index===2){ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(0,6);ctx.lineTo(10,-7);ctx.stroke();}else if(index===3){for(const x of [-8,0,8]){ctx.beginPath();ctx.arc(x,x===0?-6:5,3,0,Math.PI*2);ctx.fill();}}else if(index===4){ctx.beginPath();ctx.moveTo(-8,7);ctx.quadraticCurveTo(10,9,3,-9);ctx.lineTo(-3,-4);ctx.moveTo(3,-9);ctx.lineTo(9,-4);ctx.stroke();}else{ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(m.name.slice(0,2),0,4);}
- ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Lv.'+u.level,0,r+13);if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-5);}ctx.restore();
+ const m=FOLLOWER_BY_ID[u.colorId];if(!m)return;const n={triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3,r=25+n-3,angle=-Math.PI/2+(n===4?Math.PI/4:0),c=m.a?FOLLOWER_BY_ID[m.a].hex:m.hex,d=m.b?FOLLOWER_BY_ID[m.b].hex:c;
+ ctx.save();ctx.translate(u.x,u.y);
+ const outline=()=>{ctx.beginPath();for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();};
+ outline();ctx.fillStyle='#101c2b';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2.6;ctx.shadowBlur=3;ctx.shadowColor=c;ctx.stroke();ctx.shadowBlur=0;
+ if(m.a){
+  // Fill two halves inside the silhouette and draw the two original symbols side by side.
+  ctx.save();outline();ctx.clip();ctx.globalAlpha=.24;ctx.fillStyle=c;ctx.fillRect(-r,-r,r,2*r);ctx.fillStyle=d;ctx.fillRect(0,-r,r,2*r);ctx.restore();
+  glyph(ctx,m.a,c,-6,3,.52);glyph(ctx,m.b,d,6,3,.52);
+ }else glyph(ctx,m.id,c,0,2,1);
+ ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;ctx.strokeText('Lv.'+u.level,0,r+8);ctx.fillStyle='#e7f5ff';ctx.fillText('Lv.'+u.level,0,r+8);
+ if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-7);}
+ ctx.restore();
 }
