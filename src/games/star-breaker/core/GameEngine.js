@@ -16,7 +16,7 @@ export const BOSS_COLORS={...COLORS,red:{name:'빨강',hex:'#ff526a'},orange:{na
 
 import Player from "../entities/Player.js";
 import Projectile from "../entities/Projectile.js";
-import Enemy,{predictBossIntercept} from "../entities/Enemy.js";
+import Enemy,{predictBossIntercept,fitBossOrbit} from "../entities/Enemy.js";
 import WeaponManager from "../weapons/WeaponManager.js";
 import GameState from "./GameState.js";
 
@@ -98,7 +98,7 @@ export default class GameEngine {
   get relicAttack(){return this.relicEffects.damage;}
   get fleetRelic(){return 1+this.achievementStats.fleet;}
   aimAt(x,y){if(Math.hypot(x-this.player.x,y-this.player.y)>1)this.aimAngle=Math.atan2(y-this.player.y,x-this.player.x);}
-  startTrial(id){const d=this.dungeon;if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+d.time;if(d.mode==='boss'||d.mode==='armor'){const a=Math.random()*Math.PI*2,r=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(a))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(a)))),b=new Enemy(this.player.x+Math.cos(a)*r,this.player.y+Math.sin(a)*r,'boss');b.spiralDirection=Math.random()<.5?-1:1;const hp=Math.round(240*1.65**(d.difficulty-1));Object.assign(b,{isBoss:true,trialId:id,stage:d.difficulty,maxHp:hp,hp,colorId:d.mode==='armor'?'yellow':'red',color:d.mode==='armor'?'#ffdf52':'#ff526a',radius:48,speed:42,damage:8+d.difficulty*4,score:2500,xp:60,trialArmor:d.mode==='armor'?6+d.difficulty*5:0});b.spiralSpan=Math.max(1,Math.min(this.width,this.height)/2-56-b.radius-this.player.radius);this.enemies.push(b);}return true;}
+  startTrial(id){const d=this.dungeon;if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+d.time;if(d.mode==='boss'||d.mode==='armor'){const a=Math.random()*Math.PI*2,r=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(a))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(a)))),b=new Enemy(this.player.x+Math.cos(a)*r,this.player.y+Math.sin(a)*r,'boss');b.spiralDirection=Math.random()<.5?-1:1;const hp=Math.round(240*1.65**(d.difficulty-1));Object.assign(b,{isBoss:true,trialId:id,stage:d.difficulty,maxHp:hp,hp,colorId:d.mode==='armor'?'yellow':'red',color:d.mode==='armor'?'#ffdf52':'#ff526a',radius:48,speed:42,damage:8+d.difficulty*4,score:2500,xp:60,trialArmor:d.mode==='armor'?6+d.difficulty*5:0});fitBossOrbit(b,this.player,this.width,this.height);this.enemies.push(b);}return true;}
   updateTrials(){const d=this.dungeon;if(!d||this.trialStatus[d.id]!=='active')return;const success=d.mode==='kills'&&this.state.kills>=d.goal||d.mode==='capture'&&this.fleet.captureCount>=d.goal||d.mode==='survive'&&this.state.elapsedTime>=this.trialEnd;if(success){this.trialStatus[d.id]='won';this.campaignWon=true;this.state.end();}else if(this.state.elapsedTime>=this.trialEnd){this.trialStatus[d.id]='failed';this.state.end();}}
   get lifeMultiplier(){return trialPower(this.livesUsed);}
   get lifeProgress(){return {lives:this.lives,earned:this.livesEarned,used:this.livesUsed,multiplier:this.lifeMultiplier,sets:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this),relicCount:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this).filter(v=>v.claimed).length,speeds:this.availableSpeeds,autoAim:this.autoAim,trials:trialRows(this),bossBuffs:{...this.bossBuffs},collected:this.collection.size,invulnerable:Math.ceil(this.player.invulnerableTime>1?this.player.invulnerableTime:0)};}
@@ -150,6 +150,7 @@ export default class GameEngine {
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
     this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;
     this.player.x=width/2;this.player.y=height/2;
+    for(const enemy of this.enemies)if(enemy.isBoss)fitBossOrbit(enemy,this.player,width,height);
     this.weaponManager.weapons.laser.range=Math.hypot(width,height)+100;
   }
 
@@ -346,7 +347,7 @@ export default class GameEngine {
     boss.maxHp = openingBossHealth(stage,this.recruitUnlockedAt,this.state.elapsedTime);
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
-    boss.radius = 52;boss.spiralSpan=Math.max(1,Math.min(this.width,this.height)/2-58-boss.radius-this.player.radius);
+    boss.radius = 52;fitBossOrbit(boss,this.player,this.width,this.height);
     boss.damage = (25 + stage * 4.5)*openingBossScale;const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);boss.damage=Math.min(boss.damage,4+(boss.damage-4)*p)*.9;
     boss.score = 2500;
     boss.xp = 60;

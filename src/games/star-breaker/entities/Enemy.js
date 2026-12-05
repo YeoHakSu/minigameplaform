@@ -107,7 +107,9 @@ export default class Enemy {
     const dy = target.y - this.y;
     const distance = Math.hypot(dx, dy);
 
-    if(this.isBoss&&distance>this.radius+target.radius&&distance>0){
+    if(this.isBoss&&distance>this.radius+target.radius&&distance>0&&this.orbitA>0&&this.orbitB>0){
+      advanceBossEllipse(this,target,this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime);
+    }else if(this.isBoss&&distance>this.radius+target.radius&&distance>0){
       const contact=this.radius+target.radius,span=Math.max(1,this.spiralSpan??(distance-contact));this.spiralSpan=span;this.spiralDirection??=1;
       const motion=this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime,step=Math.min(distance-contact+.05,motion*1.2);const r=Math.max(contact-.05,distance-step),a=Math.atan2(-dy,-dx)+this.spiralDirection*2*Math.PI*motion/span;
       this.x=target.x+Math.cos(a)*r;this.y=target.y+Math.sin(a)*r;
@@ -251,4 +253,26 @@ export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0){
  const dt=1/120,maxTime=Math.min(3,dist/speed+0.75);let elapsed=0,px=ghost.x,py=ghost.y,prevGap=dist;
  while(elapsed<maxTime){ghost.update(dt,origin,1,relicSlow);elapsed+=dt;const gap=Math.hypot(ghost.x-origin.x,ghost.y-origin.y)-speed*elapsed;if(gap<=0){const t=prevGap/Math.max(.00001,prevGap-gap);return {x:px+(ghost.x-px)*t,y:py+(ghost.y-py)*t};}px=ghost.x;py=ghost.y;prevGap=gap;}
  return {x:enemy.x,y:enemy.y};
+}
+
+// Safe ellipse covers the visible arena, including the boss hull, bar and glow.
+// Its axes converge to the circular contact boundary as the boss approaches.
+export function fitBossOrbit(boss,origin,width,height){
+ const contact=boss.radius+origin.radius,margin=boss.radius*(boss.trialId?1.25:1)+16;
+ boss.orbitA=Math.max(contact+.01,width/2-margin);
+ boss.orbitB=Math.max(contact+.01,height/2-margin);
+}
+function advanceBossEllipse(boss,origin,motion){
+ if(!(motion>0))return;
+ const x=boss.x-origin.x,y=boss.y-origin.y,r=Math.hypot(x,y),c=boss.radius+origin.radius,A=boss.orbitA,B=boss.orbitB,da=A-c,db=B-c;
+ // Spawn outside the arena as before; enter the safe ellipse radially before rotating.
+ const outside=Math.hypot(x/A,y/B);
+ if(outside>1+1e-9){const entry=r/outside,step=Math.min(r-entry+.00001,motion*1.2);boss.x=origin.x+x*(r-step)/r;boss.y=origin.y+y*(r-step)/r;return;}
+ // Find the current member of the nested ellipses; no accumulated drift on resize.
+ let lo=0,hi=1;for(let i=0;i<26;i++){const q=(lo+hi)/2;if(Math.hypot(x/(c+da*q),y/(c+db*q))>1)lo=q;else hi=q;}
+ const q=(lo+hi)/2,a=Math.atan2(y/(c+db*q),x/(c+da*q));
+ const radialScale=Math.max(1,Math.hypot(da*Math.cos(a),db*Math.sin(a)));
+ const dq=Math.min(q,motion*1.2/radialScale),next=q-dq,angle=a+(boss.spiralDirection??1)*2*Math.PI*dq/1.2;
+ const inner=next<1e-7?c-.05:c;
+ boss.x=origin.x+Math.cos(angle)*(inner+da*next);boss.y=origin.y+Math.sin(angle)*(inner+db*next);
 }
