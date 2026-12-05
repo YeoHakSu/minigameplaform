@@ -1,3 +1,4 @@
+import {slotLayoutRows} from './localeSlotsV56.js';
 import { rows } from './localeStrings.js';
 import { homeRows } from './localeHomeV49.js';
 import { facilityRows } from './localeFacilitiesV49.js';
@@ -12,12 +13,12 @@ export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],[
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const releaseRows=[['V55 · 무료 플레이','V55 · Free to play','V55 · 基本プレイ無料','V55 · 免费游玩','V55 · Juego gratuito','V55 · Gratuit','V55 · Kostenlos spielbar','V55 · Gratuito']];
+const releaseRows=[['V56 · 무료 플레이','V56 · Free to play','V56 · 基本プレイ無料','V56 · 免费游玩','V56 · Juego gratuito','V56 · Gratuit','V56 · Kostenlos spielbar','V56 · Gratuito']];
 releaseRows.push(
  ['정비소 정복','Workshop Conqueror','整備所制覇','征服维修站','Conquista del taller','Conquête de l’atelier','Werkstatt erobert','Conquista da oficina'],
  ['기체 부품 정비소 10단계 클리어','Clear Ship Parts Workshop tier 10','機体部品整備所の第10段階をクリア','通关机体零件维修站第10阶段','Completa el nivel 10 del taller de piezas','Terminez le niveau 10 de l’atelier de pièces','Schließe Stufe 10 der Schiffswerkstatt ab','Conclua o nível 10 da oficina de peças']
 );
-const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows];
+const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows,...slotLayoutRows];
 const dictionary=new Map();
 for(const row of allRows){
  const translated=row.map(equipmentLocale);

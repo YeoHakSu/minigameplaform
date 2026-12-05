@@ -1,3 +1,4 @@
+import {layoutSlotAt} from './slotLayouts.js';
 import Projectile from '../entities/Projectile.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
@@ -15,7 +16,7 @@ export const sectorAngle=slot=>-Math.PI/2+(slot%3)*2*Math.PI/3+(slot>=3?Math.PI/
 export function sectorForAngle(angle,layer=0){const offset=-Math.PI/2+(layer?Math.PI/3:0),n=Math.floor((angle-offset+Math.PI/3)/(2*Math.PI/3));return layer*3+((n%3)+3)%3;}
 export function sectorBands(e){const extra=Math.max(0,coreSize(Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;return [{inner:56+extra,outer:118+extra,port:87+extra},{inner:132+extra,outer:208+extra,port:170+extra}];}
 export function sectorRadius(e,layer=0){return sectorBands(e)[layer].inner;}
-export function sectorSlots(_engine,angle,layer){return [sectorForAngle(angle,layer)];}
+export function sectorSlots(engine,angle,layer){const slot=engine.campaign?.growth?.slotLayout?layoutSlotAt(engine.campaign.growth.slotLayout,angle,layer):sectorForAngle(angle,layer);return slot===undefined?[]:[slot];}
 // The smallest configured enemy diameter is 18; two lanes leave no gap.
 export function parallelSpacing(n,radius=5){return Math.max(2*radius+2,16.56*Math.sqrt(2/Math.max(2,n)));}
 function parallel(e,p,count,damage,meta){

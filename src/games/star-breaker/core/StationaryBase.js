@@ -1,3 +1,4 @@
+import {getSlotLayout,layoutArc,activeLayoutSlots} from './slotLayouts.js';
 import {sectorAngle,sectorBands,sectorSlots} from './combatModules.js';
 import {FOLLOWER_BY_ID} from './growthV31.js';
 import {followerVisualInk} from './followerGlyphs.js';
@@ -7,7 +8,7 @@ import {coreVisualTier} from "./balance.js";
 import { COLORS, SHAPES, unitXpGoal } from "./Fleet.js";
 
 export function portPosition(engine,index){
-  const a=sectorAngle(index),radius=sectorBands(engine)[index>=3?1:0].port;
+  const a=(engine.campaign?.growth?.slotLayout?layoutArc(engine.campaign.growth.slotLayout,index)?.angle:undefined)??sectorAngle(index),radius=sectorBands(engine)[index>=3?1:0].port;
   // Preserve the V20 firing origin radius: the new docking geometry is visual.
   return {x:engine.player.x+Math.cos(a)*radius,y:engine.player.y+Math.sin(a)*radius,a};
 }
@@ -18,7 +19,7 @@ function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);}
 function metal(ctx,x,y,r){const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#8395b2');g.addColorStop(.27,'#34485f');g.addColorStop(.6,'#15283f');g.addColorStop(1,'#415976');return g;}
 // Six logical sectors retain the exact combat angles; tiny gaps are visual only.
 export function sectorPaint(e,i){
- const a=sectorAngle(i),layer=i>=3?1:0,{inner,outer}=sectorBands(e)[layer],slots=sectorSlots(e,a,layer),units=e.fleet.units;
+ const a=(e.campaign?.growth?.slotLayout?layoutArc(e.campaign.growth.slotLayout,i)?.angle:undefined)??sectorAngle(i),layer=i>=3?1:0,{inner,outer}=sectorBands(e)[layer],slots=sectorSlots(e,a,layer),units=e.fleet.units;
  const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?((e.legacyFollowerPresentation||e.legacySectorPalette)&&m.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:[followerVisualInk(m.id)]):[];}))];
  return {a,layer,inner,outer,colors};
 }
@@ -28,17 +29,19 @@ function wedge(ctx,x,y,inner,outer,lo,hi){
 export function drawBase(ctx,e){
  const {x,y}=e.player;
  ctx.save();
- if(e.showSectors!==false)for(let i=0;i<6;i++){
-  const {a,layer,inner,outer,colors}=sectorPaint(e,i),gap=.026,lo=a-Math.PI/3+gap,hi=a+Math.PI/3-gap,ink=colors.length?colors:['#7288a0'];
+ const id=e.campaign?.growth?.slotLayout, slots=id?activeLayoutSlots(id):[0,1,2,3,4,5];
+ if(id&&e.showSectors!==false){ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#8391a3';ctx.lineWidth=1.8;ctx.setLineDash([5,7]);for(const {outer} of sectorBands(e)){circle(ctx,x,y,outer-2);ctx.stroke();}ctx.restore();}
+ if(e.showSectors!==false)for(const i of slots){
+  const {a,layer,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null,gap=.015,lo=(arc?.lo??a-Math.PI/3)+gap,hi=(arc?.hi??a+Math.PI/3)-gap,ink=id?[getSlotLayout(id).ink]:colors.length?colors:['#7288a0'];
   // Flat translucent fill, no radial spokes or stripes. Fused abilities get distinct color blocks.
   for(let j=0;j<ink.length;j++){
    const left=lo+(hi-lo)*j/ink.length,right=lo+(hi-lo)*(j+1)/ink.length,c=ink[j];
-   wedge(ctx,x,y,inner+2,outer-2,left,right);ctx.fillStyle=c;ctx.globalAlpha=colors.length?(layer?.23:.30):.045;ctx.fill();
-   ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.globalAlpha=colors.length?.82:.25;ctx.beginPath();ctx.arc(x,y,outer-2,left,right);ctx.stroke();
+   wedge(ctx,x,y,inner+2,outer-2,left,right);ctx.fillStyle=c;ctx.globalAlpha=colors.length?(layer?.23:.30):id?.13:.045;ctx.fill();
+   ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.globalAlpha=colors.length?.82:id?.65:.25;ctx.beginPath();ctx.arc(x,y,outer-2,left,right);ctx.stroke();
   }
   ctx.globalAlpha=colors.length?.45:.18;ctx.strokeStyle=ink[0];ctx.lineWidth=1.15;wedge(ctx,x,y,inner+2,outer-2,lo,hi);ctx.stroke();
  }
- for(let i=0;i<6;i++){
+ for(const i of slots){
   const p=portPosition(e,i),u=e.fleet.units.find(v=>v.slot===i),open=i<(e.slotCapacity??6);
   if(!u){ctx.globalAlpha=open?.45:.14;ctx.fillStyle='#93afc7';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(open?'+':'·',p.x,p.y);}
   if(e.fleet.storageSelected>=0){ctx.globalAlpha=.8;poly(ctx,p.x,p.y,37);ctx.strokeStyle='#ffe0a0';ctx.lineWidth=2;ctx.stroke();}

@@ -1,0 +1,10 @@
+.sr56-slot-menu{display:grid;gap:10px}
+.sr56-slot-intro{display:grid;gap:4px;padding:10px 12px;border-radius:9px;background:#172842}
+.sr56-slot-intro small{color:#b8c8dd}
+.sr56-layout-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.sr56-layout-card{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 7px 8px;min-width:0;border:1px solid color-mix(in srgb,var(--layout-ink) 55%,#30445b);border-radius:9px;background:linear-gradient(145deg,#1f3148,#0c1729 75%);color:#edf3fc;text-align:center}
+.sr56-layout-card[aria-pressed=true]{outline:2px solid var(--layout-ink);outline-offset:-2px;background:linear-gradient(145deg,#283951,#111d31 75%)}
+.sr56-preview-map{width:min(100%,110px);display:block}
+.sr56-plate-id{padding:1px 8px;background:#0b1627;color:var(--layout-ink);font-weight:900;font-size:15px;letter-spacing:.07em;border-radius:4px;border-bottom:1px solid var(--layout-ink)}
+.sr56-plate-state{color:var(--layout-ink);font-size:12px;font-weight:750}
+.sr56-layout-card>small{font-variant-numeric:tabular-nums;color:#b5c5d9}
