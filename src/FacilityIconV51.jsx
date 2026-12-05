@@ -1,6 +1,8 @@
 import React from 'react';
 // Small matte illustrations shared across facets of the facility UI.
 const icons={
+ fleetPick:<><ellipse cx="24" cy="37" rx="15" ry="4" fill="#0b121760"/><path d="m24 8-15 27 15-7 15 7z" fill="currentColor" opacity=".77"/><path d="m24 11-5 12 5-2 5 2z" fill="#172e38"/><path d="M24 29v7" stroke="currentColor" strokeWidth="2"/><path d="M8 12v5m0-5h5m27 15v-5m0 5h-5" stroke="currentColor" strokeWidth="1.6" fill="none" opacity=".88"/></>,
+
  exp:<><path d="m10 12 29 4-4 25-29-4z" fill="#090b1055"/><path d="m10 8 28 4-4 24-28-4z" fill="currentColor" opacity=".92"/><path d="m13 12 21 3-3 17-21-3z" fill="#20342e" opacity=".83"/><path d="m16 22 6-4 5 5m-11 4 6-4 5 5" stroke="currentColor" strokeWidth="1.8" fill="none"/></>,
  token:<><ellipse cx="25" cy="38" rx="14" ry="4" fill="#0005"/><path d="M13 11h20l7 7v13l-7 7H13l-6-7V18z" fill="currentColor" opacity=".63"/><path d="M15 14h15l6 6v9l-5 5H15l-5-5V20z" fill="#19333b" stroke="currentColor"/><path d="M17 23h12m-6-5v10m-4-9 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.4"/></>,
  coin:<><ellipse cx="23" cy="36" rx="16" ry="6" fill="#090b1055"/><path d="M10 31v4c0 4 6 6 12 6s12-2 12-6v-4" fill="currentColor" opacity=".48"/><ellipse cx="22" cy="31" rx="12" ry="5" fill="currentColor" opacity=".78"/><path d="M18 22v5c0 3 6 6 12 6s11-3 11-6v-5" fill="currentColor" opacity=".51"/><ellipse cx="30" cy="22" rx="11" ry="5" fill="currentColor"/><path d="m30 19 1.5 2 3 .6-2.4 1.4-.4 2.5-1.8-1.7-2.1.7.5-2.2-1.3-1.2 2.4-.3z" fill="#302216"/></>,

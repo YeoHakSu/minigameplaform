@@ -7,7 +7,7 @@ test('equipment naming and release copy are localized in all eight languages',()
  assert.equal(translate('장비','ko'),'장비');
  assert.equal(translate('장비','en'),'Equipment');
  for(const [lang] of LANGUAGES.slice(1)){
-  assert.doesNotMatch(translate('장비',lang)+translate('V51 · 무료 플레이',lang),/[\uac00-\ud7af]/u);
+  assert.doesNotMatch(translate('장비',lang)+translate('V52 · 무료 플레이',lang),/[\uac00-\ud7af]/u);
  }
 });
 test('compact equipment and clear/fail copy covers all supported locales',()=>{

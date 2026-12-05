@@ -1,5 +1,13 @@
 const languages=['ko','en','ja','zh-CN','es','fr','de','pt'];
 const rows={
+ categories:['상점 분류','Shop categories','ショップの分類','商店分类','Categorías de tienda','Catégories de boutique','Shop-Kategorien','Categorias da loja'],
+ products:['상품 목록','Product list','商品一覧','商品列表','Lista de productos','Liste des articles','Produktliste','Lista de produtos'],
+ selectedQuantity:['선택 수량','Selected quantity','選択した数量','所选数量','Cantidad seleccionada','Quantité sélectionnée','Gewählte Menge','Quantidade selecionada'],
+ confirmationHint:['구매 확인창에서 확정','Confirm in the purchase dialog','確認画面で購入を確定','在确认窗口完成购买','Confirma en el diálogo de compra','Confirmez dans la fenêtre d’achat','Im Kaufdialog bestätigen','Confirme na janela de compra'],
+ stockParts:['보유 {n}개','Owned: {n}','所持：{n}個','持有 {n} 件','En posesión: {n}','En stock : {n}','Vorrat: {n}','Em estoque: {n}'],
+ pickFollower:['기본 부하 선택','Choose a basic follower','基本部隊を選ぶ','选择基础部下','Elige un aliado básico','Choisir un allié de base','Grundeinheit wählen','Escolha um aliado básico'],
+ randomUnit:['기본 부하 무작위 지급','Receive a random basic follower','基本部下をランダムに獲得','随机获得基础部下','Recibe un aliado básico al azar','Recevez un allié de base aléatoire','Zufällige Grundeinheit erhalten','Receba um aliado básico aleatório'],
+
  ticket:['부하 경험치권 {xp}','Follower EXP ticket · {xp}','味方EXP券 · {xp}','部下经验券 · {xp}','Vale de EXP de aliado · {xp}','Ticket d’EXP d’allié · {xp}','Einheiten-EP-Ticket · {xp}','Bilhete de EXP de aliado · {xp}'],
  stock:['보유 {n}장','Owned: {n}','所持：{n}枚','持有 {n} 张','En posesión: {n}','En stock : {n}','Vorrat: {n}','Em estoque: {n}'],
  stockHelp:['격납고에서 부하를 골라 사용','Choose a follower in the hangar to use it','格納庫で味方を選んで使用','在机库选择部下后使用','Elige un aliado en el hangar','Choisissez un allié dans le hangar','Im Hangar einer Einheit zuweisen','Selecione um aliado no hangar'],

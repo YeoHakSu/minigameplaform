@@ -1,23 +1,73 @@
-.sr51-shop .sr36-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.sr51-shop .sr51-shop-card{
- display:grid;grid-template-columns:1fr;align-content:start;gap:6px;min-width:0;
- padding:9px;border:1px solid #344a4e;border-radius:10px;text-align:left;
- background:#1b2c32;background:color-mix(in srgb,#172529, var(--sr51-item-tone) 9%);
+/* V52 shop mirrors the approved 02 screen: one price column, one purchase tray. */
+body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
+.sr36-facility-page.sr51-themed[data-facility=shop]{
+ position:fixed;inset:0;z-index:24;margin:0 auto;width:min(100%,760px);
+ height:100dvh;min-height:0;overflow:hidden;gap:2px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+ color-scheme:dark;background:#142322;color:#eff5f0;
 }
-.sr51-shop .sr51-shop-card small{min-width:0;white-space:normal;overflow-wrap:anywhere}
-.sr51-shop-art{
- display:grid;place-items:center;min-height:54px;border-radius:8px;
- background:#253b42;background:color-mix(in srgb,#182b35, var(--sr51-item-tone) 19%);
+.sr51-themed[data-facility=shop]>.sr36-facility-header{
+ position:relative;flex:none;padding:9px 14px 4px;min-height:58px;
 }
-.sr51-shop-art svg{display:block;height:42px;width:42px}
-.sr51-shop-meta{display:grid;gap:2px;min-width:0;align-content:start}
-.sr51-shop-meta strong{min-width:0;overflow-wrap:anywhere;line-height:1.2}
-.sr51-shop-meta small{color:#c6d7d5}
-.sr51-shop-quantity{display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) minmax(32px,auto);align-items:center;gap:4px}
-.sr51-shop-quantity output{text-align:center;font-variant-numeric:tabular-nums}
-.sr51-shop .sr51-shop-quantity button{min-height:34px;padding:0 6px;background:#273e45;color:#dbebeb;border:1px solid #425b60;border-radius:6px}
-.sr51-shop .sr51-shop-buy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;min-height:38px;padding:6px;color:#132c2c;background:#aac8bc;border:1px solid #aac8bc;border-radius:7px}
-.sr51-shop .sr51-shop-buy b{color:inherit;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.sr52-shop-gold{display:inline-flex;margin-inline-start:auto;align-items:center;gap:6px;color:#ead4a3}
+.sr52-shop-gold>span{display:grid;line-height:1.17;text-align:end;font-variant-numeric:tabular-nums}
+.sr52-shop-gold small{font-size:10px;color:#c4cfc6}
+.sr52-shop-gold b{font-size:clamp(13px,4vw,17px);white-space:nowrap}
+.sr51-themed[data-facility=shop] .sr36-facility-header .sr52-shop-back{
+ display:grid;place-items:center;flex:none;width:34px;min-height:38px;padding:0;border:0;
+ background:#263832;color:#d8e9df;border-radius:9px;font-size:24px;line-height:1;
+}
+.sr51-themed[data-facility=shop]>.sr36-facility-content{
+ flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);padding:3px 13px 7px;
+}
+.sr52-shop{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0}
+.sr52-shop-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.sr52-shop-tabs button{
+ border:0;background:#243632;color:#d5e1d9;border-radius:9px;min-height:37px;
+ padding:4px;font-size:clamp(11px,3.3vw,14px);font-weight:750;overflow-wrap:anywhere;
+}
+.sr52-shop-tabs button[aria-pressed=true]{background:#3c584d;color:#f3fcf6}
+.sr52-shop-list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px 3px 1px;scrollbar-width:thin;scrollbar-color:#527364 transparent}
+.sr52-shop-row{
+ display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:9px;
+ flex:none;width:100%;min-height:59px;text-align:start;padding:6px 9px;border:0;
+ border-radius:11px;background:#273832;background:color-mix(in srgb,#23332e,var(--row-tone) 11%);
+ color:#eef3ef;
+}
+.sr52-shop-row[aria-pressed=true]{
+ background:#3a4e43;background:color-mix(in srgb,#2d4038,var(--row-tone) 22%);
+ box-shadow:inset 3px 0 var(--row-tone)
+}
+.sr52-shop-name{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.sr52-shop-name strong{font-size:clamp(13px,3.8vw,16px);font-weight:800;line-height:1.17;color:#f1f6f1}
+.sr52-shop-name small{font-size:clamp(10px,3vw,12px);color:#c3d1c9;line-height:1.25}
+.sr52-shop-price{display:flex;align-items:center;gap:2px;white-space:nowrap;font-size:clamp(13px,3.8vw,16px);color:#e9dfbe;font-variant-numeric:tabular-nums}
+.sr52-shop-tray{display:grid;gap:7px;min-width:0;padding:7px 0 0;}
+.sr52-shop-count,.sr52-shop-choice{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:10px;
+ padding:5px 8px;background:#233631;color:#eff7ef;min-width:0;
+}
+.sr52-shop-which{display:grid;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.sr52-shop-which strong{font-size:13px}
+.sr52-shop-which small,.sr52-shop-footer small{font-size:11px;line-height:1.25;color:#c2d3ca}
+.sr52-shop-choice span{font-size:12px}
+.sr52-shop-choice select{min-width:0;max-width:55%;padding:4px 6px;font-size:12px}
+.sr52-shop-quantity{display:grid;grid-template-columns:34px minmax(21px,auto) 34px;align-items:center;text-align:center;gap:3px}
+.sr52-shop-quantity button{
+ min-height:34px;padding:0;background:#365249;color:#eefff1;
+ border:0;border-radius:7px;font-size:17px;font-weight:750;
+}
+.sr52-shop-quantity output{font-variant-numeric:tabular-nums;font-weight:800;text-align:center}
+.sr52-shop-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:1px 0}
+.sr52-shop-footer>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.sr52-shop-footer b{font-size:16px;color:#f0f7ef;font-variant-numeric:tabular-nums}
+.sr52-shop-buy{
+ flex:none;min-width:83px;max-width:43%;min-height:42px;border:0;border-radius:10px;
+ background:#adcbb9;color:#142e23;font-size:14px;font-weight:850;padding:5px 10px;overflow-wrap:anywhere;
+}
+.sr52-shop-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:601px){.sr52-shop-list{gap:8px}.sr52-shop-row{min-height:66px;padding-inline:15px}}
+@media(max-height:540px){.sr52-shop{gap:5px}.sr51-themed[data-facility=shop]>.sr36-facility-header{min-height:44px;padding-block:3px}.sr52-shop-tray{gap:4px;padding-top:3px}.sr52-shop-tabs button{min-height:32px}.sr52-shop-row{min-height:53px}.sr52-shop-buy{min-height:34px}}
+/* Shared by the existing follower EXP ticket detail, independent from shop layout. */
 .sr51-xp-stock{display:grid;gap:5px;margin-top:8px;padding:7px;border-radius:7px;background:#22343b}
 .sr51-xp-stock-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sr51-xp-stock-row button{max-width:100%;white-space:normal;overflow-wrap:anywhere}

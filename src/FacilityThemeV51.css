@@ -74,3 +74,33 @@ body:has(.sr51-equipment-page){overflow:hidden;overscroll-behavior:none}
  .sr51-equipment-page>.sr36-facility-header{min-height:38px;padding-block:1px 3px}
  .sr51-equipment-page>.sr38-return button{height:30px}
 }
+
+/* V52 hangar: names use high-contrast neutral ink; footer is in normal flow. */
+.sr51-themed[data-facility=followers]>.sr36-facility-content{padding-bottom:10px}
+.sr51-themed[data-facility=followers]>.sr38-return{position:relative;inset:auto;z-index:auto;margin-top:auto;flex:none;padding:4px 10px calc(5px + env(safe-area-inset-bottom))}
+.sr51-themed[data-facility=followers]>.sr38-return button{height:38px;min-height:38px;font-size:13px}
+.sr51-themed[data-facility=followers] .sr40-detail{position:relative;bottom:auto;z-index:auto}
+.sr51-themed[data-facility=followers] :is(.sr40-summary strong,.sr40-summary span,.sr41-slot span,.sr40-detail-head strong){color:#f1f6f3}
+.sr51-themed[data-facility=followers] :is(.sr41-slot small,.sr41-layers section>small,.sr40-formation>small,.sr40-section-title small,.sr40-tile small){color:#c1d0c9;line-height:1.35}
+.sr51-themed[data-facility=followers] .sr41-orbit-map{filter:none}
+.sr51-themed[data-facility=followers] .sr41-orbit-map text{fill:#f1f6f3}
+.sr51-themed[data-facility=followers] .sr41-slot:not([data-active=true]){color:#b5c4bd}
+.sr51-themed[data-facility=followers] .sr40-formation~.sr40-grid .sr40-tile strong{font-size:clamp(10px,2.85vw,13px);line-height:1.18}
+.sr51-themed[data-facility=followers] .sr40-formation~.sr40-grid .sr40-tile small{font-size:11px}
+@media(max-width:599px){
+ .sr51-themed[data-facility=followers] .sr41-formation{grid-template-columns:minmax(0,29%) minmax(0,1fr);align-items:center;gap:8px}
+ .sr51-themed[data-facility=followers] .sr41-orbit-map{width:100%;max-width:139px}
+ .sr51-themed[data-facility=followers] .sr41-layers{gap:6px}
+ .sr51-themed[data-facility=followers] .sr41-slot-row{gap:4px}
+ .sr51-themed[data-facility=followers] .sr41-slot{min-height:57px;padding:3px 2px}
+ .sr51-themed[data-facility=followers] .sr41-slot svg{width:23px;height:23px}
+ .sr51-themed[data-facility=followers] .sr41-slot b{font-size:20px;line-height:22px}
+ .sr51-themed[data-facility=followers] .sr40-formation~.sr40-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .sr51-themed[data-facility=followers] .sr40-formation~.sr40-grid .sr40-tile{min-height:61px;aspect-ratio:auto;padding:5px 2px;gap:2px}
+}
+.sr32-command .sr51-themed[data-facility=followers] .sr36-facility-tabs button:not([class]){
+ border-color:transparent;background:#243632;color:#d5e1d9;
+}
+.sr32-command .sr51-themed[data-facility=followers] .sr36-facility-tabs button[aria-pressed=true]:not([class]){
+ background:#3c584d;color:#f3fcf6;
+}

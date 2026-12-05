@@ -12,7 +12,7 @@ export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],[
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const releaseRows=[['V51 · 무료 플레이','V51 · Free to play','V51 · 基本プレイ無料','V51 · 免费游玩','V51 · Juego gratuito','V51 · Gratuit','V51 · Kostenlos spielbar','V51 · Gratuito']];
+const releaseRows=[['V52 · 무료 플레이','V52 · Free to play','V52 · 基本プレイ無料','V52 · 免费游玩','V52 · Juego gratuito','V52 · Gratuit','V52 · Kostenlos spielbar','V52 · Gratuito']];
 const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows];
 const dictionary=new Map();
 for(const row of allRows){
