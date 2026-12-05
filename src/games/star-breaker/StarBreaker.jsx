@@ -30,7 +30,7 @@ const QUICK_BOSS_GUIDE = '두 번째 보스에 도전할 차례입니다. 남은
 const REVIVAL_CORE_GUIDE = `부활 코어는 오래 살아남고 강해지는 데 아주 중요합니다. 체력이 0이 되면 코어 1개를 자동으로 사용해 체력을 모두 회복하고 ${REVIVE_INVULNERABILITY}초 동안 무적이 됩니다. 부활할 때마다 공격력이 두 배로 누적됩니다.`;
 const AUTO_BOSS_GUIDE = '잘하셨습니다! 두 번째 보스를 소환했습니다. 이번에는 ‘보스 자동소환’입니다. 상단에서 켜 두면 보스 처치 후 다음 일반 보스를 자동 소환합니다. 자동소환이 켜져 있으면 첫 보스부터 즉시 소환하며, 꺼져 있을 때 직접 소환 후 30초 대기합니다. 같은 버튼을 눌러 끌 수 있습니다.';
 
-export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
+export default function StarBreaker({ onExit, onNextStage, battleBoost=null, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const damageFlashRef=useRef(null);
   const seenHitRef=useRef(-Infinity);
@@ -332,6 +332,7 @@ export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialI
     };
   }, [started]);
 
+  const supplyUsed=useRef(false);
   const startGame = (event) => {
     event?.preventDefault?.();
     if (startLockRef.current || (started&&!gameOver)) return;
@@ -354,6 +355,7 @@ export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialI
     engine.musicMuted = musicMuted;engine.setMusicInBackground(pauseMusicInBackground && (document.hidden || !document.hasFocus()));engine.setAudioVolume('music',musicVolume);engine.setAudioVolume('effects',effectVolume);setFleetGuide(false);setGuidePlaying(false);
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
     if(!trialId){try{const stored=localStorage.getItem("super-rush-auto-boss");if(stored!==null)engine.autoBossSummon=stored==="1";}catch{}}else engine.autoBossSummon=false;
+    if(!continuing&&!trialId&&battleBoost&&!supplyUsed.current){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;if(battleBoost.revive){engine.lives+=1;engine.livesEarned+=1;}}
     engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}syncQueue(engine);setSpeed(engine.speed);if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={earned:engine.livesEarned,used:engine.livesUsed,relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
@@ -541,7 +543,7 @@ export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialI
           
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력"><button type="button" className="ability-hud-toggle" aria-expanded={abilitiesExpanded} onClick={()=>setAbilitiesExpanded(value=>!value)}>특수 능력 {abilities.length}개 {abilitiesExpanded?'접기':'보기'}</button>{abilitiesExpanded&&<div className="ability-hud-list">{abilities.map(a=><div key={a.id} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id]?.hex||'#ffd66b'}}><span className="ability-dot">●</span> {a.label}</div>)}</div>}</aside>}
           </div>}
-          {started&&recruitUnlocked&&fleet.length===0&&recruitQueue.length===0&&<div className="recruit-first-hint">{gold<captureCost?`획득 골드 ${captureCost.toLocaleString()} 필요 · 적을 처치하세요`:"전투 화면의 색깔 도형을 직접 터치하세요"}</div>}
+          
           {!started && (
             <div style={{
               position: "absolute",
@@ -559,7 +561,7 @@ export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialI
                 {gameOver ? (result?.won?(result.trialId?"일일 던전 클리어":"스테이지 "+result.stage+" 클리어"):"MISSION ENDED") : "READY TO FIGHT?"}
               </h2>
 
-              {gameOver&&result&&<div className="v20-result">{result.won&&<b style={{color:'#81f0b3'}}>{result.trialId?dungeonInfo(result.trialId)?.reward+' '+dungeonInfo(result.trialId)?.amount:'영구 강화 재화 '+(20+result.stage*5+(profile.campaign?.clear?.includes(result.stage)?0:30+result.stage*2))+'개'} 획득</b>}{result.won&&!result.trialId&&result.stage<50&&<button type="button" onClick={onNextStage}>다음 스테이지 ▶</button>}<strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}{!result.beta&&<b className="v47-result-shards">✦ 별의 조각 {result.shards||0}개 획득</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 획득 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div><small>부활 코어 {life.lives}개 남음 · 총 획득 {life.earned} · 사용 {life.used}</small><small>DMG ×{life.multiplier.toLocaleString()}</small>{!result.won&&life.lives>0&&<button type="button" className="core-revive-button" onClick={()=>applyRevive(engineRef.current)}>부활 코어 {life.lives}개로 다시 부활</button>}</div>}
+              {gameOver&&result&&<div className="v20-result">{result.won&&<b style={{color:'#81f0b3'}}>{result.trialId?dungeonInfo(result.trialId)?.reward+' '+dungeonInfo(result.trialId)?.amount:'골드 및 연구 포인트 기본 보상 각 '+(20+result.stage*5+(profile.campaign?.clear?.includes(result.stage)?0:30+result.stage*2))+'개'} 획득</b>}{result.won&&!result.trialId&&result.stage<500&&<button type="button" onClick={onNextStage}>다음 스테이지 ▶</button>}<strong>{result.score.toLocaleString()} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}{!result.beta&&<b className="v47-result-shards">✦ 별의 조각 {result.shards||0}개 획득</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 획득 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div><small>부활 코어 {life.lives}개 남음 · 총 획득 {life.earned} · 사용 {life.used}</small><small>DMG ×{life.multiplier.toLocaleString()}</small>{!result.won&&life.lives>0&&<button type="button" className="core-revive-button" onClick={()=>applyRevive(engineRef.current)}>부활 코어 {life.lives}개로 다시 부활</button>}</div>}
 
               {false && gameOver && !revived && (
                 <div style={{display:"grid",gap:"8px",maxWidth:"90%",justifyItems:"center"}}>

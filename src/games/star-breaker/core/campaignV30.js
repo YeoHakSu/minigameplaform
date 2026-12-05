@@ -1,6 +1,6 @@
 import {FOLLOWERS,FUSIONS,normalizeGrowth,applyBattleProgress,rewardDungeon,collectTime,dungeonInfo} from './growthV31.js';
 // Persistent progression, stage difficulty, and attack module definitions.
-export const STAGE_COUNT=50,SLOT_COUNT=6;
+export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=true;
 export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산']];
 export const MODULES=FOLLOWERS;
 export const MODULE_BY_ID=Object.fromEntries(MODULES.map(m=>[m.id,m]));
@@ -9,13 +9,14 @@ export const RESEARCH=[['damage','고밀도 에너지'],['attackSpeed','초전�
 export const SYNERGIES=FUSIONS.map(v=>[v.a,v.b,v.name]);
 const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n)),uniq=a=>[...new Set(Array.isArray(a)?a:[])];
 export const stageNumber=n=>Math.max(1,cap(n,STAGE_COUNT));
-export const stageScale=n=>({hp:1.04**(stageNumber(n)-1),damage:1.03**(stageNumber(n)-1)});
+export const stageScale=n=>{const s=stageNumber(n),early=Math.min(s,50)-1,late=Math.max(0,s-50);return {hp:1.04**early*(1+late/40)**1.7,damage:1.03**early*(1+late/65)**1.25};};
 export function normalizeCampaign(raw={}){
  const p=raw||{},clear=uniq(uniq(p.clear??p.cleared).map(stageNumber)).sort((a,b)=>a-b),slots=Array.from({length:SLOT_COUNT},(_,i)=>cap(p.slots?.[i],100)),gear=Array.from({length:7},(_,i)=>Array.from({length:6},(_,j)=>nat(p.gear?.[p.version!==31&&p.gear?.length===8&&i>=4?i+1:i]?.[j])));
  const equipped=gear.map(row=>row.findLastIndex(n=>n>0));
- return {...p,version:31,growth:normalizeGrowth(p.growth),...(p.version!==31&&p.gear?.length===8?{legacyPiercingGear:p.gear[4],legacyPiercingLevel:p.permanent?.piercing||0}:{}),...(p.version===1&&!p.legacyV29?{legacyV29:{...p}}:{}),clear,slots,gear,equipped,permanent:Object.fromEntries(STATS.map(([k])=>[k,cap(p.permanent?.[k],100)])),currency:nat(p.currency)+nat(p.researchData),tickets:nat(p.tickets),xp:nat(p.xp),researchData:0,research:Object.fromEntries(RESEARCH.map(([k])=>[k,cap(p.research?.[k],30)])),job:p.job&&RESEARCH.some(([k])=>k===p.job.id)&&Number.isFinite(p.job.end)?p.job:null,modules:uniq(p.modules).filter(id=>MODULE_BY_ID[id]),combos:uniq(p.combos),runs:nat(p.runs),kills:nat(p.kills),bosses:nat(p.bosses),seconds:nat(p.seconds),trials:nat(p.trials),rewarded:uniq(p.rewarded),bests:p.bests||{},day:p.day||'',daily:{...(p.daily||{})},week:p.week||'',weekly:{...(p.weekly||{})}};
+ return {...p,version:31,growth:normalizeGrowth(p.growth),...(p.version!==31&&p.gear?.length===8?{legacyPiercingGear:p.gear[4],legacyPiercingLevel:p.permanent?.piercing||0}:{}),...(p.version===1&&!p.legacyV29?{legacyV29:{...p}}:{}),clear,slots,gear,equipped,permanent:Object.fromEntries(STATS.map(([k])=>[k,cap(p.permanent?.[k],100)])),storageLevel:cap(p.storageLevel,16),currency:nat(p.currency)+nat(p.researchData),tickets:nat(p.tickets),xp:nat(p.xp),researchData:0,research:Object.fromEntries(RESEARCH.map(([k])=>[k,cap(p.research?.[k],30)])),job:p.job&&RESEARCH.some(([k])=>k===p.job.id)&&Number.isFinite(p.job.end)?p.job:null,modules:uniq(p.modules).filter(id=>MODULE_BY_ID[id]),combos:uniq(p.combos),runs:nat(p.runs),kills:nat(p.kills),bosses:nat(p.bosses),seconds:nat(p.seconds),trials:nat(p.trials),rewarded:uniq(p.rewarded),bests:p.bests||{},day:p.day||'',daily:{...(p.daily||{})},week:p.week||'',weekly:{...(p.weekly||{})}};
 }
 export const masteryLevel=xp=>Math.min(1000,1+Math.floor(Math.sqrt(nat(xp)/40)));
+export function stageLimit(raw){return TEST_ALL_STAGES?STAGE_COUNT:unlockedStage(raw);}
 export function unlockedStage(raw){const p=normalizeCampaign(raw);let n=1;while(n<STAGE_COUNT&&p.clear.includes(n))n++;return n;}
 export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [i,[k]] of STATS.entries()){const g=p.equipped[i];r[k]=p.permanent[k]*.025+(g>=0?[.03,.06,.12,.22,.38,.6][g]:0)+(p.research[k]||0)*.015;}r.mastery=(masteryLevel(p.xp)-1)*.005;r.module=(p.research.module||0)*.02;return r;}
 export const upgradePrice=level=>Math.ceil(15*1.12**nat(level));
@@ -24,9 +25,9 @@ export const activeCombos=ids=>FUSIONS.filter(m=>ids.includes(m.id)).map(m=>m.na
 export const dayKey=now=>new Date(now+9*3600000).toISOString().slice(0,10),weekKey=now=>String(Math.floor((now+9*3600000+3*86400000)/604800000));
 export function finishCampaign(raw,run,now=Date.now()){
  const p=normalizeCampaign(raw);if(!run?.id||p.rewarded.includes(run.id)||run.trialId&&!run.won)return p;p.growth=applyBattleProgress(p.growth,run.growthRun,now);
- const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=unlockedStage(p);
+ const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=stageLimit(p);
  const currency=won&&!trial?20+stage*5+(newClear?30+stage*2:0):0,tickets=0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
- if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;p.tickets+=d.tickets;}if(won&&!trial){p.growth=collectTime(p.growth,now);p.growth.coins+=currency;}
+ if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;p.tickets+=d.tickets;}if(won&&!trial){p.growth.coins+=currency;}
  const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0)});
  return {...p,clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,currency:p.currency+currency+Math.floor(kills/5)+bosses*3,tickets:p.tickets+tickets,xp:p.xp+xp,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
 }
