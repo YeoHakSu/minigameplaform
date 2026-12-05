@@ -18,18 +18,18 @@ export function normalizeCampaign(raw={}){
 export const masteryLevel=xp=>Math.min(1000,1+Math.floor(Math.sqrt(nat(xp)/40)));
 export function stageLimit(raw){return TEST_ALL_STAGES?STAGE_COUNT:unlockedStage(raw);}
 export function unlockedStage(raw){const p=normalizeCampaign(raw);let n=1;while(n<STAGE_COUNT&&p.clear.includes(n))n++;return n;}
-export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [i,[k]] of STATS.entries()){const g=p.equipped[i];r[k]=p.permanent[k]*.025+(g>=0?[.03,.06,.12,.22,.38,.6][g]:0)+(p.research[k]||0)*.015;}r.mastery=(masteryLevel(p.xp)-1)*.005;r.module=(p.research.module||0)*.02;return r;}
-export const upgradePrice=level=>Math.ceil(15*1.12**nat(level));
-export const modulePower=(u,p={})=>1+cap(p.slots?.[u.slot],100)*.06+cap(p.research?.module,30)*.02;
+export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [k] of STATS)r[k]=p.permanent[k]*.025;r.mastery=0;r.module=0;return r;}
+export const upgradePrice=level=>15+15*nat(level);
+export const modulePower=(u,p={})=>1;
 export const activeCombos=ids=>FUSIONS.filter(m=>ids.includes(m.id)).map(m=>m.name);
 export const dayKey=now=>new Date(now+9*3600000).toISOString().slice(0,10),weekKey=now=>String(Math.floor((now+9*3600000+3*86400000)/604800000));
 export function finishCampaign(raw,run,now=Date.now()){
  const p=normalizeCampaign(raw);if(!run?.id||p.rewarded.includes(run.id)||run.trialId&&!run.won)return p;p.growth=applyBattleProgress(p.growth,run.growthRun,now);
  const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=stageLimit(p);
  const currency=won&&!trial?20+stage*5+(newClear?30+stage*2:0):0,tickets=0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
- if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;p.tickets+=d.tickets;}if(won&&!trial){p.growth.coins+=currency;}
+ if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;p.currency+=d.points;}if(won&&!trial){p.growth.coins+=currency;}
  const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0)});
- return {...p,clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,currency:p.currency+currency+Math.floor(kills/5)+bosses*3,tickets:p.tickets+tickets,xp:p.xp+xp,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
+ return {...p,clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,currency:p.currency+currency+(trial?0:Math.floor(kills/5)+bosses*3),tickets:p.tickets+tickets,xp:p.xp+xp,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
 }
 export function upgrade(raw,kind,id){const p=normalizeCampaign(raw),level=kind==='slot'?p.slots[id]:p.permanent[id];if(!Number.isInteger(level)||level>=100||p.currency<upgradePrice(level))return p;p.currency-=upgradePrice(level);if(kind==='slot')p.slots[id]++;else p.permanent[id]++;return p;}
 export function drawGear(raw,random=Math.random){const p=normalizeCampaign(raw);if(p.tickets<1)return p;const i=Math.min(6,Math.floor(random()*7)),r=random(),g=r<.72?0:r<.92?1:r<.985?2:r<.998?3:4;p.tickets--;p.gear[i][g]++;return {...normalizeCampaign(p),lastDraw:[i,g]};}
