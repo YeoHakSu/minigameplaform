@@ -53,19 +53,22 @@ test('pay exact total and reject over-budget, over-limit, invalid count and colo
  assert.equal(shopMaxBuy(base(999_999_999),'xp1000',now),MAX_SHOP_QUANTITY);
 });
 
-test('each random follower is drawn independently and bulk deterministic rewards scale',()=>{
+test('one exact basic follower per KST day and other deterministic rewards scale',()=>{
+ const before=Date.parse('2026-12-05T14:59:59Z');
  const p=base();
- const rolls=[.01,.45,.85];let calls=0;
- let next=shopBuyQuantity(p,'randomFollower',3,null,now,()=>rolls[calls++]);
- assert.equal(calls,3);
- assert.deepEqual(next.growth.followers.map(v=>v.type),['red','orange','green']);
- assert.equal(next.growth.coins,9100);
- next=shopBuyQuantity(next,'chosenFollower',2,'homing',now);
- assert.deepEqual(next.growth.followers.slice(-2).map(v=>v.type),['homing','homing']);
- next=shopBuyQuantity(next,'stone',3,null,now);
+ assert.equal(shopBuyQuantity(p,'randomFollower',1,null,before).growth.followers.length,0);
+ assert.equal(shopBuyQuantity(p,'chosenFollower',2,'homing',before).growth.followers.length,0);
+ assert.equal(shopBuyQuantity(p,'chosenFollower',1,'seekvolley',before).growth.followers.length,0);
+ let next=shopBuyQuantity(p,'chosenFollower',1,'homing',before);
+ assert.deepEqual(next.growth.followers.map(v=>v.type),['homing']);
+ assert.equal(shopMaxBuy(next,'chosenFollower',before),0);
+ assert.equal(shopBuyQuantity(next,'chosenFollower',1,'red',before).growth.followers.length,1);
+ next=shopBuyQuantity(next,'chosenFollower',1,'red',before+1000);
+ assert.deepEqual(next.growth.followers.map(v=>v.type),['homing','red']);
+ next=shopBuyQuantity(next,'stone',3,null,before+1000);
  assert.equal(next.growth.ascensionStones,3);
- next=shopBuyQuantity(next,'relic',1,null,now);
+ next=shopBuyQuantity(next,'relic',1,null,before+1000);
  assert.equal(next.growth.relicTickets,100);
- assert.equal(next.growth.coins,4500);
+ assert.equal(next.growth.coins,5400);
  assert.equal(SHOP_ITEMS.find(v=>v.id==='xp5000').price,1400);
 });

@@ -4,7 +4,7 @@ import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, LAB_TECHS, getLabTech, labQuote, labTechLevel, readLabSchedule,
+  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, getLabTech, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, labInstantQuote, finishLabResearchNow
 } from './games/star-breaker/core/labV50.js';
 import './ResearchV50.css';
@@ -12,6 +12,7 @@ import './ResearchV50.css';
 const strings = {
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   cap: ['최대 {gold}골드를 사용합니다. 남은 시간이 줄면 실제 비용도 낮아집니다.','Spend up to {gold} gold. The cost falls as time runs down.','最大{gold}ゴールドを使います。残り時間が減ると費用も下がります。','最多消耗 {gold} 金币。剩余时间越少，费用越低。','Se gastarán hasta {gold} de oro. El coste baja con el tiempo restante.','Dépensez jusqu’à {gold} pièces d’or. Le coût baisse avec le temps restant.','Kostet bis zu {gold} Gold. Bei kürzerer Restzeit sinken die Kosten.','Gaste até {gold} de ouro. O custo diminui com o tempo restante.'],
+  startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   intro: ['게임을 종료해도 연구는 계속됩니다. 진행 중인 연구의 다음 레벨 1개를 예약할 수 있습니다.', 'Research continues offline. You can queue one more level of the active project.', 'オフラインでも研究は継続します。進行中の研究の次のレベルを1つ予約できます。', '离线期间研究也会继续。可预约当前研究的下一级。', 'La investigación continúa sin conexión. Puedes poner en cola un nivel más del proyecto activo.', 'La recherche continue hors ligne. Vous pouvez programmer un niveau supplémentaire du projet en cours.', 'Forschung läuft offline weiter. Du kannst eine weitere Stufe des laufenden Projekts vormerken.', 'A pesquisa continua offline. Você pode colocar mais um nível da pesquisa ativa na fila.'],
   idle: ['진행 중인 연구 없음', 'No research in progress', '進行中の研究なし', '没有正在进行的研究', 'Sin investigación en curso', 'Aucune recherche en cours', 'Keine laufende Forschung', 'Nenhuma pesquisa em andamento'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
@@ -26,7 +27,7 @@ const strings = {
   insufficient: ['포인트 부족', 'Not enough points', 'ポイント不足', '点数不足', 'Puntos insuficientes', 'Points insuffisants', 'Nicht genug Punkte', 'Pontos insuficientes']
 };
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-const techName = (tech, locale) => tech.id === 'time' || tech.id === 'cost' ? get(tech.id, locale) : translate(tech.name, locale);
+const techName = (tech, locale) => tech.id === 'time' || tech.id === 'cost' || tech.id === 'startGold' ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = millis => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -34,9 +35,10 @@ const clock = millis => {
 const names = {
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
-  goldRate: ['◇','#ffd47c'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff'], cost: ['◆','#a0f1c4']
+  goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff'], cost: ['◆','#a0f1c4']
 };
 function effectLabel(campaign, tech, level, locale) {
+  if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';
   if (tech.id === 'storage') return translate(storageHours({ ...campaign, storageLevel: level }) + '시간', locale);
   if (tech.id === 'time' || tech.id === 'cost') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
@@ -97,7 +99,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     },get('instant',locale));
   };
   const groups = [
-    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id.startsWith('stat:'))],
+    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='startGold'||t.id.startsWith('stat:'))],
     ['유물 연구', LAB_TECHS.filter(t=>t.id.startsWith('relic:'))],
     [get('planning',locale), LAB_TECHS.filter(t=>t.id==='time'||t.id==='cost')]
   ];

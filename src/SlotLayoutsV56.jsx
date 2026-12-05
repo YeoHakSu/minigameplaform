@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {localized} from './i18n.jsx';
-import {SLOT_LAYOUTS,getSlotLayout,layoutArcs,slotLayoutColor} from './games/star-breaker/core/slotLayouts.js';
+import {SLOT_LAYOUTS,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCoverage,slotCopyKey,slotUpgradeCost} from './games/star-breaker/core/slotLayouts.js';
 import './SlotLayoutsV56.css';
 
 const TAU=2*Math.PI;
@@ -17,7 +17,9 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false}){
      const d='M'+point(outer,start)+' A'+outer+','+outer+' 0 '+large+' 1 '+point(outer,end)
       +' L'+point(inner,end)+' A'+inner+','+inner+' 0 '+large+' 0 '+point(inner,start)+' Z';
      return <g key={slot} data-formation-slot={numbered?slot+1:undefined} data-sector-color={c}>
-      <path d={d} fill={c} fillOpacity={numbered?(selected===slot?.86:.58):.9} stroke={c} strokeWidth={selected===slot?2.5:1}/>
+      {length===12
+       ?<circle cx="120" cy="110" r={r} fill="none" stroke={c} strokeOpacity={numbered?(selected===slot?.86:.58):.9} strokeWidth={outer-inner}/>
+       :<path d={d} fill={c} fillOpacity={numbered?(selected===slot?.86:.58):.9} stroke={c} strokeWidth={selected===slot?2.5:1}/>}
       <text x={120+r*Math.cos(angle)} y={114+r*Math.sin(angle)} textAnchor="middle" fill={numbered?'#fff':'#0a172b'} fontSize={numbered?'13':'14'} fontWeight="bold">{numbered?slot+1:length}</text>
      </g>;
     })}
@@ -29,30 +31,44 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false}){
   {numbered&&<circle cx="120" cy="110" r="8" fill="#78e2ff"/>}
  </svg>;
 }
-function SlotLayouts({locale,current,stock,tickets,result,onEquip,onDraw,disabled}){
- const [layer,setLayer]=useState(0);
- const owned=SLOT_LAYOUTS.filter(item=>stock[item.id]>0);
+function SlotLayouts({locale,current,copies,levels,stock,tickets,gold,result,onEquip,onUpgrade,onDraw,disabled}){
+ const [layer,setLayer]=useState(0),[copiesPicked,setCopiesPicked]=useState({});
+ const owned=SLOT_LAYOUTS.filter(item=>stock[item.id]>0).sort((a,b)=>slotCoverage(b)-slotCoverage(a));
  const drawn=result&&getSlotLayout(result);
  return <section className="sr56-slot-menu" aria-label="부하 슬롯">
   <div className="sr56-slot-intro">
    <div><strong>부하 슬롯 뽑기권</strong><b>{tickets.toLocaleString(locale)}</b></div>
-   <small>부하 훈련소 클리어·소탕 보상</small>
+   <small>남는 부하 3기 분해 시 1장 획득</small>
    <button type="button" data-slot-draw disabled={disabled||!tickets} onClick={onDraw}>부하 슬롯 뽑기 · 1장</button>
-   {drawn&&<div role="status" className="sr57-slot-result"><strong>{drawn.name}</strong><b>+1</b></div>}
+   {drawn&&<div role="status" className="sr57-slot-result"><strong>{drawn.name}</strong><b style={{color:slotGrade(drawn).color}}>{slotGrade(drawn).name}</b></div>}
   </div>
   <div className="sr57-ring-options" role="group" aria-label="장착할 영역">
-   {ringKeys.map((label,i)=><button key={label} type="button" data-ring-index={i} aria-pressed={i===layer} onClick={()=>setLayer(i)}><strong>{label}</strong><small>{getSlotLayout(current[i]).name}</small></button>)}
+   {ringKeys.map((label,i)=><button key={label} type="button" data-ring-index={i} aria-pressed={i===layer} onClick={()=>setLayer(i)}><strong>{label}</strong><small>{getSlotLayout(current[i]).name}</small><small>Lv.{levels[slotCopyKey(current[i],copies[i])]||0}</small></button>)}
   </div>
   <small>12칸 · 구간당 최소 2칸 · 영역당 최대 3구간</small>
   <div className="sr56-layout-cards">
-   {owned.map(({id,name,cells})=>{
-    const active=current[layer]===id,occupied=current[1-layer]===id&&stock[id]===1;
-    return <button key={id} type="button" className="sr56-layout-card" data-slot-layout={id} aria-pressed={active}
-     disabled={disabled||(!active&&occupied)} style={{'--layout-ink':slotLayoutColor(layer*3)}} onClick={()=>onEquip(layer,id)}>
-     <span className="sr56-plate-id">×{stock[id]}</span><SlotLayoutMap ids={[id,id]} layer={layer}/>
+   {owned.map(item=>{
+    const {id,name,cells}=item, grade=slotGrade(item), other=current[1-layer]===id?copies[1-layer]:-1;
+    const available=other===0&&stock[id]>1?1:0;
+    const copy=copiesPicked[id]??(current[layer]===id?copies[layer]:available);
+    const key=slotCopyKey(id,copy),level=levels[key]||0,cost=slotUpgradeCost(item,level);
+    const active=current[layer]===id&&copies[layer]===copy,occupied=other===copy;
+    const pick=n=>setCopiesPicked(value=>({...value,[id]:Math.max(0,Math.min(stock[id]-1,n))}));
+    return <article key={id} className="sr56-layout-card sr58-layout-card" data-slot-layout={id} data-equipped={active} style={{'--layout-ink':grade.color}}>
+     <span className="sr56-plate-id">{grade.name}</span><SlotLayoutMap ids={[id,id]} layer={layer}/>
      <strong>{name}</strong><small>{cells.map(([,length])=>length).join(' + ')} / 12</small>
-     <span className="sr56-plate-state">{active?'장착 중':occupied?'다른 영역에 장착 중':'장착'}</span>
-    </button>;
+     {stock[id]>1&&<div className="sr58-slot-copies">
+      <button type="button" onClick={()=>pick(copy-1)} disabled={copy<=0} aria-label="이전 슬롯 아이템">‹</button>
+      <small>{copy+1}/{stock[id]}</small>
+      <button type="button" onClick={()=>pick(copy+1)} disabled={copy+1>=stock[id]} aria-label="다음 슬롯 아이템">›</button>
+     </div>}
+     <b>Lv.{level} · ×{(1+level/10).toFixed(1)}</b>
+     <button type="button" className="sr58-slot-equip" data-slot-equip disabled={disabled||active||occupied} onClick={()=>onEquip(layer,id,copy)}>
+      {active?'장착 중':occupied?'다른 영역에 장착 중':'장착'}
+     </button>
+     <button type="button" className="sr58-slot-upgrade" data-slot-upgrade disabled={disabled||level>=10||gold<cost}
+      onClick={()=>onUpgrade(id,copy,level)}>{level>=10?'최대 레벨':<>강화 <span>◇ {cost.toLocaleString(locale)}</span></>}</button>
+    </article>;
    })}
   </div>
  </section>;

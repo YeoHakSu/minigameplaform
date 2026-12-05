@@ -18,3 +18,10 @@
 .sr57-ring-options button[aria-pressed=true]{background:#2a4566;border-color:#a0c5ee}
 .sr57-ring-options small{font-size:11px;color:#bed2e9}
 .sr56-layout-card:disabled:not([aria-pressed=true]){opacity:.56}
+.sr58-layout-card[data-equipped=true]{outline:2px solid var(--layout-ink);outline-offset:-2px;background:linear-gradient(145deg,#283951,#111d31 75%)}
+.sr58-layout-card>button{width:100%;min-height:30px;border:1px solid #496682;border-radius:5px;background:#223b55;color:#ecf5ff;font-weight:750;padding:3px}
+.sr58-layout-card>button.sr58-slot-upgrade{background:#624a30;border-color:#9f7a4d;color:#fff1cf}
+.sr58-layout-card button:disabled{opacity:.48}
+.sr58-slot-upgrade span{white-space:nowrap}
+.sr58-slot-copies{display:flex;align-items:center;justify-content:center;gap:8px}
+.sr58-slot-copies button{min-width:30px;min-height:26px;color:#eaf2ff;background:#1c3550;border:1px solid #365472;border-radius:4px}

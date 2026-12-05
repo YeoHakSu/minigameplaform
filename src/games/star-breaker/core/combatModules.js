@@ -1,4 +1,4 @@
-import {layoutSlotAt} from './slotLayouts.js';
+import {layoutSlotAt,ringSlotLevel,slotMultiplier} from './slotLayouts.js';
 import Projectile from '../entities/Projectile.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
@@ -29,7 +29,7 @@ function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FO
  if(['red','carpet','cross','multiply','seekvolley'].includes(m.id)){parallel(e,p,v.count,damage*.65*v.strength,meta);}
 
 }
-export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active)applySector(e,q,slot);active=[...active,...list.slice(before)];}}}}
+export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active){q.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,q,slot);}active=[...active,...list.slice(before)];}}}}
 export function moduleHit(e,t,p){const effects=p.sectorEffects;if(effects?.length){for(const effect of effects)applyModuleHit(e,t,{...p,...effect,sectorEffects:null});}else applyModuleHit(e,t,p);}
 function applyModuleHit(e,t,p){
  if(!p.moduleId||!p.moduleData||e.state.gameOver)return;

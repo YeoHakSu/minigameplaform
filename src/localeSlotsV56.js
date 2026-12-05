@@ -30,3 +30,20 @@ slotLayoutRows.push(
  ['기존 우측형','Classic Right','旧右側型','经典右侧型','Clásico derecho','Classique droit','Klassisch rechts','Clássico direito'],
  ['기존 대칭형','Classic Symmetric','旧対称型','经典对称型','Clásico simétrico','Classique symétrique','Klassisch symmetrisch','Clássico simétrico'],
 );
+
+slotLayoutRows.push(
+ ['일반','Normal','ノーマル','普通','Normal','Commun','Normal','Normal'],
+ ['레어','Rare','レア','稀有','Raro','Rare','Selten','Raro'],
+ ['에픽','Epic','エピック','史诗','Épico','Épique','Episch','Épico'],
+ ['전설','Legendary','伝説','传说','Legendario','Légendaire','Legendär','Lendário'],
+ ['신화','Mythic','神話','神话','Mítico','Mythique','Mythisch','Mítico'],
+ ['인접형','Adjacent','隣接型','相邻型','Adyacente','Adjacent','Benachbart','Adjacente'],
+ ['삼방형','Three-Way','三方向型','三向型','Tres direcciones','Trois directions','Dreifach','Três direções'],
+ ['양방 광역형','Dual Coverage','双方向広域型','双向广域型','Cobertura doble','Double couverture','Doppelte Abdeckung','Cobertura dupla'],
+ ['양방 집중형','Dual Focus','双方向集中型','双向集中型','Foco doble','Double ciblage','Doppelter Fokus','Foco duplo'],
+ ['전방위형','Full Circle','全方位型','全方位型','Círculo completo','Cercle complet','Vollkreis','Círculo completo'],
+ ['반원 대칭형','Twin Halves','半円対称型','半圆对称型','Dos mitades','Deux moitiés','Zwei Halbkreise','Duas metades'],
+ ['이전 슬롯 아이템','Previous slot item','前のスロットアイテム','上一个槽位道具','Ranura anterior','Zone précédente','Voriger Slot','Espaço anterior'],
+ ['다음 슬롯 아이템','Next slot item','次のスロットアイテム','下一个槽位道具','Ranura siguiente','Zone suivante','Nächster Slot','Próximo espaço'],
+ ['남는 부하 3기 분해 시 1장 획득','Dismantle 3 spare followers for 1 ticket','余った部下を3体解体すると1枚獲得','分解 3 名多余部下可得 1 张','Desmonta 3 seguidores sobrantes para obtener 1 vale','Démantelez 3 acolytes en trop pour 1 ticket','3 überzählige Gefolgsleute zerlegen: 1 Los','Desmonte 3 seguidores extras para ganhar 1 vale'],
+);

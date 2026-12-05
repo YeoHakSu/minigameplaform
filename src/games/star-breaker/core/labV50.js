@@ -5,9 +5,12 @@ import { productionInfo, storagePrice } from './economyV36.js';
 const SECOND = 1000;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 3;
+export const LAB_START_GOLD_CAP = 10;
+export const LAB_START_GOLD_PER_LEVEL = 50;
 export const LAB_TECHS = [
   { id: 'storage', name: '보상 저장 용량', cap: 16 },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: STAT_RESEARCH[key][0] })),
+  { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
   ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, cap]) => ({ id: 'relic:' + key, key, name, cap })),
   { id: 'time', name: '연구 시간 단축', cap: 10 },
   { id: 'cost', name: '연구 비용 절감', cap: 10 }
@@ -31,6 +34,7 @@ export function readLabSchedule(campaign) {
   const queued = validJob(raw?.queued, false);
   return {
     time: integer(raw?.time, 10), cost: integer(raw?.cost, 10),
+    startGold: integer(raw?.startGold, LAB_START_GOLD_CAP),
     active,
     queued: active && queued?.id === active.id && queued.level === active.level + 1 ? queued : null
   };
@@ -38,10 +42,12 @@ export function readLabSchedule(campaign) {
 export function labTechLevel(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return 0;
-  if (id === 'time' || id === 'cost') return integer(campaign?.labV50?.[id], tech.cap);
+  if (id === 'time' || id === 'cost' || id === 'startGold') return integer(campaign?.labV50?.[id], tech.cap);
   if (id === 'storage') return integer(campaign?.storageLevel, tech.cap);
   return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], tech.cap);
 }
+export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLevel(campaign, 'startGold');
+
 function quote(campaign, id, currentLevel, future = false) {
   const lab = readLabSchedule(campaign);
   const factor = (value, tech) => 100 - LAB_DISCOUNT_STEP * Math.min(10, value + Number(future && id === tech));
@@ -70,7 +76,7 @@ function complete(campaign, job) {
   const level = labTechLevel(campaign, tech.id);
   // Never double-apply or skip levels if the persisted profile already includes a completion.
   if (job.level !== level + 1) return;
-  if (job.id === 'time' || job.id === 'cost') {
+  if (job.id === 'time' || job.id === 'cost' || job.id === 'startGold') {
     campaign.labV50[job.id] = job.level;
   } else if (job.id === 'storage') {
     const { marks } = productionInfo(campaign, job.endsAt);

@@ -50,7 +50,7 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
         {btn('1회 소탕',()=>sweep(1),!canSweep)}
         {btn('2회 소탕',()=>sweep(2),!canSweep||remain<2)}
       </div>
-      <small className="sr56-dungeon-notice" role="status">{notice|| (info.kind===2?'추가 보상: 부하 슬롯 뽑기권 1장':dungeon.desc)}</small>
+      <small className="sr56-dungeon-notice" role="status">{notice|| dungeon.desc}</small>
   </article>;
 }
 const DailyDungeonCard=localized(DungeonCard);

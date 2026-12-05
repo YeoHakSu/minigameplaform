@@ -2,21 +2,38 @@
 // An item is a single ring, and can be equipped to either ring.
 export const SLOT_COLORS=Object.freeze(['#75a9ed','#e6b96c','#c3a0eb','#63bbb0','#e18a9c','#bbce77']);
 export const START_SLOT_TICKETS=3;
+export const SLOT_GRADES={
+ 4:{name:'일반',color:'#b6c6d7',cost:200},6:{name:'레어',color:'#77c4f5',cost:320},
+ 8:{name:'에픽',color:'#c798f4',cost:500},10:{name:'전설',color:'#f7c56d',cost:760},
+ 12:{name:'신화',color:'#f798ad',cost:1100},
+};
 export const SLOT_LAYOUTS=[
- {id:'starter',name:'기본형',cells:[[11,2]],weight:26},
- {id:'twin',name:'좌우 대칭형',cells:[[2,2],[8,2]],weight:22},
- {id:'offset',name:'엇갈림형',cells:[[11,2],[4,3]],weight:18},
- {id:'diagonal',name:'대각 교차형',cells:[[6,3],[0,2]],weight:12},
- {id:'wide',name:'전방 집중형',cells:[[8,8]],weight:9},
- {id:'tri',name:'삼중 혼합형',cells:[[0,2],[3,3],[7,4]],weight:7},
- {id:'balanced',name:'균등 광역형',cells:[[0,4],[4,4],[8,4]],weight:4},
- {id:'focused',name:'집중 광역형',cells:[[9,6],[3,3],[6,3]],weight:2},
+ {id:'starter',name:'기본형',cells:[[10,4]],weight:22},
+ {id:'twin',name:'좌우 대칭형',cells:[[2,2],[8,2]],weight:20},
+ {id:'near',name:'인접형',cells:[[11,2],[2,2]],weight:12},
+ {id:'offset',name:'엇갈림형',cells:[[11,2],[4,4]],weight:12},
+ {id:'diagonal',name:'대각 교차형',cells:[[6,3],[0,3]],weight:9},
+ {id:'rare-three',name:'삼방형',cells:[[11,2],[3,2],[7,2]],weight:6},
+ {id:'wide',name:'전방 집중형',cells:[[8,8]],weight:5},
+ {id:'epic-pair',name:'양방 광역형',cells:[[10,4],[4,4]],weight:6},
+ {id:'tri',name:'삼중 혼합형',cells:[[0,3],[3,3],[7,4]],weight:3},
+ {id:'legend-pair',name:'양방 집중형',cells:[[10,6],[5,4]],weight:2},
+ {id:'balanced',name:'균등 광역형',cells:[[0,4],[4,4],[8,4]],weight:1},
+ {id:'focused',name:'집중 광역형',cells:[[9,6],[3,3],[6,3]],weight:1},
+ {id:'full',name:'전방위형',cells:[[0,12]],weight:.5},
+ {id:'full-pair',name:'반원 대칭형',cells:[[0,6],[6,6]],weight:.5},
  {id:'classic-in',name:'기존 배치 A',cells:[[10,4],[2,4],[6,4]]},
  {id:'classic-out',name:'기존 배치 B',cells:[[0,4],[4,4],[8,4]]},
- {id:'legacy-right',name:'기존 우측형',cells:[[0,3]]},
- {id:'legacy-left',name:'기존 좌측형',cells:[[6,3]]},
+ {id:'legacy-right',name:'기존 우측형',cells:[[0,4]]},
+ {id:'legacy-left',name:'기존 좌측형',cells:[[6,4]]},
  {id:'legacy-twin',name:'기존 대칭형',cells:[[1,3],[7,3]]},
 ];
+export const slotCoverage=item=>item?.cells.reduce((n,[,length])=>n+length,0)??0;
+export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
+export const slotCopyKey=(id,copy)=>id+':'+copy;
+export const slotMultiplier=level=>1+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
+export const slotUpgradeCost=(item,level)=>slotGrade(item).cost*(1+level);
+export const ringSlotLevel=(growth,layer)=>growth?.slotLevels?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
 const byId=new Map(SLOT_LAYOUTS.map(item=>[item.id,item]));
 const classic=['classic-in','classic-out'];
 const previous={
@@ -30,17 +47,25 @@ export const getSlotLayout=id=>byId.get(id);
 export const slotLayoutColor=slot=>SLOT_COLORS[slot];
 export const layoutForRing=(ids,layer)=>getSlotLayout(ids?.[layer])??getSlotLayout(classic[layer]);
 export function normalizeSlotState(raw={}){
- const rings=Array.isArray(raw.ringLayouts)?[0,1].map(i=>layoutForRing(raw.ringLayouts,i).id):previous[raw.slotLayout]??classic;
+ const fresh=!raw.version&&!raw.slotLayout&&!raw.ringLayouts&&!raw.followers?.length&&!raw.equipped?.length;
+ const rings=Array.isArray(raw.ringLayouts)?[0,1].map(i=>layoutForRing(raw.ringLayouts,i).id):previous[raw.slotLayout]??(fresh?['starter','twin']:classic);
  const inventory=Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,count(raw.slotInventory?.[id])]));
  const equippedCounts={};
  for(const id of rings)equippedCounts[id]=(equippedCounts[id]||0)+1;
  for(const [id,n] of Object.entries(equippedCounts))inventory[id]=Math.max(n,inventory[id]);
- return {ringLayouts:[...rings],slotInventory:inventory,slotTickets:raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets)};
+ const copies=rings.map((id,i)=>Math.min(count(raw.ringCopies?.[i]),inventory[id]-1));
+ if(rings[0]===rings[1]&&copies[0]===copies[1])copies[1]=copies[0]===0?1:0;
+ const slotLevels={};
+ for(const [key,level] of Object.entries(raw.slotLevels||{})){
+  const match=/^([a-z-]+):(0|[1-9]\d*)$/.exec(key);
+  if(match&&Number(match[2])<inventory[match[1]]&&count(level)>0)slotLevels[key]=Math.min(10,count(level));
+ }
+ return {ringLayouts:[...rings],ringCopies:copies,slotInventory:inventory,slotLevels,slotTickets:raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets)};
 }
 export function layoutArcs(ids,layer){
  return layoutForRing(ids,layer).cells.map(([start,length],index)=>({
   slot:layer*3+index,start,length,width:length/12,
-  lo:start*TAU/12-Math.PI/2,hi:(start+length)*TAU/12-Math.PI/2,angle:(start+length/2)*TAU/12-Math.PI/2,
+  lo:start*TAU/12-Math.PI/2,hi:(start+length)*TAU/12-Math.PI/2,angle:length===12?-Math.PI/2:(start+length/2)*TAU/12-Math.PI/2,
  }));
 }
 export const layoutArc=(ids,slot)=>Number.isInteger(slot)&&slot>=0&&slot<6?layoutArcs(ids,Math.floor(slot/3))[slot%3]:undefined;

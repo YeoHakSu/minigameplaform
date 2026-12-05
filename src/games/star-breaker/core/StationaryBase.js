@@ -32,7 +32,7 @@ export function drawBase(ctx,e){
  const id=e.campaign?.growth?.ringLayouts, slots=id?activeLayoutSlots(id):[0,1,2,3,4,5];
  if(id&&e.showSectors!==false){ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#8391a3';ctx.lineWidth=1.8;ctx.setLineDash?.([5,7]);for(const {outer} of sectorBands(e)){circle(ctx,x,y,outer-2);ctx.stroke();}ctx.restore();}
  if(e.showSectors!==false)for(const i of slots){
-  const {a,layer,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null,gap=.015,lo=(arc?.lo??a-Math.PI/3)+gap,hi=(arc?.hi??a+Math.PI/3)-gap,ink=id?[slotLayoutColor(i)]:colors.length?colors:['#7288a0'];
+  const {a,layer,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null,gap=arc?.length===12?0:.015,lo=(arc?.lo??a-Math.PI/3)+gap,hi=(arc?.hi??a+Math.PI/3)-gap,ink=id?[slotLayoutColor(i)]:colors.length?colors:['#7288a0'];
   // Flat translucent fill, no radial spokes or stripes. Fused abilities get distinct color blocks.
   for(let j=0;j<ink.length;j++){
    const left=lo+(hi-lo)*j/ink.length,right=lo+(hi-lo)*(j+1)/ink.length,c=ink[j];

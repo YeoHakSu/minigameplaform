@@ -13,7 +13,7 @@ const icons={
  startGold:['coin','#d5ba88']
 };
 function Shop({locale='ko',p,now,onChange,askConfirm}){
- const [tab,setTab]=useState('전체'),[color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('randomFollower'),[message,setMessage]=useState('');
+ const [tab,setTab]=useState('전체'),[color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState('');
  const latest=useRef(p),listRef=useRef(null);latest.current=p;
  const number=n=>n.toLocaleString(locale);
  const t=(key,values)=>shopText(key,locale,values);
@@ -46,7 +46,7 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
      :key==='startGold'?'새 스테이지 시작 시 1개 자동 사용'
      :key==='stone'?t('stockParts',{n:number(p.growth.ascensionStones)})
      :key==='fusionCore'?t('stockParts',{n:number(p.growth.fusionCores)})
-     :key==='chosenFollower'?t('pickFollower')
+     :key==='chosenFollower'?'한국 시간 기준 하루 1회 · '+left+'/'+product.limit+'회 남음'
      :key==='randomFollower'?t('randomUnit'):null;
     return <button className="sr52-shop-row" key={key} type="button" data-shop-item={key} aria-pressed={active} style={{'--row-tone':paint}}
       onClick={()=>{setPicked(key);setMessage('');}}>

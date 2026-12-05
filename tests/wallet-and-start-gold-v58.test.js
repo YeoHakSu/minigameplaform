@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {walletAmount} from '../src/walletAmountsV58.js';
+import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
+import {START_GOLD} from '../src/games/star-breaker/core/Fleet.js';
+import {normalizeCampaign,upgradePrice} from '../src/games/star-breaker/core/campaignV30.js';
+import {labQuote,labStartingGold,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+
+test('wallet keeps local exact amounts through 9,999 and floors compact amounts without rounding up',()=>{
+ assert.deepEqual(walletAmount(9_999,'ko'),{exact:'9,999',shown:'9,999'});
+ assert.deepEqual(walletAmount(9_999.5,'de'),{exact:'9.999,5',shown:'9.999,5'});
+ assert.deepEqual(walletAmount(10_000,'en'),{exact:'10,000',shown:'10K'});
+ assert.deepEqual(walletAmount(19_988,'en'),{exact:'19,988',shown:'19K'});
+ assert.deepEqual(walletAmount(999_999,'en'),{exact:'999,999',shown:'999K'});
+ assert.deepEqual(walletAmount(12_988_201,'en'),{exact:'12,988,201',shown:'12M'});
+ assert.equal(walletAmount(2e9).shown,'2B');
+ assert.equal(walletAmount(4.3e18).shown,'4e18');
+ assert.deepEqual(walletAmount(Infinity),{exact:'0',shown:'0'});
+});
+
+test('starting-gold research uses normal lab cost/time, queues, saves, and caps at Lv.10',()=>{
+ const start=normalizeCampaign({currency:1000,growth:{coins:3000}});
+ const quote=labQuote(start,'startGold');
+ assert.deepEqual({paid:quote.paid,time:quote.durationMs,level:quote.level},{paid:upgradePrice(0),time:30_000,level:1});
+ const underway=scheduleLabResearch(start,'startGold',100_000);
+ const schedule=readLabSchedule(underway);
+ assert.equal(labStartingGold(underway),0);
+ assert.equal(settleLabResearch(underway,schedule.active.endsAt-1),underway);
+ const queued=scheduleLabResearch(underway,'startGold',100_001);
+ const persisted=normalizeCampaign(JSON.parse(JSON.stringify(queued)));
+ const levelOne=settleLabResearch(persisted,schedule.active.endsAt);
+ assert.equal(labStartingGold(levelOne),50);
+ const levelTwo=settleLabResearch(levelOne,readLabSchedule(levelOne).active.endsAt);
+ assert.equal(labStartingGold(levelTwo),100);
+ assert.equal(levelTwo.growth.coins,3000);
+ assert.equal(labStartingGold({labV50:{startGold:200}}),500);
+ assert.equal(labQuote(normalizeCampaign({currency:1000,labV50:{startGold:10}}),'startGold'),null);
+});
+
+test('starting-gold bonus applies to fresh standard and dungeon battles but never adds to resumed gold',()=>{
+ globalThis.window??={addEventListener(){},removeEventListener(){}};
+ const canvas={width:360,height:780,getContext:()=>({})};
+ const campaign=normalizeCampaign({growth:{coins:17_000},labV50:{startGold:4}});
+ for(const [campaignTrial,base] of [[0,START_GOLD],[101,40]]){
+  const fresh=new GameEngine(canvas,{campaign,campaignTrial});
+  assert.equal(fresh.gold,base+200);
+  assert.equal(fresh.campaign.growth.coins,17_000);
+  fresh.gold=42;
+  const resumed=new GameEngine(canvas,{campaign,campaignTrial});
+  resumed.restore(fresh.snapshot());
+  assert.equal(resumed.gold,42);
+  assert.equal(resumed.campaign.growth.coins,17_000);
+ }
+});

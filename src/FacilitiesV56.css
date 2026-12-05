@@ -44,3 +44,5 @@ body:has(.sr32-command.sr36-facility-active){overflow:hidden;overscroll-behavior
 .sr56-dungeon-card .sr50-dungeon-tier .sr56-dungeon-reward{display:grid;gap:1px;justify-content:end}
 .sr56-dungeon-card .sr50-dungeon-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .sr56-dungeon-card .sr50-dungeon-actions>button{line-height:1.05;overflow-wrap:anywhere}
+.sr58-recruit-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#24414b;border:1px solid #769295;border-radius:8px;padding:3px 8px;color:#ecfffa;font-size:12px;line-height:1.1}
+.sr58-recruit-notice button{min-width:30px;min-height:30px;padding:2px;background:transparent;color:inherit;border:0}

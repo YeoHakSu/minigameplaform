@@ -133,7 +133,7 @@ export default class Fleet {
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
   grantCombatXp(amount){const e=this.engine;for(const u of this.units){if(!u.followerId)continue;const gained=Math.min(ASCEND_XP-u.xp,Math.max(0,Math.floor(amount*e.relicEffects.xp)));if(!gained)continue;e.growthRun.xp[u.followerId]=(e.growthRun.xp[u.followerId]||0)+gained;u.xp+=gained;const before=u.level;u.level=followerLevel(u.xp);u.shape=followerShape(u.xp);if(u.level>before)this.notify(FOLLOWER_BY_ID[u.colorId].name+' Lv.'+u.level+' 성장!');}}
   accept(enemy){return this.capture(enemy);}
-  capture(enemy){const e=this.engine;if(!this.canMove()||!enemy?.alive||enemy.isBoss||!enemy.capturable||!BASIC.some(m=>m.id===enemy.colorId)||!e.enemies.includes(enemy))return false;const amount=GSHAPES.indexOf(enemy.shape)+1;if(amount<1)return false;if(!e.campaignTrial)(e.growthRun.captures??=[]).push({type:enemy.colorId,shape:enemy.shape});enemy.alive=false;enemy.rewardGiven=true;e.enemies=e.enemies.filter(v=>v!==enemy);this.captureCount++;this.flash(enemy);this.notify(e.campaignTrial?'포획 성공':FOLLOWER_BY_ID[enemy.colorId].name+' Lv.'+[1,11,31,61][amount-1]+' 부하 획득!');return true;}
+  capture(_enemy){return false;}
   captureAt(x,y,tolerance=14){
     const candidates=this.engine.enemies.filter(e=>e.alive&&!e.isBoss).map((e,i)=>({e,i,d:Math.hypot(e.x-x,e.y-y)}));
     const inside=({e,d})=>{

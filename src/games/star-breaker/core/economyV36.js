@@ -1,5 +1,5 @@
 import {normalizeCampaign} from './campaignV30.js';
-import {BASIC,FOLLOWERS,addFollower,rollColor,XP_TICKETS,growthDay,migrateGrowthV38} from './growthV31.js';
+import {BASIC,addFollower,XP_TICKETS,growthDay,migrateGrowthV38} from './growthV31.js';
 const HOUR=3600000,MINUTE=60000;
 const PERIOD={gold:MINUTE,research:5*MINUTE,relic:MINUTE};
 export const storageHours=p=>8+Math.min(16,Math.max(0,Math.floor(Number(p?.storageLevel)||0)));
@@ -9,8 +9,8 @@ export function claimProduction(raw,now=Date.now()){const p=normalizeCampaign(ra
 export const storagePrice=level=>50+15*Math.max(0,Math.floor(level));
 export function upgradeStorage(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.storageLevel>=16||p.currency<storagePrice(p.storageLevel))return p;const v=productionInfo(p,now);p.production=v.marks;p.currency-=storagePrice(p.storageLevel);p.storageLevel++;return p;}
 export const SHOP_ITEMS=[
-['randomFollower','랜덤 기본 부하','부하',300,0,1,'△'],['chosenFollower','선택 기본 부하','부하',800,0,1,'⬡'],['randomShards','랜덤 부하 조각 10개','부하',200,5,10,'◈'],['chosenShards','선택 부하 조각 10개','부하',400,3,10,'◇'],['xp1000','부하 경험치권 1,000','성장',300,0,1000,'⇧'],['xp5000','부하 경험치권 5,000','성장',1400,0,5000,'⇧'],['stone','승천 코어','성장',500,0,1,'✦'],['fusionCore','합성 코어','성장',600,0,1,'◇'],['points','연구 포인트 100','성장',800,2,100,'◆'],['relic','장비 뽑기권 100장','성장',1500,1,100,'✧'],['gear','장비 뽑기권','성장',800,2,1,'▣'],['startGold','시작 골드 +100','전투',200,0,1,'◉']
-].filter(([id])=>['randomFollower','chosenFollower','points','relic','startGold','xp1000','xp5000','stone','fusionCore'].includes(id)).map(([id,name,category,price,limit,amount,icon])=>({id,name,category,price,limit,amount,icon}));
+['randomFollower','랜덤 기본 부하','부하',300,0,1,'△'],['chosenFollower','선택 기본 부하','부하',800,1,1,'⬡'],['randomShards','랜덤 부하 조각 10개','부하',200,5,10,'◈'],['chosenShards','선택 부하 조각 10개','부하',400,3,10,'◇'],['xp1000','부하 경험치권 1,000','성장',300,0,1000,'⇧'],['xp5000','부하 경험치권 5,000','성장',1400,0,5000,'⇧'],['stone','승천 코어','성장',500,0,1,'✦'],['fusionCore','합성 코어','성장',600,0,1,'◇'],['points','연구 포인트 100','성장',800,2,100,'◆'],['relic','장비 뽑기권 100장','성장',1500,1,100,'✧'],['gear','장비 뽑기권','성장',800,2,1,'▣'],['startGold','시작 골드 +100','전투',200,0,1,'◉']
+].filter(([id])=>['chosenFollower','points','relic','startGold','xp1000','xp5000','stone'].includes(id)).map(([id,name,category,price,limit,amount,icon])=>({id,name,category,price,limit,amount,icon}));
 export const shopUsed=(p,id,now=Date.now())=>p.shopDaily?.day===growthDay(now)?Math.max(0,Math.floor(Number(p.shopDaily.counts?.[id])||0)):0;
 export const MAX_SHOP_QUANTITY=99;
 const shopItem=id=>SHOP_ITEMS.find(item=>item.id===id);
@@ -26,13 +26,12 @@ export function shopBuyQuantity(raw,id,quantity,target,now=Date.now(),random=Mat
  if(!item||!Number.isSafeInteger(quantity)||quantity<1||quantity>shopMaxBuy(p,id,now))return p;
  const g=p.growth;
  if(id==='chosenFollower'&&!BASIC.some(m=>m.id===target))return p;
- if(id==='randomFollower'||id==='chosenFollower'){
-  for(let i=0;i<quantity;i++)addFollower(g,id==='randomFollower'?rollColor(1,random):target);
+ if(id==='chosenFollower'){
+  addFollower(g,target);g.followerRecruited++;
  }else if(Object.hasOwn(XP_TICKETS,id)){
   g.xpTickets[id]+=quantity;
  }else switch(id){
   case 'stone':g.ascensionStones+=quantity;break;
-  case 'fusionCore':g.fusionCores+=quantity;break;
   case 'points':p.currency+=item.amount*quantity;break;
   case 'relic':g.relicTickets+=item.amount*quantity;break;
   case 'startGold':p.consumables={...p.consumables,[id]:Math.max(0,Math.floor(Number(p.consumables?.[id])||0))+quantity};break;
@@ -50,4 +49,4 @@ export function takeBattleSupplies(raw){const p=normalizeCampaign(raw),items={..
 export const TEST_WALLET={enabled:true,version:2,gold:2000000,research:2000000,relic:20000};
 export function applyTestWallet(raw){const p=normalizeCampaign(raw);if(!TEST_WALLET.enabled||p.testWalletVersion===TEST_WALLET.version)return p;if(p.testWalletVersion===1){p.growth.coins+=1000000;p.currency+=1000000;p.growth.relicTickets+=10000;}else{p.growth.coins=TEST_WALLET.gold;p.currency=TEST_WALLET.research;p.growth.relicTickets=TEST_WALLET.relic;}p.testWalletVersion=TEST_WALLET.version;return p;}
 
-export function migrateCampaignV38(raw){const p=applyTestWallet(raw);if(p.simplifiedV38)return p;p.growth=migrateGrowthV38(p.growth);p.currency+=p.tickets*100+p.slots.reduce((sum,n)=>sum+15*n*(n+1)/2,0)+Object.values(p.research).reduce((sum,n)=>sum+30*n+15*n*(n-1)/2,0)+(p.job?30+15*(p.research[p.job.id]||0):0)+p.gear.reduce((sum,row)=>sum+row.reduce((s,n,i)=>s+n*100*3**i,0),0);p.tickets=0;p.slots=p.slots.map(()=>0);p.gear=p.gear.map(row=>row.map(()=>0));p.equipped=p.equipped.map(()=>-1);p.research=Object.fromEntries(Object.keys(p.research).map(k=>[k,0]));p.job=null;p.simplifiedV38=true;if(TEST_WALLET.enabled&&!raw?.testWalletVersion&&!raw?.growth?.followers?.length){for(const m of FOLLOWERS)if(!p.growth.followers.some(u=>u.type===m.id))addFollower(p.growth,m.id);p.growth.ascensionStones=Math.max(1,p.growth.ascensionStones);p.growth.fusionCores=Math.max(1,p.growth.fusionCores);}return p;}
+export function migrateCampaignV38(raw){const p=applyTestWallet(raw);if(p.simplifiedV38)return p;p.growth=migrateGrowthV38(p.growth);p.currency+=p.tickets*100+p.slots.reduce((sum,n)=>sum+15*n*(n+1)/2,0)+Object.values(p.research).reduce((sum,n)=>sum+30*n+15*n*(n-1)/2,0)+(p.job?30+15*(p.research[p.job.id]||0):0)+p.gear.reduce((sum,row)=>sum+row.reduce((s,n,i)=>s+n*100*3**i,0),0);p.tickets=0;p.slots=p.slots.map(()=>0);p.gear=p.gear.map(row=>row.map(()=>0));p.equipped=p.equipped.map(()=>-1);p.research=Object.fromEntries(Object.keys(p.research).map(k=>[k,0]));p.job=null;p.simplifiedV38=true;if(TEST_WALLET.enabled&&!raw?.testWalletVersion&&!raw?.growth?.followers?.length){for(const m of BASIC)if(!p.growth.followers.some(u=>u.type===m.id))addFollower(p.growth,m.id);p.growth.ascensionStones=Math.max(1,p.growth.ascensionStones);}return p;}

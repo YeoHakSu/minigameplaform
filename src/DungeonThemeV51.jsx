@@ -5,7 +5,7 @@ import './DailyDungeonsV50.css';
 
 const dungeonIcons=['crate','radar','fleet','safe','chip'];
 const dungeonColors=['#bcabde','#92bec0','#a3c6ab','#dec183','#d7a38b'];
-const rewardIcons=['ticket','token','core','coin','core'];
+const rewardIcons=['ticket','token','core','coin','exp'];
 
 export function DungeonEmblem({kind,size=40,reward=false}){
   return <FacilityIconV51 size={size} kind={(reward?rewardIcons:dungeonIcons)[kind]} color={dungeonColors[kind]}/>;
@@ -35,7 +35,6 @@ function DungeonOutcome({info,won,failure,rewarded}){
         <span><small>획득 보상</small><strong>{info.reward}</strong></span>
         <b>×{info.amount}</b>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
-    {won&&rewarded&&info.kind===2&&<small>추가 보상: 부하 슬롯 뽑기권 1장</small>}
     {!won&&<>
       <p>{failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>

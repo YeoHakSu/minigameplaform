@@ -1,5 +1,6 @@
 import React from 'react';
 import {localized} from './i18n.jsx';
+import {walletAmount} from './walletAmountsV58.js';
 import './WalletV57.css';
 
 export function CurrencyIcon({kind}){
@@ -17,10 +18,11 @@ export default localized(function WalletV57({locale,coins,research,gearTickets,s
   ['gold','골드',coins],['research','연구 포인트',research],
   ['relic','장비 뽑기권',gearTickets],['slot','부하 슬롯 뽑기권',slotTickets],
  ];
- return <div className="sr35-wallet-row sr57-wallet">{entries.map(([kind,label,value])=>
-  <div key={kind} data-kind={kind}>
+ return <div className="sr35-wallet-row sr57-wallet">{entries.map(([kind,label,value])=>{
+  const {exact,shown}=walletAmount(value,locale);
+  return <div key={kind} data-kind={kind} title={exact}>
    <small>{label}</small>
-   <strong><CurrencyIcon kind={kind}/><span>{(Number(value)||0).toLocaleString(locale)}</span></strong>
-  </div>
- )}</div>;
+   <strong><CurrencyIcon kind={kind}/><span className="sr58-wallet-number" aria-hidden="true">{shown}</span><span className="sr58-wallet-exact">{exact}</span></strong>
+  </div>;
+ })}</div>;
 });
