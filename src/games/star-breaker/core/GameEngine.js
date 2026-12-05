@@ -1,5 +1,5 @@
 import {battleUnits,rollCapture,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
-import {stageNumber,stageScale,normalizeCampaign,bonuses,masteryLevel,activeCombos} from './campaignV30.js';
+import {MODULE_BY_ID,stageNumber,stageScale,normalizeCampaign,bonuses,masteryLevel,activeCombos} from './campaignV30.js';
 import {powers,moduleHit,tickModules} from './combatModules.js';
 import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './bossBuffs.js';
 import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
@@ -98,7 +98,7 @@ export default class GameEngine {
   get relicAttack(){return this.relicEffects.damage;}
   get fleetRelic(){return 1+this.achievementStats.fleet;}
   aimAt(x,y){if(Math.hypot(x-this.player.x,y-this.player.y)>1)this.aimAngle=Math.atan2(y-this.player.y,x-this.player.x);}
-  startTrial(id){const d=this.dungeon;if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+d.time;if(d.mode==='boss'||d.mode==='armor'){const a=Math.random()*Math.PI*2,r=Math.max(120,Math.min(this.width,this.height)/2-56),b=new Enemy(this.player.x+Math.cos(a)*r,this.player.y+Math.sin(a)*r,'boss');b.spiralDirection=Math.random()<.5?-1:1;const hp=Math.round(240*1.65**(d.difficulty-1));Object.assign(b,{isBoss:true,trialId:id,stage:d.difficulty,maxHp:hp,hp,colorId:d.mode==='armor'?'yellow':'red',color:d.mode==='armor'?'#ffdf52':'#ff526a',radius:48,speed:42,damage:8+d.difficulty*4,score:2500,xp:60,trialArmor:d.mode==='armor'?6+d.difficulty*5:0});this.enemies.push(b);}return true;}
+  startTrial(id){const d=this.dungeon;if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+d.time;if(d.mode==='boss'||d.mode==='armor'){const a=Math.random()*Math.PI*2,r=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(a))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(a)))),b=new Enemy(this.player.x+Math.cos(a)*r,this.player.y+Math.sin(a)*r,'boss');b.spiralDirection=Math.random()<.5?-1:1;const hp=Math.round(240*1.65**(d.difficulty-1));Object.assign(b,{isBoss:true,trialId:id,stage:d.difficulty,maxHp:hp,hp,colorId:d.mode==='armor'?'yellow':'red',color:d.mode==='armor'?'#ffdf52':'#ff526a',radius:48,speed:42,damage:8+d.difficulty*4,score:2500,xp:60,trialArmor:d.mode==='armor'?6+d.difficulty*5:0});b.spiralSpan=Math.max(1,Math.min(this.width,this.height)/2-56-b.radius-this.player.radius);this.enemies.push(b);}return true;}
   updateTrials(){const d=this.dungeon;if(!d||this.trialStatus[d.id]!=='active')return;const success=d.mode==='kills'&&this.state.kills>=d.goal||d.mode==='capture'&&this.fleet.captureCount>=d.goal||d.mode==='survive'&&this.state.elapsedTime>=this.trialEnd;if(success){this.trialStatus[d.id]='won';this.campaignWon=true;this.state.end();}else if(this.state.elapsedTime>=this.trialEnd){this.trialStatus[d.id]='failed';this.state.end();}}
   get lifeMultiplier(){return trialPower(this.livesUsed);}
   get lifeProgress(){return {lives:this.lives,earned:this.livesEarned,used:this.livesUsed,multiplier:this.lifeMultiplier,sets:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this),relicCount:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this).filter(v=>v.claimed).length,speeds:this.availableSpeeds,autoAim:this.autoAim,trials:trialRows(this),bossBuffs:{...this.bossBuffs},collected:this.collection.size,invulnerable:Math.ceil(this.player.invulnerableTime>1?this.player.invulnerableTime:0)};}
@@ -339,14 +339,14 @@ export default class GameEngine {
 
   spawnBoss() {
     if(this.campaignTrial||this.bossSpawnCount>=7)return;
-    const spawnAngle=Math.random()*Math.PI*2,spawnRadius=Math.max(120,Math.min(this.width,this.height)/2-58);const boss=new Enemy(this.player.x+Math.cos(spawnAngle)*spawnRadius,this.player.y+Math.sin(spawnAngle)*spawnRadius,"boss");boss.spiralDirection=Math.random()<.5?-1:1;
+    const spawnAngle=Math.random()*Math.PI*2,spawnRadius=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(spawnAngle))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(spawnAngle))));const boss=new Enemy(this.player.x+Math.cos(spawnAngle)*spawnRadius,this.player.y+Math.sin(spawnAngle)*spawnRadius,"boss");boss.spiralDirection=Math.random()<.5?-1:1;
     const stage = Math.max(1,this.bossSpawnCount+1);
     const openingBossScale = bossScale(stage,this.recruitmentUnlocked);
     boss.stage=stage;boss.threatTier=threatTier(this.state.elapsedTime);
     boss.maxHp = openingBossHealth(stage,this.recruitUnlockedAt,this.state.elapsedTime);
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
-    boss.radius = 52;
+    boss.radius = 52;boss.spiralSpan=Math.max(1,Math.min(this.width,this.height)/2-58-boss.radius-this.player.radius);
     boss.damage = (25 + stage * 4.5)*openingBossScale;const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);boss.damage=Math.min(boss.damage,4+(boss.damage-4)*p)*.9;
     boss.score = 2500;
     boss.xp = 60;
@@ -614,7 +614,7 @@ export default class GameEngine {
       ctx.beginPath();
       const tier=Math.min(5,this.coreTier);const body=!projectile.fleetHit;const r=projectile.radius*(body?1+tier*.12:1);if(body&&tier>0){ctx.strokeStyle=this.livesUsed>0?"#c49aff":"#7ee6ff";ctx.lineWidth=2+tier*.6;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(projectile.x-projectile.dx*(12+tier*8),projectile.y-projectile.dy*(12+tier*8));ctx.lineTo(projectile.x,projectile.y);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=this.livesUsed>0?"#e5ceff":projectile.color;}
       ctx.beginPath();ctx.arc(projectile.x, projectile.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fill();const hues=[...new Set((projectile.sectorEffects||[]).flatMap(v=>{const m=MODULE_BY_ID[v.moduleId];return m?.a?[MODULE_BY_ID[m.a].hex,MODULE_BY_ID[m.b].hex]:m?[m.hex]:[];}))];if(hues.length>1){ctx.shadowBlur=0;ctx.lineWidth=2;for(let i=0;i<hues.length;i++){ctx.beginPath();ctx.arc(projectile.x,projectile.y,r+1,i*Math.PI*2/hues.length,(i+1)*Math.PI*2/hues.length);ctx.strokeStyle=hues[i];ctx.stroke();}}
       ctx.restore();
     });
   }

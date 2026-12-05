@@ -114,7 +114,7 @@ export default class Fleet {
   fuse(){return false;}
   hitUnit(u,target,damage){if(!target.alive||target.recruitShield>0||target.isComet)return;const hp=target.hp,shield=target.trialArmor||0;this.strike(u,target,damage);this.engine.recordDamage?.(target,hp,shield,'부하(이전 공격)');}
   get activeSynergies(){return activeCombos(this.units.map(u=>u.colorId));}
-  get activeAbilities(){return this.units.map(u=>({id:u.colorId,label:this.unitDetails(u),detail:'본체 강화'}));}
+  get activeAbilities(){return this.units.map(u=>({id:u.colorId,slot:u.slot,label:this.unitDetails(u),detail:'본체 강화'}));}
   unitDetails(u,level=u.level||1){const m=MODULE_BY_ID[u.colorId],v=abilityValues({...u,level},modulePower(u,this.engine.campaign));return m?m.role+' · Lv.'+level+' · ★'+(u.stars||0)+' · 위력 '+Math.round(v.strength*100)+'%':'';}
   levelGoal(u){return xpAt(Math.min(100,(u.level||1)+1));}
   gainUnitXp(){}

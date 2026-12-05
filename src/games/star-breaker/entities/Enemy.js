@@ -109,7 +109,7 @@ export default class Enemy {
 
     if(this.isBoss&&distance>this.radius+target.radius&&distance>0){
       const contact=this.radius+target.radius,span=Math.max(1,this.spiralSpan??(distance-contact));this.spiralSpan=span;this.spiralDirection??=1;
-      const step=Math.min(distance-contact+.05,this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime);const r=Math.max(contact-.05,distance-step),a=Math.atan2(-dy,-dx)+this.spiralDirection*2*Math.PI*step/span;
+      const motion=this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime,step=Math.min(distance-contact+.05,motion*1.2);const r=Math.max(contact-.05,distance-step),a=Math.atan2(-dy,-dx)+this.spiralDirection*2*Math.PI*motion/span;
       this.x=target.x+Math.cos(a)*r;this.y=target.y+Math.sin(a)*r;
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;

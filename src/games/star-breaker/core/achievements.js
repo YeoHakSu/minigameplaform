@@ -32,4 +32,5 @@ export function rewardFinishedRun(profile,runId,amount){if(!runId||typeof runId!
 
 // One-time reset of the temporary shard allocation; future earned rewards are preserved.
 export const START_STAR_SHARDS=0;
-export function withStartingShards(profile){const p=profile||{collection:[],best:0};if(p.startingShardsVersion===2)return p;return {...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};}
+export function withStartingShards(profile){const p=profile||{collection:[],best:0},q=p.startingShardsVersion===2?p:{...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};return q.achievementClaimVersion===1?q:{...q,achievementClaimVersion:1,achievementClaimed:[...new Set(q.achievements||[])]};}
+export function claimAchievementRewards(profile,id){const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]),earned=(p.achievements||[]).filter(a=>!claimed.has(a)&&ACHIEVEMENTS.some(v=>v.id===a)&&(id==='all'||id===a));if(!earned.length)return p;return {...p,achievementClaimed:[...claimed,...new Set(earned)],campaign:{...(p.campaign||{}),currency:Math.max(0,Number(p.campaign?.currency)||0)+100*new Set(earned).size}};}

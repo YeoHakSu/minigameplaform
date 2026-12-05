@@ -52,8 +52,9 @@ export default class Projectile {
       return;
     }
 
-    if (this.homing) {
-      const target = this.findNearestTarget(targets);
+    this.homingDelay=Math.max(0,(this.homingDelay||0)-deltaTime);
+    if (this.homing && !this.homingDelay) {
+      const target = targets.includes(this.homingTarget)&&this.homingTarget.alive&&!this.hitTargets.has(this.homingTarget)&&!this.homingTarget.recruitShield?this.homingTarget:this.findNearestTarget(targets);this.homingTarget=target;
       if (target) {
         const desiredAngle = Math.atan2(target.y - this.y, target.x - this.x);
         const currentAngle = Math.atan2(this.dy, this.dx);
@@ -79,7 +80,7 @@ export default class Projectile {
     let nearestDistance = Infinity;
 
     for (const target of targets) {
-      if (!target.alive || this.hitTargets.has(target)) continue;
+      if (!target.alive || target.isComet || target.recruitShield>0 || this.hitTargets.has(target)) continue;
 
       const distance = Math.hypot(
         target.x - this.x,
