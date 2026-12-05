@@ -57,3 +57,35 @@
 .sr33-home .sr32-facility i{right:10%}
 @media(max-height:670px) and (orientation:portrait){.sr33-home .sr32-hub{max-width:min(100%,max(260px,calc((100dvh - 185px)*.9714)))}}
 @media(orientation:landscape) and (max-height:470px){.sr34-entry-content{gap:3px}.sr34-entry-ship{width:min(120px,29dvh)}.sr34-entry-buttons{margin:8px 0 2px;gap:6px}.sr34-entry-full{min-height:42px;padding:4px}.sr34-entry h1{font-size:24px;margin:2px 0}.sr34-entry-window{min-height:32px}.sr34-entry-version{margin:0}}
+
+/* V35: clear wallet hierarchy, owned relic visuals and native game confirmations */
+.sr35-master{font-size:11px;color:#a9cce5;margin:4px 0}
+.sr35-wallet-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:3px 0 5px}
+.sr35-wallet-row>div,.sr35-facility-wallet{display:flex;flex-direction:column;gap:3px;align-items:center;background:#172638;border:1px solid #40546d;border-radius:6px;padding:5px 3px;min-width:0}
+.sr35-wallet-row small,.sr35-facility-wallet small{font-size:10px;color:#b8cde2}
+.sr35-wallet-row strong,.sr35-facility-wallet strong{font-size:clamp(12px,4vw,18px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-kind=gold]{color:#ffcf75}[data-kind=research]{color:#80dfff}[data-kind=relic]{color:#c8a3ff}
+.sr35-facility-wallet{padding:10px}.sr35-facility-wallet strong{font-size:23px}
+.sr35-relic-summary{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sr35-relic-summary>div{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid #72549d;border-radius:8px;background:#25203e;color:#d6b5ff;text-align:center}
+.sr35-relic-summary strong{font-size:22px}.sr35-relic-summary small{font-size:11px}
+.sr35-recent-relic{font-size:12px;color:#edc981;border-left:2px solid #edc981;padding:6px 8px;background:#332a2733}
+.sr35-relic-card{border:1px solid #34445a;border-radius:10px;padding:10px;display:grid;gap:8px;background:#121e30;color:#c1d0e0;min-width:0}
+.sr35-relic-card.is-owned{border-color:var(--relic-color);background:linear-gradient(120deg,#1b3045,#152239);box-shadow:inset 3px 0 var(--relic-color),0 0 9px color-mix(in srgb,var(--relic-color) 22%,transparent)}
+.sr35-relic-card.is-new{animation:sr35-relic-flash 1.6s ease-out}
+@keyframes sr35-relic-flash{0%,35%{box-shadow:0 0 22px var(--relic-color),inset 0 0 18px var(--relic-color)}100%{box-shadow:inset 3px 0 var(--relic-color)}}
+.sr35-relic-heading{display:flex;align-items:center;gap:9px}
+.sr35-relic-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;background:#1a2a3e;border:1px solid currentColor;border-radius:9px;color:#70869b;font-size:24px;font-weight:800}
+.is-owned .sr35-relic-icon{color:var(--relic-color);text-shadow:0 0 9px var(--relic-color)}
+.sr35-relic-name{flex:1;min-width:0;display:grid;gap:3px}.sr35-relic-name strong{font-size:16px}.sr35-relic-name small{font-size:10px;color:#96a9bc}.is-owned .sr35-relic-name small{color:var(--relic-color)}
+.sr35-relic-level{min-width:43px;padding:4px;border:1px solid #43566d;border-radius:7px;text-align:center;display:grid;gap:1px;background:#19263b;color:#a9b9cb}.sr35-relic-level small{font-size:8px;letter-spacing:.8px}.sr35-relic-level b{font-size:20px;line-height:1.1}
+.is-owned .sr35-relic-level{border-color:var(--relic-color);color:var(--relic-color)}
+.sr35-relic-stat{font-size:12px;color:#c8d7e8;font-weight:700}
+.sr35-relic-values{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:4px}
+.sr35-relic-values>div{display:flex;flex-direction:column;gap:3px;padding:7px 6px;background:#0d1728;border-radius:6px}.sr35-relic-values small{font-size:10px;color:#a1b7cb}.sr35-relic-values strong{font-size:18px;font-variant-numeric:tabular-nums}.sr35-relic-values>span{text-align:center;color:#7790a7}.is-owned .sr35-relic-values>div:first-child strong{color:var(--relic-color)}.sr35-relic-values>div:last-child strong{color:#a7d8f6}.sr35-relic-cap{font-size:10px;color:#9fb2c8}
+.sr35-relic-card.is-locked{background:#111b2a;border-color:#304155}.is-locked .sr35-relic-name strong{color:#afc0d0}.is-locked .sr35-relic-values>div:first-child strong{color:#8498ac}
+.sr35-confirm-overlay{position:fixed;inset:0;z-index:10050;background:#070b16cc;display:grid;place-items:center;padding:18px;box-sizing:border-box}
+.sr35-confirm{width:min(100%,390px);box-sizing:border-box;padding:20px;border:1px solid #6088a8;border-radius:12px;background:#15263c;color:#dce9f7;text-align:center;box-shadow:0 12px 30px #0009}
+.sr35-confirm h2{font-size:20px;color:#a5e9ff;margin:0 0 12px}.sr35-confirm p{font-size:14px;line-height:1.6;margin:0 0 18px}
+.sr35-confirm>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sr35-confirm button{min-height:42px;border:1px solid #526d86;border-radius:7px;background:#26384f;color:#dfeeff;font:inherit;font-weight:700}.sr35-confirm button:last-child{background:#245b82;border-color:#75c8eb}
+@media(prefers-reduced-motion:reduce){.sr35-relic-card.is-new{animation:none}}

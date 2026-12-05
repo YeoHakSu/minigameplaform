@@ -1,3 +1,4 @@
+import {FOLLOWER_BY_ID} from './growthV31.js';
 import {coreSize} from './betaConfig.js';
 import {SLOW_ZONE_RADIUS} from './recruitQueue.js';
 import {coreVisualTier} from "./balance.js";
@@ -22,7 +23,7 @@ export function drawBase(ctx,e){
   ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;const t=e.state.elapsedTime;ctx.strokeStyle='#7bdbff';ctx.lineWidth=3;for(let age=t%1;age<2&&age<=t;age+=1){const phase=age/2;ctx.globalAlpha=.15*(1-phase);circle(ctx,x,y,Math.max(12,SLOW_ZONE_RADIUS*phase));ctx.stroke();}ctx.globalAlpha=1;
   if((e.slotCapacity??6)===6){poly(ctx,x,y,Math.hypot(points[0].x-x,points[0].y-y));ctx.fillStyle='rgba(24,52,84,.16)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=2;ctx.stroke();}
   for(let i=0;i<points.length;i++){
-    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=u?COLORS[u.colorId].hex:open?'#8da5bb':'#526175';ctx.save();ctx.globalAlpha=open?1:.1;
+    const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=u?(FOLLOWER_BY_ID[u.colorId]?.hex||COLORS[u.colorId]?.hex||'#8da5bb'):open?'#8da5bb':'#526175';ctx.save();ctx.globalAlpha=open?1:.1;
     glowLine(ctx,x+Math.cos(p.a)*46,y+Math.sin(p.a)*46,p.x,p.y,c,lit?3:1.5);
     ctx.save();ctx.translate(p.x,p.y);if(!lit&&open)ctx.globalAlpha=.62;
     poly(ctx,0,5,42);ctx.fillStyle='#050b15';ctx.fill();poly(ctx,0,0,41);ctx.fillStyle=metal(ctx,0,0,41);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();

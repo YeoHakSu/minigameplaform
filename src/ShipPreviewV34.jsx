@@ -13,7 +13,8 @@ export function shipPreviewState(campaign,snapshot){
  return e;
 }
 export default function ShipPreview({campaign,snapshot,className=''}){const ref=useRef(null);const p=normalizeCampaign(campaign);const label='기체 Lv.'+masteryLevel(p.xp)+' · 장착 부하 '+p.growth.equipped.length+'/6';
+ const signature=JSON.stringify([p.xp,p.growth.equipped,p.growth.followers,p.growth.relics,snapshot?.shopLevels,snapshot?.livesUsed,snapshot?.growthVersion,snapshot?.betaUsed]);
  useEffect(()=>{const canvas=ref.current,ctx=canvas?.getContext('2d');if(!ctx)return;const e=shipPreviewState(campaign,snapshot),reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;let raf=0,last=-Infinity,origin=performance.now(),stopped=false;const scale=145/Math.max(145,85+Math.max(0,coreSize(e.totalUpgradeLevel)-1)*30+58);
- const draw=now=>{if(stopped)return;if(now-last>=66||reduced){last=now;e.state.elapsedTime=reduced?0:(now-origin)/1000;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(canvas.width/310*scale,canvas.height/310*scale);drawBase(ctx,e);drawCore(ctx,e);for(const u of e.fleet.units)drawModule(ctx,u,e);}if(!reduced)raf=requestAnimationFrame(draw);};draw(origin);return()=>{stopped=true;cancelAnimationFrame(raf);};},[campaign,snapshot]);
+ const draw=now=>{if(stopped)return;if(now-last>=66||reduced){last=now;e.state.elapsedTime=reduced?0:(now-origin)/1000;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(canvas.width/310*scale,canvas.height/310*scale);drawBase(ctx,e);drawCore(ctx,e);for(const u of e.fleet.units)drawModule(ctx,u,e);}if(!reduced)raf=requestAnimationFrame(draw);};draw(origin);return()=>{stopped=true;cancelAnimationFrame(raf);};},[signature]);
  return <canvas ref={ref} className={'sr34-ship-preview '+className} width={620} height={620} role="img" aria-label={label}/>;
 }
