@@ -1,52 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SLOT_LAYOUTS,layoutArcs,activeLayoutSlots,layoutSlotAt} from '../src/games/star-breaker/core/slotLayouts.js';
-import {normalizeGrowth,addFollower,equipSlotLayout,setFollowerSlot,battleUnits} from '../src/games/star-breaker/core/growthV31.js';
-import {sectorSlots,convertSectorShots} from '../src/games/star-breaker/core/combatModules.js';
+import {SLOT_LAYOUTS,SLOT_COLORS,layoutArcs,layoutSlotAt,START_SLOT_TICKETS} from '../src/games/star-breaker/core/slotLayouts.js';
+import {normalizeGrowth,addFollower,equipSlotLayout,drawFollowerSlot,setFollowerSlot,battleUnits,rewardDungeon} from '../src/games/star-breaker/core/growthV31.js';
+import {convertSectorShots} from '../src/games/star-breaker/core/combatModules.js';
 import {portPosition} from '../src/games/star-breaker/core/StationaryBase.js';
+const angle=cell=>cell*Math.PI/6-Math.PI/2;
 
-test('five identifiable colored layouts have no overlap, at most three arcs per ring and true gaps',()=>{
- assert.equal(SLOT_LAYOUTS.length,5);assert.equal(new Set(SLOT_LAYOUTS.map(p=>p.ink)).size,5);
- assert.equal(SLOT_LAYOUTS[1].rings[0][0][1],.70);
- for(const layout of SLOT_LAYOUTS)for(const layer of [0,1]){
-  const arcs=layoutArcs(layout.id,layer);assert.ok(arcs.length>0&&arcs.length<=3);
-  let gaps=0;
-  for(let i=0;i<3600;i++){
-   const turn=(i+.5)/3600, angle=turn*2*Math.PI-Math.PI/2;
-   const matches=arcs.filter(a=>(turn-a.start+1)%1<a.width);
-   assert.ok(matches.length<=1);
-   assert.equal(layoutSlotAt(layout.id,angle,layer),matches[0]?.slot);
-   if(!matches.length)gaps++;
+test('each item fits either ring, covers exact clock cells with no overlap, and uses unique physical slot colors',()=>{
+ assert.equal(new Set(SLOT_COLORS).size,6);
+ for(const item of SLOT_LAYOUTS)for(const layer of [0,1]){
+  assert.ok(item.cells.length>=1&&item.cells.length<=3);
+  assert.ok(item.cells.every(([start,length])=>Number.isInteger(start)&&start>=0&&start<12&&Number.isInteger(length)&&length>=2));
+  const ids=[item.id,item.id],arcs=layoutArcs(ids,layer),counts=Array(12).fill(0);
+  for(const arc of arcs)for(let k=0;k<arc.length;k++){
+   const cell=(arc.start+k)%12;counts[cell]++;
+   assert.equal(layoutSlotAt(ids,angle(cell+.5),layer),arc.slot);
   }
-  assert.ok(gaps>0);
+  assert.ok(counts.every(n=>n<=1));
+  for(let k=0;k<12;k++)if(!counts[k])assert.equal(layoutSlotAt(ids,angle(k+.5),layer),undefined);
  }
+ for(const id of ['balanced','focused'])assert.equal(layoutArcs([id,id],0).reduce((n,a)=>n+a.length,0),12);
 });
 
-test('legacy six-slot saves are unchanged; a smaller layout stores excess followers without losing them',()=>{
+test('save migration preserves six original assignments; replacing one ring never changes the other',()=>{
  let p=normalizeGrowth();
  for(const type of ['red','orange','yellow','green','homing','red'])p=addFollower(p,type,125);
  const before=p.formation.slice();
- assert.equal(p.slotLayout,null);
  assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(p))).formation,before);
- const next=equipSlotLayout(p,'01');
- assert.deepEqual(next.followers,p.followers);
- assert.deepEqual(battleUnits(next).map(u=>u.slot),[0,3]);
- assert.deepEqual(setFollowerSlot(next,p.followers[1].id,2).formation,next.formation);
- assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(next))).formation,next.formation);
- assert.equal(equipSlotLayout(next,'fake').slotLayout,'01');
- assert.equal(equipSlotLayout(next,'05').followers.length,6);
+ const withDraw=drawFollowerSlot(p,Date.now(),()=>0).growth;
+ const next=equipSlotLayout(withDraw,1,'starter');
+ assert.deepEqual(next.followers,p.followers);assert.deepEqual(next.formation.slice(0,3),before.slice(0,3));
+ assert.deepEqual(battleUnits(next).map(u=>u.slot),[0,1,2,3]);
+ assert.deepEqual(setFollowerSlot(next,p.followers[4].id,5).formation,next.formation);
+ assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(next))).ringLayouts,next.ringLayouts);
+ assert.deepEqual(equipSlotLayout(next,0,'starter').ringLayouts,next.ringLayouts);
+ const migrated=normalizeGrowth({...p,ringLayouts:undefined,slotLayout:'03'});assert.deepEqual(migrated.ringLayouts,['legacy-twin','legacy-twin']);assert.equal(migrated.slotInventory['legacy-twin'],2);
 });
 
-test('real combat applies only enabled sectors, including a 70% arc crossing twelve o’clock',()=>{
- let p=normalizeGrowth({slotLayout:'02'});
+test('draw consumes one ticket, empty stock is rejected, and training reward is idempotent',()=>{
+ const p=normalizeGrowth();assert.equal(p.slotTickets,START_SLOT_TICKETS);
+ const d=drawFollowerSlot(p,Date.now(),()=>.9999);assert.equal(d.id,'focused');assert.equal(d.growth.slotTickets,p.slotTickets-1);assert.equal(d.growth.slotInventory.focused,1);
+ assert.equal(drawFollowerSlot({...p,slotTickets:0}).id,null);
+ const one=rewardDungeon(d.growth,3,'training-1');assert.ok(one.awarded);assert.equal(one.growth.slotTickets,p.slotTickets);
+ assert.equal(rewardDungeon(one.growth,3,'training-1').growth.slotTickets,p.slotTickets);
+});
+
+test('combat conversion recognizes wraparound and leaves non-deployable clock cells unchanged',()=>{
+ let p=normalizeGrowth({ringLayouts:['starter','classic-out']});
  p=addFollower(p,'homing');
  const e={campaign:{growth:p},player:{x:0,y:0},fleet:{units:battleUnits(p)},state:{elapsedTime:2},weaponManager:{projectiles:[]}};
- for(const slot of activeLayoutSlots(p.slotLayout)){
-  const at=portPosition(e,slot);
-  assert.deepEqual(sectorSlots(e,Math.atan2(at.y,at.x),Math.floor(slot/3)),[slot]);
- }
- const shotAt=angle=>({x:101*Math.cos(angle),y:101*Math.sin(angle),dx:Math.cos(angle),dy:Math.sin(angle),damage:10,radius:3,sectorPending:true});
- const top=shotAt(-Math.PI/2),south=shotAt(Math.PI/2);
+ const port=portPosition(e,0);assert.ok(Math.abs(port.x)<1e-8&&port.y<0);
+ const shotAt=a=>({x:101*Math.cos(a),y:101*Math.sin(a),dx:Math.cos(a),dy:Math.sin(a),damage:10,radius:3,sectorPending:true});
+ const top=shotAt(angle(11.5)),south=shotAt(angle(6));
  e.weaponManager.projectiles=[top,south];convertSectorShots(e);
  assert.equal(top.moduleId,'homing');assert.equal(south.moduleId,undefined);assert.equal(south.sectorLayer,1);
 });

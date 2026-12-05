@@ -9,3 +9,24 @@ export const slotLayoutRows=[
  ['부하 슬롯 교체','Switch formation layout','部下スロットの変更','更换部下槽位','Cambiar formación','Changer de formation','Formation wechseln','Trocar formação'],
  ['이 슬롯에 들어가지 않는 부하는 보유 목록으로 돌아갑니다.','Units that do not fit return to your roster.','収まらない部下は保有一覧に戻ります。','无法部署的部下将返回拥有列表。','Las unidades que no quepan volverán a la reserva.','Les unités en trop retournent à la réserve.','Überzählige Einheiten kehren in die Reserve zurück.','Unidades que não couberem voltam à reserva.'],
 ];
+
+slotLayoutRows.push(
+ ['부하 슬롯 뽑기권','Slot Draw Ticket','部下スロット抽選券','部下槽位抽奖券','Vale de ranura','Ticket de zone','Slot-Los','Vale de espaço'],
+ ['부하 슬롯 뽑기 · 1장','Draw a slot · 1 ticket','部下スロット抽選・1枚','抽取部下槽位 · 1 张','Sortear ranura · 1 vale','Tirer une zone · 1 ticket','Slot ziehen · 1 Los','Sortear espaço · 1 vale'],
+ ['부하 훈련소 클리어·소탕 보상','Follower Training reward (clear or sweep)','部下訓練所のクリア・掃討報酬','部下训练场通关或扫荡奖励','Premio de entrenamiento (desafío o barrido)','Récompense d’entraînement (victoire ou balayage)','Trainingsbelohnung (Sieg oder Schnellabschluss)','Recompensa de treino (vitória ou varredura)'],
+ ['추가 보상: 부하 슬롯 뽑기권 1장','Bonus: 1 slot draw ticket','追加報酬：部下スロット抽選券1枚','额外奖励：部下槽位抽奖券 1 张','Extra: 1 vale de ranura','Bonus : 1 ticket de zone','Bonus: 1 Slot-Los','Bônus: 1 vale de espaço'],
+ ['장착할 영역','Ring to equip','装着する領域','要装备的区域','Anillo de destino','Anneau à équiper','Zielring','Anel a equipar'],
+ ['안쪽 1번 영역','Inner ring 1','内側第1領域','内圈第 1 区','Anillo interior 1','Anneau intérieur 1','Innenring 1','Anel interno 1'],
+ ['바깥쪽 2번 영역','Outer ring 2','外側第2領域','外圈第 2 区','Anillo exterior 2','Anneau extérieur 2','Außenring 2','Anel externo 2'],
+ ['12칸 · 구간당 최소 2칸 · 영역당 최대 3구간','12 cells · 2+ per sector · up to 3 sectors per ring','12マス・区間は2マス以上・各層最大3区間','12 格 · 每段至少 2 格 · 每圈最多 3 段','12 celdas · mín. 2 por sector · máx. 3 sectores por anillo','12 cases · 2 min. par secteur · 3 secteurs max. par anneau','12 Felder · mind. 2 pro Sektor · max. 3 je Ring','12 células · mín. 2 por setor · máx. 3 setores por anel'],
+ ['다른 영역에 장착 중','Equipped on other ring','別の領域に装着中','已装备于另一圈','Equipado en el otro anillo','Sur l’autre anneau','Im anderen Ring ausgerüstet','Equipado no outro anel'],
+ ['엇갈림형','Offset','段違い型','错位型','Desplazado','Décalé','Versetzt','Deslocado'],
+ ['삼중 혼합형','Triple Mix','三重混合型','三段混合型','Mezcla triple','Mix triple','Dreifachmix','Mistura tripla'],
+ ['균등 광역형','Balanced Coverage','均等広域型','均衡广域型','Cobertura uniforme','Couverture équilibrée','Gleichmäßige Abdeckung','Cobertura uniforme'],
+ ['집중 광역형','Focused Coverage','集中広域型','集中广域型','Cobertura focalizada','Couverture ciblée','Gezielte Abdeckung','Cobertura concentrada'],
+ ['기존 배치 A','Classic A','旧配置A','经典布阵 A','Clásico A','Classique A','Klassisch A','Clássico A'],
+ ['기존 배치 B','Classic B','旧配置B','经典布阵 B','Clásico B','Classique B','Klassisch B','Clássico B'],
+ ['기존 좌측형','Classic Left','旧左側型','经典左侧型','Clásico izquierdo','Classique gauche','Klassisch links','Clássico esquerdo'],
+ ['기존 우측형','Classic Right','旧右側型','经典右侧型','Clásico derecho','Classique droit','Klassisch rechts','Clássico direito'],
+ ['기존 대칭형','Classic Symmetric','旧対称型','经典对称型','Clásico simétrico','Classique symétrique','Klassisch symmetrisch','Clássico simétrico'],
+);

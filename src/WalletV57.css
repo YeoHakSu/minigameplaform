@@ -1,0 +1,22 @@
+.sr35-wallet-row.sr57-wallet{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+}
+.sr35-wallet-row.sr57-wallet>div{
+ display:grid;grid-template-rows:1fr auto;gap:3px;padding:4px 2px;
+}
+.sr57-wallet [data-kind=slot]{color:#ffa59c}
+.sr35-wallet-row.sr57-wallet small{
+ min-height:2.2em;display:grid;align-content:center;text-align:center;
+ color:#d0dfef;font-size:clamp(10px,2.7vw,12px);font-weight:600;line-height:1.1;
+ word-break:keep-all;overflow-wrap:anywhere;
+}
+.sr35-wallet-row.sr57-wallet strong{
+ display:flex;align-items:center;justify-content:center;gap:3px;
+ font-size:clamp(13px,3.8vw,19px);line-height:1.15;color:inherit;
+}
+.sr57-currency-icon{
+ display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;
+}
+.sr57-wallet .sr57-currency-icon{width:1.06em;height:1.06em}
+.sr57-wallet strong span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:290px){.sr35-wallet-row.sr57-wallet{grid-template-columns:repeat(2,minmax(0,1fr))}}

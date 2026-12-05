@@ -8,3 +8,13 @@
 .sr56-plate-id{padding:1px 8px;background:#0b1627;color:var(--layout-ink);font-weight:900;font-size:15px;letter-spacing:.07em;border-radius:4px;border-bottom:1px solid var(--layout-ink)}
 .sr56-plate-state{color:var(--layout-ink);font-size:12px;font-weight:750}
 .sr56-layout-card>small{font-variant-numeric:tabular-nums;color:#b5c5d9}
+.sr56-slot-intro>div,.sr57-slot-result{display:flex;justify-content:space-between;gap:8px}
+.sr56-slot-intro button{padding:9px;border-radius:7px;border:1px solid #ed98a5;color:#fff3f5;background:#59324b;font:inherit;font-weight:800}
+.sr56-slot-intro button:disabled{opacity:.47}
+.sr56-slot-intro b{color:#f3b9c3;font-variant-numeric:tabular-nums}
+.sr57-slot-result{padding:4px 8px;background:#233850;border-radius:4px}
+.sr57-ring-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sr57-ring-options button{display:grid;gap:3px;min-height:49px;padding:5px 7px;background:#192b43;border:1px solid #47617e;border-radius:8px;color:#e9f2ff}
+.sr57-ring-options button[aria-pressed=true]{background:#2a4566;border-color:#a0c5ee}
+.sr57-ring-options small{font-size:11px;color:#bed2e9}
+.sr56-layout-card:disabled:not([aria-pressed=true]){opacity:.56}

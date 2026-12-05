@@ -35,6 +35,7 @@ function DungeonOutcome({info,won,failure,rewarded}){
         <span><small>획득 보상</small><strong>{info.reward}</strong></span>
         <b>×{info.amount}</b>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
+    {won&&rewarded&&info.kind===2&&<small>추가 보상: 부하 슬롯 뽑기권 1장</small>}
     {!won&&<>
       <p>{failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>
