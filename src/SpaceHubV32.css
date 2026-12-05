@@ -4,3 +4,31 @@
 
 /* Local HUD refinement: compact pause, expanded speed, readable boss label. */
 .tower-vitals .tower-speed > .sr32-pause-compact{flex:0 0 36px!important;width:36px!important;min-width:36px!important;min-height:32px!important;box-sizing:border-box}.tower-vitals .tower-speed > .sr32-speed-cycle{flex:1 1 auto!important;min-width:0!important;min-height:32px!important;box-sizing:border-box}.sr32-speed-dots{width:100%;justify-content:space-evenly;gap:2px}.sr32-speed-dots i{flex:1;min-width:0}.sr32-boss-ring{width:48px;height:48px}.sr32-boss-ring svg{overflow:visible}
+
+/* V33: borderless, single-title home; launch controls above map. */
+.sr33-home{background:radial-gradient(ellipse at 50% 45%,#1a2e4a 0%,#12172b 55%,#0e1423 100%);min-height:100dvh}
+.sr33-home .main.sr32-home-main{max-width:850px;width:100%;padding:8px 6px 16px}
+.sr33-home .sr32-command{background:transparent;border:0;box-shadow:none;border-radius:0;padding:4px 4px 0;max-width:820px;margin:0 auto}
+.sr33-heading{align-items:center;gap:5px;min-height:42px}
+.sr33-brand{display:flex;flex-direction:column;min-width:0}
+.sr33-brand strong{font-size:clamp(15px,5.2vw,25px);letter-spacing:.5px;white-space:nowrap;line-height:1.15}
+.sr33-brand small{font-size:9px}
+.sr33-header-actions{display:flex;gap:4px;flex-shrink:0}
+.sr33-header-actions button{background:#17283c;border:1px solid #405d77;border-radius:6px;color:#d6e9fb;min-width:41px;min-height:38px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:3px 4px;line-height:1}
+.sr33-header-actions b{font-size:16px;font-weight:700}.sr33-header-actions small{font-size:9px;white-space:nowrap;color:#c1d6e9}
+.sr33-home .sr32-resources{margin:7px 0 4px}
+.sr33-launch{margin:8px 0 0;gap:5px}
+.sr33-stage-select{grid-template-columns:38px minmax(0,1fr) 38px;gap:5px}
+.sr33-stage-select .sr33-stage-start{background:linear-gradient(#245f8c,#173f68);border-color:#70d5fa;min-height:52px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;padding:5px 2px}
+.sr33-stage-start small{font-size:11px!important;letter-spacing:.7px;color:#b3e4ff!important}
+.sr33-stage-start strong{font-size:17px;line-height:1.1}
+.sr33-launch .sr32-resume{min-height:32px;padding:6px 8px}
+.sr33-home .sr32-utility{margin-top:6px;gap:4px}
+.sr33-home .sr32-utility button{font-size:11px;padding:5px 8px}
+.sr33-home .sr32-hub{max-width:680px;width:100%;margin:0 auto}
+.sr33-map-coins{font-weight:800;color:#ffda8a;font-size:12px;line-height:1.2;margin-top:3px;background:#132137;padding:2px 5px;border-radius:4px;white-space:nowrap}
+.sr33-shop-wallet{display:flex;flex-direction:column;gap:5px;text-align:center;padding:12px;border:1px solid #b78e48;border-radius:8px;background:linear-gradient(145deg,#372e26,#172337);color:#ffda8a}
+.sr33-shop-wallet strong{font-size:24px;font-variant-numeric:tabular-nums}.sr33-shop-wallet small{color:#e5c99b}
+.sr33-home .sr32-home-tools{margin:5px auto}.sr33-home .sr32-home-tools summary{padding:6px}
+@media(max-height:670px) and (orientation:portrait){.sr33-home .sr32-hub{max-width:min(100%,calc((100dvh - 185px)*1.03))}}
+@media(max-width:340px){.sr33-header-actions button{min-width:37px;padding:3px 2px}.sr33-header-actions small{font-size:8px}.sr33-brand strong{font-size:15px}}

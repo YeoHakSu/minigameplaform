@@ -75,32 +75,25 @@ export default function App() {
     }
   };
 
+  const autoFullscreenTried=useRef(false);
+  const firstHomeGesture=e=>{if(autoFullscreenTried.current)return;autoFullscreenTried.current=true;if(e.target.closest?.("[data-fullscreen-control]"))return;if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!window.matchMedia("(display-mode: standalone)").matches){const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){try{Promise.resolve(request.call(root)).catch(()=>{});}catch{}}}};
   if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);setFreshTutorialRun(false);setStage(1);setTrialId(0);setGuided(true);launch(null,false,true);}}/>;
   if (activeGame === "star-breaker") {
     return <StarBreaker key={stage+':'+trialId} onNextStage={()=>{setResumeData(null);setTrialId(0);setStage(n=>Math.min(50,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun?undefined:saveGame} onClear={betaMode||freshTutorialRun?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onExit={() => {setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} />;
   }
 
   return localizeTree(
-    <div className="app">
-      <header className="header">
-        <div className="logo" style={{fontSize:"clamp(12px,3.5vw,24px)",gap:5,minWidth:0}}>
-          <Gamepad2 size={27} />
-          <span>SUPER RUSH</span>
-        </div>
-        <div className="home-header-actions" style={{display:"flex",flexShrink:0,gap:6,alignItems:"center"}}><button className="home-language" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"창 모드":"전체화면"}</button></div>
-      </header>
-
+    <div className="app sr33-home" onClickCapture={firstHomeGesture}>
       <main className="main sr32-home-main">
-        {!fullscreen&&<p className="fullscreen-recommend">더 넓은 전투 화면과 쾌적한 플레이를 위해 전체화면을 권장합니다.</p>}
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
-        <CampaignV30Panel value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
           <button className="install-button" disabled={!authReady} onClick={resetFromStart}>초기화 및 처음부터 시작</button>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V32 · 무료 플레이</strong>
+            현재 버전 <strong>V33 · 무료 플레이</strong>
           </div>
         </details>
 
