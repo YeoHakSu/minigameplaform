@@ -91,7 +91,7 @@ export default class Enemy {
     this.recruitShield=protectedStep(this.recruitShield,deltaTime,gameSpeed);
     if(protectedRecruit){this.updateStatusEffects(deltaTime);return;}
     this.fleetVulnerable = Math.max(0, this.fleetVulnerable - deltaTime);
-    let slow=Math.max(0,Math.min(.9,relicSlow)),rooted=false;
+    let slow=Math.max(0,Math.min(1,relicSlow)),rooted=false;
 
     for (const effect of this.statusEffects) {
       if (effect.id === "slow") {
