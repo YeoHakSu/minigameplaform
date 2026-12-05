@@ -1,0 +1,13 @@
+.sr50-lab-timeline{display:grid;gap:8px;padding:9px;border:1px solid #3d5d7d;border-radius:8px;background:#101f34}
+.sr50-lab-timeline progress{width:100%;height:5px;accent-color:#8bd9fc}
+.sr50-lab-run{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sr50-lab-run>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.sr50-lab-run strong,.sr50-lab-run button{font-size:11px}
+.sr50-lab-run b{color:#92e9ff;font-variant-numeric:tabular-nums;flex-shrink:0}
+.sr50-lab-queue{padding-top:7px;border-top:1px solid #34536e}
+.sr50-lab-queue button{max-width:45%;overflow-wrap:anywhere}
+.sr50-lab-group{display:grid;gap:6px}
+.sr50-lab-group h3{font-size:13px;color:#abc6de;margin:6px 0 0}
+.sr50-lab-card button{display:grid;place-content:center;gap:2px;overflow-wrap:anywhere;padding:4px}
+.sr50-lab-card button small{white-space:nowrap}
+.sr50-lab-insufficient{color:#ffcb96}

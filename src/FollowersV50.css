@@ -1,0 +1,9 @@
+.sr40-grid.sr50-codex-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.sr50-codex-grid .sr40-tile{aspect-ratio:1;padding:3px 1px;gap:1px}
+.sr50-codex-grid .sr40-tile svg{width:54%;max-height:38px}
+.sr50-codex-grid .sr40-tile strong{font-size:clamp(8px,2.35vw,12px)}
+.sr50-fusion-recipe{background:#102739;border:1px solid #507491;border-radius:8px;padding:7px;color:#e1f3ff}
+.sr50-fusion-recipe>small{display:block;margin-bottom:2px;color:#a5dff4;font-weight:700}
+.sr50-fusion-recipe>div{display:flex;gap:6px;justify-content:center;align-items:center;text-align:center}
+.sr50-fusion-unit{min-width:0;flex:1;display:grid;justify-items:center;align-content:center;font-size:clamp(9px,2.65vw,14px);overflow-wrap:anywhere}
+.sr50-fusion-unit svg{width:31px;height:33px}

@@ -261,13 +261,34 @@ export function fitBossOrbit(boss,origin,width,height){
  const contact=boss.radius+origin.radius,margin=boss.radius*(boss.trialId?1.25:1)+16;
  boss.orbitA=Math.max(contact+.01,width/2-margin);
  boss.orbitB=Math.max(contact+.01,height/2-margin);
+ boss.orbitFrameX=Math.max(0,width/2-boss.radius);
+ boss.orbitFrameY=Math.max(0,height/2-boss.radius);
 }
 function advanceBossEllipse(boss,origin,motion){
  if(!(motion>0))return;
- const x=boss.x-origin.x,y=boss.y-origin.y,r=Math.hypot(x,y),c=boss.radius+origin.radius,A=boss.orbitA,B=boss.orbitB,da=A-c,db=B-c;
- // Spawn outside the arena as before; enter the safe ellipse radially before rotating.
+ const x=boss.x-origin.x,y=boss.y-origin.y,c=boss.radius+origin.radius,A=boss.orbitA,B=boss.orbitB,da=A-c,db=B-c;
+ // The outer part of the spiral starts at spawn, not at the safe ellipse.
+ // Scale the ellipse inward while advancing its angle; transition continuously
+ // onto the same inner spiral when the scale reaches one.
  const outside=Math.hypot(x/A,y/B);
- if(outside>1+1e-9){const entry=r/outside,step=Math.min(r-entry+.00001,motion*1.2);boss.x=origin.x+x*(r-step)/r;boss.y=origin.y+y*(r-step)/r;return;}
+ if(outside>1+1e-9){
+  const a=Math.atan2(y/B,x/A);
+  const radialScale=Math.max(1,Math.hypot(A*Math.cos(a),B*Math.sin(a)));
+  const next=Math.max(1,outside-motion*1.2/radialScale);
+  const angularScale=Math.max(1,Math.hypot(da*Math.cos(a),db*Math.sin(a)));
+  const angle=a+(boss.spiralDirection??1)*Math.min(motion,(outside-1)*radialScale/1.2)*2*Math.PI/angularScale;
+  let nx=Math.cos(angle)*A*next,ny=Math.sin(angle)*B*next;
+  const fx=boss.orbitFrameX,fy=boss.orbitFrameY;
+  if(Number.isFinite(fx)&&Number.isFinite(fy)){
+   const entered=Math.abs(x)<=fx+1e-7&&Math.abs(y)<=fy+1e-7;
+   const visible=Math.abs(x)<=fx+2*boss.radius+1e-7&&Math.abs(y)<=fy+2*boss.radius+1e-7;
+   if(entered||visible){
+    const pad=entered?0:2*boss.radius;
+    nx=Math.max(-fx-pad,Math.min(fx+pad,nx));ny=Math.max(-fy-pad,Math.min(fy+pad,ny));
+   }
+  }
+  boss.x=origin.x+nx;boss.y=origin.y+ny;return;
+ }
  // Find the current member of the nested ellipses; no accumulated drift on resize.
  let lo=0,hi=1;for(let i=0;i<26;i++){const q=(lo+hi)/2;if(Math.hypot(x/(c+da*q),y/(c+db*q))>1)lo=q;else hi=q;}
  const q=(lo+hi)/2,a=Math.atan2(y/(c+db*q),x/(c+da*q));

@@ -1,0 +1,21 @@
+// Whole UI phrases for daily dungeon cards, old tiers and two new objectives.
+export const dungeonRows = [
+ ['부하 훈련소','Ally Training Grounds','味方訓練場','部下训练场','Campo de entrenamiento','Terrain d’entraînement','Verbündetentraining','Campo de treinamento'],
+ ['기체 부품 정비소','Ship Parts Workshop','機体部品整備場','机体部件维修站','Taller de piezas de nave','Atelier de pièces de vaisseau','Schiffsteile-Werkstatt','Oficina de peças da nave'],
+ ['제한시간 내 목표 부하 포획','Capture the target number of allies within the time limit','制限時間内に目標数の味方を捕獲','在限定时间内捕获指定数量的部下','Captura el objetivo de aliados antes de que acabe el tiempo','Capturez le nombre d’alliés requis dans le temps imparti','Fange die vorgegebene Anzahl Verbündeter innerhalb des Zeitlimits','Capture a quantidade exigida de aliados antes que o tempo acabe'],
+ ['제한시간 내 보호막 보스 처치','Defeat the shielded boss within the time limit','制限時間内にシールド付きのボスを撃破','在限定时间内击败带护盾的首领','Derrota al jefe con escudo antes de que acabe el tiempo','Battez le boss protégé par un bouclier dans le temps imparti','Besiege den Schildboss innerhalb des Zeitlimits','Derrote o chefe com escudo antes que o tempo acabe'],
+ ['승천 코어','Ascension Core','昇格コア','晋升核心','Núcleo de ascensión','Noyau d’ascension','Aufstiegskern','Núcleo de ascensão'],
+ ['영역 확장 칩','Area Expansion Chip','領域拡張チップ','区域扩展芯片','Chip de expansión de área','Puce d’extension de zone','Bereichserweiterungs-Chip','Chip de expansão de área'],
+ ['이중 영역 칩','Dual Area Chip','二重領域チップ','双重区域芯片','Chip de área doble','Puce de zone double','Doppelbereichs-Chip','Chip de área dupla'],
+ ['삼중 영역 칩','Triple Area Chip','三重領域チップ','三重区域芯片','Chip de área triple','Puce de zone triple','Dreifachbereichs-Chip','Chip de área tripla'],
+ ['{0}/{1}회 남음','{0}/{1} attempts left','残り{0}/{1}回','剩余 {0}/{1} 次','Quedan {0}/{1} intentos','{0}/{1} tentatives restantes','Noch {0}/{1} Versuche','Restam {0}/{1} tentativas'],
+ ['{0}단계','Tier {0}','第{0}段階','第 {0} 阶','Nivel {0}','Palier {0}','Stufe {0}','Nível {0}'],
+ ['{0}단계 ✓','Tier {0} ✓','第{0}段階 ✓','第 {0} 阶 ✓','Nivel {0} ✓','Palier {0} ✓','Stufe {0} ✓','Nível {0} ✓'],
+ ['클리어 단계','Cleared tier','クリア済み','已通关','Nivel superado','Palier terminé','Abgeschlossene Stufe','Nível concluído'],
+ ['최고 도전 단계','Highest available tier','挑戦可能な最高段階','当前可挑战的最高阶','Nivel máximo disponible','Palier disponible le plus élevé','Höchste verfügbare Stufe','Nível mais alto disponível'],
+ ['이전 클리어 단계','Earlier cleared tiers','クリア済みの前段階','此前已通关的阶数','Niveles anteriores superados','Paliers précédents terminés','Frühere abgeschlossene Stufen','Níveis anteriores concluídos'],
+ ['최고 단계','Highest tier','最高段階','最高阶','Nivel máximo','Palier le plus élevé','Höchste Stufe','Nível mais alto'],
+ ['최고 기록 {0}/{1}단계','Best clear: {0}/{1}','最高クリア: {0}/{1}段階','最高通关：{0}/{1} 阶','Mejor nivel superado: {0}/{1}','Meilleur palier terminé : {0}/{1}','Höchste abgeschlossene Stufe: {0}/{1}','Melhor nível concluído: {0}/{1}'],
+ ['소탕 {0}회 완료 · {1} ×{2}','Sweep complete ×{0} · {1} ×{2}','掃討{0}回完了 · {1} ×{2}','完成扫荡 {0} 次 · {1} ×{2}','Barrido completado ×{0} · {1} ×{2}','Nettoyage terminé ×{0} · {1} ×{2}','Schnelldurchlauf abgeschlossen ×{0} · {1} ×{2}','Limpeza concluída ×{0} · {1} ×{2}'],
+ ['소탕 불가','Sweep unavailable','掃討不可','无法扫荡','Barrido no disponible','Nettoyage indisponible','Schnelldurchlauf nicht verfügbar','Limpeza indisponível'],
+];

@@ -2,14 +2,22 @@ import { rows } from './localeStrings.js';
 import { homeRows } from './localeHomeV49.js';
 import { facilityRows } from './localeFacilitiesV49.js';
 import { battleRows, koBattleRows } from './localeBattleV49.js';
+import { dungeonRows } from './localeDungeonsV50.js';
+import { equipmentRows } from './localeEquipmentV50.js';
+import { equipmentKorean, equipmentLocale, followerRows } from './localeTermsV50.js';
 
 export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],['ja','日本語','Japanese'],['zh-CN','简体中文','Chinese (Simplified)'],['es','Español','Spanish'],['fr','Français','French'],['de','Deutsch','German'],['pt','Português','Portuguese']];
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const allRows=[...rows,...homeRows,...facilityRows,...battleRows];
-const dictionary=new Map(allRows.map(row=>[normalize(row[0]),row]));
-const korean=new Map([...koBattleRows,['유물 뽑기권','장비 뽑기권'],['획득한 유물 뽑기권','획득한 장비 뽑기권']]);
+const allRows=[...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...dungeonRows];
+const dictionary=new Map();
+for(const row of allRows){
+ const translated=row.map(equipmentLocale);
+ dictionary.set(normalize(row[0]),translated);
+ dictionary.set(normalize(translated[0]),translated);
+}
+const korean=new Map(koBattleRows);
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const slots=/\{(\d+)\}/g;
 const templates=[...dictionary.entries()].filter(([key])=>/\{\d+\}/.test(key)).map(([key,row])=>{
@@ -51,15 +59,14 @@ export function translate(value,locale='ko'){
  const idx=indices.get(locale);if(idx==null)return value;
  const key=normalize(value);
  if(idx===0){
-  if(korean.has(key))return value.replace(value.trim(),korean.get(key));
-  if(key.includes('유물 뽑기권'))return value.replaceAll('유물 뽑기권','장비 뽑기권');
-  return value;
+  if(korean.has(key))return value.replace(value.trim(),equipmentKorean(korean.get(key)));
+  return equipmentKorean(value);
  }
  const tag=locale+'\u0000'+value;
  if(cached.has(tag))return cached.get(tag);
  let out=lookup(key,idx,locale);
  if(out==null){const a=key.match(affixed);if(a&&a[2]!==key){const core=lookup(normalize(a[2]),idx,locale);if(core!=null)out=a[1]+core+a[3];}}
- if(out==null)out=value;else out=value.replace(value.trim(),out);
+ if(out==null)out=equipmentKorean(value);else out=value.replace(value.trim(),out);
  if(cached.size>=8000)cached.clear();
  cached.set(tag,out);return out;
 }

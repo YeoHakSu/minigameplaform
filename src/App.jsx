@@ -3,6 +3,7 @@ import EntryV34 from './EntryV34.jsx';
 import {applyBattleProgress,dungeonAllowed} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
 import {STAGE_COUNT,unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
+import {settleLabResearch} from './games/star-breaker/core/labV50.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards,claimAchievementRewards,syncAccountAchievements} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -52,11 +53,27 @@ export default function App() {
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
   const resetFromStart=async()=>{const id=userRef.current;const blank=withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0,campaign:migrateCampaignV38()});setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}profileRef.current=blank;setProfile(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('super-rush-v30-guide-1');localRemove('super-rush-v30-guide-2');localRemove('star-rush-language');setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
   const commitProfile=next=>{next=syncAccountAchievements(next);profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,null,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
+  const labDeadline=profile.campaign?.labV50?.active?.endsAt;
+  useEffect(()=>{
+    if(!authReady||!Number.isSafeInteger(labDeadline))return;
+    let timer;
+    const sync=()=>{
+      window.clearTimeout(timer);
+      const current=profileRef.current;
+      const next=settleLabResearch(current.campaign);
+      if(next!==current.campaign){commitProfile({...current,campaign:next});return;}
+      if(labDeadline>Date.now())timer=window.setTimeout(sync,Math.min(2147483647,Math.max(1,labDeadline-Date.now())));
+    };
+    sync();
+    window.addEventListener('focus',sync);
+    document.addEventListener('visibilitychange',sync);
+    return()=>{window.clearTimeout(timer);window.removeEventListener('focus',sync);document.removeEventListener('visibilitychange',sync);};
+  },[authReady,labDeadline]);
   useEffect(()=>{if(!authReady)return;const current=profileRef.current;if(!current.campaign?.simplifiedV38||(TEST_WALLET.enabled&&current.campaign?.testWalletVersion!==TEST_WALLET.version)){savedRef.current=null;setSaved(null);if(!userRef.current)localRemove('star-rush-guest-save');const campaign=migrateCampaignV38(current.campaign);if(!current.campaign?.simplifiedV38)campaign.currency+=Math.max(0,Math.floor(Number(current.starShards)||0));commitProfile({...current,starShards:0,achievementLevels:{},campaign});}},[authReady,profile.campaign?.simplifiedV38,profile.campaign?.testWalletVersion]);
   const claimAchievement=id=>{commitProfile(claimAchievementRewards(profileRef.current,id));};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
   const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:finishCampaign(old.campaign,patch.campaignRun)};if(!patch.campaignRun&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
-  const prepareSupplies=()=>{const current=profileRef.current,r=takeBattleSupplies(current.campaign);setBattleBoost(r.boost);if(r.boost.gold||r.boost.revive)commitProfile({...current,campaign:r.campaign});};
+  const prepareSupplies=()=>{const current=profileRef.current,r=takeBattleSupplies(current.campaign);setBattleBoost(r.boost);if(r.boost.gold)commitProfile({...current,campaign:r.campaign});};
   const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||data.campaignRun?.id||1);setTrialId(data.campaignTrial||0);}setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);beginNew();}};
   const [fullscreen,setFullscreen]=useState(false);

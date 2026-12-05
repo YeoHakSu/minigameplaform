@@ -7,7 +7,7 @@ import {BOSS_BUFFS,bossBuffLabel,bossBuffGain,bossBuffLevel,bossBuffMaxLevel} fr
 import {runShardReward,upgradeAchievement,toggleBetaAchievement} from './core/achievements.js';
 
 import SettingsPanel from '../../SettingsPanel.jsx';
-import {RECRUIT_TIME,REVIVE_INVULNERABILITY,relicMergeColor} from './core/runProgress.js';
+import {RECRUIT_TIME,relicMergeColor} from './core/runProgress.js';
 import {portPosition} from './core/StationaryBase.js';
 import RevivalPanel from "./RevivalPanel.jsx";
 import {localizeTree} from "../../i18n.jsx";
@@ -17,7 +17,6 @@ import { bodyDamageBonus, SYNERGY_LEVEL, chapterNumber, chapterProgress, chapter
 import React, { useEffect, useRef, useState } from "react";
 import GameEngine, { BOSS_COLOR_ORDER, BOSS_COLORS } from "./core/GameEngine.js";
 import { ATTACK_TYPES,SUPPORT_TYPES,DEFAULT_ATTACK,DEFAULT_SUPPORT,fusionColor, SHAPES, COLORS, CAPTURE_COST, CAPTURE_INCREMENT, RAINBOW_CAPTURE_COST, MAX_FLEET, START_GOLD, mergeResult, SHOT_COUNT, EVOLUTION, attackInterval, evolutionOffer, featureUnlocked } from "./core/Fleet.js";
-import { isTestReward, prepareReward } from "./core/rewardedAds.js";
 const GAME_CONFIG = {
   title: "STAR RUSH",
   duration: Infinity,
@@ -28,7 +27,6 @@ const GAME_CONFIG = {
 const SHORT_UPGRADE_NAMES={damage:'기본공격력',attackSpeed:'공속',critDamage:'치피',crit:'치확',maxHp:'체력',regen:'체력회복',goldRate:'골드생산'};
 function UpgradeGlyph({id}){const shapes={damage:<path d="M19 3 16 12 8 20 4 16 12 8 19 3ZM4 11l9 9M3 21l4-4"/>,attackSpeed:<path d="m14 2-9 12h7l-2 8 9-12h-7z"/>,critDamage:<path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/>,crit:<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></>,piercing:<path d="m3 5 18 7-18 7 4-7z"/>,maxHp:<path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/>,goldRate:<><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></>,regen:<><path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/><path d="M12 9v7m-3.5-3.5h7"/></>};return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[id]||shapes.damage}</svg>;}
 const QUICK_BOSS_GUIDE = '두 번째 보스에 도전할 차례입니다. 남은 시간을 건너뛰고 바로 도전하려면 ‘즉시 소환’ 버튼을 눌러 보세요.';
-const REVIVAL_CORE_GUIDE = `부활 코어는 오래 살아남고 강해지는 데 아주 중요합니다. 체력이 0이 되면 코어 1개를 자동으로 사용해 체력을 모두 회복하고 ${REVIVE_INVULNERABILITY}초 동안 무적이 됩니다. 부활할 때마다 공격력이 두 배로 누적됩니다.`;
 const AUTO_BOSS_GUIDE = '잘하셨습니다! 두 번째 보스를 소환했습니다. 이번에는 ‘보스 자동소환’입니다. 상단에서 켜 두면 보스 처치 후 다음 일반 보스를 자동 소환합니다. 자동소환이 켜져 있으면 첫 보스부터 즉시 소환하며, 꺼져 있을 때 직접 소환 후 30초 대기합니다. 같은 버튼을 눌러 끌 수 있습니다.';
 
 export default function StarBreaker({ onExit, onNextStage, battleBoost=null, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
@@ -45,16 +43,16 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
   const syncQueue=e=>{setRecruitQueue([...e.recruitQueue]);setQueueActive(e.enemies.some(v=>v.alive&&v.reservedRecruit&&v.recruitShield>0));};
   const changeQueue=next=>{const e=engineRef.current;if(!e?.running||e.state.gameOver)return;e.setRecruitQueue(next);syncQueue(e);safeSave();};
   const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const [betaAchievementsOpen,setBetaAchievementsOpen]=useState(false);const [betaProfile,setBetaProfile]=useState(()=>({achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS}));const betaProfileRef=useRef(betaProfile);const changeBetaAchievements=(id,upgrade=false)=>{const e=engineRef.current;if(!betaMode||!e?.betaMode)return;const next=upgrade?upgradeAchievement(betaProfileRef.current,id):toggleBetaAchievement(betaProfileRef.current,id);if(!next||!e.applyBetaAchievements(next))return;betaProfileRef.current=next;setBetaProfile(next);setHp(Math.ceil(e.player.hp));setMaxHp(Math.round(e.player.maxHp));setShop(e.getShop());syncLife(e);};const aimPointer=useRef(null);
-  const [life,setLife]=useState({lives:0,earned:0,used:0,multiplier:1,sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
+  const [life,setLife]=useState({sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
   const relicButton = useRef(null);
   const relicButtonPulse = useRef(null);
-  const lifeSeen=useRef({earned:0,used:0,relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
+  const lifeSeen=useRef({relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),4000);return()=>window.clearTimeout(t);},[lifeEvent]);
-  const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;if(next.used>prev.used)enqueueLife({kind:"revive",value:next.multiplier});if(next.earned>prev.earned)enqueueLife({kind:"earned",value:next.earned-prev.earned});const acquired=next.sets.filter(v=>v.claimed&&!prev.ids?.includes(v.id));for(const relic of acquired)enqueueLife({kind:'relic',value:1,relics:[relic]});if(acquired.length){relicButtonPulse.current?.cancel();relicButtonPulse.current=relicButton.current?.animate?.([
+  const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;const acquired=next.sets.filter(v=>v.claimed&&!prev.ids?.includes(v.id));for(const relic of acquired)enqueueLife({kind:'relic',value:1,relics:[relic]});if(acquired.length){relicButtonPulse.current?.cancel();relicButtonPulse.current=relicButton.current?.animate?.([
       {boxShadow:'0 0 0 0 #d998ff00'},
       {boxShadow:'0 0 0 2px #eed0ff, 0 0 15px #d998ffbb',backgroundColor:'#4b3268',offset:.22},
       {boxShadow:'0 0 0 0 #d998ff00'},
-    ],{duration:1000,easing:'ease-out'});}lifeSeen.current={earned:next.earned,used:next.used,relicCount:next.relicCount,ids:next.sets.filter(v=>v.claimed).map(v=>v.id)};setLife(next);};
+    ],{duration:1000,easing:'ease-out'});}lifeSeen.current={relicCount:next.relicCount,ids:next.sets.filter(v=>v.claimed).map(v=>v.id)};setLife(next);};
   const speedUnlockText=n=>({3:'3배속: 스테이지 10 클리어',4:'4배속: 스테이지 20 클리어',5:'5배속: 스테이지 30 클리어'})[n]||'배속 해금 조건을 확인하세요.';
   const changeSpeed = next => {
     const engine = engineRef.current;
@@ -92,12 +90,7 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
     fit();const observer=new ResizeObserver(fit);observer.observe(arena);return ()=>observer.disconnect();
   }, []);
   const startLockRef = useRef(false);
-  const rewardAction = useRef(null);
   const [musicMuted, setMusicMuted] = useState(false);
-  const [rewardStatus, setRewardStatus] = useState("idle");
-  const [testSeconds, setTestSeconds] = useState(5);
-  const [revived, setRevived] = useState(false);
-  const [rewardAttempt, setRewardAttempt] = useState(0);
 
   const [status, setStatus] = useState("READY");
   const [time, setTime] = useState(0);
@@ -356,8 +349,8 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
     engine.musicMuted = musicMuted;engine.setMusicInBackground(pauseMusicInBackground && (document.hidden || !document.hasFocus()));engine.setAudioVolume('music',musicVolume);engine.setAudioVolume('effects',effectVolume);setFleetGuide(false);setGuidePlaying(false);
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
     if(!trialId){try{const stored=localStorage.getItem("super-rush-auto-boss");if(stored!==null)engine.autoBossSummon=stored==="1";}catch{}}else engine.autoBossSummon=false;
-    if(!continuing&&!trialId&&battleBoost&&!supplyUsed.current){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;if(battleBoost.revive){engine.lives+=1;engine.livesEarned+=1;}}
-    engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}syncQueue(engine);setSpeed(engine.speed);if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={earned:engine.livesEarned,used:engine.livesUsed,relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
+    if(!continuing&&!trialId&&battleBoost&&!supplyUsed.current){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
+    engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}syncQueue(engine);setSpeed(engine.speed);if(engine.unlockNotice||engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setNotice(engine.unlockNotice?'unlock':null);setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -378,72 +371,13 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
-    setRevived(engine.revived);setResult(null);setExitOpen(false);setDetailOpen(false);
-    setRewardStatus("idle");startLockRef.current=false;
+    setResult(null);setExitOpen(false);setDetailOpen(false);
+    startLockRef.current=false;
   };
 
   useEffect(() => {
     if (autoStart) startGame();
   }, [autoStart]);
-
-  const applyRevive = (engine) => {
-    if (engineRef.current !== engine || !engine?.revive()) return false;
-    startLockRef.current = true;
-    setRevived(true);resultRecorded.current=false;safeSave();
-    setRewardStatus("idle");
-    setGameOver(false);
-    setTime(Math.floor(engine.state.elapsedTime));
-    setHp(Math.ceil(engine.player.hp));setMaxHp(Math.ceil(engine.player.maxHp));setLife(engine.lifeProgress);
-    setStatus("PLAYING");
-    setStarted(true);
-    return true;
-  };
-
-  useEffect(() => {
-    if (!gameOver || revived || !engineRef.current?.lives) return;
-    const engine = engineRef.current;
-    if (!engine || engine.revived) return;
-    let active = true;
-    rewardAction.current = null;
-    if (isTestReward) {
-      setRewardStatus("available");
-    } else {
-      setRewardStatus("loading");
-      prepareReward({
-        onAvailable: (show) => {
-          if (!active) return;
-          rewardAction.current = show;
-          setRewardStatus("available");
-        },
-        onFinished: (viewed) => {
-          if (!active || engineRef.current !== engine) return;
-          rewardAction.current = null;
-          if (viewed) applyRevive(engine);
-          else setRewardStatus("unavailable");
-        },
-      });
-    }
-    return () => { active = false; rewardAction.current = null; };
-  }, [gameOver, revived, rewardAttempt]);
-
-  useEffect(() => {
-    if (rewardStatus !== "test") return;
-    const timer = window.setInterval(() => setTestSeconds((n) => Math.max(0, n - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, [rewardStatus]);
-
-  const watchReward = () => {
-    if (rewardStatus !== "available") return;
-    if (isTestReward) {
-      setTestSeconds(5);
-      setRewardStatus("test");
-    } else if (rewardAction.current) {
-      const show = rewardAction.current;
-      rewardAction.current = null;
-      setRewardStatus("watching");
-      show();
-    }
-  };
 
   const toggleMusic = () => {
     const next = !musicMuted;
@@ -531,16 +465,15 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
 
         </header>
         <div ref={arenaRef} className="tower-arena">
-          {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" style={{position:'absolute',bottom:8,right:8,zIndex:guideReading.current?9001:12,padding:'7px 10px',border:'1px solid #8194ad',borderRadius:8,background:'#182638',color:'#fff',fontSize:12}} onClick={()=>{const reading=guideReading.current;guideSkipped.current=true;guideReading.current=false;introUntil.current=0;introStage.current=0;finishGuide();clearTimeout(tutorialTimer.current);tutorialTimer.current=null;tutorialQueue.current=[];tutorialCurrent.current='';setTutorial('');setGuideEnded(true);try{localStorage.setItem('super-rush-v30-guide-'+stageNumber,'1');}catch{}const e=engineRef.current;if(reading&&e&&!e.state.gameOver&&!e.rewardOptions&&!e.unlockNotice&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen){e.planning=false;e.resume();}}}>튜토리얼 종료</button>}{started&&(tutorial||(guided&&!guideRunUsed&&!guideSkipped.current&&guideSteps.current.has(5)&&!guideSteps.current.has(50)))&&<div className="v42-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation',fontSize:17,fontWeight:800,lineHeight:1.5,background:'#07111dee',whiteSpace:'pre-line',wordBreak:'keep-all',overflowWrap:'break-word',textWrap:'pretty',maxHeight:'4.5em',overflowY:'auto'}}>{(()=>{const message=tutorial||(guideSteps.current.has(AUTO_UPGRADE_LEVEL)?'다음 목표: 강화 합계 Lv.50 · 부하 획득':'다음 목표: 강화 합계 Lv.15 · 자동 강화 해금');if(!tutorial){return <><span>다음 목표:</span><span style={{display:'block',fontSize:13,lineHeight:1.4,color:'#ffdf82',fontWeight:700}}>{message.replace('다음 목표: ','')}</span></>;}if(locale!=='ko')return message;const lines=message.replace(/([.!?])\s+/g,'$1\n').replace('다음 목표: ','다음 목표:\n');const keywords=/(잘하셨습니다!|화면을 누른 채 움직여|화면을 누른 채 움직이면|수동으로 조준|자동으로 적을 공격|골드를 모아|‘보스 우선’ 버튼|보스 우선 공격|즉시 소환 버튼|하단 강화 버튼|강화 아이콘을 길게|강화 합계 Lv\.\d+|자동 강화|모듈 획득|최대 3개|부활 코어|체력과 제한 시간|공격 1회마다 보호막 1 감소|보호막을 없애야|전투 통계|골드를 얻습니다)/g;return lines.split(keywords).map((part,i)=>i%2?<span key={i} style={{color:'#ffdf82',fontWeight:800}}>{part}</span>:part);})()}{guideReading.current&&<span style={{display:'block',fontSize:11,color:'#a6dbef',marginTop:5}}>화면 어디든 터치하여 계속</span>}</div>}
+          {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" style={{position:'absolute',bottom:8,right:8,zIndex:guideReading.current?9001:12,padding:'7px 10px',border:'1px solid #8194ad',borderRadius:8,background:'#182638',color:'#fff',fontSize:12}} onClick={()=>{const reading=guideReading.current;guideSkipped.current=true;guideReading.current=false;introUntil.current=0;introStage.current=0;finishGuide();clearTimeout(tutorialTimer.current);tutorialTimer.current=null;tutorialQueue.current=[];tutorialCurrent.current='';setTutorial('');setGuideEnded(true);try{localStorage.setItem('super-rush-v30-guide-'+stageNumber,'1');}catch{}const e=engineRef.current;if(reading&&e&&!e.state.gameOver&&!e.rewardOptions&&!e.unlockNotice&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen){e.planning=false;e.resume();}}}>튜토리얼 종료</button>}{started&&(tutorial||(guided&&!guideRunUsed&&!guideSkipped.current&&guideSteps.current.has(5)&&!guideSteps.current.has(50)))&&<div className="v42-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation',fontSize:17,fontWeight:800,lineHeight:1.5,background:'#07111dee',whiteSpace:'pre-line',wordBreak:'keep-all',overflowWrap:'break-word',textWrap:'pretty',maxHeight:'4.5em',overflowY:'auto'}}>{(()=>{const message=tutorial||(guideSteps.current.has(AUTO_UPGRADE_LEVEL)?'다음 목표: 강화 합계 Lv.50 · 부하 획득':'다음 목표: 강화 합계 Lv.15 · 자동 강화 해금');if(!tutorial){return <><span>다음 목표:</span><span style={{display:'block',fontSize:13,lineHeight:1.4,color:'#ffdf82',fontWeight:700}}>{message.replace('다음 목표: ','')}</span></>;}if(locale!=='ko')return message;const lines=message.replace(/([.!?])\s+/g,'$1\n').replace('다음 목표: ','다음 목표:\n');const keywords=/(잘하셨습니다!|화면을 누른 채 움직여|화면을 누른 채 움직이면|수동으로 조준|자동으로 적을 공격|골드를 모아|‘보스 우선’ 버튼|보스 우선 공격|즉시 소환 버튼|하단 강화 버튼|강화 아이콘을 길게|강화 합계 Lv\.\d+|자동 강화|모듈 획득|최대 3개|체력과 제한 시간|공격 1회마다 보호막 1 감소|보호막을 없애야|전투 통계|골드를 얻습니다)/g;return lines.split(keywords).map((part,i)=>i%2?<span key={i} style={{color:'#ffdf82',fontWeight:800}}>{part}</span>:part);})()}{guideReading.current&&<span style={{display:'block',fontSize:11,color:'#a6dbef',marginTop:5}}>화면 어디든 터치하여 계속</span>}</div>}
           {false&&started&&guideAction.current==='summon'&&<div role="button" aria-label="화면 아무 곳이나 터치하여 즉시 소환하고 계속하기" onClick={quickBoss} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation'}}/>}{started&&lockToast&&<div className="v37-lock-toast" role="status">{lockToast}</div>}
 
           {started&&!!trialId&&(()=>{const e=engineRef.current,t=e?.enemies.find(v=>v.alive&&v.trialId===trialId),d=dungeonInfo(trialId),left=Math.max(0,Math.ceil((e?.trialEnd||8)-(e?.state.elapsedTime||0)));return <div style={{position:'absolute',right:6,top:5,zIndex:5,background:'#142438dd',padding:'6px 8px',borderRadius:6,color:'#f5ddac',fontSize:12}}>{d?.name} {d?.difficulty}단계 · {t?'HP '+Math.ceil(t.hp)+' / '+t.maxHp+' · ':d?.mode==='kills'?(e?.state.kills||0)+'/'+d.goal+' · ':d?.mode==='capture'?(e?.fleet.captureCount||0)+'/'+d.goal+' · ':''}{left}초{t?.trialArmor>0?' · 보호막 '+t.trialArmor:''}</div>;})()}
           {started&&unlockToast&&<div className="boss-unlock-toast" role="status">✦ {unlockToast}</div>}
-          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.kind==="revive"?"부활 성공!":lifeEvent.kind==='relic'?lifeEvent.relics[0].name+' 유물 해금!':'부활 코어 획득!'}</strong><span>{lifeEvent.kind==="revive"?`DMG ×${lifeEvent.value.toLocaleString(locale)}`:`✦ +${lifeEvent.value}`}</span>{lifeEvent.kind==='relic'&&lifeEvent.relics?.map(r=><small key={r.id}>{r.effect}</small>)}{lifeEvent.kind==='earned'&&<small>사망 시 1회 부활 · 부활 후 모든 공격 피해 ×2</small>}</div>}
+          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.relics[0].name+' 유물 해금!'}</strong><span>✦ +{lifeEvent.value}</span>{lifeEvent.relics.map(r=><small key={r.id}>{r.effect}</small>)}</div>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={captureEnemy} onPointerMove={moveAim} onPointerUp={releaseAim} onPointerCancel={releaseAim} onLostPointerCapture={releaseAim} style={{touchAction:'none'}} aria-label="전투 화면: 색상 도형을 터치해 획득. 흰색 원형은 획득 불가" />
-          {started&&life.lives>0&&<div className="sr32-battle-cores" aria-label={'부활 코어 '+life.lives+'개'}>{Array.from({length:life.lives},(_,i)=><svg key={i} viewBox="0 0 12 14" aria-hidden="true"><polygon points="6,1 11,4 11,10 6,13 1,10 1,4" fill="#9566d0" stroke="#e3c5ff"/><path d="M6 3L7 6L10 7L7 8L6 11L5 8L2 7L5 6Z" fill="#f4e8ff"/></svg>)}</div>}
           {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||'#ff526a',ratio=Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?30:60)));return <button type="button" className="sr32-boss-ring" style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'} aria-label={'보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'} disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen||notice)||(!e?.canQuickBoss&&guideAction.current!=='summon')} data-summon-guide={guideAction.current==='summon'||undefined} onClick={quickBoss}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#191d31" stroke="#414356" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" strokeDasharray={(131.947*ratio)+' 131.947'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">보스 소환</text></svg></button>;})()}
-          {started&&<div className="v61-left-hud" style={{top:life.lives>0?25:6}}>
+          {started&&<div className="v61-left-hud" style={{top:6}}>
           
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력"><button type="button" className="ability-hud-toggle" aria-expanded={abilitiesExpanded} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setAbilitiesExpanded(value=>!value);}}>특수 능력 {abilities.length}개 {abilitiesExpanded?'접기':'보기'}</button>{abilitiesExpanded&&<div className="ability-hud-list">{abilities.map(a=><div key={a.id+':'+a.slot} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id]?.hex||'#ffd66b'}}><span className="ability-dot">●</span> {a.label}</div>)}</div>}</aside>}
           </div>}
@@ -562,25 +495,9 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
                 {gameOver ? (result?.won?(result.trialId?"일일 던전 클리어":"스테이지 "+result.stage+" 클리어"):"MISSION ENDED") : "READY TO FIGHT?"}
               </h2>
 
-              {gameOver&&result&&<div className="v20-result">{result.won&&<b style={{color:'#81f0b3'}}>{result.trialId?dungeonInfo(result.trialId)?.reward+' '+dungeonInfo(result.trialId)?.amount:'골드 및 연구 포인트 기본 보상 각 '+(20+result.stage*5+(profile.campaign?.clear?.includes(result.stage)?0:30+result.stage*2))+'개'} 획득</b>}{result.won&&!result.trialId&&result.stage<500&&<button type="button" className="sr42-next-stage" onClick={onNextStage}>다음 스테이지 ▶</button>}<strong>{result.score.toLocaleString(locale)} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 획득 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div><small>부활 코어 {life.lives}개 남음 · 총 획득 {life.earned} · 사용 {life.used}</small><small>DMG ×{life.multiplier.toLocaleString(locale)}</small>{!result.won&&life.lives>0&&<button type="button" className="core-revive-button" onClick={()=>applyRevive(engineRef.current)}>부활 코어 {life.lives}개로 다시 부활</button>}</div>}
+              {gameOver&&result&&<div className="v20-result">{result.won&&<b style={{color:'#81f0b3'}}>{result.trialId?dungeonInfo(result.trialId)?.reward+' '+dungeonInfo(result.trialId)?.amount:'골드 및 연구 포인트 기본 보상 각 '+(20+result.stage*5+(profile.campaign?.clear?.includes(result.stage)?0:30+result.stage*2))+'개'} 획득</b>}{result.won&&!result.trialId&&result.stage<500&&<button type="button" className="sr42-next-stage" onClick={onNextStage}>다음 스테이지 ▶</button>}<strong>{result.score.toLocaleString(locale)} SCORE</strong>{result.record&&<b>개인 최고 기록!</b>}<small>생존 {Math.floor(result.time/60)}m {result.time%60}s · Lv.{result.level}</small><small>적 {result.kills} · 보스 {result.bossKills} · 획득 {result.recruits}회</small><small>육각 {result.hex}/6 · 누적 골드 {result.gold.toLocaleString(locale,{maximumFractionDigits:1})}</small><small>추가 골드 {Number((result.bonusGold||0).toFixed(1))}</small><div style={{maxHeight:100,overflowY:'auto'}}>{Object.entries(result.damageStats||{}).sort((a,b)=>b[1]-a[1]).map(([name,d])=><div key={name}>{name} · 피해 {Number(d.toFixed(1))} · DPS {Number((d/Math.max(1,result.time)).toFixed(1))}</div>)}</div></div>}
 
-              {false && gameOver && !revived && (
-                <div style={{display:"grid",gap:"8px",maxWidth:"90%",justifyItems:"center"}}>
-                  <p style={{margin:"0",fontSize:"13px",color:"#d6e9ff"}}>한 판에 1회 · 체력 100% 회복 · 10초 무적<br />기존 점수·부하 및 강화 유지</p>
-                  {rewardStatus === "available" && <button onClick={watchReward} style={{background:"#ffd66b",color:"#171324",border:0,borderRadius:"10px",padding:"13px 18px",fontWeight:800,cursor:"pointer"}}>{isTestReward ? "▶ 테스트 광고로 부활" : "▶ 광고 보고 부활"}</button>}
-                  {rewardStatus === "test" && <div style={{padding:"12px",background:"#20243a",borderRadius:"10px",display:"grid",gap:"8px"}}>
-                    <strong>모의 광고 (실제 광고 아님)</strong>
-                    <span>{testSeconds > 0 ? `${testSeconds}초 후 부활 가능` : "테스트 시청 완료"}</span>
-                    {testSeconds === 0 && <button onClick={() => applyRevive(engineRef.current)}>부활하기</button>}
-                    <button onClick={() => setRewardStatus("available")}>광고 취소</button>
-                  </div>}
-                  {rewardStatus === "unavailable" && <><small>현재 시청 가능한 광고가 없습니다.</small><button onClick={() => setRewardAttempt((n) => n + 1)}>광고 다시 확인</button></>}
-                  {rewardStatus === "loading" && <small>광고 확인 중...</small>}
-                  {rewardStatus === "watching" && <small>광고 시청 중...</small>}
-                </div>
-              )}
               <button
-                disabled={rewardStatus === "watching" || rewardStatus === "test"}
                 onClick={gameOver&&trialId?onExit:startGame}
                 style={{
                   marginTop: "15px",
@@ -597,7 +514,7 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
                 {gameOver ? (trialId?"던전 메뉴로":"PLAY AGAIN") : "START GAME"}
               </button>
               {gameOver && (
-                <button disabled={rewardStatus === "watching" || rewardStatus === "test"} onClick={onExit} style={{
+                <button onClick={onExit} style={{
                   marginTop: "10px", background: "#20243a", color: "white",
                   border: "1px solid #566080", borderRadius: "10px",
                   padding: "12px 28px", fontSize: "15px", fontWeight: "bold"
@@ -640,8 +557,8 @@ export default function StarBreaker({ onExit, onNextStage, battleBoost=null, sta
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats stats={engineRef.current?.battleStats} onClose={toggleGuide} locale={locale}/>}
-      {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><p>도전 마감 전에 소환하고 전투 제한 시간 안에 처치하면 부활 코어 1개를 얻습니다. 자동 도전은 마감 직전 보스가 없는 경우에만 시도합니다.</p><p>{REVIVAL_CORE_GUIDE}</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {t.hp.toLocaleString(locale)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}
-      {fleetGuide&&fleetGuide!=='buffs'&&fleetGuide!=='stats'&&fleetGuide!=='trialHelp'&&started&&<GameGuide onClose={toggleGuide} collection={collection} runSets={life.sets} core={{tier:engineRef.current?.coreTier,upgrades:engineRef.current?.totalUpgradeLevel,livesUsed:life.used,fleetSize:fleet.length}} onToggleRelic={betaMode?toggleBetaRelic:undefined} relicOnly={fleetGuide==="relics"} initialTab={fleetGuide==="collection"?"collection":fleetGuide==="relics"?"relics":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} musicVolume={musicVolume} effectVolume={effectVolume} onAudioChange={changeAudio} locale={locale}/>}
+      {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {t.hp.toLocaleString(locale)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}
+      {fleetGuide&&fleetGuide!=='buffs'&&fleetGuide!=='stats'&&fleetGuide!=='trialHelp'&&started&&<GameGuide onClose={toggleGuide} collection={collection} runSets={life.sets} core={{tier:engineRef.current?.coreTier,upgrades:engineRef.current?.totalUpgradeLevel,fleetSize:fleet.length}} onToggleRelic={betaMode?toggleBetaRelic:undefined} relicOnly={fleetGuide==="relics"} initialTab={fleetGuide==="collection"?"collection":fleetGuide==="relics"?"relics":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} musicVolume={musicVolume} effectVolume={effectVolume} onAudioChange={changeAudio} locale={locale}/>}
       {exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>게임을 종료하시겠습니까?</h2><p>{trialId?"던전 도전을 종료합니다. 보상 횟수는 유지됩니다.":"전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다."}</p>{screenHint&&<p role="status">{screenHint}</p>}<button disabled={savingExit} onClick={confirmExit}>{trialId?'던전 나가기':savingExit?'저장 중…':'메인 메뉴로 나가기'}</button><button disabled={savingExit} onClick={requestExit}>취소</button></div></div>}
       {!exitOpen&&notice==="unlock"&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>모듈 안내</h2><div className="recruit-tutorial-example" aria-hidden="true"><span style={{color:"#ff526a"}}>△</span><span style={{color:"#ffdf52"}}>△</span><span style={{color:"#56e58a"}}>△</span><span style={{color:"#4aa7ff"}}>△</span></div><p><strong>1. 전투 화면에서 움직이는 색깔 도형을 직접 터치하세요.</strong> 흰색 원형은 획득할 수 없습니다.</p><p><strong>2. 무료로 빈 슬롯에 부하를 장착합니다.</strong> 첫 획득 대상은 5초 동안 보호됩니다.</p><p><strong>3. 같은 색·도형을 획득하면 Lv.1씩 올라갑니다.</strong> 상위 도형을 직접 획득해야 교체됩니다.</p><button onClick={acknowledgeUnlock}>확인 · 첫 획득하기</button></div></div>}
       {!exitOpen&&!notice&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name} · Lv.{fleet[selectedSlot].level}</h2><p>{fleet[selectedSlot].details}</p><p>부하는 적 처치로 영구 경험치를 획득합니다. 메인 메뉴에서 장착·합성·승천할 수 있습니다.</p><button onClick={()=>{setDetailOpen(false);if(!manualPause)engineRef.current?.resume();}}>닫기</button></div></div>}

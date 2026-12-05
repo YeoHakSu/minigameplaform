@@ -1,0 +1,65 @@
+import React,{useState} from 'react';
+import {localized} from './i18n.jsx';
+import {
+  DUNGEONS,DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,
+  dungeonTierOptions,dungeonAllowed,rewardDungeon,
+} from './games/star-breaker/core/growthV31.js';
+import './DailyDungeonsV50.css';
+
+const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
+
+function DailyDungeons({value,onChange,onTrial,now,btn,disabled=false}){
+  const [selected,setSelected]=useState({});
+  const [notice,setNotice]=useState('');
+  const sweep=(info,count)=>{
+    if(disabled)return;
+    let growth=value.growth, points=value.currency||0, done=0;
+    for(let i=0;i<count;i++){
+      const r=rewardDungeon(growth,info.id,sweepId(),now,true);
+      if(!r.awarded)break;
+      growth=r.growth;points+=r.points;done++;
+    }
+    if(done)onChange({...value,growth,currency:points});
+    setNotice(done?'소탕 '+done+'회 완료 · '+info.reward+' ×'+info.amount*done:'소탕 불가');
+  };
+  return <section className="sr50-dungeons" aria-label="일일 던전">
+    <div className="sr50-dungeons-intro">
+      <strong>일일 던전 · KST 자정 초기화</strong>
+      <small>실패 횟수 미차감 · 던전별 2회 · 클리어한 난이도 소탕</small>
+    </div>
+    {DUNGEONS.map((d,index)=>{
+      const {highest,cleared,prior,remain}=dungeonTierOptions(value.growth,index,now);
+      const chosen=prior.includes(selected[d.legacyKind])?selected[d.legacyKind]:'';
+      const info=dungeonInfo(dungeonId(chosen||highest,index));
+      const allowed=!disabled&&dungeonAllowed(value.growth,info.id,now);
+      const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
+      return <article className="sr50-dungeon-card" key={d.legacyKind} data-dungeon-kind={d.legacyKind}>
+        <header>
+          <strong>{d.name}</strong>
+          <small>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</small>
+        </header>
+        <div className="sr50-dungeon-tier">
+          <div><b>{info.difficulty}단계</b><small>{chosen?'클리어 단계':'최고 도전 단계'}</small></div>
+          {!!prior.length&&<select className="sr50-dungeon-select" aria-label="이전 클리어 단계"
+            value={chosen} onChange={e=>{const prev=Number(e.target.value);setSelected(old=>({...old,[d.legacyKind]:prev||undefined}));}}>
+            <option value="">최고 단계</option>
+            {prior.map(level=><option key={level} value={level}>{level}단계 ✓</option>)}
+          </select>}
+        </div>
+        <small>{d.desc}</small>
+        <div className="sr50-dungeon-reward">
+          <strong>{info.reward} <b>{info.amount}</b></strong>
+          <small>{info.goal?'목표 '+info.goal:'제한 '+info.time+'초'}</small>
+        </div>
+        <small className="sr50-dungeon-progress">최고 기록 {cleared}/{DUNGEON_MAX_LEVEL}단계</small>
+        <div className="sr50-dungeon-actions">
+          {btn('도전',()=>onTrial(info.id),!allowed)}
+          {btn('1회 소탕',()=>sweep(info,1),!canSweep)}
+          {btn('2회 소탕',()=>sweep(info,2),!canSweep||remain<2)}
+        </div>
+      </article>;
+    })}
+    {notice&&<strong role="status">{notice}</strong>}
+  </section>;
+}
+export default localized(DailyDungeons);

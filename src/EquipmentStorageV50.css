@@ -1,0 +1,24 @@
+.sr50-equipment-summary{grid-template-columns:minmax(0,1fr);gap:6px}
+.sr50-equipment-summary>div{padding:8px 4px;min-width:0}
+.sr50-equipment-summary strong{font-size:clamp(12px,4.4vw,20px);overflow-wrap:anywhere}
+.sr50-equipment-summary small{overflow-wrap:anywhere}
+.sr50-equipment-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto);gap:7px;align-items:stretch}
+.sr50-equipment .sr50-draw-control,.sr50-equipment .sr50-equipment-details{min-height:46px;padding:7px 10px;border-radius:8px;font-weight:800;white-space:normal;overflow-wrap:anywhere}
+.sr50-equipment .sr50-draw-control{background:linear-gradient(#155978,#153f59);border:1px solid #68dffc;color:#e8fbff}
+.sr50-equipment .sr50-draw-control.is-running{background:linear-gradient(#7c401a,#563019);border-color:#f4ad68;color:#ffecd8}
+.sr50-equipment .sr50-equipment-details{background:#26374b;border:1px solid #74879e;color:#e4effa;text-align:center}
+.sr50-equipment-controls .sr50-equipment-details{max-width:116px}
+.sr50-equipment-info{color:#b3c9de;line-height:1.35}
+.sr50-equipment-progress{height:5px;background:#2a4258;border-radius:6px;overflow:hidden}
+.sr50-equipment-progress i{display:block;height:100%;background:#65daee;transition:width .1s linear}
+.sr50-equipment .sr50-mounted-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:7px;align-items:center;text-align:left;border:1px solid #506882;border-radius:7px;background:#192a40;color:#dcecff;padding:7px;min-height:40px;overflow-wrap:anywhere}
+.sr50-equipment .sr50-mounted-row[aria-pressed=true]{border-color:#8dddf2;background:#21445b}.sr50-mounted-row span,.sr50-mounted-row b{color:#acdfff}
+.sr50-equipment-results summary{cursor:pointer;text-align:start;line-height:1.45;min-height:34px}
+.sr50-equipment-results summary small{margin-inline-start:5px;color:#afcbe1}.sr50-equipment-list-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.sr50-equipment-dialog{border:1px solid #638299;padding:0;border-radius:12px;background:#14243a;color:#e1effa;width:min(calc(100vw - 24px),500px);max-height:85dvh;overflow:auto;box-sizing:border-box;overscroll-behavior:contain}
+.sr50-equipment-dialog[open]{display:block}.sr50-equipment-dialog::backdrop{background:#030911bd}
+.sr50-equipment-dialog-body{display:grid;gap:9px;padding:10px}.sr50-equipment-dialog-body header{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left}
+.sr50-equipment-dialog-body header .sr50-equipment-details{min-width:44px;min-height:44px}.sr50-equipment-dialog small{line-height:1.4}
+@media(prefers-reduced-motion:reduce){.sr50-equipment-progress i{transition:none}}
+
+.sr50-equipment .sr50-mounted-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;width:100%;text-align:start;padding:7px 9px;border:1px solid #637f97;border-radius:7px;background:#1e3045;color:#e2f2ff;font-weight:bold}.sr50-mounted-toggle span{color:#afd4eb}#sr50-mounted-list{display:grid;gap:5px}.sr50-odds-row{display:grid;gap:2px;padding:5px 1px;border-top:1px solid #354d67}.sr50-odds-row strong{font-size:13px}
