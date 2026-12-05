@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
  DUNGEONS,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,dungeonTierOptions,dungeonAllowed,
- rewardDungeon,normalizeGrowth,equipAreaChip,
+ rewardDungeon,normalizeGrowth,
 } from '../src/games/star-breaker/core/growthV31.js';
 import {finishCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
@@ -27,7 +27,7 @@ test('existing dungeon IDs and clears are stable; old-tier choices contain clear
 
 test('five independent rewards use their existing inventories without inflating other resources',()=>{
  const ids=[1,2,3,4,5];
- let growth=normalized();
+ let growth=normalized({areaInventory:{expand:2,double:3,triple:4},areaSlots:['expand','double',null,null,null,null]});
  for(const id of ids){
   const r=rewardDungeon(growth,id,'run-'+id,now);
   assert.equal(r.awarded,true);
@@ -39,12 +39,15 @@ test('five independent rewards use their existing inventories without inflating 
  assert.equal(growth.relicTickets,60);
  assert.equal(growth.ascensionStones,1);
  assert.equal(growth.coins,100);
- assert.equal(growth.fusionCores,0);
- assert.deepEqual(growth.areaInventory,{expand:1,double:0,triple:0});
- assert.deepEqual(equipAreaChip(growth,0,'expand',now).areaSlots,['expand',null,null,null,null,null]);
- assert.equal(dungeonInfo(forKind(4,4)).chip,'expand');
- assert.equal(dungeonInfo(forKind(4,5)).chip,'double');
- assert.equal(dungeonInfo(forKind(4,8)).chip,'triple');
+ assert.equal(growth.fusionCores,1);
+ assert.deepEqual(growth.areaInventory,{expand:2,double:3,triple:4});
+ assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
+ for(const level of [1,4,5,8,10]){
+  const workshop=dungeonInfo(forKind(4,level));
+  assert.equal(workshop.reward,'합성 코어');
+  assert.equal(workshop.amount,1);
+ }
+ assert.equal(dungeonInfo(forKind(2)).reward,'승천 코어');
  assert.equal(dungeonInfo(forKind(2,10)).amount,4);
 });
 
@@ -61,9 +64,10 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  const lost=finishCampaign({growth}, {...trial,id:'loss',won:false},now);
  assert.equal(lost.growth.used[4],0);
  const won=finishCampaign({growth},trial,now);
- assert.equal(won.growth.areaInventory.expand,1);
+ assert.equal(won.growth.fusionCores,1);
+ assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
  assert.equal(won.growth.used[4],1);
- assert.equal(finishCampaign(won,trial,now).growth.areaInventory.expand,1);
+ assert.equal(finishCampaign(won,trial,now).growth.fusionCores,1);
 });
 
 test('old engine objectives remain intact and capture/shield modes are reachable',()=>{

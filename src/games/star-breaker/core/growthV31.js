@@ -51,6 +51,20 @@ export function normalizeParts(raw){
 export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);if(item&&optionKeys.includes(item.key))out[item.key]+=item.quality*OPTION_RANGES[item.key][1]/1000000;}return out;}
 export function equipPart(raw,slot,key,now=Date.now()){const p=normalizeGrowth(raw,now);if(Number.isInteger(slot)&&slot>=0&&slot<8&&(key===null||p.partInventory[slot].some(v=>v.id===key)))p.partEquipped[slot]=key;return p;}
 function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
+export function lowQualityEquipmentIds(raw,now=Date.now()){
+ const p=normalizeGrowth(raw,now);
+ return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
+}
+export function sellLowQualityEquipment(raw,expectedIds,now=Date.now()){
+ const p=normalizeGrowth(raw,now),ids=lowQualityEquipmentIds(p,now),expected=new Set(expectedIds);
+ if(ids.length!==expected.size||ids.some(id=>!expected.has(id)))return {growth:p,sold:0};
+ for(let i=0;i<p.partInventory.length;i++)p.partInventory[i]=p.partInventory[i].filter(item=>{
+  if(!expected.has(item.id))return true;
+  recyclePart(p);return false;
+ });
+ return {growth:p,sold:ids.length};
+}
+
 export function sellPart(raw,slot,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(p.partEquipped[slot]===id||!p.partInventory[slot]?.some(v=>v.id===id))return p;p.partInventory[slot]=p.partInventory[slot].filter(v=>v.id!==id);recyclePart(p);return p;}
 export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,p.relicTickets,nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
@@ -72,7 +86,7 @@ export const DUNGEONS=[
  {name:'연구 기지',reward:'연구 포인트',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
  {name:'보급 기지',reward:'골드',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
  {name:'부하 훈련소',reward:'승천 코어',mode:'capture',desc:'제한시간 내 목표 부하 포획',legacyKind:2},
- {name:'기체 부품 정비소',reward:'영역 확장 칩',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
+ {name:'기체 부품 정비소',reward:'합성 코어',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
 ];
 export const dungeonId=(difficulty,index)=>(difficulty-1)*5+DUNGEONS[index].legacyKind+1;
 export function dungeonTierOptions(raw,index,now=Date.now()){
@@ -130,10 +144,9 @@ export function dungeonInfo(id){
  if(n<1||n>5*DUNGEON_MAX_LEVEL)return null;
  const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);
  if(!d)return null;
- const chip=kind===4?(difficulty<=4?'expand':difficulty<=7?'double':'triple'):null;
  const goal=d.mode==='kills'?25+difficulty*10:d.mode==='capture'?2+Math.ceil(difficulty/2):0;
  const amount=kind===0?60*difficulty:kind===1?30*difficulty:kind===2?Math.ceil(difficulty/3):kind===3?100*difficulty:1;
- return {...d,id:n,kind,difficulty,reward:chip?AREA_NAMES[chip]:d.reward,chip,time:60,goal,amount};
+ return {...d,id:n,kind,difficulty,time:60,goal,amount};
 }
 export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
 export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
@@ -143,7 +156,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(d.kind===0)p.relicTickets+=d.amount;
  if(d.kind===2)p.ascensionStones+=d.amount;
  if(d.kind===3)p.coins+=d.amount;
- if(d.chip)p.areaInventory[d.chip]+=d.amount;
+ if(d.kind===4)p.fusionCores+=d.amount;
  return {growth:p,tickets:0,points:d.kind===1?d.amount:0,awarded:true};
 }
 export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=p.followers.find(v=>v.id===id);return u?[{...u,followerId:u.id,colorId:u.type,level:followerLevel(u.xp),shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}

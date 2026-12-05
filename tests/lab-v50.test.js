@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {labInstantQuote,finishLabResearchNow} from '../src/games/star-breaker/core/labV50.js';
 import test from 'node:test';
 import {normalizeCampaign, bonuses, upgradePrice} from '../src/games/star-breaker/core/campaignV30.js';
 import {storagePrice, productionInfo} from '../src/games/star-breaker/core/economyV36.js';
@@ -105,4 +106,22 @@ test('at-cap tracks and obsolete equipment draw time are not orderable', () => {
   const running = scheduleLabResearch(old,'stat:crit',time);
   assert.equal(labQuote(running,'stat:crit'),null);
   assert.equal(scheduleLabResearch(running,'stat:crit',time+1),running);
+});
+
+test('instant research charges the live quote and starts only the queued job at confirmation',()=>{
+ let p=scheduleLabResearch(newCampaign({growth:{coins:500}}),'stat:damage',time);
+ p=scheduleLabResearch(p,'stat:damage',time+1);
+ const original=readLabSchedule(p).active,queued=readLabSchedule(p).queued;
+ const approved=labInstantQuote(p,time+1000);
+ assert.equal(approved.maxGold,145);
+ assert.equal(finishLabResearchNow(p,approved,time),p);
+ const t=time+1951,result=finishLabResearchNow(p,approved,t);
+ assert.equal(result.permanent.damage,1);assert.equal(result.growth.coins,359);
+ assert.equal(readLabSchedule(result).active.endsAt,t+queued.durationMs);
+ assert.equal(readLabSchedule(result).queued,null);
+ assert.equal(finishLabResearchNow(result,approved,t+1),result);
+ const natural=finishLabResearchNow(p,approved,original.endsAt);
+ assert.equal(natural.growth.coins,500);assert.equal(natural.permanent.damage,1);
+ assert.equal(readLabSchedule(natural).active.endsAt,original.endsAt+queued.durationMs);
+ assert.equal(finishLabResearchNow(natural,approved,original.endsAt+1),natural);
 });

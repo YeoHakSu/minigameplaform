@@ -40,3 +40,17 @@ test('mounted equipment remains first in both sorts; inventory source is not mut
  assert.deepEqual(sortEquipmentEntries(parts,'a','name',(a,b)=>a.id.localeCompare(b.id)).map(x=>x.id),['a','m','z']);
  assert.equal(parts[0].id,'z');
 });
+
+test('v54 auto-sale preview applies across slots, protects equipped/threshold items, and costs no ticket', async()=>{
+ const {lowQualityEquipmentIds,sellLowQualityEquipment}=await import('../src/games/star-breaker/core/growthV31.js');
+ const item=(id,quality)=>({id,key:'boss',quality});
+ const seed=normalizeGrowth({partsV48:true,relicTickets:7,coins:10,partAutoSale:true,partSaleQuality:80,partInventory:[[item('equipped',21),item('below',53),item('equal',80)],[item('other-slot',1)]],partEquipped:['equipped']});
+ const preview=lowQualityEquipmentIds(seed);
+ assert.deepEqual(new Set(preview),new Set(['below','other-slot']));
+ assert.equal(lowQualityEquipmentIds({...seed,partAutoSale:false}).length,0);
+ assert.equal(sellLowQualityEquipment({...seed,partSaleQuality:30},preview).sold,0);
+ const {growth,sold}=sellLowQualityEquipment(seed,preview);
+ assert.equal(sold,2);assert.equal(growth.relicTickets,7);assert.equal(growth.coins,12);assert.equal(growth.partRecycled,2);
+ assert.deepEqual(new Set(growth.partInventory.flat().map(x=>x.id)),new Set(['equipped','equal']));
+ assert.equal(seed.partInventory.flat().length,4);
+});

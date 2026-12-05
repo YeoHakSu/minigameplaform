@@ -57,3 +57,19 @@
 .sr51-dungeon-outcome-reward>b{color:var(--sr51-dungeon-accent);font-size:21px;font-variant-numeric:tabular-nums}
 .sr51-dungeon-result-layer .v20-result{margin-top:5px}
 @media(max-width:350px){.sr50-dungeon-card{padding:9px}.sr51-dungeon-card-name>strong{font-size:15px}}
+
+/* Five compact choices share a single action panel below. */
+.sr54-dungeon-rows{display:grid;gap:4px}
+.sr54-dungeon-row{
+ appearance:none;display:grid;grid-template-columns:31px minmax(0,1fr) minmax(0,42%);
+ align-items:center;gap:6px;width:100%;min-height:41px;padding:3px 8px;
+ color:#ecf2fc;background:rgba(var(--sr51-dungeon-tint),.08);
+ border:1px solid rgba(var(--sr51-dungeon-tint),.22);border-radius:7px;text-align:start;font:inherit;line-height:1.2;
+}
+.sr54-dungeon-row[aria-pressed="true"]{
+ background:rgba(var(--sr51-dungeon-tint),.19);border-color:rgba(var(--sr51-dungeon-tint),.58);
+}
+.sr54-dungeon-row>strong{font-size:13px;overflow-wrap:anywhere}
+.sr54-dungeon-row>small{color:var(--sr51-dungeon-accent);font-size:11px;text-align:end;overflow-wrap:anywhere}
+.sr54-dungeon-row:focus-visible{outline:2px solid var(--sr51-dungeon-accent);outline-offset:2px}
+.sr54-dungeon-detail{gap:7px}

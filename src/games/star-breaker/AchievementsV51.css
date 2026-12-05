@@ -1,5 +1,31 @@
 /* Muted sector palettes, with readable category icons and no decorative rules. */
-.v51-achievements .v46-ach-list { gap: 7px; }
+/* Only the cards scroll; the title, accessible dismissal and bulk claim are always reachable. */
+.v46-achievements.v47-achievements.v51-achievements {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 90dvh;
+  overflow: hidden;
+}
+.v51-achievements > header,
+.v51-achievements > .v51-ach-bulk { flex: none; }
+.v51-achievements > header .v54-ach-close {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  flex: none;
+}
+.v51-achievements .v46-ach-list {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  gap: 7px;
+  margin-block-end: 0;
+}
+.v51-achievements .v46-ach-list:focus-visible {
+  outline: 2px solid #c2e0fb;
+  outline-offset: 2px;
+}
 .v51-achievements .v46-ach-list .v51-ach-row {
   --ach-surface: #2e2930;
   --ach-icon-bg: #443741;

@@ -18,9 +18,9 @@ function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);}
 function metal(ctx,x,y,r){const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#8395b2');g.addColorStop(.27,'#34485f');g.addColorStop(.6,'#15283f');g.addColorStop(1,'#415976');return g;}
 // Six logical sectors retain the exact combat angles; tiny gaps are visual only.
 export function sectorPaint(e,i){
- const a=sectorAngle(i),layer=i>=3?1:0,{inner,outer}=sectorBands(e)[layer],slots=sectorSlots(e,a,layer),units=e.fleet.units,chip=e.campaign?.growth?.areaSlots?.[i];
+ const a=sectorAngle(i),layer=i>=3?1:0,{inner,outer}=sectorBands(e)[layer],slots=sectorSlots(e,a,layer),units=e.fleet.units;
  const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?(e.legacyFollowerPresentation&&m.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:[followerVisualInk(m.id)]):[];}))];
- return {a,layer,inner,outer,chip,colors};
+ return {a,layer,inner,outer,colors};
 }
 function wedge(ctx,x,y,inner,outer,lo,hi){
  ctx.beginPath();ctx.arc(x,y,outer,lo,hi);ctx.arc(x,y,inner,hi,lo,true);ctx.closePath();
@@ -29,7 +29,7 @@ export function drawBase(ctx,e){
  const {x,y}=e.player;
  ctx.save();
  if(e.showSectors!==false)for(let i=0;i<6;i++){
-  const {a,layer,inner,outer,chip,colors}=sectorPaint(e,i),gap=.026,lo=a-Math.PI/3+gap,hi=a+Math.PI/3-gap,ink=colors.length?colors:['#7288a0'];
+  const {a,layer,inner,outer,colors}=sectorPaint(e,i),gap=.026,lo=a-Math.PI/3+gap,hi=a+Math.PI/3-gap,ink=colors.length?colors:['#7288a0'];
   // Flat translucent fill, no radial spokes or stripes. Fused abilities get distinct color blocks.
   for(let j=0;j<ink.length;j++){
    const left=lo+(hi-lo)*j/ink.length,right=lo+(hi-lo)*(j+1)/ink.length,c=ink[j];
@@ -37,10 +37,6 @@ export function drawBase(ctx,e){
    ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.globalAlpha=colors.length?.82:.25;ctx.beginPath();ctx.arc(x,y,outer-2,left,right);ctx.stroke();
   }
   ctx.globalAlpha=colors.length?.45:.18;ctx.strokeStyle=ink[0];ctx.lineWidth=1.15;wedge(ctx,x,y,inner+2,outer-2,lo,hi);ctx.stroke();
-  if(chip==='expand'){
-   ctx.globalAlpha=.65;ctx.strokeStyle=ink[0];ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,outer+3,a-Math.PI*5/12,a+Math.PI*5/12);ctx.stroke();
-  }
-  if(chip){ctx.globalAlpha=1;ctx.fillStyle='#d0efff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(chip==='triple'?'×3':chip==='double'?'×2':'+15°',x+Math.cos(a+.55)*(outer-13),y+Math.sin(a+.55)*(outer-13));}
  }
  for(let i=0;i<6;i++){
   const p=portPosition(e,i),u=e.fleet.units.find(v=>v.slot===i),open=i<(e.slotCapacity??6);

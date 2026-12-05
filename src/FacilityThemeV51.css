@@ -125,3 +125,17 @@ body:has(.sr51-equipment-page){overflow:hidden;overscroll-behavior:none}
 .sr51-themed[data-facility=followers] :is(.sr40-tile,.sr41-slot,.sr40-input,.sr40-result){
  background:color-mix(in srgb,var(--unit-color,#9caecc) 8%,var(--sr51-surface))
 }
+
+/* V54: the four facility exits use the daily-dungeon button's shared appearance. */
+.sr36-facility-page.sr51-themed>.sr38-return.sr54-return{
+ background:#142322f7;border:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+}
+.sr36-facility-page.sr51-themed>.sr38-return.sr54-return button{
+ width:min(100%,520px);height:52px;min-height:52px;
+ border:0;border-radius:10px;background:#283b36;color:#eff5f0;font-size:16px;font-weight:800;box-shadow:none;
+}
+.sr36-facility-page.sr51-themed[data-facility=shop]>.sr38-return.sr54-return,
+.sr36-facility-page.sr51-themed[data-facility=relics]>.sr38-return.sr54-return{
+ position:relative;inset:auto;flex:none;
+}
+.sr36-facility-page.sr51-themed[data-facility=shop]{padding-bottom:0}

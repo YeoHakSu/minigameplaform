@@ -11,3 +11,5 @@
 .sr50-lab-card button{display:grid;place-content:center;gap:2px;overflow-wrap:anywhere;padding:4px}
 .sr50-lab-card button small{white-space:nowrap}
 .sr50-lab-insufficient{color:#ffcb96}
+.sr50-lab-card button.sr54-lab-primary:enabled{background:#315977;border-color:#527f9f;color:#f1f7ff;font-weight:850}
+.sr50-lab-timeline .sr54-lab-instant{width:max-content;max-width:100%;justify-self:end;background:#edd59f;color:#3b2a13;border:0;border-radius:8px;min-height:38px;padding:4px 9px;font-weight:800;overflow-wrap:anywhere}

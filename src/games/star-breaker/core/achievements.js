@@ -28,7 +28,7 @@ const account=[
  ['veteran','백전노장','Lv.100 부하 6기 보유',6,p=>followers(p).filter(v=>v.xp>=247500).length],
  ['stars','성단','부하 승천 합계 30회',30,p=>followers(p).reduce((s,v)=>s+num(v.stars),0)],
  ['formation','편대 완성','6개 부하 슬롯 장착',6,p=>arr(g(p).formation).filter(Boolean).length],
- ['chips','영역 확장','영역 칩 6개 장착',6,p=>arr(g(p).areaSlots).filter(Boolean).length],
+ ['chips','정비소 정복','기체 부품 정비소 10단계 클리어',10,p=>Math.max(num(g(p).clears?.[4]),arr(g(p).areaSlots).filter(Boolean).length===6?10:0)],
  ['draw','유물 탐사','누적 유물 뽑기권 10,000장 사용',10000,p=>num(g(p).partDraws)],
  ['extra','뜻밖의 발견','추가 유물 100개 획득',100,p=>num(g(p).partExtra)],
  ['sell','재활용 전문가','유물 1,000개 판매',1000,p=>num(g(p).partRecycled)],

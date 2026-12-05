@@ -30,19 +30,25 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const pending = ACHIEVEMENTS.filter(a => rank(a) === 0);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
   const format = new Intl.NumberFormat(locale);
+  const closeOnEscape = event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
   return <div className="v20-overlay">
-    <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적">
+    <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
       <header>
         <div>
           <h2>🏆 업적</h2>
           <p>{earnedCount} / {ACHIEVEMENTS.length} 달성 · 미수령 {pending.length}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="닫기">×</button>
+        <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
       </header>
       <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
         ◆ {format.format(pending.reduce((sum,a) => sum + achievementReward(a.id), 0))} · 모든 보상 받기
       </button>
-      <div className="v46-ach-list">
+      <div className="v46-ach-list" tabIndex={0}>
         {[...ACHIEVEMENTS].sort((a,b) => rank(a) - rank(b)).map(a => {
           const status = rank(a) === 0 ? 'ready' : rank(a) === 2 ? 'claimed' : 'pending';
           const category = achievementCategory(a.id);
@@ -62,7 +68,6 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
           </article>;
         })}
       </div>
-      <button type="button" className="start-button" onClick={onClose}>닫기</button>
     </div>
   </div>;
 }

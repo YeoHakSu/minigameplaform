@@ -71,3 +71,16 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
 .sr51-xp-stock{display:grid;gap:5px;margin-top:8px;padding:7px;border-radius:7px;background:#223951}
 .sr51-xp-stock-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sr51-xp-stock-row button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* V54: side navigation leaves the purchase tray at full width. */
+.sr52-shop{
+ grid-template-columns:clamp(61px,19vw,108px) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) auto;column-gap:7px;row-gap:7px;
+}
+.sr52-shop-tabs{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-self:start;gap:5px;}
+.sr52-shop-list{grid-column:2;grid-row:1;min-width:0}
+.sr52-shop-tray{grid-column:1/-1;grid-row:2}
+.sr52-shop-tabs button{min-height:42px;font-size:clamp(10px,3vw,13px)}
+.sr52-shop-row{grid-template-columns:34px minmax(0,1fr) auto;padding:5px 7px;gap:5px}
+.sr52-shop-row>.sr51-facility-icon{width:32px;height:32px}
+.sr52-shop-price{font-size:clamp(12px,3.5vw,15px)}
+.sr52-shop-name strong{font-size:clamp(12px,3.5vw,15px)}

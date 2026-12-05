@@ -121,3 +121,20 @@ export function cancelQueuedLabResearch(raw, now = Date.now()) {
   campaign.labV50 = { ...schedule, queued: null };
   return campaign;
 }
+export const LAB_INSTANT_GOLD_PER_SECOND = 5;
+export function labInstantQuote(campaign, now = Date.now()) {
+ const job=readLabSchedule(campaign).active;
+ if(!job||!Number.isSafeInteger(now)||job.endsAt<=now||job.level!==labTechLevel(campaign,job.id)+1)return null;
+ return {id:job.id,level:job.level,endsAt:job.endsAt,maxGold:Math.ceil((job.endsAt-now)*LAB_INSTANT_GOLD_PER_SECOND/1000)};
+}
+export function finishLabResearchNow(raw,approval,now=Date.now()){
+ const schedule=readLabSchedule(raw),job=schedule.active;
+ if(!job||!approval||!Number.isSafeInteger(now)||!Number.isSafeInteger(approval.maxGold)||approval.maxGold<1||job.id!==approval.id||job.level!==approval.level||job.endsAt!==approval.endsAt)return raw;
+ if(now>=job.endsAt)return settleLabResearch(raw,now);
+ const live=labInstantQuote(raw,now),campaign=normalizeCampaign(raw);
+ if(!live||live.maxGold>approval.maxGold||campaign.growth.coins<live.maxGold)return raw;
+ campaign.growth.coins-=live.maxGold;campaign.labV50=schedule;
+ complete(campaign,{...job,endsAt:now});
+ schedule.active=schedule.queued?{...schedule.queued,endsAt:now+schedule.queued.durationMs}:null;schedule.queued=null;
+ return campaign;
+}

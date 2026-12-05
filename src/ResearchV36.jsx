@@ -5,11 +5,13 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
   LAB_DISCOUNT_STEP, LAB_TECHS, getLabTech, labQuote, labTechLevel, readLabSchedule,
-  scheduleLabResearch, cancelQueuedLabResearch
+  scheduleLabResearch, cancelQueuedLabResearch, labInstantQuote, finishLabResearchNow
 } from './games/star-breaker/core/labV50.js';
 import './ResearchV50.css';
 
 const strings = {
+  instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
+  cap: ['최대 {gold}골드를 사용합니다. 남은 시간이 줄면 실제 비용도 낮아집니다.','Spend up to {gold} gold. The cost falls as time runs down.','最大{gold}ゴールドを使います。残り時間が減ると費用も下がります。','最多消耗 {gold} 金币。剩余时间越少，费用越低。','Se gastarán hasta {gold} de oro. El coste baja con el tiempo restante.','Dépensez jusqu’à {gold} pièces d’or. Le coût baisse avec le temps restant.','Kostet bis zu {gold} Gold. Bei kürzerer Restzeit sinken die Kosten.','Gaste até {gold} de ouro. O custo diminui com o tempo restante.'],
   intro: ['게임을 종료해도 연구는 계속됩니다. 진행 중인 연구의 다음 레벨 1개를 예약할 수 있습니다.', 'Research continues offline. You can queue one more level of the active project.', 'オフラインでも研究は継続します。進行中の研究の次のレベルを1つ予約できます。', '离线期间研究也会继续。可预约当前研究的下一级。', 'La investigación continúa sin conexión. Puedes poner en cola un nivel más del proyecto activo.', 'La recherche continue hors ligne. Vous pouvez programmer un niveau supplémentaire du projet en cours.', 'Forschung läuft offline weiter. Du kannst eine weitere Stufe des laufenden Projekts vormerken.', 'A pesquisa continua offline. Você pode colocar mais um nível da pesquisa ativa na fila.'],
   idle: ['진행 중인 연구 없음', 'No research in progress', '進行中の研究なし', '没有正在进行的研究', 'Sin investigación en curso', 'Aucune recherche en cours', 'Keine laufende Forschung', 'Nenhuma pesquisa em andamento'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
@@ -65,7 +67,7 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
       <span>→</span>
       <div><small>다음 효과</small><strong>{level===cap?'최대':effectLabel(campaign,tech,level+1,locale)}</strong></div>
     </div>
-    <button type="button" disabled={!canPay} onClick={()=>choose(id)}>
+    <button type="button" className="sr54-lab-primary" disabled={!canPay} onClick={()=>choose(id)}>
       <strong>{action}</strong>{quote&&<small>◆ {quote.paid.toLocaleString(locale)} · ◷ {clock(quote.durationMs)}</small>}
     </button>
     {quote&&!canPay&&<small className="sr50-lab-insufficient">{get('insufficient',locale)}</small>}
@@ -73,7 +75,7 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
 }
 const ResearchCard = localized(ResearchCardContent);
 
-function Research({locale='ko', p, now=Date.now(), onChange, tab}) {
+function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
   const state=useRef(p);
   state.current=p;
   if (tab!=='upgrade') return null;
@@ -86,6 +88,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab}) {
   const choose = id => apply(campaign=>scheduleLabResearch(campaign,id));
   const schedule = readLabSchedule(p);
   const { active, queued } = schedule;
+  const shownInstant=labInstantQuote(p,now),canFinish=shownInstant&&p.growth.coins>=shownInstant.maxGold;
+  const instant=()=>{
+    const current=state.current,approval=labInstantQuote(current,Date.now());
+    if(!shownInstant||!approval||approval.id!==shownInstant.id||approval.level!==shownInstant.level||approval.endsAt!==shownInstant.endsAt||approval.maxGold>shownInstant.maxGold||current.growth.coins<approval.maxGold)return;
+    askConfirm(get('instant',locale),get('cap',locale).replace('{gold}',approval.maxGold.toLocaleString(locale)),()=>{
+      (onResearchUpdate||apply)(value=>finishLabResearchNow(value,approval,Date.now()));
+    },get('instant',locale));
+  };
   const groups = [
     ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id.startsWith('stat:'))],
     ['유물 연구', LAB_TECHS.filter(t=>t.id.startsWith('relic:'))],
@@ -99,6 +109,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab}) {
           <div className="sr50-lab-run"><div><small>{get('active',locale)}</small><strong>{techName(getLabTech(active.id),locale)} · Lv.{active.level.toLocaleString(locale)}</strong></div>
             <b data-lab-remaining>{clock(active.endsAt-now)}</b></div>
           <progress max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
+          {shownInstant&&askConfirm&&<button type="button" className="sr54-lab-instant" disabled={!canFinish} onClick={instant}>{get('instant',locale)} · ◇ {shownInstant.maxGold.toLocaleString(locale)}</button>}
         </> : <small>{get('idle',locale)}</small>}
         {queued&&<div className="sr50-lab-run sr50-lab-queue" data-lab-queue>
           <div><small>{get('queued',locale)}</small><strong>{techName(getLabTech(queued.id),locale)} · Lv.{queued.level.toLocaleString(locale)} · {clock(queued.durationMs)}</strong></div>

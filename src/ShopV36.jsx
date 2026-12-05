@@ -9,8 +9,7 @@ import './ShopV51.css';
 const icons={
  randomFollower:['fleet','#a0bfcb'],chosenFollower:['fleetPick','#8cb5c3'],
  xp1000:['exp','#a4cba9'],xp5000:['exp','#b6a1cd'],stone:['core','#b2a0ca'],
- fusionCore:['core','#a6c1b0'],expand:['chip','#caa186'],double:['chip','#a3bcb0'],
- triple:['chip','#b2a2c6'],points:['token','#9fc9cb'],relic:['ticket','#b6a3d2'],
+ fusionCore:['core','#a6c1b0'],points:['token','#9fc9cb'],relic:['ticket','#b6a3d2'],
  startGold:['coin','#d5ba88']
 };
 function Shop({locale='ko',p,now,onChange,askConfirm}){
@@ -44,7 +43,6 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
     const left=product.limit?Math.max(0,product.limit-shopUsed(p,key,now)):null;
     const [kind,paint]=icons[key]||['crate','#b5c4cd'];
     const description=Object.hasOwn(XP_TICKETS,key)?t('stock',{n:number(stock)})+' · '+t('stockHelp')
-     :['expand','double','triple'].includes(key)?'보유 '+p.growth.areaInventory[key]+' · 격납고에서 장착'
      :key==='startGold'?'새 스테이지 시작 시 1개 자동 사용'
      :key==='stone'?t('stockParts',{n:number(p.growth.ascensionStones)})
      :key==='fusionCore'?t('stockParts',{n:number(p.growth.fusionCores)})
