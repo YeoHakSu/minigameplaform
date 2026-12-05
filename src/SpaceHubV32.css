@@ -110,3 +110,27 @@
 
 /* V46 preview leaves room for short decorative combat traces, without enlarging the game hull. */
 @media (orientation:portrait){.sr34-entry-ship{width:min(88vw,340px,39dvh)}}
+
+/* V47 compact header, independent mission, and six radial facilities. */
+.sr36-production.sr47-production{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:5px 6px;margin:4px 0}
+.sr47-production>.sr47-prod-data:first-child{display:grid;gap:3px;min-width:0}
+.sr47-prod-data>div:first-child{display:flex;align-items:center;gap:4px;flex-wrap:wrap;line-height:1.1}
+.sr47-prod-data strong{font-size:11px}.sr47-prod-data small{font-size:9px;white-space:nowrap}
+.sr47-prod-data .sr36-production-amounts{justify-content:space-between;gap:3px;font-size:10px;white-space:nowrap}
+.sr47-production>button{min-height:34px;white-space:nowrap;padding:4px 6px;font-size:11px}
+.sr47-production .sr47-mission{background:#2a3040;border-color:#ab915d;color:#f3d6a0}
+.sr47-stage{margin:4px 0 0!important}.sr47-stage .sr32-stage-select button{min-height:32px;padding:3px 5px}
+.sr47-stage-info{font-size:13px!important;font-weight:800;letter-spacing:.7px}
+.sr33-home .sr32-hub{max-width:min(620px,100%);aspect-ratio:340/350}
+.sr33-home .sr32-hub .sr34-map-ship{top:50%;width:60%;z-index:1}
+.sr33-home .sr32-core-hit{top:37%;left:35%;width:30%;height:26%}
+.sr33-home .sr32-facility{width:25%;max-width:145px}.sr33-home .sr32-facility svg{width:94%}
+.sr33-home .sr32-facility span{font-size:clamp(10px,3vw,15px);padding:3px 5px}
+.sr47-start{display:block;width:100%;min-height:43px;margin:1px 0 4px!important;font-size:17px}
+@media(max-height:670px) and (orientation:portrait){.sr33-home .sr32-hub{max-width:min(100%,max(264px,calc((100dvh - 174px)*.9714)))}}
+@media(orientation:landscape) and (max-height:470px){.sr33-home .sr32-hub{max-width:330px}}
+.sr47-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sr47-parts button{min-width:0;min-height:70px;border:1px solid #566782;background:#17283c;color:#ddedfa;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px}
+.sr47-parts button[aria-pressed=true]{border-color:#d9b7ff;background:#302c4d}.sr47-parts b{color:#d9b7ff;font-size:21px;line-height:1.2}.sr47-parts strong{font-size:11px}.sr47-parts small{font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.sr47-draws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.sr47-draws button,.sr47-equip button{background:#214b70;border:1px solid #6c9cbf;color:#e6f5ff;border-radius:5px;padding:8px 3px;font-size:12px;min-height:35px}.sr47-equip{display:grid;gap:4px}
+.sr47-equip>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:5px 7px;border:1px solid #3d536d;border-radius:5px;background:#142336}.sr47-equip>div[data-equipped=true]{border-color:#ab91d6}.sr47-equip>div small{display:block;color:#abc5dc}.sr47-equip button{padding:5px 9px}
