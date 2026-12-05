@@ -1,24 +1,22 @@
-import React,{useState} from 'react';
-import {PARTS,RELIC_TYPES,OPTION_RANGES,normalizeGrowth,drawParts,equipPart,partTotals} from './games/star-breaker/core/growthV31.js';
-const label=Object.fromEntries(RELIC_TYPES.map(([k,,n])=>[k,n]));
-const fmt=(k,v)=>'+'+Number((v/100).toFixed(2))+(k==='crit'?'%p':'%');
-const box={padding:8,border:'1px solid #50647e',background:'#152439',borderRadius:7,display:'grid',gap:6};
+import React,{useState,useRef,useEffect} from 'react';
+import {PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,partTotals,relicLabEffects} from './games/star-breaker/core/growthV31.js';
+const options=Object.fromEntries(PART_OPTIONS.map(v=>[v[0],v])),fmt=n=>Number(n.toFixed(3))+'%',effect=item=>fmt(options[item.key][2]*item.quality/100);
 export default function PartsV47({value,onChange,now}){
- const p=normalizeGrowth(value.growth,now),[slot,setSlot]=useState(0),[order,setOrder]=useState('quality'),[details,setDetails]=useState(false),[skip,setSkip]=useState(true),[reveal,setReveal]=useState(false);
- const total=partTotals(p),inventory=p.partInventory[slot],active=p.partEquipped[slot],last=p.lastPartDraw;
- const draw=n=>{const g=drawParts(p,n,Date.now());if(g.lastPartDraw.count){onChange({...value,growth:g});setReveal(!skip);}};
- const equip=k=>onChange({...value,growth:equipPart(p,slot,k,Date.now())});
- const entries=Object.entries(inventory).sort(([a,x],[b,y])=>order==='option'?label[a].localeCompare(label[b],'ko'):y/OPTION_RANGES[b][1]-x/OPTION_RANGES[a][1]);
- return <div style={{display:'grid',gap:8}}>
- <div className="sr35-relic-summary"><div><small>장비 뽑기권</small><strong>✧ {p.relicTickets.toLocaleString()}</strong></div><div><small>장착 부위</small><strong>{p.partEquipped.filter(Boolean).length}/8</strong></div></div>
- <small>매분 1장 생산 · 하루 1,440장 · 최대 24시간 보관</small>
- <div className="sr47-draws">{[1,10,100,1000].map(n=><button key={n} disabled={p.relicTickets<n} onClick={()=>draw(n)}>{n.toLocaleString()}회</button>)}</div>
- <label style={{fontSize:11}}><input type="checkbox" checked={skip} onChange={e=>{setSkip(e.target.checked);setReveal(false);}}/> 뽑기 연출 생략</label>
- {last?.count>0&&<div style={box} role="status"><strong>{last.count.toLocaleString()}회 뽑기 · 최고 기록 {last.improved}개 갱신</strong><small>자동 재활용 {last.recycled}개 · 골드 +{last.recycled}</small>{last.last&&(skip||reveal)&&<small>최근 획득 · {PARTS[last.last.slot][1]} / {label[last.last.key]} {fmt(last.last.key,last.last.value)}</small>}{!skip&&reveal&&<button onClick={()=>setReveal(false)}>결과 닫기</button>}</div>}
- <div className="sr47-parts">{PARTS.map(([id,name,sym],i)=>{const k=p.partEquipped[i],v=p.partInventory[i][k];return <button key={id} aria-pressed={slot===i} onClick={()=>setSlot(i)}><b>{sym}</b><strong>{name}</strong><small>{k?label[k]:'미장착'}</small>{k&&<small>{fmt(k,v)}</small>}</button>})}</div>
- <div style={box}><strong>{PARTS[slot][1]} · 보관 옵션 {entries.length}/10</strong><small>각 부위·옵션의 최고 수치만 보관합니다. 같은 옵션은 자동으로 상위 수치 적용, 다른 옵션은 선택 장착합니다.</small><select aria-label="옵션 정렬" value={order} onChange={e=>setOrder(e.target.value)}><option value="quality">최대 수치 대비 품질순</option><option value="option">옵션 이름순</option></select>
- <div className="sr47-equip">{entries.map(([k,v])=><div key={k} data-equipped={active===k}><div><strong>{label[k]} {fmt(k,v)}</strong><small>최대 {fmt(k,OPTION_RANGES[k][1])} · 품질 {Math.round(v/OPTION_RANGES[k][1]*100)}%</small></div><button disabled={active===k} onClick={()=>equip(k)}>{active===k?'장착 중':'장착'}</button></div>)}</div>{!entries.length&&<small>뽑기를 통해 이 부위의 장비를 획득하세요.</small>}{active&&<button onClick={()=>equip(null)}>장착 해제</button>}</div>
- <div style={box}><strong>장착 장비 총 효과</strong>{RELIC_TYPES.filter(([k])=>total[k]>0).map(([k,,name])=><small key={k}>{name} · {fmt(k,Math.round(total[k]*10000))}</small>)}{!p.partEquipped.some(Boolean)&&<small>장착한 장비가 없습니다.</small>}<small>누적 뽑기 {p.partDraws.toLocaleString()} · 자동 재활용 {p.partRecycled.toLocaleString()}</small>{p.partMigrationRefund>0&&<small>기존 유물 전환 보상: 뽑기권 {p.partMigrationRefund.toLocaleString()}장 지급 완료</small>}</div>
- <button onClick={()=>setDetails(v=>!v)}>{details?'확률·수치 범위 닫기':'확률·수치 범위 보기'}</button>{details&&<div style={box}><small>8부위 각각 12.5% · 10옵션 각각 10% · 부위와 옵션은 독립 추첨</small><small>수치는 범위 안에서 낮은 값이 더 자주 나오도록 추첨됩니다.</small>{RELIC_TYPES.map(([k,,name])=><small key={k}>{name} {fmt(k,OPTION_RANGES[k][0])} ~ {fmt(k,OPTION_RANGES[k][1])}</small>)}</div>}
+ const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab),[slot,setSlot]=useState(0),[details,setDetails]=useState(false),[sort,setSort]=useState('quality'),[clock,setClock]=useState(Date.now()),lock=useRef(0);
+ useEffect(()=>{const t=setInterval(()=>setClock(Date.now()),100);return()=>clearInterval(t)},[]);
+ const remaining=Math.max(0,Math.max(lock.current,p.partDrawUntil)-Math.max(now,clock)),busy=remaining>0,last=p.lastPartDraw,total=partTotals(p),active=p.partEquipped[slot],entries=[...p.partInventory[slot]].sort((a,b)=>sort==='quality'?b.quality-a.quality:options[a.key][1].localeCompare(options[b.key][1],'ko')||b.quality-a.quality);
+ const update=g=>onChange({...value,growth:g});
+ const draw=()=>{const t=Date.now();if(t<Math.max(lock.current,p.partDrawUntil))return;const g=drawParts(p,lab.batch,t);if(g.lastPartDraw.count){lock.current=g.partDrawUntil;setClock(t);update(g);}};
+ return <div className="sr48-relic">
+ <div className="sr35-relic-summary"><div><small>유물 뽑기권</small><strong>✧ {p.relicTickets.toLocaleString()}</strong></div><div><small>장착 부위</small><strong>{p.partEquipped.filter(Boolean).length}/8</strong></div></div>
+ <small>매분 1장 · 24시간 보관 · 최소 품질 {lab.quality}%</small>
+ <button className="sr48-draw" disabled={busy||!p.relicTickets} onClick={draw}>{busy?'유물 탐색 중 · '+(remaining/1000).toFixed(1)+'초':'✧ 유물 '+Math.min(lab.batch,p.relicTickets)+'개 뽑기'}</button>
+ {busy?<div className="sr48-reveal" role="status"><span>◈ ◇ ◈</span><strong>유물 탐색 중</strong><div className="sr48-progress"><i style={{width:100*Math.max(0,1-remaining/lab.duration)+'%'}}/></div></div>:last?.count>0&&<div className="sr48-box"><strong>획득 {last.received??last.count}개 · 판매 {last.recycled}개</strong><small>골드 +{Number((last.gold??last.recycled).toFixed(2))}</small><div className="sr48-rolls">{last.items?.map((it,i)=><small key={i}>{PARTS[it.slot][1]} · {options[it.key]?.[1]} · {it.quality}%</small>)}</div></div>}
+ <div className="sr48-box"><label><input disabled={busy} type="checkbox" checked={p.partAutoSale} onChange={e=>update({...p,partAutoSale:e.target.checked})}/> 품질 미달 자동 판매</label><label>기준 품질 <strong>{p.partSaleQuality}% 미만</strong><input disabled={busy} type="range" min="1" max="100" value={p.partSaleQuality} onChange={e=>update({...p,partSaleQuality:Number(e.target.value)})}/></label><small>능력 종류 무관 · 보관 초과 시 미장착 최저 품질 판매</small></div>
+ <div className="sr47-parts">{PARTS.map(([id,name,sym],i)=>{const item=p.partInventory[i].find(v=>v.id===p.partEquipped[i]);return <button key={id} aria-pressed={slot===i} onClick={()=>setSlot(i)}><b>{sym}</b><strong>{name}</strong><small>{busy?'탐색 중':item?options[item.key][1]:'미장착'}</small>{item&&!busy&&<small>{effect(item)}</small>}</button>})}</div>
+ {!busy&&<><div className="sr48-box"><strong>{PARTS[slot][1]} · {entries.length}/{lab.capacity}</strong><select value={sort} onChange={e=>setSort(e.target.value)}><option value="quality">품질순</option><option value="name">능력 이름순</option></select>
+ <div className="sr47-equip">{entries.map(item=><div key={item.id} data-equipped={active===item.id}><div><strong>{options[item.key][1]} {effect(item)}</strong><small>품질 {item.quality}% · {options[item.key][3]}</small></div><div className="sr48-actions"><button onClick={()=>update(equipPart(p,slot,active===item.id?null:item.id))}>{active===item.id?'해제':'장착'}</button><button disabled={active===item.id} onClick={()=>update(sellPart(p,slot,item.id))}>판매</button></div></div>)}</div>{!entries.length&&<small>유물을 뽑아 이 부위를 채우세요.</small>}</div>
+ <div className="sr48-box"><strong>장착 유물 총 효과</strong>{PART_OPTIONS.filter(([k])=>total[k]>0).map(([k,n])=><small key={k}>{n} · {fmt(total[k]*100)}</small>)}<small>누적 뽑기 {p.partDraws.toLocaleString()} · 판매 {p.partRecycled.toLocaleString()}</small>{p.partMigrationRefund>0&&<small>전환 보상: 뽑기권 {p.partMigrationRefund.toLocaleString()}장 지급 완료</small>}</div></>}
+ <button onClick={()=>setDetails(v=>!v)}>{details?'능력 범위 닫기':'능력·확률 보기'}</button>{details&&<div className="sr48-box"><small>8부위 각각 12.5% · 10능력 각각 10% · 품질 {lab.quality}~100%</small>{PART_OPTIONS.map(([k,n,max,desc])=><small key={k}>{n} · 최대 {max}% · {desc}</small>)}</div>}
  </div>;
 }
