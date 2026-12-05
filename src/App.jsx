@@ -90,7 +90,7 @@ export default function App() {
         <div className="home-header-actions" style={{display:"flex",flexShrink:0,gap:6,alignItems:"center"}}><button className="home-language" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"창 모드":"전체화면"}</button></div>
       </header>
 
-      <main className="main">
+      <main className="main sr32-home-main">
         {!fullscreen&&<p className="fullscreen-recommend">더 넓은 전투 화면과 쾌적한 플레이를 위해 전체화면을 권장합니다.</p>}
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
         <CampaignV30Panel value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
