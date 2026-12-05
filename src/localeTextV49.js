@@ -1,0 +1,71 @@
+import { rows } from './localeStrings.js';
+import { homeRows } from './localeHomeV49.js';
+import { facilityRows } from './localeFacilitiesV49.js';
+import { battleRows, koBattleRows } from './localeBattleV49.js';
+
+export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],['ja','日本語','Japanese'],['zh-CN','简体中文','Chinese (Simplified)'],['es','Español','Spanish'],['fr','Français','French'],['de','Deutsch','German'],['pt','Português','Portuguese']];
+const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
+const normalize=s=>s.trim().replace(/\s+/gu,' ');
+const hangul=/[\uac00-\ud7af]/u;
+const allRows=[...rows,...homeRows,...facilityRows,...battleRows];
+const dictionary=new Map(allRows.map(row=>[normalize(row[0]),row]));
+const korean=new Map([...koBattleRows,['유물 뽑기권','장비 뽑기권'],['획득한 유물 뽑기권','획득한 장비 뽑기권']]);
+const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const slots=/\{(\d+)\}/g;
+const templates=[...dictionary.entries()].filter(([key])=>/\{\d+\}/.test(key)).map(([key,row])=>{
+ const names=[];let at=0,pattern='';
+ for(const m of key.matchAll(slots)){
+  pattern+=escape(key.slice(at,m.index))+'(.+?)';
+  names.push(Number(m[1]));at=m.index+m[0].length;
+ }
+ return [new RegExp('^'+pattern+escape(key.slice(at))+'$','u'),names,row,key.replace(slots,'').length];
+}).sort((a,b)=>b[3]-a[3]);
+const cached=new Map();
+const affixed=/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}.!?…%)]*)$/u;
+const selected=(row,idx)=>row[idx]||row[1]||row[0];
+const localeNumber=/^-?\d+(?:\.\d+)?$/;
+function fill(row,idx,names,match,locale){
+ const values={};names.forEach((n,i)=>values[n]=match[i+1]);
+ let unresolved=false;
+ const translated=selected(row,idx).replace(slots,(raw,n)=>{
+  const v=values[n];if(v==null){unresolved=true;return raw;}
+  if(localeNumber.test(v)&&!/^0\d/.test(v))return Number(v).toLocaleString(locale,{maximumFractionDigits:10});
+  if(hangul.test(v)){
+   const token=dictionary.get(normalize(v));
+   if(token)return selected(token,idx);
+   unresolved=true;
+  }
+  return v;
+ });
+ return unresolved?null:translated;
+}
+function lookup(key,idx,locale){
+ const direct=dictionary.get(key);if(direct)return selected(direct,idx);
+ for(const [re,names,row] of templates){const hit=re.exec(key);if(hit){const value=fill(row,idx,names,hit,locale);if(value!==null)return value;}}
+ return null;
+}
+// Match complete strings and anchored message templates only. Never replace Korean
+// syllables inside words. Unknown text stays intact instead of mixing languages.
+export function translate(value,locale='ko'){
+ if(typeof value!=='string'||!value.trim())return value;
+ const idx=indices.get(locale);if(idx==null)return value;
+ const key=normalize(value);
+ if(idx===0){
+  if(korean.has(key))return value.replace(value.trim(),korean.get(key));
+  if(key.includes('유물 뽑기권'))return value.replaceAll('유물 뽑기권','장비 뽑기권');
+  return value;
+ }
+ const tag=locale+'\u0000'+value;
+ if(cached.has(tag))return cached.get(tag);
+ let out=lookup(key,idx,locale);
+ if(out==null){const a=key.match(affixed);if(a&&a[2]!==key){const core=lookup(normalize(a[2]),idx,locale);if(core!=null)out=a[1]+core+a[3];}}
+ if(out==null)out=value;else out=value.replace(value.trim(),out);
+ if(cached.size>=8000)cached.clear();
+ cached.set(tag,out);return out;
+}
+export function trialBossLabel(locale='ko'){
+ return ({ko:'시련 보스',en:'Trial Boss',ja:'試練ボス','zh-CN':'试炼首领',es:'Jefe de prueba',fr:'Boss d’épreuve',de:'Prüfungsboss',pt:'Chefe de desafio'})[locale]||'Trial Boss';
+}
+export function regularBossLabel(locale='ko'){
+ return ({ko:'보스',en:'Boss',ja:'ボス','zh-CN':'首领',es:'Jefe',fr:'Boss',de:'Boss',pt:'Chefe'})[locale]||'Boss';
+}

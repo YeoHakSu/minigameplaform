@@ -1,0 +1,27 @@
+/* Individual claim buttons already sit at the row end. Match the bulk claims
+   to that edge without changing the facility layout or reward logic. */
+.sr48-box > .sr48-mission-row + button {
+  justify-self: end;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.v47-achievements > .sr42-ach-reward {
+  display: block;
+  margin-inline-start: auto;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Translated control names may be longer than Korean. Keep the existing
+   positions and allow text to wrap inside the controls. */
+html:not([lang="ko"]) .sr33-header-actions button small,
+html:not([lang="ko"]) .sr48-mission-row button,
+html:not([lang="ko"]) .v47-ach-row button,
+html:not([lang="ko"]) .sr33-header-actions button,
+html:not([lang="ko"]) .sr47-prod-data + button,
+html:not([lang="ko"]) .sr47-mission,
+html:not([lang="ko"]) .sr36-facility-tabs button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

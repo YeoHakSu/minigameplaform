@@ -1,26 +1,42 @@
-import React from "react";
-import { rows } from "./localeStrings.js";
-export const LANGUAGES=[["ko","한국어","Korean"],["en","English","English"],["ja","日本語","Japanese"],["zh-CN","简体中文","Chinese (Simplified)"],["es","Español","Spanish"],["fr","Français","French"],["de","Deutsch","German"],["pt","Português","Portuguese"]];
-const locales=LANGUAGES.slice(1).map(x=>x[0]);
-const dict=new Map(rows.map(row=>[row[0],row.slice(1)]));
-const sorted=[...dict.keys()].sort((a,b)=>b.length-a.length);
-const cache=new Map();
-export function translate(value,locale="ko"){
- if(typeof value!=="string"||locale==="ko"||!/[\uac00-\ud7af]|MISSION ENDED|READY TO FIGHT\?|PLAY AGAIN|START GAME|MAIN MENU/.test(value))return value;
- const idx=locales.indexOf(locale);if(idx<0)return value;
- const key=locale+"\u0000"+value;if(cache.has(key))return cache.get(key);
- let output="",remaining=value;
- while(remaining.length){const match=sorted.find(k=>remaining.startsWith(k));if(match){const a=dict.get(match);output+=(a[idx]||a[0]||match);remaining=remaining.slice(match.length);}else{output+=remaining[0];remaining=remaining.slice(1);}}
- if(cache.size>3500)cache.clear();cache.set(key,output);return output;
+import React, {createContext,useContext} from 'react';
+import { LANGUAGES, translate } from './localeTextV49.js';
+export { LANGUAGES, translate } from './localeTextV49.js';
+export const LocaleContext=createContext('ko');
+const isText=v=>typeof v==='string'||typeof v==='number';
+function localizeChildren(items,locale){
+ const out=[];
+ for(let i=0;i<items.length;){
+  if(!isText(items[i])){out.push(localizeTree(items[i++],locale));continue;}
+  let end=i+1;while(end<items.length&&isText(items[end]))end++;
+  const group=items.slice(i,end),full=group.join(''),translated=translate(full,locale);
+  if(full!==translated)out.push(translated);else out.push(...group.map(v=>localizeTree(v,locale)));
+  i=end;
+ }
+ return out;
 }
-export function localizeTree(node,locale){
- if(locale==="ko"||!locale)return node;
- if(typeof node==="string")return translate(node,locale);
- if(Array.isArray(node))return node.map(x=>localizeTree(x,locale));
+export function localizeTree(node,locale='ko'){
+ if(typeof node==='string')return translate(node,locale);
+ if(Array.isArray(node))return localizeChildren(node,locale);
  if(!React.isValidElement(node))return node;
+ // Only translate text on native elements. Custom props such as internal
+ // selectors, lookup keys and slot ids must reach the child unchanged.
+ if(typeof node.type!=='string'&&node.type!==React.Fragment)return node;
  const props={};let changed=false;
- for(const k of ["title","aria-label","placeholder","alt","label"]){if(typeof node.props[k]==="string"){const v=translate(node.props[k],locale);if(v!==node.props[k]){props[k]=v;changed=true;}}}
+ for(const k of ['title','aria-label','placeholder','alt','label']){
+  if(typeof node.props[k]==='string'){const v=translate(node.props[k],locale);if(v!==node.props[k]){props[k]=v;changed=true;}}
+ }
  if(node.props.children!==undefined){const v=localizeTree(node.props.children,locale);if(v!==node.props.children){props.children=v;changed=true;}}
  return changed?React.cloneElement(node,props):node;
 }
-export function LanguagePicker({onSelect,onClose}){return <div className="language-picker"><section className="language-panel" role="dialog" aria-modal="true" aria-label="Choose your language"><small>PLAYGROUND</small><h1>✦ SUPER RUSH ✦</h1><p>Choose your language · 언어를 선택하세요</p><div className="language-grid">{LANGUAGES.map(([id,n,en])=><button key={id} lang={id} onClick={()=>onSelect(id)}><strong>{n}</strong><small>{en}</small></button>)}</div>{onClose&&<button className="language-close" onClick={onClose}>× Close</button>}<small className="language-version">수정 버전 V48</small></section></div>;}
+export function useLocale(){return useContext(LocaleContext);}
+export function localized(Component){
+ function Localized(props){
+  const current=useLocale(),language=props.locale||current;
+  return localizeTree(Component({...props,locale:language}),language);
+ }
+ Localized.displayName='Localized('+Component.name+')';return Localized;
+}
+export function LanguagePicker({onSelect,onClose,locale}){
+ const current=useLocale(),language=locale||current;
+ return <div className="language-picker"><section className="language-panel" role="dialog" aria-modal="true" aria-label={translate('언어를 선택하세요',language)}><small>PLAYGROUND</small><h1>✦ SUPER RUSH ✦</h1><p>{onClose?translate('언어를 선택하세요',language):'Choose your language · 언어를 선택하세요'}</p><div className="language-grid">{LANGUAGES.map(([id,name,english])=><button key={id} lang={id} onClick={()=>onSelect(id)}><strong>{name}</strong><small lang="en">{english}</small></button>)}</div>{onClose&&<button className="language-close" onClick={onClose}>× {translate('닫기',language)}</button>}<small className="language-version">V49</small></section></div>;
+}
