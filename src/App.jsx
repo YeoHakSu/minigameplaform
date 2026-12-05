@@ -93,12 +93,12 @@ export default function App() {
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
         <CampaignV30Panel askConfirm={askGameConfirm} snapshot={normalSaved} fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>{setBattleBoost(null);launch(normalSaved);}} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const start=()=>{prepareSupplies();setStage(n);setTrialId(0);setGuided(true);launch();};if(normalSaved)askGameConfirm('새 스테이지 시작','저장된 스테이지 전투를 종료하고 새 전투를 시작합니까?',()=>{clearGame();start();},'전투 시작');else start();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
-          <button className="install-button" disabled={!authReady} onClick={()=>askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화")}>초기화 및 처음부터 시작</button>
+
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V38 · 무료 플레이</strong>
+            현재 버전 <strong>V39 · 무료 플레이</strong>
           </div>
         </details>
 
@@ -113,7 +113,7 @@ export default function App() {
         © 2026 PLAYGROUND. PLAY YOUR BEST.
       </footer>
       {gameConfirm&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm"><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
+      {settingsOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} resetDisabled={!authReady} onReset={()=>{setSettingsOpen(false);askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화");}}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements ids={profile.achievements||[]} levels={profile.achievementLevels||{}} shards={profile.starShards||0} onUpgrade={upgradePermanent} onClose={()=>setShowAchievements(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} collection={profile.collection||[]} locale={locale}/>}
