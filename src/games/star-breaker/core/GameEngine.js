@@ -75,7 +75,7 @@ export default class GameEngine {
   setRecruitQueue(next){this.recruitQueue=normalizeQueue(next);for(const v of this.enemies)if(v.reservedRecruit&&v.colorId!==this.recruitQueue[0]){v.reservedRecruit=false;v.recruitShield=0;}return [...this.recruitQueue];}
   get recruitmentUnlocked(){return this.recruitUnlockedAt!==null;}
   hasFeature(f){return f==='auto'?this.autoUpgradeUnlocked:this.recruitmentUnlocked;}
-  get availableSpeeds(){return runSpeeds(this.lifeClaims,this.betaMode);}
+  get availableSpeeds(){return runSpeeds(this.lifeClaims,this.betaMode,this.campaign);}
   get totalUpgradeLevel(){return totalUpgradeLevel(this.shopLevels);}
   get coreTier(){return Math.floor(this.totalUpgradeLevel/100);}
   get evolutionHpBonus(){return coreEvolutionHp(this.coreTier)*this.hpAchievementFactor*this.hpBuffFactor;}
@@ -101,7 +101,7 @@ export default class GameEngine {
   updateTrials(){const d=this.dungeon;if(!d||this.trialStatus[d.id]!=='active')return;const success=d.mode==='kills'&&this.state.kills>=d.goal||d.mode==='capture'&&this.fleet.captureCount>=d.goal||d.mode==='survive'&&this.state.elapsedTime>=this.trialEnd;if(success){this.trialStatus[d.id]='won';this.campaignWon=true;this.state.end();}else if(this.state.elapsedTime>=this.trialEnd){this.trialStatus[d.id]='failed';this.state.end();}}
   get lifeMultiplier(){return trialPower(this.livesUsed);}
   get lifeProgress(){return {lives:this.lives,earned:this.livesEarned,used:this.livesUsed,multiplier:this.lifeMultiplier,sets:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this),relicCount:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this).filter(v=>v.claimed).length,speeds:this.availableSpeeds,autoAim:this.autoAim,trials:trialRows(this),bossBuffs:{...this.bossBuffs},collected:this.collection.size,invulnerable:Math.ceil(this.player.invulnerableTime>1?this.player.invulnerableTime:0)};}
-  setSpeed(value){this.speed=allowedRunSpeed(value,this.lifeClaims,this.betaMode);return this.speed;}
+  setSpeed(value){this.speed=this.availableSpeeds.includes(value)?value:1;return this.speed;}
   useLife(){if(!spendLife(this))return false;this.player.alive=true;this.player.hp=this.player.maxHp;this.player.invulnerableTime=REVIVE_INVULNERABILITY;this.revivePulse=this.state.elapsedTime;clearRevivalEnemies(this);for(const p of this.weaponManager.getProjectiles())p.damage*=2;this.playTone(880,.2,'triangle',.04,1320);return true;}
   recordUnit(u){if(u?.shape&&u?.colorId){this.moduleSeen.add(u.colorId);for(const n of activeCombos(this.fleet.units.map(v=>v.colorId)))this.comboSeen.add(n);this.collection.add(u.colorId+':'+u.shape);awardRelics(this);}}
   snapshot(){

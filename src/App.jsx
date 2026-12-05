@@ -85,7 +85,7 @@ export default function App() {
       <header className="header">
         <div className="logo" style={{fontSize:"clamp(12px,3.5vw,24px)",gap:5,minWidth:0}}>
           <Gamepad2 size={27} />
-          <span>PLAYGROUND</span>
+          <span>SUPER RUSH</span>
         </div>
         <div className="home-header-actions" style={{display:"flex",flexShrink:0,gap:6,alignItems:"center"}}><button className="home-language" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={()=>setShowGuide(true)} aria-label="게임 설명">? 가이드</button><button className="home-language" onClick={()=>setSettingsOpen(true)} aria-label="설정">⚙ 설정</button><button className="home-fullscreen" style={{whiteSpace:"nowrap",padding:"8px 6px",fontSize:11,minWidth:0}} onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen?<Minimize size={17}/>:<Maximize size={17}/>} {fullscreen?"창 모드":"전체화면"}</button></div>
       </header>
@@ -93,47 +93,19 @@ export default function App() {
       <main className="main">
         {!fullscreen&&<p className="fullscreen-recommend">더 넓은 전투 화면과 쾌적한 플레이를 위해 전체화면을 권장합니다.</p>}
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
-        <section className="hero">
-          <div className="eyebrow">
-            <Zap size={14} /> ENDLESS FLEET CHALLENGE
-          </div>
-
-          <h1>
-            <span>SUPER RUSH</span>
-          </h1>
-
-          <p>
-            아케이드 슈팅 게임
-            <br />
-            부하 조각을 수집하고 부하를 육성·합성·승천하세요.
-          </p>
-
-          <button
-            className="start-button"
-            disabled={!authReady} onClick={()=>{setStage(unlockedStage(profile.campaign));setTrialId(0);if(normalSaved)setNewConfirm(true);else launch();}}
-          >
-            다음 스테이지 <ChevronRight size={20} />
-          </button>
-
-          
-          <div className="v20-resume"><button className="start-button" disabled={!authReady||!normalSaved} onClick={()=>launch(normalSaved)}>이어하기 <ChevronRight size={20}/></button>{normalSaved&&<><small>Lv.{normalSaved.state.level} · {Math.floor(normalSaved.state.elapsedTime/60)}m {Math.floor(normalSaved.state.elapsedTime%60)}s · {Math.floor(normalSaved.gold)} G · 부하 {normalSaved.units.length}</small><small>{new Date(normalSaved.savedAt).toLocaleString(locale)} 저장</small></>}</div>
-          <CampaignV30Panel value={profile.campaign} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
           <button className="install-button" disabled={!authReady} onClick={resetFromStart}>초기화 및 처음부터 시작</button>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>무료 플레이</strong>
+            현재 버전 <strong>V32 · 무료 플레이</strong>
           </div>
-        </section>
+        </details>
 
+        <button style={{display:'none'}} className="install-button v46-ach-button" onClick={()=>setShowAchievements(true)}>🏆 업적 {(profile.achievements||[]).length}/30 <small>✦ {profile.starShards||0}</small></button><p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
         
-
-        <button className="install-button v46-ach-button" onClick={()=>setShowAchievements(true)}>🏆 업적 {(profile.achievements||[]).length}/30 <small>✦ {profile.starShards||0}</small></button><p className="install-help">최고 점수 {(profile.best||0).toLocaleString()}</p>
-        <section className="coming-soon">
-          <Swords size={20} />
-          <span>YOUR RECORD. YOUR CHALLENGE.</span>
-        </section>
       </main>
 
       <footer>

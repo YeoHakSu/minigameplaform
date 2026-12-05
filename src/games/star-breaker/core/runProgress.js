@@ -2,7 +2,7 @@ import {RELIC_TYPES,normalizeGrowth} from './growthV31.js';
 import {bossHealth,BOSS_INTERVAL,FIRST_BOSS_TIME,BOSS_ORDER} from './balance.js';
 export const FREE_SPEEDS=Object.freeze([.5,1,2,3]);
 export function allowedSpeed(value){return FREE_SPEEDS.includes(value)?value:1;}
-export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?allowedRunSpeed(engine.speed,engine.lifeClaims,engine.betaMode):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
+export function advanceFrame(engine,dt){const speed=engine.availableSpeeds?(engine.availableSpeeds.includes(engine.speed)?engine.speed:1):allowedSpeed(engine.speed);const steps=Math.ceil(speed);for(let i=0;i<steps;i++){if(engine.state.paused||engine.state.gameOver||!engine.running)break;engine.update(dt*speed/steps);}}
 export const lifeGoal=earned=>Math.ceil(100*Math.pow(1.6,Math.max(0,earned||0))-1e-9);
 export const lifePower=used=>Math.pow(2,Math.max(0,used||0));
 export const lifeChargeFor=type=>({normal:1,fast:2,tank:3,boss:25}[type]??1);
@@ -48,7 +48,7 @@ export function relicMergeColor(a,b,claims=new Set()){return a&&b&&a.shape==='he
 export function relicBonuses(claims=new Set()){const h=n=>claims.has('passive:'+n);return {damage:1+(h(1)?.1:0),speed:h(2)?.1:0,hp:h(3)?.1:0,heal:h(4)?.01:0,crit:h(5)?.05:0,critDamage:h(6)?.2:0,gold:1+(h(7)?.15:0),discount:h(8)?.1:0,slow:h(9)?.15:0,boss:h(10)?.15:0,chain:0};}
 export function relicProgress(collection=new Set(),units=[],claims=new Set(),rainbow=0,storage=[],run={}){const p=normalizeGrowth(run.campaign?.growth);return RELICS.map(s=>{const level=p.relics[s.growthId]||0;return {...s,level,lights:[level>0],count:level>0?1:0,claimed:level>0,progress:level};});}
 export function awardRelics(e){e.lifeClaims=new Set(RELIC_TYPES.map(([id],i)=>e.campaign?.growth?.relics?.[id]>0?'passive:'+(i+1):null).filter(Boolean));e.checkAchievements?.();}
-export function runSpeeds(){return [.5,1,2,3,4,5];}
+export function runSpeeds(claims,beta=false,campaign){if(beta||!campaign)return [.5,1,2,3,4,5];const cleared=new Set(campaign.clear||[]);return [.5,1,2,...[10,20,30].flatMap((n,i)=>cleared.has(n)?[3+i]:[])];}
 export function allowedRunSpeed(value,claims,beta=false){return runSpeeds(claims,beta).includes(value)?value:1;}
 export function trialRows(e){return TRIALS.map(t=>{const status=e.trialStatus?.[t.id]||(e.state.elapsedTime>=t.deadline?'expired':'ready');return {...t,status,left:Math.max(0,Math.ceil((status==='active'?e.trialEnd:t.deadline)-e.state.elapsedTime))};});}
 export function trialPower(used){return lifePower(Math.max(0,Math.min(MAX_TRIAL_LIVES,Math.floor(Number(used)||0))));}
