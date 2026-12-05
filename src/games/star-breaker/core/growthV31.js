@@ -28,29 +28,42 @@ export const RELIC_TYPES=[
 ];
 // V47 equipment: one option per part; retain the strongest roll for each part/option.
 export const PARTS=[['reactor','동력로','◉'],['barrel','포신','╋'],['drive','추진기','➤'],['armor','장갑판','⬟'],['sensor','센서','◎'],['circuit','회로','⚙'],['battery','축전기','▣'],['module','제어 모듈','◇']];
-export const OPTION_RANGES=Object.fromEntries(RELIC_TYPES.map(([id,, ,step])=>[id,[Math.max(1,Math.round(step*10000*.4)),Math.round(step*10000*4)]]));
-const optionKeys=RELIC_TYPES.map(r=>r[0]);
+// V48: individual relics; the historical RELIC_TYPES registry remains for old achievement IDs.
+export const PART_OPTIONS=[['boss','보스 사냥',12,'보스 추가 피해'],['slayer','섬멸',12,'일반 적 추가 피해'],['execute','처형',3,'일반 적 체력 기준'],['first','선제공격',25,'첫 명중 추가 피해'],['shield','방어막',5,'최대 체력 비례 · 30초마다'],['guard','피해 감소',5,'받는 피해 감소'],['revive','부활',5,'전투당 1회 성공'],['slow','시간 왜곡',4,'적 이동속도 감소'],['freeze','빙결',3,'명중 시 1초 · 보스 0.3초'],['luck','행운',12.5,'처치 골드 3배']];
+export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,[max,max*100]]));
+const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
+export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',17,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',10,1],['sale','유물 판매 보상 증가',100,2]];
+export const normalizeRelicLab=raw=>Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)]));
+export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:Math.max(1,l.quality),extra:l.extra*.005,batch:3+l.batch,duration:3000*(1-l.duration*.01),capacity:10+l.capacity,sale:1+l.sale*.02};}
 export function normalizeParts(raw){
- const p=raw||{},parts=Array.from({length:8},(_,i)=>Object.fromEntries(optionKeys.flatMap(k=>{const v=Number(p.partInventory?.[i]?.[k]),[min,max]=OPTION_RANGES[k];return Number.isFinite(v)&&v>=min?[[k,Math.min(max,Math.floor(v))]]:[];}))),equipped=Array.from({length:8},(_,i)=>parts[i][p.partEquipped?.[i]]?p.partEquipped[i]:null);
- let refund=0;
- if(!p.partsV47){
-  const legacy=RELIC_TYPES.map(([id,,,step])=>({id,count:nat(p.relics?.[id]),value:Math.round(nat(p.relics?.[id])*step*10000)})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
-  refund=legacy.reduce((s,v)=>s+v.count,0);
-  // Retain as much old equipment power as the eight new slots permit. Refund every old draw once.
-  let slot=0;for(const v of legacy){if(slot>=8)break;const [min,max]=OPTION_RANGES[v.id];parts[slot][v.id]=Math.max(min,Math.min(max,v.value));equipped[slot++]=v.id;}
- }
- return {partsV47:true,partInventory:parts,partEquipped:equipped,partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
+ const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
+ let refund=0,serial=nat(p.partSerial);
+ const parts=Array.from({length:8},()=>[]),equipped=Array(8).fill(null);
+ if(p.partsV48){
+  const seen=new Set();
+  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);parts[i].push({id:item.id,key:item.key,quality:Math.max(1,cap(item.quality,100)),stars:0});}
+   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
+  }
+ }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
+ else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
+ return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
 }
-export function partTotals(raw){const p=raw?.partsV47?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const k=p.partEquipped?.[i],v=p.partInventory?.[i]?.[k];if(optionKeys.includes(k)&&Number.isFinite(v))out[k]+=Math.min(OPTION_RANGES[k][1],Math.max(0,v))/10000;}return out;}
-export function equipPart(raw,slot,key,now=Date.now()){const p=normalizeGrowth(raw,now);if(Number.isInteger(slot)&&slot>=0&&slot<8&&(key===null||p.partInventory[slot][key]))p.partEquipped[slot]=key;return p;}
+export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);if(item&&optionKeys.includes(item.key))out[item.key]+=item.quality*OPTION_RANGES[item.key][1]/1000000;}return out;}
+export function equipPart(raw,slot,key,now=Date.now()){const p=normalizeGrowth(raw,now);if(Number.isInteger(slot)&&slot>=0&&slot<8&&(key===null||p.partInventory[slot].some(v=>v.id===key)))p.partEquipped[slot]=key;return p;}
+function recyclePart(p){p.partRecycled++;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
+export function sellPart(raw,slot,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(p.partEquipped[slot]===id||!p.partInventory[slot]?.some(v=>v.id===id))return p;p.partInventory[slot]=p.partInventory[slot].filter(v=>v.id!==id);recyclePart(p);return p;}
 export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
- const p=normalizeGrowth(raw,now),n=Math.min(1000,p.relicTickets,nat(count)),summary={count:n,improved:0,recycled:0,last:null};
+ const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,p.relicTickets,nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
+ if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
- for(let i=0;i<n;i++){
-  const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],[min,max]=OPTION_RANGES[key],v=min+Math.floor((max-min+1)*roll()**3),old=p.partInventory[slot][key]||0;
-  p.relics[key]=Math.max(1,p.relics[key]||0);summary.last={slot,key,value:v};if(v>old){p.partInventory[slot][key]=v;summary.improved++;if(old)summary.recycled++;if(!p.partEquipped[slot])p.partEquipped[slot]=key;}else summary.recycled++;
- }
- p.relicTickets-=n;p.partDraws+=n;p.partRecycled+=summary.recycled;p.coins+=summary.recycled;p.lastPartDraw=summary;return p;
+ const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({slot,key,quality});
+  if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
+  const items=p.partInventory[slot];items.push(item);if(!p.partEquipped[slot])p.partEquipped[slot]=id;
+  if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
+  summary.improved++;
+ };
+ for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra)draw();}
+ p.relicTickets-=n;p.partDraws+=n;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 export const DUNGEONS=[
  {name:'장비 보급고',reward:'장비 뽑기권',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
@@ -72,11 +85,11 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const formation=Array(6).fill(null);for(let i=0;i<6;i++){const id=p.formation?.[i];if(equipped.includes(id)&&!formation.includes(id))formation[i]=id;}for(const id of equipped)if(!formation.includes(id))formation[formation.indexOf(null)]=id;
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped,formation,fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:nat(p.coins),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped,formation,fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;
- return {damage:1+v('damage'),speed:v('speed'),hp:v('hp'),heal:v('heal'),crit:Math.min(.8,v('crit')),critDamage:v('critDamage'),gold:1+v('gold'),discount:Math.min(.75,v('discount')),xp:1+v('xp'),capture:1+Math.min(4,v('capture')),slow:0,boss:0,chain:0};
+ return {damage:1,speed:0,hp:0,heal:0,crit:0,critDamage:0,gold:1,discount:0,xp:1,capture:1,slow:v('slow'),boss:v('boss'),slayer:v('slayer'),execute:v('execute'),first:v('first'),shield:v('shield'),guard:v('guard'),revive:v('revive'),freeze:v('freeze'),luck:v('luck'),chain:0};
 }
 export function shapeRates(stage,boost=1){const a=[[1,.5,0,0,0],[10,.8,0,0,0],[11,.8,.1,0,0],[25,1,.3,0,0],[26,1,.3,.05,0],[40,1.2,.5,.15,0],[41,1.2,.5,.15,.02],[50,1.5,.7,.3,.1]],s=Math.max(1,Math.min(50,stage||1)),i=a.findIndex(x=>x[0]>=s),b=a[i],c=a[Math.max(0,i-1)],t=b[0]===c[0]?0:(s-c[0])/(b[0]-c[0]);return b.slice(1).map((n,j)=>(c[j+1]+(n-c[j+1])*t)*boost*.2);}
 export function colorRates(stage=1){const t=(Math.max(1,Math.min(50,stage))-1)/49;return [37-10*t,29-4*t,17+4*t,10+5*t,7+5*t];}
