@@ -32,3 +32,28 @@
 .sr33-home .sr32-home-tools{margin:5px auto}.sr33-home .sr32-home-tools summary{padding:6px}
 @media(max-height:670px) and (orientation:portrait){.sr33-home .sr32-hub{max-width:min(100%,calc((100dvh - 185px)*1.03))}}
 @media(max-width:340px){.sr33-header-actions button{min-width:37px;padding:3px 2px}.sr33-header-actions small{font-size:8px}.sr33-brand strong{font-size:15px}}
+
+/* V34: shared live ship artwork and an explicit entry mode. */
+.sr34-entry{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;padding:18px 14px;background:radial-gradient(ellipse at 50% 35%,#233f61 0%,#131d35 52%,#0d1122 100%);color:#dceeff;text-align:center}
+.sr34-entry-stars{position:absolute;inset:0;z-index:-1;opacity:.36;pointer-events:none;background-image:radial-gradient(circle at 21% 32%,#cdeaff 1px,transparent 1.6px),radial-gradient(circle at 78% 63%,#b6d6f7 .65px,transparent 1.25px),radial-gradient(circle at 38% 78%,#afc9ff .6px,transparent 1.3px);background-size:93px 101px,61px 77px,149px 133px}
+.sr34-entry-content{width:min(100%,440px);display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+.sr34-entry-ship{width:min(76vw,280px,34dvh);aspect-ratio:1;position:relative;margin:0 auto}
+.sr34-ship-preview{display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
+.sr34-entry-status{font-size:12px;color:#a9cde5;line-height:1.25}
+.sr34-entry h1{margin:9px 0 0;font-size:clamp(29px,9vw,43px);font-weight:900;letter-spacing:1.5px;color:#a3eaff;line-height:1.12;text-shadow:0 0 20px #59ceff44}
+.sr34-entry-tag{font-size:10px;letter-spacing:3px;color:#8baac8}
+.sr34-entry-buttons{display:grid;gap:9px;width:100%;margin:23px 0 9px}
+.sr34-entry-buttons button{width:100%;font:inherit;cursor:pointer;color:#fff;touch-action:manipulation}
+.sr34-entry-full{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:1px solid #81ddff;border-radius:9px;min-height:61px;background:linear-gradient(#28688e,#1b446c);padding:10px 4px;box-shadow:0 0 15px #5ecfff30}
+.sr34-entry-full b{font-size:clamp(14px,4.2vw,18px);white-space:nowrap}.sr34-entry-full small{font-size:11px;color:#b8dff4}
+.sr34-entry-window{border:1px solid #47617d;border-radius:7px;min-height:42px;background:#18253a;padding:8px;font-size:14px!important;color:#dce9f9!important}
+.sr34-entry-buttons button:disabled{opacity:.5;cursor:default}.sr34-entry-version{font-size:10px;color:#7d99b5;margin-top:5px}
+.sr33-home .sr32-hub{aspect-ratio:340/350;width:100%;max-width:720px;isolation:isolate}
+.sr34-map-ship{position:absolute;left:50%;top:44.2857%;width:61%;height:auto;transform:translate(-50%,-50%);z-index:1}
+.sr33-home .sr32-core-hit{left:35%;top:31%;width:30%;height:26%;z-index:2}
+.sr33-home .sr32-facility{width:30%;max-width:134px;z-index:3}
+.sr33-home .sr32-facility svg{width:90%}
+.sr33-home .sr32-facility span{font-size:clamp(10px,3.2vw,15px);padding:4px 6px}
+.sr33-home .sr32-facility i{right:10%}
+@media(max-height:670px) and (orientation:portrait){.sr33-home .sr32-hub{max-width:min(100%,max(260px,calc((100dvh - 185px)*.9714)))}}
+@media(orientation:landscape) and (max-height:470px){.sr34-entry-content{gap:3px}.sr34-entry-ship{width:min(120px,29dvh)}.sr34-entry-buttons{margin:8px 0 2px;gap:6px}.sr34-entry-full{min-height:42px;padding:4px}.sr34-entry h1{font-size:24px;margin:2px 0}.sr34-entry-window{min-height:32px}.sr34-entry-version{margin:0}}

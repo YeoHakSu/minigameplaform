@@ -1,3 +1,4 @@
+import EntryV34 from './EntryV34.jsx';
 import {applyBattleProgress,dungeonAllowed} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
 import {unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
@@ -22,6 +23,7 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
+  const [entryAccepted,setEntryAccepted]=useState(false);
   // Beta onboarding: every new page load begins with language selection.
   const [locale,setLocale]=useState(()=>localRead('star-rush-language')||null);
   const [stage,setStage]=useState(1),[trialId,setTrialId]=useState(0);
@@ -50,7 +52,7 @@ export default function App() {
   useEffect(()=>{if(authReady&&profileRef.current.campaign?.version!==31)commitProfile({...profileRef.current,campaign:normalizeCampaign(profileRef.current.campaign)});},[authReady,profile.campaign?.version]);
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
   const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:finishCampaign(old.campaign,patch.campaignRun)};if(patch.finishedRun)next=rewardFinishedRun(next,patch.finishedRun.id,patch.finishedRun.shards);if(!patch.campaignRun&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);};
-  const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||data.campaignRun?.id||1);setTrialId(data.campaignTrial||0);}if(!fullscreenRequested&&!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();setResumeData(data);setActiveGame('star-breaker');};
+  const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||data.campaignRun?.id||1);setTrialId(data.campaignTrial||0);}setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);beginNew();}};
   const [fullscreen,setFullscreen]=useState(false);
   const [fullscreenHint,setFullscreenHint]=useState("");
@@ -75,25 +77,25 @@ export default function App() {
     }
   };
 
-  const autoFullscreenTried=useRef(false);
-  const firstHomeGesture=e=>{if(autoFullscreenTried.current)return;autoFullscreenTried.current=true;if(e.target.closest?.("[data-fullscreen-control]"))return;if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!window.matchMedia("(display-mode: standalone)").matches){const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){try{Promise.resolve(request.call(root)).catch(()=>{});}catch{}}}};
-  if(!locale)return <LanguagePicker onSelect={id=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();selectLanguage(id);setFreshTutorialRun(false);setStage(1);setTrialId(0);setGuided(true);launch(null,false,true);}}/>;
+  const enterGame=async(wantsFull)=>{if(!authReady)return;if(wantsFull&&!document.fullscreenElement&&!document.webkitFullscreenElement&&!installed){const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){try{await request.call(root);setFullscreenHint('');}catch{setFullscreenHint('전체화면을 지원하지 않아 창 모드로 시작합니다.');}}else setFullscreenHint('전체화면을 지원하지 않아 창 모드로 시작합니다.');}else if(!wantsFull&&(document.fullscreenElement||document.webkitFullscreenElement)){try{const exit=document.exitFullscreen||document.webkitExitFullscreen;await exit?.call(document);}catch{}}setEntryAccepted(true);};
+  if(!entryAccepted)return localizeTree(<EntryV34 campaign={profile.campaign} snapshot={normalSaved} ready={authReady} onStart={enterGame}/>,locale||'ko');
+  if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
     return <StarBreaker key={stage+':'+trialId} onNextStage={()=>{setResumeData(null);setTrialId(0);setStage(n=>Math.min(50,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun?undefined:saveGame} onClear={betaMode||freshTutorialRun?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onExit={() => {setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} />;
   }
 
   return localizeTree(
-    <div className="app sr33-home" onClickCapture={firstHomeGesture}>
+    <div className="app sr33-home">
       <main className="main sr32-home-main">
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
-        <CampaignV30Panel fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel snapshot={normalSaved} fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={!!normalSaved} onResume={()=>launch(normalSaved)} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;if(normalSaved&&!window.confirm('저장된 전투 대신 새 스테이지를 시작합니까?'))return;setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;if(normalSaved&&!window.confirm('저장된 전투 대신 일일 던전에 입장합니까?'))return;setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
           <button className="install-button" disabled={!authReady} onClick={resetFromStart}>초기화 및 처음부터 시작</button>
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V33 · 무료 플레이</strong>
+            현재 버전 <strong>V34 · 무료 플레이</strong>
           </div>
         </details>
 

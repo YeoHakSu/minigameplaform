@@ -336,7 +336,6 @@ export default function StarBreaker({ onExit, onNextStage, stageNumber=1, trialI
     event?.preventDefault?.();
     if (startLockRef.current || (started&&!gameOver)) return;
     startLockRef.current = true;
-    if(event&&!document.fullscreenElement&&!document.webkitFullscreenElement)void toggleFullscreen();
     if (engineRef.current) {
       engineRef.current.destroy();
     }
