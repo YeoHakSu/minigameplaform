@@ -8,3 +8,52 @@
 .sr50-dungeon-reward>strong{overflow-wrap:anywhere}
 .sr50-dungeon-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}
 .sr50-dungeon-actions button{font:inherit;min-height:37px}
+
+/* Matte sector colors that carry from the dungeon list to its battle and outcome. */
+[data-dungeon-kind="0"]{--sr51-dungeon-tint:155,123,202;--sr51-dungeon-accent:#d1c0ed}
+[data-dungeon-kind="1"]{--sr51-dungeon-tint:75,149,156;--sr51-dungeon-accent:#a3d9d9}
+[data-dungeon-kind="2"]{--sr51-dungeon-tint:100,150,108;--sr51-dungeon-accent:#b5dcba}
+[data-dungeon-kind="3"]{--sr51-dungeon-tint:174,138,65;--sr51-dungeon-accent:#f0d69b}
+[data-dungeon-kind="4"]{--sr51-dungeon-tint:163,103,72;--sr51-dungeon-accent:#ebbfaa}
+
+.sr50-dungeon-card{
+ padding:12px;gap:10px;
+ background:linear-gradient(145deg,rgba(var(--sr51-dungeon-tint),.18),transparent 80%),#131d2b;
+ border-color:rgba(var(--sr51-dungeon-tint),.46)
+}
+.sr50-dungeon-card>header{align-items:center;gap:8px}
+.sr51-dungeon-card-name{display:flex;align-items:center;gap:8px;min-width:0}
+.sr51-dungeon-card-name>strong{color:#f0f3f9;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.sr51-dungeon-card-name .sr51-facility-icon,.sr51-dungeon-identity .sr51-facility-icon{flex:none}
+.sr50-dungeon-tier{background:rgba(var(--sr51-dungeon-tint),.12)}
+.sr50-dungeon-tier b,.sr51-dungeon-attempts,.sr50-dungeon-reward strong>b{color:var(--sr51-dungeon-accent);font-weight:850;font-variant-numeric:tabular-nums}
+.sr50-dungeon-tier b,.sr50-dungeon-reward strong>b{font-size:17px}
+.sr51-dungeon-attempts{font-size:13px}
+.sr50-dungeon-reward>strong{display:flex;align-items:center;gap:6px}
+
+.sr51-dungeon-identity{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;color:#e5ecfa;min-width:0;line-height:1.18}
+.sr51-dungeon-identity strong{color:var(--sr51-dungeon-accent);overflow-wrap:anywhere}
+.sr51-dungeon-identity small{opacity:.84}
+.tower-screen[data-dungeon-kind] .tower-arena:before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 0,rgba(var(--sr51-dungeon-tint),.13),rgba(var(--sr51-dungeon-tint),.045) 65%,transparent);
+}
+.tower-screen[data-dungeon-kind] .sr51-dungeon-result-layer{z-index:2}
+.sr51-dungeon-battle-status{position:absolute;right:6px;top:5px;z-index:5;max-width:calc(100% - 12px);padding:5px 8px;border-radius:6px;background:#131f2eee;color:#f1ebdb;font:700 12px/1.25 system-ui,sans-serif;pointer-events:none}
+.sr51-dungeon-outcome{
+ display:grid;justify-items:center;gap:7px;max-width:min(92%,330px);padding:10px 12px;
+ border-radius:10px;background:linear-gradient(145deg,rgba(var(--sr51-dungeon-tint),.19),transparent),#142030;
+ border:1px solid rgba(var(--sr51-dungeon-tint),.5);color:#edf4fe
+}
+.sr51-dungeon-outcome h2{margin:0;color:#a3ebbc;letter-spacing:.015em}
+.sr51-dungeon-outcome[data-dungeon-outcome="fail"] h2{color:#ffc6c2}
+.sr51-dungeon-outcome>p{margin:0;line-height:1.4}
+.sr51-dungeon-outcome-reward{
+ display:flex;align-items:center;justify-content:center;gap:7px;padding:4px 9px;
+ background:#0c1724a0;border-radius:7px
+}
+.sr51-dungeon-outcome-reward>span{display:grid;text-align:left;line-height:1.2}
+.sr51-dungeon-outcome-reward small{font-size:11px;color:#c4d3e2}
+.sr51-dungeon-outcome-reward>b{color:var(--sr51-dungeon-accent);font-size:21px;font-variant-numeric:tabular-nums}
+.sr51-dungeon-result-layer .v20-result{margin-top:5px}
+@media(max-width:350px){.sr50-dungeon-card{padding:9px}.sr51-dungeon-card-name>strong{font-size:15px}}

@@ -87,6 +87,16 @@ const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n));
 export const SHOP_PRICE=300,TIME_INTERVAL=1800000,TIME_REWARD=10,TIME_CAP=48,SHARD_COST=10;
 export const ascensionCost=stars=>5000*(Math.max(0,Math.floor(Number(stars)||0))+1);
 export const xpAt=lv=>Math.max(0,25*(lv-1)*lv),ASCEND_XP=xpAt(100);
+export const XP_TICKETS=Object.freeze({xp1000:1000,xp5000:5000});
+export function normalizeXpTickets(raw){return Object.fromEntries(Object.keys(XP_TICKETS).map(id=>{
+ const count=Number(raw?.[id]);return [id,Number.isSafeInteger(count)&&count>0?count:0];
+}));}
+export function spendFollowerXpTicket(raw,followerId,ticketId,now=Date.now()){
+ const p=normalizeGrowth(raw,now),unit=p.followers.find(u=>u.id===followerId);
+ if(!unit||!Object.hasOwn(XP_TICKETS,ticketId)||!p.xpTickets[ticketId]||unit.xp>=ASCEND_XP)return p;
+ p.xpTickets[ticketId]--;unit.xp=Math.min(ASCEND_XP,unit.xp+XP_TICKETS[ticketId]);return p;
+}
+
 export const followerLevel=xp=>Math.min(100,Math.floor((1+Math.sqrt(1+4*nat(xp)/25))/2));
 export const followerShape=xp=>SHAPES[followerLevel(xp)<=10?0:followerLevel(xp)<=30?1:followerLevel(xp)<=60?2:3];
 export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
@@ -95,7 +105,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const formation=Array(6).fill(null);for(let i=0;i<6;i++){const id=p.formation?.[i];if(equipped.includes(id)&&!formation.includes(id))formation[i]=id;}for(const id of equipped)if(!formation.includes(id))formation[formation.indexOf(null)]=id;
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped,formation,fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped,formation,xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;

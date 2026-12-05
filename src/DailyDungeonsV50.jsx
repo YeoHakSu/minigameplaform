@@ -4,7 +4,7 @@ import {
   DUNGEONS,DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,
   dungeonTierOptions,dungeonAllowed,rewardDungeon,
 } from './games/star-breaker/core/growthV31.js';
-import './DailyDungeonsV50.css';
+import {DungeonEmblem} from './DungeonThemeV51.jsx';
 
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
 
@@ -35,8 +35,8 @@ function DailyDungeons({value,onChange,onTrial,now,btn,disabled=false}){
       const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
       return <article className="sr50-dungeon-card" key={d.legacyKind} data-dungeon-kind={d.legacyKind}>
         <header>
-          <strong>{d.name}</strong>
-          <small>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</small>
+          <div className="sr51-dungeon-card-name"><DungeonEmblem kind={d.legacyKind} size={42}/><strong>{d.name}</strong></div>
+          <b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
         </header>
         <div className="sr50-dungeon-tier">
           <div><b>{info.difficulty}단계</b><small>{chosen?'클리어 단계':'최고 도전 단계'}</small></div>
@@ -48,7 +48,7 @@ function DailyDungeons({value,onChange,onTrial,now,btn,disabled=false}){
         </div>
         <small>{d.desc}</small>
         <div className="sr50-dungeon-reward">
-          <strong>{info.reward} <b>{info.amount}</b></strong>
+          <strong><DungeonEmblem kind={info.kind} reward size={21}/><span>{info.reward}</span><b>×{info.amount}</b></strong>
           <small>{info.goal?'목표 '+info.goal:'제한 '+info.time+'초'}</small>
         </div>
         <small className="sr50-dungeon-progress">최고 기록 {cleared}/{DUNGEON_MAX_LEVEL}단계</small>

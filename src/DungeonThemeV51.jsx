@@ -1,0 +1,44 @@
+import React from 'react';
+import FacilityIconV51 from './FacilityIconV51.jsx';
+import {localized} from './i18n.jsx';
+import './DailyDungeonsV50.css';
+
+const dungeonIcons=['crate','radar','fleet','safe','chip'];
+const dungeonColors=['#bcabde','#92bec0','#a3c6ab','#dec183','#d7a38b'];
+const rewardIcons=['ticket','token','core','coin','chip'];
+
+export function DungeonEmblem({kind,size=40,reward=false}){
+  return <FacilityIconV51 size={size} kind={(reward?rewardIcons:dungeonIcons)[kind]} color={dungeonColors[kind]}/>;
+}
+function DungeonIdentity({info,size=32}){
+  return <span className="sr51-dungeon-identity">
+    <DungeonEmblem kind={info.kind} size={size}/>
+    <strong>{info.name}</strong>
+    <small>{info.difficulty}단계</small>
+  </span>;
+}
+export const DungeonIdentityV51=localized(DungeonIdentity);
+
+const failureMessages={
+  timeout:'제한 시간이 끝나기 전에 목표를 완료하지 못했습니다.',
+  destroyed:'기체가 파괴되었습니다.',
+  incomplete:'던전 목표를 완료하지 못했습니다.',
+};
+function DungeonOutcome({info,won,failure,rewarded}){
+  return <section className="sr51-dungeon-outcome" data-dungeon-kind={info.kind}
+    data-dungeon-outcome={won?'clear':'fail'} aria-labelledby="sr51-dungeon-outcome-heading">
+    <DungeonIdentityV51 info={info} size={38}/>
+    <h2 id="sr51-dungeon-outcome-heading">{won?'일일 던전 클리어':'일일 던전 실패'}</h2>
+    {won&&(rewarded?
+      <div className="sr51-dungeon-outcome-reward">
+        <DungeonEmblem kind={info.kind} reward size={28}/>
+        <span><small>획득 보상</small><strong>{info.reward}</strong></span>
+        <b>×{info.amount}</b>
+      </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
+    {!won&&<>
+      <p>{failureMessages[failure]||failureMessages.incomplete}</p>
+      <strong>도전 횟수가 차감되지 않았습니다.</strong>
+    </>}
+  </section>;
+}
+export const DungeonOutcomeV51=localized(DungeonOutcome);

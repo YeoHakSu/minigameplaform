@@ -1,5 +1,6 @@
 import {sectorAngle,sectorBands,sectorSlots} from './combatModules.js';
 import {FOLLOWER_BY_ID} from './growthV31.js';
+import {followerVisualInk} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
 import {coreVisualTier} from "./balance.js";
 // V21 stationary hexagonal defense base. Pure canvas geometry, no external assets.
@@ -18,7 +19,7 @@ function metal(ctx,x,y,r){const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.ad
 // Six logical sectors retain the exact combat angles; tiny gaps are visual only.
 export function sectorPaint(e,i){
  const a=sectorAngle(i),layer=i>=3?1:0,{inner,outer}=sectorBands(e)[layer],slots=sectorSlots(e,a,layer),units=e.fleet.units,chip=e.campaign?.growth?.areaSlots?.[i];
- const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:m?[m.hex]:[];}))];
+ const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?(e.legacyFollowerPresentation&&m.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:[followerVisualInk(m.id)]):[];}))];
  return {a,layer,inner,outer,chip,colors};
 }
 function wedge(ctx,x,y,inner,outer,lo,hi){

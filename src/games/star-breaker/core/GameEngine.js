@@ -1,5 +1,6 @@
+import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
 import {battleUnits,rollCapture,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
-import {MODULE_BY_ID,stageNumber,stageScale,normalizeCampaign,bonuses,masteryLevel,activeCombos} from './campaignV30.js';
+import {stageNumber,stageScale,normalizeCampaign,bonuses,masteryLevel,activeCombos} from './campaignV30.js';
 import {powers,moduleHit,tickModules} from './combatModules.js';
 import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './bossBuffs.js';
 import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
@@ -594,13 +595,18 @@ export default class GameEngine {
   drawProjectiles(ctx) {
     this.weaponManager.getProjectiles().forEach((projectile) => {
       ctx.save();
-      ctx.fillStyle = projectile.color;
-      ctx.shadowColor = projectile.homing ? "#b9fbff" : projectile.color;
-      ctx.shadowBlur = projectile.homing ? 13 : 8;
-      ctx.beginPath();
-      const tier=Math.min(5,this.coreTier);const body=!projectile.fleetHit;const r=projectile.radius*(body?1+tier*.12:1);if(body&&tier>0){ctx.strokeStyle=this.relicReviveUsed?"#c49aff":"#7ee6ff";ctx.lineWidth=2+tier*.6;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(projectile.x-projectile.dx*(12+tier*8),projectile.y-projectile.dy*(12+tier*8));ctx.lineTo(projectile.x,projectile.y);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=this.relicReviveUsed?"#e5ceff":projectile.color;}
-      ctx.beginPath();ctx.arc(projectile.x, projectile.y, r, 0, Math.PI * 2);
-      ctx.fill();const hues=[...new Set((projectile.sectorEffects||[]).flatMap(v=>{const m=MODULE_BY_ID[v.moduleId];return m?.a?[MODULE_BY_ID[m.a].hex,MODULE_BY_ID[m.b].hex]:m?[m.hex]:[];}))];if(hues.length>1){ctx.shadowBlur=0;ctx.lineWidth=2;for(let i=0;i<hues.length;i++){ctx.beginPath();ctx.arc(projectile.x,projectile.y,r+1,i*Math.PI*2/hues.length,(i+1)*Math.PI*2/hues.length);ctx.strokeStyle=hues[i];ctx.stroke();}}
+      const follower=followerShotType(projectile),ink=follower?followerVisualInk(follower):projectile.color;
+      ctx.fillStyle=ink;
+      ctx.shadowColor=projectile.homing&&!follower?"#b9fbff":ink;
+      ctx.shadowBlur=projectile.homing?13:8;
+      const tier=Math.min(5,this.coreTier),body=!projectile.fleetHit,r=projectile.radius*(body?1+tier*.12:1);
+      if(follower)drawFollowerPlasma(ctx,projectile,ink,r);
+      else if(body&&tier>0){
+        ctx.strokeStyle=this.relicReviveUsed?"#c49aff":"#7ee6ff";ctx.lineWidth=2+tier*.6;ctx.globalAlpha=.65;
+        ctx.beginPath();ctx.moveTo(projectile.x-projectile.dx*(12+tier*8),projectile.y-projectile.dy*(12+tier*8));ctx.lineTo(projectile.x,projectile.y);ctx.stroke();
+        ctx.globalAlpha=1;ctx.fillStyle=this.relicReviveUsed?"#e5ceff":projectile.color;
+      }
+      ctx.beginPath();ctx.arc(projectile.x,projectile.y,r,0,Math.PI*2);ctx.fill();
       ctx.restore();
     });
   }

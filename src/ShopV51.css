@@ -1,0 +1,23 @@
+.sr51-shop .sr36-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sr51-shop .sr51-shop-card{
+ display:grid;grid-template-columns:1fr;align-content:start;gap:6px;min-width:0;
+ padding:9px;border:1px solid #344a4e;border-radius:10px;text-align:left;
+ background:#1b2c32;background:color-mix(in srgb,#172529, var(--sr51-item-tone) 9%);
+}
+.sr51-shop .sr51-shop-card small{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.sr51-shop-art{
+ display:grid;place-items:center;min-height:54px;border-radius:8px;
+ background:#253b42;background:color-mix(in srgb,#182b35, var(--sr51-item-tone) 19%);
+}
+.sr51-shop-art svg{display:block;height:42px;width:42px}
+.sr51-shop-meta{display:grid;gap:2px;min-width:0;align-content:start}
+.sr51-shop-meta strong{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.sr51-shop-meta small{color:#c6d7d5}
+.sr51-shop-quantity{display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) minmax(32px,auto);align-items:center;gap:4px}
+.sr51-shop-quantity output{text-align:center;font-variant-numeric:tabular-nums}
+.sr51-shop .sr51-shop-quantity button{min-height:34px;padding:0 6px;background:#273e45;color:#dbebeb;border:1px solid #425b60;border-radius:6px}
+.sr51-shop .sr51-shop-buy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;min-height:38px;padding:6px;color:#132c2c;background:#aac8bc;border:1px solid #aac8bc;border-radius:7px}
+.sr51-shop .sr51-shop-buy b{color:inherit;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.sr51-xp-stock{display:grid;gap:5px;margin-top:8px;padding:7px;border-radius:7px;background:#22343b}
+.sr51-xp-stock-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sr51-xp-stock-row button{max-width:100%;white-space:normal;overflow-wrap:anywhere}

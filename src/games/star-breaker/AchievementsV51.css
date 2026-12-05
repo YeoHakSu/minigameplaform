@@ -1,0 +1,85 @@
+/* Muted sector palettes, with readable category icons and no decorative rules. */
+.v51-achievements .v46-ach-list { gap: 7px; }
+.v51-achievements .v46-ach-list .v51-ach-row {
+  --ach-surface: #2e2930;
+  --ach-icon-bg: #443741;
+  --ach-icon: #ebbea4;
+  display: block;
+  padding: 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ach-surface);
+  color: #f1f5fc;
+}
+.v51-achievements .v51-ach-row[data-category="fleet"] {
+  --ach-surface: #253344; --ach-icon-bg: #324759; --ach-icon: #b1d2eb;
+}
+.v51-achievements .v51-ach-row[data-category="research"] {
+  --ach-surface: #23363a; --ach-icon-bg: #30484b; --ach-icon: #aed9cc;
+}
+.v51-achievements .v51-ach-row[data-category="relic"] {
+  --ach-surface: #322c42; --ach-icon-bg: #463850; --ach-icon: #d7bbec;
+}
+.v51-achievements .v51-ach-row[data-category="dungeon"] {
+  --ach-surface: #362c3b; --ach-icon-bg: #4a3648; --ach-icon: #e4b7d4;
+}
+.v51-achievements .v47-ach-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(74px, auto);
+  gap: 9px;
+}
+.v51-achievements .v51-ach-icon {
+  width: 35px; height: 35px;
+  display: grid; place-items: center;
+  border-radius: 7px;
+  background: var(--ach-icon-bg);
+  color: var(--ach-icon);
+}
+.v51-achievements .v51-ach-icon svg { width: 22px; height: 22px; }
+.v51-achievements .v51-ach-copy strong,
+.v51-achievements .v51-ach-copy small { overflow-wrap: anywhere; }
+.v51-achievements .v51-ach-copy strong { color: #f0f4fb; line-height: 1.25; }
+.v51-achievements .v51-ach-copy small { margin-top: 3px; color: #c6cfde; line-height: 1.35; }
+.v51-achievements .v51-ach-progress {
+  color: #e0e5ef !important;
+  font-variant-numeric: tabular-nums;
+}
+.v51-achievements .v51-ach-claim.sr42-ach-reward {
+  box-sizing: border-box;
+  display: grid;
+  justify-self: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  width: clamp(73px, 23vw, 111px);
+  margin: 0;
+  min-height: 44px;
+  padding: 5px 4px;
+  gap: 2px;
+  line-height: 1.18;
+  font-size: 10px;
+  color: #eff7fc;
+  border: 0;
+  border-radius: 7px;
+  background: #2f4351;
+  box-shadow: none;
+}
+.v51-achievements .v51-ach-claim.sr42-ach-reward:disabled {
+  opacity: 1;
+  color: #cdd6e1;
+  background: #283344;
+}
+.v51-achievements .v51-ach-row[data-status="ready"] .v51-ach-claim:not(:disabled) {
+  background: #705639;
+  color: #fff9ec;
+}
+.v51-achievements .v51-ach-claim .v51-ach-rp {
+  color: #ffe0a8; font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.v51-achievements > .v51-ach-bulk { margin-bottom: 8px; margin-inline-start: auto; }
+.v51-achievements button:focus-visible { outline: 2px solid #c2e0fb; outline-offset: 2px; }
+@media (max-width: 360px) {
+  .v51-achievements .v47-ach-main { grid-template-columns: auto minmax(0, 1fr) minmax(68px,auto); gap: 6px; }
+  .v51-achievements .v51-ach-icon { width: 29px; height: 29px; }
+  .v51-achievements .v51-ach-icon svg { width: 19px; height: 19px; }
+}

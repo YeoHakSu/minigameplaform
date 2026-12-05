@@ -2,7 +2,9 @@ import { rows } from './localeStrings.js';
 import { homeRows } from './localeHomeV49.js';
 import { facilityRows } from './localeFacilitiesV49.js';
 import { battleRows, koBattleRows } from './localeBattleV49.js';
+import { dungeonResultRows } from './localeDungeonResultsV51.js';
 import { dungeonRows } from './localeDungeonsV50.js';
+import { equipmentCompactRows } from './localeEquipmentCompactV51.js';
 import { equipmentRows } from './localeEquipmentV50.js';
 import { equipmentKorean, equipmentLocale, followerRows } from './localeTermsV50.js';
 
@@ -10,7 +12,8 @@ export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],[
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const allRows=[...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...dungeonRows];
+const releaseRows=[['V51 · 무료 플레이','V51 · Free to play','V51 · 基本プレイ無料','V51 · 免费游玩','V51 · Juego gratuito','V51 · Gratuit','V51 · Kostenlos spielbar','V51 · Gratuito']];
+const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows];
 const dictionary=new Map();
 for(const row of allRows){
  const translated=row.map(equipmentLocale);

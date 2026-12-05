@@ -10,7 +10,7 @@ import {totalUpgradeLevel,coreSize} from './games/star-breaker/core/betaConfig.j
 export function shipPreviewState(campaign,snapshot){
  const p=normalizeCampaign(campaign),saved=snapshot?.growthVersion===31&&!snapshot.betaUsed?snapshot:null;
  const shopLevels=saved?.shopLevels||{},upgrades=totalUpgradeLevel(shopLevels),units=battleUnits(p.growth);
- const e={campaign:p,shopLevels,totalUpgradeLevel:upgrades,coreTier:Math.floor(upgrades/100),player:{x:0,y:0},state:{elapsedTime:0},fleet:{units,storageSelected:-1},showSectors:true,slotCapacity:6,recruitmentUnlocked:true,autoAim:true,manualAim:false,livesUsed:Math.max(0,Number(saved?.livesUsed)||0),lifeClaims:new Set(RELIC_TYPES.flatMap(([id],i)=>p.growth.relics[id]>0?['passive:'+(i+1)]:[]))};
+ const e={campaign:p,shopLevels,totalUpgradeLevel:upgrades,coreTier:Math.floor(upgrades/100),player:{x:0,y:0},state:{elapsedTime:0},fleet:{units,storageSelected:-1},showSectors:true,legacyFollowerPresentation:true,slotCapacity:6,recruitmentUnlocked:true,autoAim:true,manualAim:false,livesUsed:Math.max(0,Number(saved?.livesUsed)||0),lifeClaims:new Set(RELIC_TYPES.flatMap(([id],i)=>p.growth.relics[id]>0?['passive:'+(i+1)]:[]))};
  for(const u of units){const point=portPosition(e,u.slot);u.x=point.x;u.y=point.y;}
  return e;
 }
