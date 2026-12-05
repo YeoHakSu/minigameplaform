@@ -11,13 +11,13 @@ import {
 const time = 24*3600*1000;
 const newCampaign = (properties={}) => normalizeCampaign({currency:1000, ...properties});
 
-test('ordinary upgrade takes time and uses V49 cost/bonus scaling', () => {
+test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
   const original = newCampaign({permanent:{damage:4}});
   const running = scheduleLabResearch(original,'stat:damage',time);
   const active = readLabSchedule(running).active;
   assert.equal(active.level,5);
-  assert.equal(active.paid,upgradePrice(4));
-  assert.equal(running.currency,original.currency-upgradePrice(4));
+  assert.equal(active.paid,0);
+  assert.equal(running.currency,original.currency);
   assert.equal(original.permanent.damage,4);
   assert.equal(running.permanent.damage,4);
   assert.deepEqual(bonuses(running),bonuses(original));
@@ -37,7 +37,7 @@ test('only one next level of same type may queue; offline start uses first deadl
   const reserved = scheduleLabResearch(running,'stat:damage',time+1);
   const queued = readLabSchedule(reserved).queued;
   assert.equal(queued.level,2);
-  assert.equal(queued.paid,upgradePrice(1));
+  assert.equal(queued.paid,0);
   assert.equal(scheduleLabResearch(reserved,'stat:damage',time+2),reserved);
   assert.equal(reserved.permanent.damage,0);
   const restored = normalizeCampaign(JSON.parse(JSON.stringify(reserved)));
@@ -48,40 +48,33 @@ test('only one next level of same type may queue; offline start uses first deadl
   assert.equal(settleLabResearch(restored,active.endsAt+queued.durationMs+10_000).permanent.damage,2);
 });
 
-test('reservation requires points and refunds the exact prepaid cost before auto-start', () => {
-  const poor = newCampaign({currency:upgradePrice(0)+upgradePrice(1)-1});
-  const one = scheduleLabResearch(poor,'stat:damage',time);
-  assert.equal(scheduleLabResearch(one,'stat:damage',time+1),one);
-  const running = scheduleLabResearch(newCampaign(),'stat:damage',time);
-  const reserved = scheduleLabResearch(running,'stat:damage',time+1);
+test('free queue cancellation refunds no gold, but legacy paid queue refund is once only', () => {
+  const noFunds = newCampaign({currency:0});
+  const run = scheduleLabResearch(noFunds,'stat:damage',time);
+  const reserved = scheduleLabResearch(run,'stat:damage',time+1);
+  assert.equal(readLabSchedule(reserved).queued.level,2);
   const restored = cancelQueuedLabResearch(reserved,time+2);
-  assert.equal(restored.currency,running.currency);
+  assert.equal(restored.currency,0);assert.equal(restored.growth.coins,0);
   assert.equal(readLabSchedule(restored).queued,null);
-  assert.equal(cancelQueuedLabResearch(restored,time+3),restored);
-  const notRefunded = cancelQueuedLabResearch(reserved,readLabSchedule(reserved).active.endsAt);
-  assert.equal(notRefunded.currency,reserved.currency);
-  assert.equal(readLabSchedule(notRefunded).active.level,2);
+  const legacyPaid={...reserved,labV50:{...reserved.labV50,queued:{...reserved.labV50.queued,paid:30}}};
+  const refunded=cancelQueuedLabResearch(legacyPaid,time+2);
+  assert.equal(refunded.growth.coins,30);assert.equal(cancelQueuedLabResearch(refunded,time+3),refunded);
+  const late=cancelQueuedLabResearch(legacyPaid,readLabSchedule(legacyPaid).active.endsAt);
+  assert.equal(late.growth.coins,0);assert.equal(readLabSchedule(late).active.level,2);
 });
 
-test('time and point savings are independent and only apply to later orders', () => {
-  const base = newCampaign({permanent:{damage:4}});
-  const normal = labQuote(base,'stat:damage');
-  const priced = scheduleLabResearch(base,'cost',time);
-  const started = readLabSchedule(priced).active;
-  assert.equal(started.durationMs,180_000);
-  assert.equal(started.paid,75);
-  const reserved = scheduleLabResearch(priced,'cost',time+1);
-  assert.equal(readLabSchedule(reserved).queued.paid,97);
-  const earnedCost = settleLabResearch(priced,started.endsAt);
-  assert.equal(labTechLevel(earnedCost,'cost'),1);
-  assert.equal(labQuote(earnedCost,'stat:damage').paid,Math.ceil(normal.paid*.97));
-  assert.equal(labQuote(earnedCost,'stat:damage').durationMs,normal.durationMs);
-  const speed = scheduleLabResearch(earnedCost,'time',started.endsAt);
-  const speedJob = readLabSchedule(speed).active;
-  const earnedBoth = settleLabResearch(speed,speedJob.endsAt);
-  assert.equal(labTechLevel(earnedBoth,'time'),1);
-  assert.equal(labQuote(earnedBoth,'stat:damage').paid,Math.ceil(normal.paid*.97));
-  assert.equal(labQuote(earnedBoth,'stat:damage').durationMs,1000*Math.ceil(normal.durationMs*.97/1000));
+test('time discount persists; retired point-saving tech cannot be ordered and affects nothing', () => {
+  const base=newCampaign({permanent:{damage:4},labV50:{cost:5}});
+  const normal=labQuote(base,'stat:damage');
+  assert.equal(getLabTech('cost'),null);
+  assert.equal(scheduleLabResearch(base,'cost',time),base);
+  assert.equal(normal.paid,0);
+  const speed=scheduleLabResearch(base,'time',time);
+  const speedJob=readLabSchedule(speed).active;
+  const earned=settleLabResearch(speed,speedJob.endsAt);
+  assert.equal(labTechLevel(earned,'time'),1);
+  assert.equal(labQuote(earned,'stat:damage').paid,0);
+  assert.equal(labQuote(earned,'stat:damage').durationMs,1000*Math.ceil(normal.durationMs*.97/1000));
 });
 
 test('storage accrual is not reset or claimable twice on timed completion', () => {
@@ -89,7 +82,7 @@ test('storage accrual is not reset or claimable twice on timed completion', () =
   const running = scheduleLabResearch(original,'storage',time);
   const active = readLabSchedule(running).active;
   const complete = settleLabResearch(running, active.endsAt);
-  assert.equal(active.paid,storagePrice(1));
+  assert.equal(active.paid,0);
   assert.equal(running.storageLevel,1);
   assert.equal(complete.storageLevel,2);
   assert.equal(complete.production.gold,original.production.gold);

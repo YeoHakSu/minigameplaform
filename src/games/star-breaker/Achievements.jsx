@@ -1,5 +1,5 @@
 import React from 'react';
-import { localized } from '../../i18n.jsx';
+import { localized, translate } from '../../i18n.jsx';
 import { ACHIEVEMENTS, achievementReward } from './core/achievements.js';
 import './AchievementsV51.css';
 
@@ -46,7 +46,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
         <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
       </header>
       <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
-        ◆ {format.format(pending.reduce((sum,a) => sum + achievementReward(a.id), 0))} · 모든 보상 받기
+        ◇ {format.format(pending.reduce((sum,a) => sum + achievementReward(a.id), 0))} · 모든 보상 받기
       </button>
       <div className="v46-ach-list" tabIndex={0}>
         {[...ACHIEVEMENTS].sort((a,b) => rank(a) - rank(b)).map(a => {
@@ -61,7 +61,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
                 {a.read && <small className="v51-ach-progress">{format.format(Math.min(a.goal, Math.floor(a.read(profile))))} / {format.format(a.goal)}</small>}
               </div>
               <button type="button" className="sr42-ach-reward v51-ach-claim" disabled={status !== 'ready' || !onClaim} onClick={() => onClaim(a.id)}>
-                <span className="v51-ach-rp">◆ {format.format(achievementReward(a.id))} RP</span>
+                <span className="v51-ach-rp">◇ {format.format(achievementReward(a.id))} {translate('골드',locale)}</span>
                 <span>{status === 'claimed' ? '수령 완료' : status === 'ready' ? '보상 받기' : '진행 중'}</span>
               </button>
             </div>

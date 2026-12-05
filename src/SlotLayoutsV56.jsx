@@ -38,7 +38,7 @@ function SlotLayouts({locale,current,copies,levels,stock,tickets,gold,result,onE
  return <section className="sr56-slot-menu" aria-label="부하 슬롯">
   <div className="sr56-slot-intro">
    <div><strong>부하 슬롯 뽑기권</strong><b>{tickets.toLocaleString(locale)}</b></div>
-   <small>남는 부하 3기 분해 시 1장 획득</small>
+   <small>부하 훈련소 클리어·소탕 시 1장 획득</small>
    <button type="button" data-slot-draw disabled={disabled||!tickets} onClick={onDraw}>부하 슬롯 뽑기 · 1장</button>
    {drawn&&<div role="status" className="sr57-slot-result"><strong>{drawn.name}</strong><b style={{color:slotGrade(drawn).color}}>{slotGrade(drawn).name}</b></div>}
   </div>

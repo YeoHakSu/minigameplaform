@@ -79,3 +79,27 @@
 .sr51-equipment .sr55-gear-controls>.sr50-equipment-details{flex:0 0 42px;width:42px;padding-inline:0}
 .sr55-draw-progress{position:absolute;bottom:0;inset-inline:0;height:4px;background:#fff3;pointer-events:none;z-index:-1}
 .sr55-draw-progress i{display:block;height:100%;background:#ffd299;transition:width 100ms linear}
+
+/* V59: keep the equipped stat visible without scrolling the whole facility. */
+.sr51-equipment .sr51-gear-slot{grid-template-rows:auto auto minmax(18px,1fr);min-height:62px;padding:3px 2px;gap:2px}
+.sr51-gear-slot .sr59-slot-stat{min-width:0;width:100%;line-height:1.05;font-size:clamp(9px,2.55vw,11px);font-weight:760;color:#dcecff;overflow-wrap:anywhere}
+.sr51-gear-slot[data-mounted=false] .sr59-slot-stat{color:#a1b7ca;font-weight:600}
+.sr59-draw-crate{position:relative;display:grid;place-items:center;width:28px;height:28px;flex:none;pointer-events:none}
+.sr51-gear-controls .sr59-draw-crate>svg{width:28px;height:28px;color:#d8bfff}
+.sr59-crate-charge{opacity:0}
+.sr50-draw-control[data-draw-phase=charging] .sr59-crate-charge{animation:sr59-gear-charge 1.12s ease-in-out infinite;color:#ffd5aa}
+.sr50-draw-control[data-draw-phase=opened] .sr59-crate-lid{animation:sr59-gear-lid 590ms ease both;transform-origin:8px 15px;transform-box:view-box}
+.sr59-equipment-pop{position:absolute;inset:3px 4px auto;display:grid;place-items:center;animation:sr59-gear-pop 600ms ease both}
+.sr51-gear-controls .sr59-equipment-pop svg{width:17px;height:17px;color:#ffe8c1;filter:drop-shadow(0 0 2px #ad93f6)}
+.sr50-draw-control[data-new-ability=true] .sr59-equipment-pop svg{color:#cfaffe;filter:drop-shadow(0 0 4px #e1b4ff)}
+@keyframes sr59-gear-charge{0%,100%{opacity:.2;transform:translateY(1px)}50%{opacity:.95;transform:translateY(-1px)}}
+@keyframes sr59-gear-lid{0%,100%{transform:rotate(0) translateY(0)}33%,78%{transform:rotate(-23deg) translateY(-2px)}}
+@keyframes sr59-gear-pop{0%{opacity:0;transform:translateY(10px) scale(.5)}42%{opacity:1;transform:translateY(-4px) scale(1)}78%{opacity:1;transform:translateY(-6px) scale(1)}100%{opacity:0;transform:translateY(-7px) scale(.9)}}
+@media(max-height:555px){.sr51-equipment .sr51-gear-slot{min-height:47px;grid-template-rows:auto auto minmax(11px,1fr);padding:2px}}
+@media(prefers-reduced-motion:reduce){
+ .sr50-draw-control[data-draw-phase=charging] .sr59-crate-charge,
+ .sr50-draw-control[data-draw-phase=opened] .sr59-crate-lid,.sr59-equipment-pop{animation:none}
+ .sr50-draw-control[data-draw-phase=charging] .sr59-crate-charge{opacity:.85}
+ .sr50-draw-control[data-draw-phase=opened] .sr59-crate-lid{transform:translateY(-3px)}
+ .sr59-equipment-pop{transform:translateY(-3px)}
+}

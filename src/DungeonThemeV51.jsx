@@ -5,7 +5,7 @@ import './DailyDungeonsV50.css';
 
 const dungeonIcons=['crate','radar','fleet','safe','chip'];
 const dungeonColors=['#bcabde','#92bec0','#a3c6ab','#dec183','#d7a38b'];
-const rewardIcons=['ticket','token','core','coin','exp'];
+const rewardIcons=['ticket','coin','ticket','coin','coin'];
 
 export function DungeonEmblem({kind,size=40,reward=false}){
   return <FacilityIconV51 size={size} kind={(reward?rewardIcons:dungeonIcons)[kind]} color={dungeonColors[kind]}/>;

@@ -70,7 +70,7 @@ function drawLegacyModule(ctx,u){
   ctx.save();outline();ctx.clip();ctx.globalAlpha=.24;ctx.fillStyle=c;ctx.fillRect(-r,-r,r,2*r);ctx.fillStyle=d;ctx.fillRect(0,-r,r,2*r);ctx.restore();
   glyph(ctx,m.a,c,-6,3,.52);glyph(ctx,m.b,d,6,3,.52);
  }else glyph(ctx,m.id,c,0,2,1);
- ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;ctx.strokeText('Lv.'+u.level,0,r+8);ctx.fillStyle='#e7f5ff';ctx.fillText('Lv.'+u.level,0,r+8);
+ ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
  if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-7);}
  ctx.restore();
 }
@@ -85,7 +85,6 @@ export function drawModule(ctx,u,e){
   ctx.strokeStyle=ink;ctx.lineWidth=2.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=ink;ctx.shadowBlur=3;ctx.stroke();ctx.shadowBlur=0;
  }
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
- ctx.strokeText('Lv.'+u.level,0,r+4);ctx.fillStyle='#e7f5ff';ctx.fillText('Lv.'+u.level,0,r+4);
  if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-4);}
  ctx.restore();
 }

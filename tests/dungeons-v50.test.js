@@ -31,26 +31,26 @@ test('five independent rewards use their existing inventories without inflating 
  for(const id of ids){
   const r=rewardDungeon(growth,id,'run-'+id,now);
   assert.equal(r.awarded,true);
-  assert.equal(r.points,id===2?30:0);
+  assert.equal(r.points,0);
   growth=r.growth;
  }
  assert.deepEqual(growth.used,[1,1,1,1,1]);
  assert.deepEqual(growth.clears,[1,1,1,1,1]);
  assert.equal(growth.relicTickets,60);
- assert.equal(growth.ascensionStones,1);
- assert.equal(growth.coins,100);
+ assert.equal(growth.ascensionStones,0);
+ assert.equal(growth.coins,370);
  assert.equal(growth.fusionCores,0);
- assert.equal(growth.xpTickets.xp1000,1);
- assert.equal(growth.slotTickets,0);
+ assert.equal(growth.xpTickets.xp1000,0);
+ assert.equal(growth.slotTickets,1);
  assert.deepEqual(growth.areaInventory,{expand:2,double:3,triple:4});
  assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
  for(const level of [1,4,5,8,10]){
   const workshop=dungeonInfo(forKind(4,level));
-  assert.equal(workshop.reward,'부하 경험치권 1,000');
-  assert.equal(workshop.amount,Math.ceil(level/3));
+  assert.equal(workshop.reward,'골드');
+  assert.equal(workshop.amount,150*level);
  }
- assert.equal(dungeonInfo(forKind(2)).reward,'승천 코어');
- assert.equal(dungeonInfo(forKind(2,10)).amount,4);
+ assert.equal(dungeonInfo(forKind(2)).reward,'부하 슬롯 뽑기권');
+ assert.equal(dungeonInfo(forKind(2,10)).amount,1);
 });
 
 test('daily limits and idempotency include the two newly active dungeons',()=>{
@@ -66,10 +66,10 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  const lost=finishCampaign({growth}, {...trial,id:'loss',won:false},now);
  assert.equal(lost.growth.used[4],0);
  const won=finishCampaign({growth},trial,now);
- assert.equal(won.growth.xpTickets.xp1000,1);
+ assert.equal(won.growth.coins,150);
  assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
  assert.equal(won.growth.used[4],1);
- assert.equal(finishCampaign(won,trial,now).growth.xpTickets.xp1000,1);
+ assert.equal(finishCampaign(won,trial,now).growth.coins,150);
 });
 
 test('old engine objectives remain intact and training/shield modes are reachable',()=>{

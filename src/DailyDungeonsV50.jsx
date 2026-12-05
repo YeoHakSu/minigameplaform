@@ -19,14 +19,14 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
   const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
   function sweep(count){
     if(!canSweep||remain<count)return;
-    let growth=value.growth, points=value.currency||0, done=0;
+    let growth=value.growth, done=0, reward=0;
     for(let i=0;i<count;i++){
       const r=rewardDungeon(growth,info.id,sweepId(),now,true);
       if(!r.awarded)break;
-      growth=r.growth;points+=r.points;done++;
+      growth=r.growth;reward+=info.kind===2?r.tickets:info.amount;done++;
     }
-    if(done)onChange({...value,growth,currency:points});
-    setNotice(done?'소탕 '+done+'회 완료 · '+info.reward+' ×'+info.amount*done:'소탕 불가');
+    if(done)onChange({...value,growth});
+    setNotice(done?'소탕 '+done+'회 완료 · '+info.reward+' ×'+reward:'소탕 불가');
   }
   return <article className="sr50-dungeon-card sr56-dungeon-card" data-dungeon-kind={dungeon.legacyKind}>
       <header>

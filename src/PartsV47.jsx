@@ -1,7 +1,7 @@
 import {localized,translate} from './i18n.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects} from './games/star-breaker/core/growthV31.js';
-import {createEquipmentDrawLoop,EQUIPMENT_DRAW_INTERVAL,sortEquipmentEntries} from './equipmentDrawV50.js';
+import {createEquipmentDrawLoop,sortEquipmentEntries} from './equipmentDrawV50.js';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import './EquipmentStorageV50.css';
 
@@ -31,11 +31,22 @@ const saleLabels=[
 ];
 const saleText=(key,locale,n='')=>saleLabels[key][Math.max(0,langs.indexOf(locale))].replace('{n}',n);
 const ownedLabel=['보유 {n}개','{n} owned','所持 {n}個','持有 {n} 件','{n} en posesión','{n} en stock','Bestand: {n}','{n} em estoque'];
+const emptyMountedLabel=['미장착','Empty','未装着','未装备','Sin equipar','Vide','Nicht ausgerüstet','Não equipado'];
 const mountedLabel=['장착 중','Equipped','装着中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'];
 const gearText=(words,locale)=>words[Math.max(0,langs.indexOf(locale))];
+function DrawCrate({reveal}){
+ return <span className="sr59-draw-crate" aria-hidden="true">
+   <svg viewBox="0 0 32 32" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path className="sr59-crate-charge" d="M16 2v5M8 4l3 4M24 4l-3 4"/>
+    <path className="sr59-crate-body" d="M5 16h22v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM13 19h6v4h-6z"/>
+    <path className="sr59-crate-lid" d="M4 16v-3l3-3h18l3 3v3z"/>
+   </svg>
+   {reveal?.icon&&<span className="sr59-equipment-pop"><Pic name={reveal.icon}/></span>}
+ </span>;
+}
 function PartsV47({locale='ko',value,onChange,now}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[clock,setClock]=useState(Date.now()),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false);
  const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
@@ -44,12 +55,16 @@ function PartsV47({locale='ko',value,onChange,now}){
   current.onChange(next);
  }
  if(!loop.current)loop.current=createEquipmentDrawLoop({
-  onDue(next){setClock(Date.now());setDue(next);},
+  onDue(next){setDue(next);},
   onBatch(at){
    const current=normalizeGrowth(latest.current.value.growth,at);
    if(!current.relicTickets)return false;
    const next=drawParts(current,relicLabEffects(current.relicLab).batch,at);
    if(!next.lastPartDraw?.count)return false;
+   const oldIds=new Set(current.partInventory.flatMap(items=>items.map(item=>item.id)));
+   const retained=next.partInventory.flatMap((items,slot)=>items.filter(item=>!oldIds.has(item.id)).map(item=>({item,slot})));
+   const novel=retained.find(({item})=>!current.partDiscoveries.includes(item.key)),shown=novel||retained[0];
+   setReveal({at,icon:shown?PARTS[shown.slot][0]:null,novel:!!novel});
    saveGrowth(next);
    return next.relicTickets>0;
   }
@@ -57,10 +72,10 @@ function PartsV47({locale='ko',value,onChange,now}){
  useEffect(()=>()=>loop.current.stop(false),[]);
  const running=due!==null;
  useEffect(()=>{
-  if(!running)return;
-  const timer=setInterval(()=>setClock(Date.now()),100);
-  return ()=>clearInterval(timer);
- },[running]);
+  if(!reveal)return;
+  const timer=setTimeout(()=>setReveal(null),620);
+  return ()=>clearTimeout(timer);
+ },[reveal]);
  useEffect(()=>{
   const node=dialog.current;
   if(details&&node&&!node.open)node.showModal?.();
@@ -71,7 +86,7 @@ function PartsV47({locale='ko',value,onChange,now}){
  useEffect(()=>{if(pane.current)pane.current.scrollTop=0;},[slot,sort,showRecent]);
  const closeSale=()=>{saleDialog.current?.close();setSalePreview(null);setPreviewChanged(false);drawButton.current?.focus();};
  const requestDraw=()=>{
-  if(loop.current.isRunning()){loop.current.stop();return;}
+  if(loop.current.isRunning()){loop.current.stop();setReveal(null);return;}
   const current=normalizeGrowth(latest.current.value.growth);
   if(!current.relicTickets)return;
   const ids=lowQualityEquipmentIds(current);
@@ -88,8 +103,6 @@ function PartsV47({locale='ko',value,onChange,now}){
  };
  const amount=new Intl.NumberFormat(locale);
  const format=n=>amount.format(n);
- const remaining=Math.max(0,due-Math.max(now,clock));
- const progress=Math.min(100,Math.max(0,100*(1-remaining/EQUIPMENT_DRAW_INTERVAL)));
  const result=p.lastPartDraw,active=p.partEquipped[slot],inventoryCount=p.partInventory.reduce((n,items)=>n+items.length,0);
  const entries=sortEquipmentEntries(p.partInventory[slot],active,sort,(a,b)=>translate(options[a.key][1],locale).localeCompare(translate(options[b.key][1],locale),locale));
  const mounted=PARTS.flatMap((part,i)=>{const item=p.partInventory[i].find(x=>x.id===p.partEquipped[i]);return item?[{part,item,i}]:[];});
@@ -101,10 +114,10 @@ function PartsV47({locale='ko',value,onChange,now}){
   <section className="sr51-gear-mounted" aria-label="장착 장비">
    <div className="sr54-gear-mounted-head"><strong>장착 부위</strong><span>{mounted.length}/8</span></div>
    <div className="sr51-gear-slots" aria-label="장비 부위 선택">
-    {PARTS.map(([id,name],i)=><button key={id} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!showRecent} onClick={()=>selectSlot(i)}><Pic name={id}/><span>{name}</span></button>)}
+    {PARTS.map(([id,name],i)=><button key={id} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!showRecent} onClick={()=>selectSlot(i)}><Pic name={id}/><span>{name}</span><small className="sr59-slot-stat">{options[mountedParts.get(i)?.key]?.[1]||gearText(emptyMountedLabel,locale)}</small></button>)}
    </div>
   </section>
-  <button className="sr51-gear-disclosure sr51-gear-recent" type="button" onClick={()=>setShowRecent(v=>!v)} aria-expanded={showRecent} aria-controls="sr51-gear-pane"><strong>최근 장비 뽑기 결과</strong><span>{result?.count>0?'+'+format(result.received??result.count)+' ':''}{showRecent?'▴':'▾'}</span></button>
+  <button className="sr51-gear-disclosure sr51-gear-recent" type="button" onClick={()=>setShowRecent(v=>!v)} aria-expanded={showRecent} aria-controls="sr51-gear-pane"><strong>최근 장비 뽑기 결과</strong><span>{showRecent?'▴':'▾'}</span></button>
   <section className="sr51-gear-pane" id="sr51-gear-pane" aria-label={showRecent?'최근 장비 뽑기 결과':'부위 보유 장비'}>
    {showRecent?(result?.count>0?<>
     <div className="sr51-gear-record"><strong>{'획득 '+format(result.received??result.count)+'개 · 판매 '+format(result.recycled)+'개'}</strong><small>{'골드 +'+format(Number((result.gold??result.recycled).toFixed(2)))}</small></div>
@@ -120,7 +133,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   <div className="sr51-gear-bottom">
    <small className="sr54-gear-tickets"><FacilityIconV51 kind="ticket" size={17}/><span>장비 뽑기권</span><b>{format(p.relicTickets)}</b></small>
    <div className="sr51-gear-controls sr55-gear-controls">
-    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw}>{running?<Pic name="stop"/>:<FacilityIconV51 kind="crate" size={22} color="#d6adff"/>}<span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</b>{running&&<span className="sr55-draw-progress" aria-hidden="true"><i style={{width:progress+'%'}}/></span>}</button>
+    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':running?'charging':'idle'} data-new-ability={!!reveal?.novel}><DrawCrate key={reveal?.at??'ready'} reveal={reveal}/><span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</b></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><Pic name="settings"/></button>
    </div>
   </div>

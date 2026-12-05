@@ -25,9 +25,9 @@ import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
-  const [entryAccepted,setEntryAccepted]=useState(false),[battleBoost,setBattleBoost]=useState(null);
+  const [entryAccepted,setEntryAccepted]=useState(false),[battleBoost,setBattleBoost]=useState(null),[firstBattlePending,setFirstBattlePending]=useState(false);
   const [gameConfirm,setGameConfirm]=useState(null);const askGameConfirm=(title,message,action,label="확인")=>setGameConfirm({title,message,action,label});
-  // Beta onboarding: every new page load begins with language selection.
+  // The language picker starts onboarding only for a new or reset profile.
   const [locale,setLocale]=useState(()=>{const stored=localRead('star-rush-language');return LANGUAGES.some(([id])=>id===stored)?stored:null;});
   const [stage,setStage]=useState(1),[trialId,setTrialId]=useState(0);
   const [returnToDungeons,setReturnToDungeons]=useState(false);
@@ -36,7 +36,7 @@ export default function App() {
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
   const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
-  const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);setLocale(id);setLanguageOpen(false);};
+  const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);if(!locale)setFirstBattlePending(true);setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false),[showAchievements,setShowAchievements]=useState(false);
   const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(!cloud),[loginOpen,setLoginOpen]=useState(false),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authMessage,setAuthMessage]=useState(''),[authBusy,setAuthBusy]=useState(false),[saveStatus,setSaveStatus]=useState(''),[resumeData,setResumeData]=useState(null),[saved,setSaved]=useState(()=>localRead('star-rush-guest-save')||null),[newConfirm,setNewConfirm]=useState(false),[showCollection,setShowCollection]=useState(false);
@@ -52,7 +52,7 @@ export default function App() {
   // Persist account growth only; never persist a resumable combat snapshot.
   const saveGame=async snapshot=>{if(snapshot.campaignTrial||!snapshot.growthRun)return;const old=profileRef.current,campaign=normalizeCampaign(old.campaign);campaign.growth=applyBattleProgress(campaign.growth,snapshot.growthRun);const next={...old,campaign};profileRef.current=next;setProfile(next);const id=userRef.current;if(!id){localRemove('star-rush-guest-save');if(!localWrite('star-rush-guest-profile',next))throw Error('성장 기록 저장 실패');}else await persist(id,null,next);};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
-  const resetFromStart=async()=>{const id=userRef.current;const blank=withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0,campaign:migrateCampaignV38()});setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}profileRef.current=blank;setProfile(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('super-rush-v30-guide-1');localRemove('super-rush-v30-guide-2');localRemove('star-rush-language');setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
+  const resetFromStart=async()=>{const id=userRef.current;const blank=withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0,campaign:migrateCampaignV38()});setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}profileRef.current=blank;setProfile(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('super-rush-v30-guide-1');localRemove('super-rush-v30-guide-2');localRemove('star-rush-language');localRemove('super-rush-auto-boss');localRemove('super-rush-v59-tutorial-seen');setFirstBattlePending(false);setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
   const commitProfile=next=>{next=syncAccountAchievements(next);profileRef.current=next;setProfile(next);const id=userRef.current;if(id)persist(id,null,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
   const labDeadline=profile.campaign?.labV50?.active?.endsAt;
   useEffect(()=>{
@@ -70,7 +70,16 @@ export default function App() {
     document.addEventListener('visibilitychange',sync);
     return()=>{window.clearTimeout(timer);window.removeEventListener('focus',sync);document.removeEventListener('visibilitychange',sync);};
   },[authReady,labDeadline]);
-  useEffect(()=>{if(!authReady)return;const current=profileRef.current;if(!current.campaign?.simplifiedV38||(TEST_WALLET.enabled&&current.campaign?.testWalletVersion!==TEST_WALLET.version)){savedRef.current=null;setSaved(null);if(!userRef.current)localRemove('star-rush-guest-save');const campaign=migrateCampaignV38(current.campaign);if(!current.campaign?.simplifiedV38)campaign.currency+=Math.max(0,Math.floor(Number(current.starShards)||0));commitProfile({...current,starShards:0,achievementLevels:{},campaign});}},[authReady,profile.campaign?.simplifiedV38,profile.campaign?.testWalletVersion]);
+  useEffect(()=>{
+    if(!authReady)return;
+    const current=profileRef.current,legacy=!current.campaign?.simplifiedV38;
+    if(legacy||!current.campaign?.researchCurrencyMigratedV59||(TEST_WALLET.enabled&&current.campaign?.testWalletVersion!==TEST_WALLET.version)){
+      if(legacy){savedRef.current=null;setSaved(null);if(!userRef.current)localRemove('star-rush-guest-save');}
+      const campaign=migrateCampaignV38(current.campaign);
+      if(legacy)campaign.growth.coins+=Math.max(0,Math.floor(Number(current.starShards)||0));
+      commitProfile({...current,...(legacy?{starShards:0,achievementLevels:{}}:{}),campaign});
+    }
+  },[authReady,profile.campaign?.simplifiedV38,profile.campaign?.testWalletVersion,profile.campaign?.researchCurrencyMigratedV59]);
   const claimAchievement=id=>{commitProfile(claimAchievementRewards(profileRef.current,id));};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
   const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:finishCampaign(old.campaign,patch.campaignRun)};const run=patch.campaignRun, dungeonRewarded=Boolean(run?.trialId&&!old.campaign?.growth?.dungeonRuns?.[run.id]&&next.campaign?.growth?.dungeonRuns?.[run.id]);if(!patch.campaignRun&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);return {dungeonRewarded};};
@@ -101,24 +110,29 @@ export default function App() {
   };
 
   const enterGame=async(wantsFull)=>{if(!authReady)return;if(wantsFull&&!document.fullscreenElement&&!document.webkitFullscreenElement&&!installed){const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request){try{await request.call(root);setFullscreenHint('');}catch{setFullscreenHint('전체화면을 지원하지 않아 창 모드로 시작합니다.');}}else setFullscreenHint('전체화면을 지원하지 않아 창 모드로 시작합니다.');}else if(!wantsFull&&(document.fullscreenElement||document.webkitFullscreenElement)){try{const exit=document.exitFullscreen||document.webkitExitFullscreen;await exit?.call(document);}catch{}}setEntryAccepted(true);};
+  useEffect(()=>{
+    if(!firstBattlePending||!authReady||!locale)return;
+    setFirstBattlePending(false);setEntryAccepted(true);setStage(1);setTrialId(0);setReturnToDungeons(false);setGuided(true);setFreshTutorialRun(false);prepareSupplies();launch();
+  },[firstBattlePending,authReady,locale]);
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
+  if(firstBattlePending)return null;
   if(!entryAccepted)return <LocaleContext.Provider value={locale}><EntryV34 campaign={profile.campaign} snapshot={normalSaved} ready={authReady} onStart={enterGame}/></LocaleContext.Provider>;
   if (activeGame === "star-breaker") {
-    return <LocaleContext.Provider value={locale}><StarBreaker key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||freshTutorialRun||trialId?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} onExit={() => {setReturnToDungeons(false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} /></LocaleContext.Provider>;
+    return <LocaleContext.Provider value={locale}><StarBreaker key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||freshTutorialRun||trialId?undefined:clearGame} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} onExit={() => {setReturnToDungeons(false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} /></LocaleContext.Provider>;
   }
 
   return <LocaleContext.Provider value={locale}>{localizeTree(
     <div className="app sr33-home">
       <main className="main sr32-home-main">
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
-        <CampaignV30Panel onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(true);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} fullscreen={fullscreen} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
 
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V58 · 무료 플레이</strong>
+            현재 버전 <strong>V59 · 무료 플레이</strong>
           </div>
         </details>
 

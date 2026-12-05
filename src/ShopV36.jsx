@@ -2,7 +2,7 @@ import {localized,translate} from './i18n.jsx';
 import React,{useRef,useState} from 'react';
 import FacilityIcon from './FacilityIconV51.jsx';
 import {SHOP_ITEMS,shopUsed,shopMaxBuy,shopBuyQuantity} from './games/star-breaker/core/economyV36.js';
-import {BASIC,XP_TICKETS} from './games/star-breaker/core/growthV31.js';
+import {BASIC} from './games/star-breaker/core/growthV31.js';
 import {shopText} from './ShopStringsV51.js';
 import './ShopV51.css';
 
@@ -20,8 +20,7 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
  const amend=(id,count)=>setUnits(v=>({...v,[id]:count}));
  const visible=SHOP_ITEMS.filter(i=>tab==='전체'||i.category===tab);
  const item=visible.find(i=>i.id===picked)||visible[0];
- const formatName=product=>Object.hasOwn(XP_TICKETS,product.id)
-   ?t('ticket',{xp:number(XP_TICKETS[product.id])}):translate(product.name,locale);
+ const formatName=product=>translate(product.name,locale);
  const id=item.id,max=shopMaxBuy(p,id,now),qty=Math.min(units[id]||1,Math.max(max,1)),chosen=id==='chosenFollower';
  const name=formatName(item),expected=qty*item.price;
  const purchase=()=>{
@@ -39,14 +38,10 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
   <nav className="sr52-shop-tabs" aria-label={t('categories')}>{['전체','부하','성장','전투'].map(n=><button className="sr52-shop-tab" key={n} type="button" aria-pressed={tab===n} onClick={()=>pickCategory(n)}>{n}</button>)}</nav>
   <div className="sr52-shop-list" ref={listRef} aria-label={t('products')}>
    {visible.map(product=>{
-    const key=product.id,stock=p.growth.xpTickets?.[key]||0,active=key===id;
+    const key=product.id,active=key===id;
     const left=product.limit?Math.max(0,product.limit-shopUsed(p,key,now)):null;
     const [kind,paint]=icons[key]||['crate','#b5c4cd'];
-    const description=Object.hasOwn(XP_TICKETS,key)?t('stock',{n:number(stock)})+' · '+t('stockHelp')
-     :key==='startGold'?'새 스테이지 시작 시 1개 자동 사용'
-     :key==='stone'?t('stockParts',{n:number(p.growth.ascensionStones)})
-     :key==='fusionCore'?t('stockParts',{n:number(p.growth.fusionCores)})
-     :key==='chosenFollower'?'한국 시간 기준 하루 1회 · '+left+'/'+product.limit+'회 남음'
+    const description=key==='startGold'?'새 스테이지 시작 시 1개 자동 사용'     :key==='chosenFollower'?'한국 시간 기준 하루 1회 · '+left+'/'+product.limit+'회 남음'
      :key==='randomFollower'?t('randomUnit'):null;
     return <button className="sr52-shop-row" key={key} type="button" data-shop-item={key} aria-pressed={active} style={{'--row-tone':paint}}
       onClick={()=>{setPicked(key);setMessage('');}}>

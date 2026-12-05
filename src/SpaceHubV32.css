@@ -146,3 +146,7 @@
  pointer-events:none;color-scheme:only light;
 }
 .sr33-home .sr32-facility svg,.sr33-home .sr32-facility>span{position:relative;color-scheme:only light}
+.sr32-speed-cycle .sr59-speed-button{flex:1;min-width:0;min-height:24px;padding:1px 0;border:0;border-top:2px solid #527891;border-radius:2px;background:transparent;color:#acc5de;font-size:clamp(9px,2.8vw,12px);line-height:1.05}
+.sr32-speed-cycle .sr59-speed-button[data-locked=true]{border-color:#596678;color:#8297af}
+.sr32-speed-cycle .sr59-speed-button[data-current=true]{border-color:#90ebff;background:#18374d;color:#c4f6ff}
+.tower-screen [data-onboarding-focus=true]{outline:2px solid #ffdc90;outline-offset:2px}

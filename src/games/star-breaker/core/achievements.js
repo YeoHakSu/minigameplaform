@@ -23,9 +23,9 @@ const account=[
  ['capture','영입 전문가','누적 부하 영입 100기',100,p=>num(g(p).followerRecruited)+Object.values(g(p).ledger||{}).reduce((s,v)=>s+num(v.captures),0)],
  ['followers','대규모 함대','부하 30기 보유',30,p=>followers(p).length],
  ['collection','부하 도감','기본 부하 5종 발견',5,p=>arr(g(p).discoveries).filter(id=>['red','orange','yellow','green','homing'].includes(id)).length],
- ['fusion','부하 정비 전문가','부하 분해 20회',20,p=>num(g(p).followerDismantled)+num(g(p).fusionsDone)],
+ ['fusion','부하 정비 전문가','승천 재료 20기 사용',20,p=>num(g(p).ascensionMaterialsUsed)+num(g(p).followerDismantled)+num(g(p).fusionsDone)],
  ['ascend','승천 연구자','부하 승천 10회',10,p=>num(g(p).ascensionsDone)],
- ['veteran','백전노장','Lv.100 부하 6기 보유',6,p=>followers(p).filter(v=>v.xp>=247500).length],
+ ['veteran','백전노장','숙련 부하 6기 보유',6,p=>followers(p).filter(v=>v.stars>0||v.xp>=247500).length],
  ['stars','성단','부하 승천 합계 30회',30,p=>followers(p).reduce((s,v)=>s+num(v.stars),0)],
  ['formation','편대 완성','6개 부하 슬롯 장착',6,p=>arr(g(p).formation).filter(Boolean).length],
  ['chips','정비소 정복','기체 부품 정비소 10단계 클리어',10,p=>Math.max(num(g(p).clears?.[4]),arr(g(p).areaSlots).filter(Boolean).length===6?10:0)],
@@ -86,7 +86,7 @@ export function rewardFinishedRun(profile,runId,amount){if(!runId||typeof runId!
 // One-time reset of the temporary shard allocation; future earned rewards are preserved.
 export const START_STAR_SHARDS=0;
 export function withStartingShards(profile){const p=profile||{collection:[],best:0},q=p.startingShardsVersion===2?p:{...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};return q.achievementClaimVersion===1?q:{...q,achievementClaimVersion:1,achievementClaimed:[...new Set(q.achievements||[])]};}
-export function claimAchievementRewards(profile,id){const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]),earned=(p.achievements||[]).filter(a=>!claimed.has(a)&&ACHIEVEMENTS.some(v=>v.id===a)&&(id==='all'||id===a));if(!earned.length)return p;return {...p,achievementClaimed:[...claimed,...new Set(earned)],campaign:{...(p.campaign||{}),currency:Math.max(0,Number(p.campaign?.currency)||0)+[...new Set(earned)].reduce((sum,id)=>sum+achievementReward(id),0)}};}
+export function claimAchievementRewards(profile,id){const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]),earned=(p.achievements||[]).filter(a=>!claimed.has(a)&&ACHIEVEMENTS.some(v=>v.id===a)&&(id==='all'||id===a));if(!earned.length)return p;return {...p,achievementClaimed:[...claimed,...new Set(earned)],campaign:{...(p.campaign||{}),growth:{...(p.campaign?.growth||{}),coins:Math.max(0,Number(p.campaign?.growth?.coins)||0)+[...new Set(earned)].reduce((sum,id)=>sum+achievementReward(id),0)}}};}
 
 export function syncAccountAchievements(p){const ids=new Set(p?.achievements||[]);for(const v of account)if(v.read(p||{})>=v.goal)ids.add(v.id);return {...p,achievements:[...ids]};}
 export const achievementReward=id=>ACHIEVEMENTS.find(a=>a.id===id)?.reward??100;

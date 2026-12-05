@@ -95,7 +95,7 @@ export default class GameEngine {
   quickBoss(){if(!this.canQuickBoss)return false;this.spawnBoss();this.manualBossCooldown=true;return true;}
   get goldRate(){return ((this.shopLevels.goldRate||0)/10)*(1+this.permanent.goldRate);}
   get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:coreHitDamage(w.damage,this.state.level,this.damageBonus*r.damage,this.lifeMultiplier)*(1+b.damage+this.permanent.damage+this.permanent.mastery),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed)/(w.cooldown*slow),crit:Math.min(1,b.crit+this.shopLevels.crit*.01+r.crit+this.permanent.crit),critDamage:2+b.critDamage+this.shopLevels.critDamage*.1+r.critDamage+this.permanent.critDamage,piercing:0,projectileCount:1};}
-  get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,level:this.state.level,score:this.state.score,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,level:u.level||1,...this.fleet.combatStats(u)}))};}
+  get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,level:this.state.level,score:this.state.score,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,stars:u.stars||0,...this.fleet.combatStats(u)}))};}
   recordDamage(enemy,hpBefore,armorBefore,key){const actual=Math.max(0,hpBefore-enemy.hp)+Math.max(0,armorBefore-(enemy.trialArmor||0));if(actual<=0)return;this.damageStats[key]=(this.damageStats[key]||0)+actual;if(this.damageEffects.length>=120)this.damageEffects.shift();this.damageEffects.push({x:enemy.x,y:enemy.y,amount:enemy.lastDamage||actual,time:this.state.elapsedTime,boss:enemy.isBoss});}
   get relicAttack(){return this.relicEffects.damage;}
   get fleetRelic(){return 1+this.achievementStats.fleet;}
@@ -318,7 +318,7 @@ export default class GameEngine {
 
     tickModules(this,deltaTime);
     this.checkProjectileCollisions();
-    if(this.recruitmentUnlocked){const signature=this.fleet.units.map(u=>u.colorId+':'+u.shape+':'+u.level).join('|')+'#'+this.collection.size;if(signature!==this.lifeSetSignature){this.lifeSetSignature=signature;awardRelics(this);}}
+    if(this.recruitmentUnlocked){const signature=this.fleet.units.map(u=>u.colorId+':'+u.shape+':'+u.stars).join('|')+'#'+this.collection.size;if(signature!==this.lifeSetSignature){this.lifeSetSignature=signature;awardRelics(this);}}
     if(!this.state.paused&&!this.state.gameOver)this.checkPlayerCollisions();
 
   }
@@ -480,7 +480,7 @@ export default class GameEngine {
     const reward = enemy.getReward();
 
     this.state.addKill(reward.score);
-    this.state.addExperience(reward.xp);this.fleet.grantCombatXp(enemy.isBoss?25:enemy.type==='tank'?3:1);if(enemy.trialId&&this.trialStatus[enemy.trialId]==='active'){this.trialStatus[enemy.trialId]='won';this.campaignWon=true;}else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(enemy.stage===7&&enemy.colorId==='purple')this.campaignWon=true;}this.rewardOptions=null;this.bossReward=null;awardRelics(this);
+    this.state.addExperience(reward.xp);if(enemy.trialId&&this.trialStatus[enemy.trialId]==='active'){this.trialStatus[enemy.trialId]='won';this.campaignWon=true;}else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;}this.rewardOptions=null;this.bossReward=null;awardRelics(this);
     const baseGold=({normal:1,fast:1,tank:3,boss:50}[enemy.type]??1)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1);
     const amount=baseGold*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(Math.random()<Math.min(1,this.relicEffects.luck)?3:1)*(enemy.trialId?1:openingGoldMultiplier(this.state.elapsedTime,this.recruitUnlockedAt));this.bonusGold+=amount-baseGold;
     this.gold += amount;this.totalGold+=amount;

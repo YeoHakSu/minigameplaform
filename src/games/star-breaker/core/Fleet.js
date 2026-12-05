@@ -131,7 +131,6 @@ export default class Fleet {
   merge(){return false;}
   autoFill(){}
   canRecruit(shape,colorId){const old=this.units.find(u=>u.colorId===colorId);return !!recruitResult(old,{shape,colorId})&&(!!old||firstFreeSlot(this.units,this.capacity)>=0);}
-  grantCombatXp(amount){const e=this.engine;for(const u of this.units){if(!u.followerId)continue;const gained=Math.min(ASCEND_XP-u.xp,Math.max(0,Math.floor(amount*e.relicEffects.xp)));if(!gained)continue;e.growthRun.xp[u.followerId]=(e.growthRun.xp[u.followerId]||0)+gained;u.xp+=gained;const before=u.level;u.level=followerLevel(u.xp);u.shape=followerShape(u.xp);if(u.level>before)this.notify(FOLLOWER_BY_ID[u.colorId].name+' Lv.'+u.level+' 성장!');}}
   accept(enemy){return this.capture(enemy);}
   capture(_enemy){return false;}
   captureAt(x,y,tolerance=14){

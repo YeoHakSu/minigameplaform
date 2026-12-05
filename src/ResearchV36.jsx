@@ -12,22 +12,21 @@ import './ResearchV50.css';
 const strings = {
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   cap: ['최대 {gold}골드를 사용합니다. 남은 시간이 줄면 실제 비용도 낮아집니다.','Spend up to {gold} gold. The cost falls as time runs down.','最大{gold}ゴールドを使います。残り時間が減ると費用も下がります。','最多消耗 {gold} 金币。剩余时间越少，费用越低。','Se gastarán hasta {gold} de oro. El coste baja con el tiempo restante.','Dépensez jusqu’à {gold} pièces d’or. Le coût baisse avec le temps restant.','Kostet bis zu {gold} Gold. Bei kürzerer Restzeit sinken die Kosten.','Gaste até {gold} de ouro. O custo diminui com o tempo restante.'],
+  battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   intro: ['게임을 종료해도 연구는 계속됩니다. 진행 중인 연구의 다음 레벨 1개를 예약할 수 있습니다.', 'Research continues offline. You can queue one more level of the active project.', 'オフラインでも研究は継続します。進行中の研究の次のレベルを1つ予約できます。', '离线期间研究也会继续。可预约当前研究的下一级。', 'La investigación continúa sin conexión. Puedes poner en cola un nivel más del proyecto activo.', 'La recherche continue hors ligne. Vous pouvez programmer un niveau supplémentaire du projet en cours.', 'Forschung läuft offline weiter. Du kannst eine weitere Stufe des laufenden Projekts vormerken.', 'A pesquisa continua offline. Você pode colocar mais um nível da pesquisa ativa na fila.'],
   idle: ['진행 중인 연구 없음', 'No research in progress', '進行中の研究なし', '没有正在进行的研究', 'Sin investigación en curso', 'Aucune recherche en cours', 'Keine laufende Forschung', 'Nenhuma pesquisa em andamento'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
   queued: ['다음 레벨 예약됨', 'Next level queued', '次のレベルを予約済み', '已预约下一级', 'Siguiente nivel en cola', 'Niveau suivant programmé', 'Nächste Stufe vorgemerkt', 'Próximo nível na fila'],
-  cancel: ['예약 취소 · 포인트 환급', 'Cancel queue and refund points', '予約を取り消してポイントを戻す', '取消预约并退还点数', 'Cancelar reserva y recuperar puntos', 'Annuler la réservation et récupérer les points', 'Vormerkung stornieren und Punkte erstatten', 'Cancelar reserva e reembolsar pontos'],
+  cancel: ['예약 취소','Cancel queue','予約取消','取消预约','Cancelar reserva','Annuler la réservation','Vormerkung stornieren','Cancelar reserva'],
   time: ['연구 시간 단축', 'Shorter research time', '研究時間短縮', '缩短研究时间', 'Menos tiempo de investigación', 'Temps de recherche réduit', 'Kürzere Forschungszeit', 'Menor tempo de pesquisa'],
-  cost: ['연구 비용 절감', 'Lower research cost', '研究費用削減', '降低研究费用', 'Menor coste de investigación', 'Coût de recherche réduit', 'Geringere Forschungskosten', 'Menor custo de pesquisa'],
   planning: ['연구 효율', 'Research efficiency', '研究効率', '研究效率', 'Eficiencia de investigación', 'Efficacité de recherche', 'Forschungseffizienz', 'Eficiência de pesquisa'],
   start: ['연구 시작', 'Start research', '研究を開始', '开始研究', 'Iniciar investigación', 'Lancer la recherche', 'Forschung starten', 'Iniciar pesquisa'],
   queue: ['다음 레벨 예약', 'Queue next level', '次のレベルを予約', '预约下一级', 'Poner siguiente nivel en cola', 'Programmer le niveau suivant', 'Nächste Stufe vormerken', 'Reservar próximo nível'],
   blocked: ['다른 연구 진행 중', 'Another project is active', '別の研究が進行中', '另一项研究正在进行', 'Otro proyecto está en curso', 'Un autre projet est en cours', 'Ein anderes Projekt läuft', 'Outro projeto está em andamento'],
-  insufficient: ['포인트 부족', 'Not enough points', 'ポイント不足', '点数不足', 'Puntos insuficientes', 'Points insuffisants', 'Nicht genug Punkte', 'Pontos insuficientes']
 };
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-const techName = (tech, locale) => tech.id === 'time' || tech.id === 'cost' || tech.id === 'startGold' ? get(tech.id, locale) : translate(tech.name, locale);
+const techName = (tech, locale) => tech.id === 'time' || tech.id === 'startGold' || tech.id === 'battleSpeed' ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = millis => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -35,12 +34,13 @@ const clock = millis => {
 const names = {
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
-  goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff'], cost: ['◆','#a0f1c4']
+  goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
 };
 function effectLabel(campaign, tech, level, locale) {
+  if (tech.id === 'battleSpeed') return '×' + (2+level).toLocaleString(locale);
   if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';
   if (tech.id === 'storage') return translate(storageHours({ ...campaign, storageLevel: level }) + '시간', locale);
-  if (tech.id === 'time' || tech.id === 'cost') return '−' + level * LAB_DISCOUNT_STEP + '%';
+  if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
     const value = Number((level * STAT_RESEARCH[tech.key][1] * 100).toFixed(2));
     return '+' + value.toLocaleString(locale) + (['crit','critDamage'].includes(tech.key) ? '%p' : '%');
@@ -57,7 +57,6 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
   const {id,cap} = tech;
   const level = labTechLevel(campaign, id), quote = labQuote(campaign, id);
   const ownActive = schedule.active?.id === id, ownQueue = schedule.queued?.id === id;
-  const canPay = Boolean(quote) && campaign.currency >= quote.paid;
   const [symbol,color] = names[tech.key || id] || ['◆','#80dfff'];
   const action = level >= cap ? translate('연구 완료',locale) : ownQueue ? get('queued',locale)
     : quote ? get(ownActive ? 'queue' : 'start',locale) : get('blocked',locale);
@@ -69,10 +68,9 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
       <span>→</span>
       <div><small>다음 효과</small><strong>{level===cap?'최대':effectLabel(campaign,tech,level+1,locale)}</strong></div>
     </div>
-    <button type="button" className="sr54-lab-primary" disabled={!canPay} onClick={()=>choose(id)}>
-      <strong>{action}</strong>{quote&&<small>◆ {quote.paid.toLocaleString(locale)} · ◷ {clock(quote.durationMs)}</small>}
+    <button type="button" className="sr54-lab-primary" disabled={!quote} onClick={()=>choose(id)}>
+      <strong>{action}</strong>{quote&&<small>◷ {clock(quote.durationMs)}</small>}
     </button>
-    {quote&&!canPay&&<small className="sr50-lab-insufficient">{get('insufficient',locale)}</small>}
   </article>;
 }
 const ResearchCard = localized(ResearchCardContent);
@@ -99,9 +97,9 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     },get('instant',locale));
   };
   const groups = [
-    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='startGold'||t.id.startsWith('stat:'))],
+    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='startGold'||t.id==='battleSpeed'||t.id.startsWith('stat:'))],
     ['유물 연구', LAB_TECHS.filter(t=>t.id.startsWith('relic:'))],
-    [get('planning',locale), LAB_TECHS.filter(t=>t.id==='time'||t.id==='cost')]
+    [get('planning',locale), LAB_TECHS.filter(t=>t.id==='time')]
   ];
   return <>
     <div className="sr36-lab-intro sr50-lab-summary">

@@ -1,5 +1,5 @@
 .sr35-wallet-row.sr57-wallet{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
 }
 .sr35-wallet-row.sr57-wallet>div{
  display:grid;grid-template-rows:1fr auto;gap:3px;padding:4px 2px;
@@ -20,4 +20,3 @@
 .sr57-wallet .sr57-currency-icon{width:1.06em;height:1.06em}
 .sr57-wallet .sr58-wallet-number{white-space:nowrap;overflow-wrap:normal}
 .sr58-wallet-exact{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:290px){.sr35-wallet-row.sr57-wallet{grid-template-columns:repeat(2,minmax(0,1fr))}}
