@@ -54,3 +54,21 @@ test('v54 auto-sale preview applies across slots, protects equipped/threshold it
  assert.deepEqual(new Set(growth.partInventory.flat().map(x=>x.id)),new Set(['equipped','equal']));
  assert.equal(seed.partInventory.flat().length,4);
 });
+
+test('v55 protects last equipped item and sells only a replaced below-threshold item during a live draw',async()=>{
+ const {equipPart}=await import('../src/games/star-breaker/core/growthV31.js');
+ const item=(id,quality)=>({id,key:'boss',quality});
+ const seed=normalizeGrowth({partsV48:true,relicTickets:7,partAutoSale:true,partSaleQuality:80,partInventory:[[item('low',20),item('equal',80),item('better',90)],[item('last',25)]],partEquipped:['low','last']});
+ const drawing={drawing:true},equip=(p,slot,id,context)=>equipPart(p,slot,id,1,context);
+ assert.equal(equip(seed,1,null,drawing).partEquipped[1],'last');
+ assert.equal(equip(seed,0,null,drawing).partEquipped[0],null);
+ assert.equal(equip(seed,0,'unavailable',drawing).partEquipped[0],'low');
+ assert.equal(equip(seed,0,'equal').partInventory[0].length,3);
+ assert.equal(equip({...seed,partAutoSale:false},0,'equal',drawing).partInventory[0].length,3);
+ const swapped=equip(seed,0,'equal',drawing);
+ assert.equal(swapped.partEquipped[0],'equal');assert.equal(swapped.partInventory[0].length,2);
+ assert.equal(swapped.partRecycled,seed.partRecycled+1);assert.equal(swapped.relicTickets,7);
+ const equalKept=equip(swapped,0,'better',drawing);
+ assert.ok(equalKept.partInventory[0].some(item=>item.id==='equal'));
+ assert.equal(equalKept.partRecycled,swapped.partRecycled);
+});

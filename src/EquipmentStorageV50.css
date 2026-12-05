@@ -72,3 +72,10 @@
 .sr51-equipment .sr51-gear-recent{min-height:26px;padding-block:2px;background:transparent;border:0}
 .sr54-gear-details .sr51-gear-modal-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.sr54-gear-details{overscroll-behavior:contain}.sr54-gear-odds-row{display:grid;gap:2px}
 .sr54-equipment-confirm-note{margin:2px 0;line-height:1.45}.sr54-equipment-confirm-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}.sr54-equipment-confirm-actions button{min-height:36px}.sr54-equipment-confirm-actions button:last-child{background:#60422f;color:#ffebd4}
+.sr51-equipment .sr51-gear-bottom>.sr55-gear-controls{width:max-content;max-width:100%;margin-inline:auto;display:flex;align-items:stretch;justify-content:center;gap:6px}
+.sr51-equipment .sr55-gear-controls>.sr50-draw-control{position:relative;isolation:isolate;overflow:hidden;flex:0 1 auto;background:#18254a;border-color:#9e86cf;color:#f5efff;padding-inline:9px;font-size:clamp(13px,3.6vw,16px);min-height:42px}
+.sr51-equipment .sr55-gear-controls>.sr50-draw-control.is-running{background:#663923;border-color:#f2b182;color:#fff4e9}
+.sr51-equipment .sr55-gear-controls>.sr50-draw-control>b{font-size:clamp(10px,2.9vw,12px);background:#ffffff16;white-space:nowrap}
+.sr51-equipment .sr55-gear-controls>.sr50-equipment-details{flex:0 0 42px;width:42px;padding-inline:0}
+.sr55-draw-progress{position:absolute;bottom:0;inset-inline:0;height:4px;background:#fff3;pointer-events:none;z-index:-1}
+.sr55-draw-progress i{display:block;height:100%;background:#ffd299;transition:width 100ms linear}

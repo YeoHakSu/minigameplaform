@@ -13,3 +13,4 @@
 .sr54-slots>div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.sr54-slots button{border:1px solid #6088a6;border-radius:5px;background:#152e48;color:#fff;min-height:31px;font-weight:700}.sr54-slots button[data-occupied=true]{background:#544132;border-color:#b58566}
 .sr54-owned:nth-child(6n+4)>.sr54-slots,.sr54-owned:nth-child(6n+5)>.sr54-slots,.sr54-owned:nth-child(6n)>.sr54-slots{left:auto;right:0}
 @media(max-width:599px){.sr54-owned:nth-child(n)>.sr54-slots{left:0;right:auto}.sr54-owned:nth-child(4n+3)>.sr54-slots,.sr54-owned:nth-child(4n)>.sr54-slots{left:auto;right:0}}
+.sr51-themed[data-facility=followers] .sr55-slot-number{font-weight:850}

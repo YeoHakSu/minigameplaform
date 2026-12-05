@@ -49,7 +49,20 @@ export function normalizeParts(raw){
  return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,partDiscoveries:[...new Set((Array.isArray(p.partDiscoveries)?p.partDiscoveries:[]).filter(k=>optionKeys.includes(k)))],partBestQuality:cap(p.partBestQuality,100),partExtra:nat(p.partExtra),partSalesGold:Math.max(0,Number(p.partSalesGold)||0),fusionsDone:nat(p.fusionsDone),ascensionsDone:nat(p.ascensionsDone),relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
 }
 export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);if(item&&optionKeys.includes(item.key))out[item.key]+=item.quality*OPTION_RANGES[item.key][1]/1000000;}return out;}
-export function equipPart(raw,slot,key,now=Date.now()){const p=normalizeGrowth(raw,now);if(Number.isInteger(slot)&&slot>=0&&slot<8&&(key===null||p.partInventory[slot].some(v=>v.id===key)))p.partEquipped[slot]=key;return p;}
+export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
+ const p=normalizeGrowth(raw,now),items=Number.isInteger(slot)?p.partInventory[slot]:null;
+ if(!items)return p;
+ const previous=p.partEquipped[slot];
+ if(key===null){if(items.length>1)p.partEquipped[slot]=null;return p;}
+ if(previous===key||!items.some(item=>item.id===key))return p;
+ const removed=items.find(item=>item.id===previous);
+ p.partEquipped[slot]=key;
+ if(drawing&&p.partAutoSale&&removed&&removed.quality<p.partSaleQuality){
+  p.partInventory[slot]=items.filter(item=>item.id!==previous);
+  recyclePart(p);
+ }
+ return p;
+}
 function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
 export function lowQualityEquipmentIds(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);

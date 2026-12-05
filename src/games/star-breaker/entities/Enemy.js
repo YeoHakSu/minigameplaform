@@ -1,4 +1,4 @@
-import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
+import {inSlowZone,protectedStep,SLOW_ZONE_RADIUS,SLOW_ZONE_FACTOR} from '../core/recruitQueue.js';
 import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
@@ -107,12 +107,8 @@ export default class Enemy {
     const dy = target.y - this.y;
     const distance = Math.hypot(dx, dy);
 
-    if(this.isBoss&&distance>this.radius+target.radius&&distance>0&&this.orbitA>0&&this.orbitB>0){
-      advanceBossEllipse(this,target,this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime);
-    }else if(this.isBoss&&distance>this.radius+target.radius&&distance>0){
-      const contact=this.radius+target.radius,span=Math.max(1,this.spiralSpan??(distance-contact));this.spiralSpan=span;this.spiralDirection??=1;
-      const motion=this.speed*.8*(rooted?0:1-slow)*inSlowZone(distance)*deltaTime,step=Math.min(distance-contact+.05,motion*1.2);const r=Math.max(contact-.05,distance-step),a=Math.atan2(-dy,-dx)+this.spiralDirection*2*Math.PI*motion/span;
-      this.x=target.x+Math.cos(a)*r;this.y=target.y+Math.sin(a)*r;
+    if(this.isBoss){
+      if(distance>this.radius+target.radius)advanceBossCircle(this,target,this.speed*.8*(rooted?0:1-slow)*deltaTime);
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
@@ -255,45 +251,64 @@ export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0){
  return {x:enemy.x,y:enemy.y};
 }
 
-// Safe ellipse covers the visible arena, including the boss hull, bar and glow.
-// Its axes converge to the circular contact boundary as the boss approaches.
-export function fitBossOrbit(boss,origin,width,height){
- const contact=boss.radius+origin.radius,margin=boss.radius*(boss.trialId?1.25:1)+16;
- boss.orbitA=Math.max(contact+.01,width/2-margin);
- boss.orbitB=Math.max(contact+.01,height/2-margin);
- boss.orbitFrameX=Math.max(0,width/2-boss.radius);
- boss.orbitFrameY=Math.max(0,height/2-boss.radius);
+// Use fitted polar tracks; the radius never depends on the angle.
+const BOSS_LAPS=4*Math.PI, TURN_PER_MOTION=2*Math.PI/180;
+function bossTrack(boss,origin,limit){
+ const contact=boss.radius+origin.radius;
+ const outer=Math.max(contact+.002,Math.min(limit,SLOW_ZONE_RADIUS+70));
+ const gap=Math.min(24,(outer-contact)*.36);
+ const inner=Math.max(contact+.001,Math.min(SLOW_ZONE_RADIUS-10,outer-gap));
+ return {contact,outer,inner};
 }
-function advanceBossEllipse(boss,origin,motion){
- if(!(motion>0))return;
- const x=boss.x-origin.x,y=boss.y-origin.y,c=boss.radius+origin.radius,A=boss.orbitA,B=boss.orbitB,da=A-c,db=B-c;
- // The outer part of the spiral starts at spawn, not at the safe ellipse.
- // Scale the ellipse inward while advancing its angle; transition continuously
- // onto the same inner spiral when the scale reaches one.
- const outside=Math.hypot(x/A,y/B);
- if(outside>1+1e-9){
-  const a=Math.atan2(y/B,x/A);
-  const radialScale=Math.max(1,Math.hypot(A*Math.cos(a),B*Math.sin(a)));
-  const next=Math.max(1,outside-motion*1.2/radialScale);
-  const angularScale=Math.max(1,Math.hypot(da*Math.cos(a),db*Math.sin(a)));
-  const angle=a+(boss.spiralDirection??1)*Math.min(motion,(outside-1)*radialScale/1.2)*2*Math.PI/angularScale;
-  let nx=Math.cos(angle)*A*next,ny=Math.sin(angle)*B*next;
-  const fx=boss.orbitFrameX,fy=boss.orbitFrameY;
-  if(Number.isFinite(fx)&&Number.isFinite(fy)){
-   const entered=Math.abs(x)<=fx+1e-7&&Math.abs(y)<=fy+1e-7;
-   const visible=Math.abs(x)<=fx+2*boss.radius+1e-7&&Math.abs(y)<=fy+2*boss.radius+1e-7;
-   if(entered||visible){
-    const pad=entered?0:2*boss.radius;
-    nx=Math.max(-fx-pad,Math.min(fx+pad,nx));ny=Math.max(-fy-pad,Math.min(fy+pad,ny));
-   }
+export function fitBossOrbit(boss,origin,width,height){
+ const margin=boss.radius*(boss.trialId?1.25:1)+16;
+ const half=Math.min(origin.x,width-origin.x,origin.y,height-origin.y);
+ const preferred=half-margin,hull=half-boss.radius;
+ const next=Math.max(preferred,Math.min(hull,boss.radius+origin.radius+28));
+ if(boss.orbitPhase&&boss.orbitPhase!=='entry'){
+  const angle=Math.atan2(boss.y-origin.y,boss.x-origin.x);
+  const old=bossTrack(boss,origin,boss.orbitFit),track=bossTrack(boss,origin,next);
+  const radius=Math.hypot(boss.x-origin.x,boss.y-origin.y);
+  let r;
+  if(boss.orbitPhase==='outer')r=track.outer;
+  else if(boss.orbitPhase==='slow')r=track.inner;
+  else if(boss.orbitPhase==='done')r=track.contact-.05;
+  else {
+   const inward=boss.orbitPhase==='inward';
+   const oldMin=inward?old.inner:old.contact,oldMax=inward?old.outer:old.inner;
+   const min=inward?track.inner:track.contact,max=inward?track.outer:track.inner;
+   r=min+(max-min)*Math.max(0,Math.min(1,(radius-oldMin)/(oldMax-oldMin)));
   }
-  boss.x=origin.x+nx;boss.y=origin.y+ny;return;
+  boss.x=origin.x+Math.cos(angle)*r;boss.y=origin.y+Math.sin(angle)*r;
  }
- // Find the current member of the nested ellipses; no accumulated drift on resize.
- let lo=0,hi=1;for(let i=0;i<26;i++){const q=(lo+hi)/2;if(Math.hypot(x/(c+da*q),y/(c+db*q))>1)lo=q;else hi=q;}
- const q=(lo+hi)/2,a=Math.atan2(y/(c+db*q),x/(c+da*q));
- const radialScale=Math.max(1,Math.hypot(da*Math.cos(a),db*Math.sin(a)));
- const dq=Math.min(q,motion*1.2/radialScale),next=q-dq,angle=a+(boss.spiralDirection??1)*2*Math.PI*dq/1.2;
- const inner=next<1e-7?c-.05:c;
- boss.x=origin.x+Math.cos(angle)*(inner+da*next);boss.y=origin.y+Math.sin(angle)*(inner+db*next);
+ boss.orbitFit=next;
+}
+function advanceBossCircle(boss,origin,motion){
+ if(!(motion>0))return;
+ const dx=boss.x-origin.x,dy=boss.y-origin.y,dir=boss.spiralDirection??1;
+ const fit=boss.orbitFit??SLOW_ZONE_RADIUS+70;
+ const {contact,outer,inner}=bossTrack(boss,origin,fit);
+ let r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+ let phase=boss.orbitPhase??'entry',turned=boss.orbitTurn??0;
+ while(motion>1e-9&&phase!=='done'){
+  if(phase==='outer'||phase==='slow'){
+   const rate=TURN_PER_MOTION*(phase==='slow'?SLOW_ZONE_FACTOR:1);
+   r=phase==='slow'?inner:outer;
+   const step=Math.min(BOSS_LAPS-turned,motion*rate);
+   a+=dir*step;turned+=step;motion-=step/rate;
+   if(turned>=BOSS_LAPS-1e-9){phase=phase==='outer'?'inward':'contact';turned=0;}
+  }else{
+   const entry=phase==='entry',inward=phase==='inward',goal=entry?outer:inward?inner:contact;
+   if(entry&&r<=goal){phase='outer';r=goal;continue;}
+   const straight=entry&&r>Math.max(outer,fit)+1e-9;
+   const edge=straight?Math.max(outer,fit):goal;
+   const radialRate=entry?2.0:1.30*SLOW_ZONE_FACTOR;
+   const step=Math.min(Math.max(0,r-edge),motion*radialRate);
+   r-=step;motion-=step/radialRate;
+   if(!straight)a+=dir*step/radialRate*TURN_PER_MOTION*(entry?.45:SLOW_ZONE_FACTOR);
+   if(r<=goal+1e-9){r=entry||inward?goal:contact-.05;phase=entry?'outer':inward?'slow':'done';turned=0;}
+  }
+ }
+ boss.orbitPhase=phase;boss.orbitTurn=turned;
+ boss.x=origin.x+Math.cos(a)*r;boss.y=origin.y+Math.sin(a)*r;
 }

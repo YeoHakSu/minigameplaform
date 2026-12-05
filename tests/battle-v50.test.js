@@ -9,7 +9,7 @@ function engine(width=360,height=780){
   return new GameEngine({width,height,getContext:()=>({})});
 }
 
-test('bosses turn from their first visible frame and then reach contact, keeping the spawn timer',()=>{
+test('bosses enter a full circle then reach contact without leaving the viewport, keeping the spawn timer',()=>{
   const oldRandom=Math.random;
   try{
     for(const [width,height] of [[360,780],[780,360],[960,1440]]){
@@ -21,21 +21,17 @@ test('bosses turn from their first visible frame and then reach contact, keeping
         const boss=game.enemies[0], p=game.player;
         assert.equal(game.nextBossTime,60+BOSS_INTERVAL);
         assert.equal(game.bossSpawnCount,1);
-        const angleAt=()=>Math.atan2(boss.y-p.y,boss.x-p.x);
-        const axisDistance=()=>Math.hypot((boss.x-p.x)/boss.orbitA,(boss.y-p.y)/boss.orbitB);
-        let prev=angleAt(),beforeOrbit=0,visible=false,entryTurn=0,contact=false;
+        let outer=false,inner=false,contact=false;
         for(let i=0;i<15000;i++){
-          const outside=axisDistance()>1+1e-5;
           boss.update(1/60,p);
-          const a=angleAt(),delta=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));
-          prev=a;
-          if(outside)beforeOrbit+=delta;
-          if(boss.x+boss.radius>0&&boss.x-boss.radius<width&&boss.y+boss.radius>0&&boss.y-boss.radius<height&&!visible){visible=true;entryTurn=beforeOrbit;}
+          outer ||= boss.orbitPhase==='outer'; inner ||= boss.orbitPhase==='slow';
+          if(outer){
+            assert.ok(boss.x-boss.radius>=-1e-6&&boss.x+boss.radius<=width+1e-6);
+            assert.ok(boss.y-boss.radius>=-1e-6&&boss.y+boss.radius<=height+1e-6);
+          }
           if(Math.hypot(boss.x-p.x,boss.y-p.y)<=boss.radius+p.radius){contact=true;break;}
         }
-        assert.ok(visible&&contact);
-        assert.ok(entryTurn*boss.spiralDirection>.002,'boss enters visibly while already turning');
-        assert.ok(beforeOrbit*boss.spiralDirection>.1,'tangential approach begins outside the safe ellipse');
+        assert.ok(outer&&inner&&contact);
       }
     }
   } finally {Math.random=oldRandom;}

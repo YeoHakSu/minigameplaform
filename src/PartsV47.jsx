@@ -30,6 +30,9 @@ const saleLabels=[
  ['판매 대상이 바뀌었습니다. 수량을 다시 확인하세요.','Items to sell have changed. Review the new count.','売却対象が変わりました。件数を確認してください。','待出售物品已变化，请确认新数量。','La lista de venta cambió. Revisa la cantidad.','La liste a changé. Vérifiez la quantité.','Die Verkaufsliste hat sich geändert. Prüfe die Anzahl.','A lista de venda mudou. Confira a quantidade.'],
 ];
 const saleText=(key,locale,n='')=>saleLabels[key][Math.max(0,langs.indexOf(locale))].replace('{n}',n);
+const ownedLabel=['보유 {n}개','{n} owned','所持 {n}個','持有 {n} 件','{n} en posesión','{n} en stock','Bestand: {n}','{n} em estoque'];
+const mountedLabel=['장착 중','Equipped','装着中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'];
+const gearText=(words,locale)=>words[Math.max(0,langs.indexOf(locale))];
 function PartsV47({locale='ko',value,onChange,now}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
  const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[clock,setClock]=useState(Date.now()),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false);
@@ -109,17 +112,16 @@ function PartsV47({locale='ko',value,onChange,now}){
    </>:<p className="sr51-gear-empty">최근 뽑기 결과가 없습니다.</p>):<>
     <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="quality">품질순</option><option value="name">능력 이름순</option></select></div>
     <div className="sr54-gear-list" ref={pane} tabIndex={0}>{entries.length?entries.map(it=><div className="sr51-gear-record sr51-gear-item" data-equipped={active===it.id} key={it.id}><strong><span>{options[it.key][1]}</span>{' '+effect(it,locale)}</strong><small>{'품질 '+fmt(it.quality,locale)}</small>
-     <div className="sr51-gear-item-actions"><button type="button" onClick={()=>saveGrowth(equipPart(normalizeGrowth(latest.current.value.growth),slot,active===it.id?null:it.id))}>{active===it.id?'해제':'장착'}</button><button type="button" disabled={active===it.id} onClick={()=>saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),slot,it.id))}>판매</button></div>
+     <div className="sr51-gear-item-actions"><button type="button" disabled={active===it.id&&entries.length===1} onClick={()=>{const raw=latest.current.value.growth,current=normalizeGrowth(raw);saveGrowth(equipPart(current,slot,current.partEquipped[slot]===it.id?null:it.id,Date.now(),{drawing:loop.current.isRunning()}));}}>{active===it.id?(entries.length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button><button type="button" disabled={active===it.id} onClick={()=>saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),slot,it.id))}>판매</button></div>
     </div>):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>
    </>}
   </section>
 
   <div className="sr51-gear-bottom">
    <small className="sr54-gear-tickets"><FacilityIconV51 kind="ticket" size={17}/><span>장비 뽑기권</span><b>{format(p.relicTickets)}</b></small>
-   <div className="sr51-gear-progress" aria-hidden="true"><i style={{width:(running?progress:0)+'%'}}/></div>
-   <div className="sr51-gear-controls">
-    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-label={(running?'뽑기 정지 · ':'장비 뽑기 · ')+format(inventoryCount)+'개'} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw}>{running?<Pic name="stop"/>:<FacilityIconV51 kind="crate" size={22} color="#c0d4ca"/>}<span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{format(inventoryCount)}</b></button>
-    <button className="sr50-equipment-details" ref={detailsButton} aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><Pic name="settings"/><span>세부 설정</span></button>
+   <div className="sr51-gear-controls sr55-gear-controls">
+    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw}>{running?<Pic name="stop"/>:<FacilityIconV51 kind="crate" size={22} color="#d6adff"/>}<span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</b>{running&&<span className="sr55-draw-progress" aria-hidden="true"><i style={{width:progress+'%'}}/></span>}</button>
+    <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><Pic name="settings"/></button>
    </div>
   </div>
 
