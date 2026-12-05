@@ -1,3 +1,4 @@
+import {campaignPressure} from './balance.js';
 import {labStartingGold} from './labV50.js';
 import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
 import {battleUnits,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
@@ -280,7 +281,7 @@ export default class GameEngine {
     }
 
     this.spawnTimer += deltaTime;
-    const spawnInterval = (this.dungeon?.mode==='kills'?.42:this.dungeon?.mode==='survive'?.75:1)*tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,this.enemies.some(v=>v.alive&&v.isBoss));
+    const spawnInterval = (this.dungeon?.mode==='kills'?.42:this.dungeon?.mode==='survive'?.75:1)*tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,this.enemies.some(v=>v.alive&&v.isBoss))/(this.campaignTrial?1:campaignPressure(this.campaignStage).density);
 
     if (this.spawnTimer >= spawnInterval) {
       this.spawnTimer -= spawnInterval;
@@ -341,7 +342,7 @@ export default class GameEngine {
     this.bossSpawnCount += 1;this.nextBossTime=this.state.elapsedTime+BOSS_INTERVAL;this.manualBossCooldown=false;
     boss.isBoss = true;
     if(boss.colorId==='indigo'){boss.maxHp=Math.round(boss.maxHp*1.25);boss.hp=boss.maxHp;}if(boss.colorId==='red')boss.damage*=1.35;if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
-    const scale=stageScale(this.campaignStage);boss.maxHp=Math.round(boss.maxHp*scale.hp);boss.hp=boss.maxHp;boss.damage*=scale.damage;
+    const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignStage);boss.maxHp=Math.round(boss.maxHp*scale.hp*pressure.bossHp);boss.hp=boss.maxHp;boss.damage*=scale.damage*pressure.bossDamage;
     this.enemies.push(boss);
   }
 
@@ -379,7 +380,7 @@ export default class GameEngine {
     }
 
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
-    const scale=stageScale(this.dungeon?Math.min(50,1+(this.dungeon.difficulty-1)*5):this.campaignStage);enemy.maxHp=Math.max(1,Math.round(enemy.maxHp*scale.hp));enemy.hp=enemy.maxHp;enemy.damage*=scale.damage;
+    const scale=stageScale(this.dungeon?Math.min(50,1+(this.dungeon.difficulty-1)*5):this.campaignStage),pressure=campaignPressure(this.campaignTrial?1:this.campaignStage);enemy.damage*=scale.damage*pressure.enemyDamage;
     if(enemy.colorId==='rainbow'&&!this.hasFeature('evolution')){enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
@@ -391,7 +392,7 @@ export default class GameEngine {
     }
     const {speed:speedMultiplier,damage:damageMultiplier}=enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
     enemy.threatTier=threatTier(this.state.elapsedTime);
-    enemy.maxHp = Math.max(1,Math.round(enemyHealth(type,this.state.elapsedTime,this.recruitUnlockedAt)*(enemy.capturable?4:1)*scale.hp));
+    enemy.maxHp = Math.max(1,Math.round(enemyHealth(type,this.state.elapsedTime,this.recruitUnlockedAt)*(enemy.capturable?4:1)*scale.hp*pressure.enemyHp));
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * damageMultiplier);

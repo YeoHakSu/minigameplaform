@@ -150,3 +150,7 @@
 .sr32-speed-cycle .sr59-speed-button[data-locked=true]{border-color:#596678;color:#8297af}
 .sr32-speed-cycle .sr59-speed-button[data-current=true]{border-color:#90ebff;background:#18374d;color:#c4f6ff}
 .tower-screen [data-onboarding-focus=true]{outline:2px solid #ffdc90;outline-offset:2px}
+/* Let the message grow while keeping the continue label outside its text flow. */
+.tower-arena .sr60-tutorial{box-sizing:border-box;display:grid;gap:.35rem;width:min(89%,540px);padding:clamp(8px,2.5vw,14px);font-size:clamp(13px,4vw,17px)!important;line-height:1.4!important}
+.sr60-tutorial-body{min-width:0;overflow-wrap:anywhere}
+.sr60-tutorial-next{display:block;color:#bce7f5;font-size:clamp(10px,2.8vw,12px);line-height:1.3;margin:0}

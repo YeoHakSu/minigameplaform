@@ -1,4 +1,4 @@
-import {inSlowZone,protectedStep,SLOW_ZONE_RADIUS,SLOW_ZONE_FACTOR} from '../core/recruitQueue.js';
+import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
 import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
 
@@ -108,7 +108,7 @@ export default class Enemy {
     const distance = Math.hypot(dx, dy);
 
     if(this.isBoss){
-      if(distance>this.radius+target.radius)advanceBossCircle(this,target,this.speed*.8*(rooted?0:1-slow)*deltaTime);
+      if(distance>this.radius+target.radius)advanceBossSpiral(this,target,this.speed*.8*(rooted?0:1-slow)*deltaTime);
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
@@ -251,81 +251,37 @@ export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0){
  return {x:enemy.x,y:enemy.y};
 }
 
-// Use fitted polar tracks; approach transitions spiral without axis clamps.
-const BOSS_LAPS=4*Math.PI, TURN_PER_MOTION=2*Math.PI/180;
-function bossTrack(boss,origin,limit){
- const contact=boss.radius+origin.radius;
- const outer=Math.max(contact+.002,Math.min(limit,SLOW_ZONE_RADIUS+70));
- const gap=Math.min(24,(outer-contact)*.36);
- const inner=Math.max(contact+.001,Math.min(SLOW_ZONE_RADIUS-10,outer-gap));
- return {contact,outer,inner};
+// A logarithmic approach: radius and angle change together on every frame.
+const TAU=2*Math.PI, BOSS_TURNS=4*TAU, BOSS_MOTION=1080;
+const unit=n=>Math.max(0,Math.min(1,n));
+export function fitBossOrbit(boss,origin){
+ if(boss.orbitSpiralVersion===1)return;
+ const radius=Math.hypot(boss.x-origin.x,boss.y-origin.y),contact=boss.radius+origin.radius;
+ if(radius<=contact)return;
+ const laps=unit((boss.orbitTurn||0)/(2*TAU));
+ const old={outer:.5*laps,inward:.5,slow:.5+.45*laps,contact:.95,done:.99};
+ const remaining=1-(old[boss.orbitPhase]??0);
+ boss.orbitSpiralVersion=1;
+ boss.orbitStartRadius=radius;
+ boss.orbitStartAngle=Math.atan2(boss.y-origin.y,boss.x-origin.x);
+ boss.orbitArc=BOSS_TURNS*remaining;
+ boss.orbitDuration=BOSS_MOTION*remaining;
+ boss.orbitMotion=0;boss.orbitTurn=0;boss.orbitPhase='spiral';
 }
-export function fitBossOrbit(boss,origin,width,height){
- const margin=boss.radius*(boss.trialId?1.25:1)+16;
- const half=Math.min(origin.x,width-origin.x,origin.y,height-origin.y);
- const preferred=half-margin,hull=half-boss.radius;
- const next=Math.max(preferred,Math.min(hull,boss.radius+origin.radius+28));
- if(boss.orbitPhase&&boss.orbitPhase!=='entry'){
-  const angle=Math.atan2(boss.y-origin.y,boss.x-origin.x);
-  const old=bossTrack(boss,origin,boss.orbitFit??next),track=bossTrack(boss,origin,next);
-  const radius=Math.hypot(boss.x-origin.x,boss.y-origin.y);
-  let r;
-  if(boss.orbitPhase==='outer')r=track.outer;
-  else if(boss.orbitPhase==='slow')r=track.inner;
-  else if(boss.orbitPhase==='done')r=track.contact-.05;
-  else {
-   const inward=boss.orbitPhase==='inward';
-   const oldMin=inward?old.inner:old.contact,oldMax=inward?old.outer:old.inner;
-   const min=inward?track.inner:track.contact,max=inward?track.outer:track.inner;
-   r=min+(max-min)*Math.max(0,Math.min(1,(radius-oldMin)/(oldMax-oldMin)));
-  }
-  boss.x=origin.x+Math.cos(angle)*r;boss.y=origin.y+Math.sin(angle)*r;
- }
- boss.orbitFit=next;
- boss.orbitHull=Math.max(0,hull);
-}
-function advanceBossCircle(boss,origin,motion){
- if(!(motion>0))return;
- const dx=boss.x-origin.x,dy=boss.y-origin.y,dir=boss.spiralDirection??1;
- const fit=boss.orbitFit??SLOW_ZONE_RADIUS+70;
- const {contact,outer,inner}=bossTrack(boss,origin,fit);
- let r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
- let phase=boss.orbitPhase??'entry',turned=boss.orbitTurn??0;
- while(motion>1e-9&&phase!=='done'){
-  if(phase==='outer'||phase==='slow'){
-   const rate=TURN_PER_MOTION*(phase==='slow'?SLOW_ZONE_FACTOR:1);
-   r=phase==='slow'?inner:outer;
-   const step=Math.min(BOSS_LAPS-turned,motion*rate);
-   a+=dir*step;turned+=step;motion-=step/rate;
-   if(turned>=BOSS_LAPS-1e-9){phase=phase==='outer'?'inward':'contact';turned=0;}
-  }else{
-   const entry=phase==='entry',inward=phase==='inward',goal=entry?outer:inward?inner:contact;
-   const radialRate=entry?2:1.30*SLOW_ZONE_FACTOR, taper=entry?16:4;
-   // Ease radial speed to zero as the next ring is reached while angular
-   // motion continues. Integrate in motion units so a large tick can safely
-   // advance across phase boundaries without dropping any rotation.
-   const blendTime=2*taper/radialRate;
-   const remaining=distance=>distance>taper?(distance-taper)/radialRate+blendTime:2*Math.sqrt(taper*Math.max(0,distance))/radialRate;
-   const distanceAt=time=>time>blendTime?taper+(time-blendTime)*radialRate:(time*radialRate*.5)**2/taper;
-   const left=remaining(r-goal), spent=Math.min(left,motion), next=goal+distanceAt(left-spent);
-   const rate=TURN_PER_MOTION*(entry?1:SLOW_ZONE_FACTOR);
-   const hull=boss.orbitHull??boss.orbitFit??Infinity;
-   const guarded=entry&&r>hull?Math.min(spent,Math.max(0,left-remaining(hull-goal))):0;
-   if(guarded>0){
-    const endRadius=Math.max(next,hull);
-    // While not within the all-directions-safe disk, match the turn to
-    // inward progress so a hull that has entered the frame cannot leave
-    // through the adjacent side. No coordinate is individually clamped.
-    a+=dir*Math.min(guarded*rate,.92*hull*(r-endRadius)/(r*endRadius));
-   }
-   a+=dir*(spent-guarded)*rate;
-   r=next;motion-=spent;
-   if(left-spent<=1e-9){
-    r=entry||inward?goal:contact-.05;
-    phase=entry?'outer':inward?'slow':'done';turned=0;
-   }
-  }
- }
- boss.orbitPhase=phase;boss.orbitTurn=turned;
- boss.x=origin.x+Math.cos(a)*r;boss.y=origin.y+Math.sin(a)*r;
+function advanceBossSpiral(boss,origin,motion){
+ if(!(motion>0)||boss.orbitPhase==='done')return;
+ fitBossOrbit(boss,origin);
+ if(boss.orbitSpiralVersion!==1)return;
+ const contact=boss.radius+origin.radius,start=boss.orbitStartRadius;
+ boss.orbitMotion=Math.min(boss.orbitDuration,boss.orbitMotion+motion);
+ const p=boss.orbitMotion/boss.orbitDuration;
+ // Distance per frame eases near contact without any transition or wall clamp.
+ const traveled=p+Math.sin(Math.PI*p)*.25/Math.PI;
+ const radius=p===1?contact-1e-7:start+(contact-start)*traveled;
+ const turn=p===1?boss.orbitArc:boss.orbitArc*Math.log(start/radius)/Math.log(start/contact);
+ const angle=boss.orbitStartAngle+(boss.spiralDirection??1)*turn;
+ boss.x=origin.x+Math.cos(angle)*radius;
+ boss.y=origin.y+Math.sin(angle)*radius;
+ boss.orbitTurn=turn;
+ if(p===1)boss.orbitPhase='done';
 }

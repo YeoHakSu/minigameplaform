@@ -45,3 +45,21 @@ export function chapterLabel(n,locale='ko'){const labels={ko:'챕터 ',en:'Chapt
 // Opening density is capped by a gradual ten-minute ramp, independent of recruitment unlock.
 export const MIN_ENEMY_INTERVAL=.28/1.15;
 export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const time=Math.max(0,t);const openingFloor=time<=240?1.8-time/240:.8-(.8-MIN_ENEMY_INTERVAL)*Math.min(1,(time-240)/360);const recruitFloor=2.2*(1-openingProgress(time,unlockAt));return Math.max(MIN_ENEMY_INTERVAL,openingFloor,recruitFloor,enemyInterval(time,unlockAt,base)/2)*(bossAlive?2:1);}
+
+// Campaign density has a smooth baseline; the tenth-stage waves are temporary spikes.
+// Keep stage 1 identical apart from its starting combat gold.
+export const isHardCampaignStage=stage=>Number.isInteger(stage)&&stage>=10&&stage%10===0;
+export function campaignPressure(rawStage=1){
+ const stage=Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1)));
+ const early=Math.min(99,stage-1)/99,late=Math.max(0,stage-100)/400;
+ const hard=isHardCampaignStage(stage);
+ const density=1+.70*early**1.35+1.15*late**.85;
+ return {
+  hard,
+  density:density*(hard?1.5:1),
+  enemyHp:1+.75*early**1.6+.70*late,
+  enemyDamage:1+.40*early**1.5+.40*late,
+  bossHp:1+.42*early**1.6+.45*late,
+  bossDamage:1+.25*early**1.5+.30*late
+ };
+}

@@ -1,36 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Enemy,{fitBossOrbit} from '../src/games/star-breaker/entities/Enemy.js';
-
-const TAU=2*Math.PI;
-const shortest=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-
-test('V57 boss spirals from its first update, stays in frame after entering, and keeps both two-lap stages',()=>{
- for(const [width,height] of [[244,620],[360,780],[780,360],[960,1200]])for(const direction of [-1,1])for(let k=0;k<16;k++){
-  const target={x:width/2,y:height/2,radius:17};
-  const angle=k*TAU/16;
-  const spawn=Math.min((width/2+60)/Math.max(.00001,Math.abs(Math.cos(angle))),(height/2+60)/Math.max(.00001,Math.abs(Math.sin(angle))));
-  const boss=new Enemy(target.x+Math.cos(angle)*spawn,target.y+Math.sin(angle)*spawn,'boss');
-  Object.assign(boss,{isBoss:true,radius:52,speed:70,spiralDirection:direction});
-  fitBossOrbit(boss,target,width,height);
-  const radius=()=>Math.hypot(boss.x-target.x,boss.y-target.y);
-  const heading=()=>Math.atan2(boss.y-target.y,boss.x-target.x);
-  let prevA=heading(),prevR=radius(),visible=false;
-  const turns={outer:0,slow:0};
-  for(let i=0;i<30000&&boss.orbitPhase!=='done';i++){
-   const was=boss.orbitPhase??'entry';boss.update(1/60,target);
-   const a=heading(),r=radius(),da=direction*shortest(a,prevA);
-   assert.ok(r<=prevR+1e-9);
-   assert.ok(da>0,`no angular motion in ${was} at step ${i}`);
-   if(i===0){assert.equal(was,'entry');assert.ok(r<prevR);}
-   if(was===boss.orbitPhase&&Object.hasOwn(turns,was))turns[was]+=da;
-   const fullyInside=boss.x-boss.radius>=-1e-7&&boss.y-boss.radius>=-1e-7&&boss.x+boss.radius<=width+1e-7&&boss.y+boss.radius<=height+1e-7;
-   if(visible)assert.ok(fullyInside,[width,height,direction,k,i,was,boss.orbitPhase,boss.x,boss.y,r,boss.orbitFit,boss.orbitHull].join(","));
-   visible ||= fullyInside;
-   prevA=a;prevR=r;
+const ang=(b,o)=>Math.atan2(b.y-o.y,b.x-o.x);
+const rad=(b,o)=>Math.hypot(b.x-o.x,b.y-o.y);
+const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+test('V60 continuous inward spiral allows actual clipping and has no heading kinks',()=>{
+ let recropped=false;
+ for(const [w,h] of [[244,620],[360,780],[780,360],[960,1200]])for(const d of [-1,1])for(let k=0;k<16;k++){
+  const o={x:w/2,y:h/2,radius:17},a=k*Math.PI/8,r=Math.min((w/2+60)/Math.max(.00001,Math.abs(Math.cos(a))),(h/2+60)/Math.max(.00001,Math.abs(Math.sin(a))));
+  const b=Object.assign(new Enemy(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r,'boss'),{isBoss:true,radius:52,speed:70,spiralDirection:d});fitBossOrbit(b,o,w,h);
+  let total=0,visible=false,lastHeading=null;
+  for(let i=0;i<10000&&b.orbitPhase!=='done';i++){
+   const [x,y]=[b.x,b.y],r0=rad(b,o),a0=ang(b,o);b.update(1/60,o);
+   const r=rad(b,o),a=ang(b,o),step=d*diff(a,a0);assert.ok(r<r0&&step>0);total+=step;
+   const heading=Math.atan2(b.y-y,b.x-x);
+   if(lastHeading!=null&&b.orbitPhase!=='done')assert.ok(Math.abs(diff(heading,lastHeading))<.075,'unexpected heading kink');
+   lastHeading=heading;
+   const inside=Math.abs(b.x-o.x)+b.radius<=w/2&&Math.abs(b.y-o.y)+b.radius<=h/2;
+   if(visible&&!inside)recropped=true;visible||=inside;
   }
-  assert.ok(visible);assert.equal(boss.orbitPhase,'done');
-  assert.ok(radius()<boss.radius+target.radius);
-  for(const v of Object.values(turns))assert.ok(Math.abs(v-2*TAU)<.075);
+  assert.ok(visible);assert.equal(b.orbitPhase,'done');assert.ok(Math.abs(total-8*Math.PI)<1e-7);assert.ok(rad(b,o)<=b.radius+o.radius);
  }
+ assert.ok(recropped,'arena geometry must not artificially bend the path');
 });

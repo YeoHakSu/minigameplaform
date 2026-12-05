@@ -1,0 +1,16 @@
+.sr60-stage-hard{
+ display:inline-block;
+ margin-inline-start:4px;
+ padding:1px 3px;
+ border:1px solid #a65e50;
+ border-radius:4px;
+ color:#ffb9a4;
+ background:#4b2d2e;
+ font-size:.72em;
+ font-weight:850;
+ letter-spacing:.02em;
+ line-height:1.1;
+ vertical-align:.12em;
+}
+.sr36-stage-grid button[data-hard=true]{border-color:#a65e50}
+.sr36-stage-grid button[data-hard=true] .sr60-stage-hard{display:block;width:max-content;margin:2px auto 0}

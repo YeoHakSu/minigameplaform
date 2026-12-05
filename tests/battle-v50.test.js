@@ -9,7 +9,7 @@ function engine(width=360,height=780){
   return new GameEngine({width,height,getContext:()=>({})});
 }
 
-test('bosses enter a full circle then reach contact without leaving the viewport, keeping the spawn timer',()=>{
+test('bosses continually rotate inward to contact, keeping the spawn timer',()=>{
   const oldRandom=Math.random;
   try{
     for(const [width,height] of [[360,780],[780,360],[960,1440]]){
@@ -21,17 +21,14 @@ test('bosses enter a full circle then reach contact without leaving the viewport
         const boss=game.enemies[0], p=game.player;
         assert.equal(game.nextBossTime,60+BOSS_INTERVAL);
         assert.equal(game.bossSpawnCount,1);
-        let outer=false,inner=false,contact=false;
+        let contact=false,prev=Math.hypot(boss.x-p.x,boss.y-p.y);
         for(let i=0;i<15000;i++){
           boss.update(1/60,p);
-          outer ||= boss.orbitPhase==='outer'; inner ||= boss.orbitPhase==='slow';
-          if(outer){
-            assert.ok(boss.x-boss.radius>=-1e-6&&boss.x+boss.radius<=width+1e-6);
-            assert.ok(boss.y-boss.radius>=-1e-6&&boss.y+boss.radius<=height+1e-6);
-          }
-          if(Math.hypot(boss.x-p.x,boss.y-p.y)<=boss.radius+p.radius){contact=true;break;}
+          const r=Math.hypot(boss.x-p.x,boss.y-p.y);
+          assert.ok(r<prev);prev=r;
+          if(r<=boss.radius+p.radius){contact=true;break;}
         }
-        assert.ok(outer&&inner&&contact);
+        assert.ok(contact&&Math.abs(boss.orbitTurn-8*Math.PI)<1e-8);
       }
     }
   } finally {Math.random=oldRandom;}

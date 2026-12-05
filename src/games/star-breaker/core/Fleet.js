@@ -22,7 +22,7 @@ export const DEFAULT_ATTACK={red:'multi',orange:'blast',yellow:'gold',green:'pul
 export const DEFAULT_SUPPORT={red:'damage',orange:'crit',yellow:'gold',green:'speed',blue:'critDamage',purple:'damage'};
 export function fusionColor(a,b){if(!a||!b||a.shape!==b.shape||a.colorId===b.colorId)return null;return ({'blue:red':'purple','red:yellow':'orange','blue:yellow':'green'})[[a.colorId,b.colorId].sort().join(':')]||null;}
 
-export const START_GOLD = 0;
+export const START_GOLD = 1000;
 export const EVOLUTION = {triangle:'square',square:'pentagon',pentagon:'hexagon'};
 export const COMET_EVOLUTION = {...EVOLUTION};
 export const EVOLUTION_RULES=Object.freeze({triangle:{chance:80,cost:20},square:{chance:50,cost:50},pentagon:{chance:25,cost:100}});
