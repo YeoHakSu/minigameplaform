@@ -46,23 +46,23 @@ export function normalizeParts(raw){
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
- return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
+ return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,partDiscoveries:[...new Set((Array.isArray(p.partDiscoveries)?p.partDiscoveries:[]).filter(k=>optionKeys.includes(k)))],partBestQuality:cap(p.partBestQuality,100),partExtra:nat(p.partExtra),partSalesGold:Math.max(0,Number(p.partSalesGold)||0),fusionsDone:nat(p.fusionsDone),ascensionsDone:nat(p.ascensionsDone),relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
 }
 export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);if(item&&optionKeys.includes(item.key))out[item.key]+=item.quality*OPTION_RANGES[item.key][1]/1000000;}return out;}
 export function equipPart(raw,slot,key,now=Date.now()){const p=normalizeGrowth(raw,now);if(Number.isInteger(slot)&&slot>=0&&slot<8&&(key===null||p.partInventory[slot].some(v=>v.id===key)))p.partEquipped[slot]=key;return p;}
-function recyclePart(p){p.partRecycled++;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
+function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
 export function sellPart(raw,slot,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(p.partEquipped[slot]===id||!p.partInventory[slot]?.some(v=>v.id===id))return p;p.partInventory[slot]=p.partInventory[slot].filter(v=>v.id!==id);recyclePart(p);return p;}
 export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,p.relicTickets,nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
  if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
- const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({slot,key,quality});
+ const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;p.partDiscoveries=[...new Set([...p.partDiscoveries,key])];p.partBestQuality=Math.max(p.partBestQuality,quality);summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({slot,key,quality});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
   const items=p.partInventory[slot];items.push(item);if(!p.partEquipped[slot])p.partEquipped[slot]=id;
   if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
   summary.improved++;
  };
- for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra)draw();}
+ for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra){p.partExtra++;draw();}}
  p.relicTickets-=n;p.partDraws+=n;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 export const DUNGEONS=[
@@ -102,8 +102,8 @@ export function buyFollower(raw,now=Date.now(),random=Math.random){const p=colle
 export function equipFollower(raw,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(!p.followers.some(u=>u.id===id))return p;if(p.equipped.includes(id)){p.equipped=p.equipped.filter(x=>x!==id);p.formation=p.formation.map(x=>x===id?null:x);}else if(p.equipped.length<6){p.equipped.push(id);p.formation[p.formation.indexOf(null)]=id;}return p;}
 export function setFollowerSlot(raw,id,slot,now=Date.now()){const p=normalizeGrowth(raw,now);if(!Number.isInteger(slot)||slot<0||slot>=6||!p.followers.some(u=>u.id===id))return p;const old=p.formation.indexOf(id),target=p.formation[slot];if(old>=0)p.formation[old]=target;p.formation[slot]=id;p.equipped=p.formation.filter(Boolean);return p;}
 export function fusionPreview(raw,a,b){const p=normalizeGrowth(raw),x=p.followers.find(u=>u.id===a),y=p.followers.find(u=>u.id===b);if(!x||!y||a===b||x.stars!==y.stars)return null;const m=FUSIONS.find(v=>[x.type,y.type].includes(v.a)&&[x.type,y.type].includes(v.b));return m?{type:m.id,xp:Math.floor((x.xp+y.xp)/2),stars:x.stars}:null;}
-export function fuseFollowers(raw,a,b,now=Date.now()){const p=normalizeGrowth(raw,now),f=fusionPreview(p,a,b);if(!f||p.fusionCores<FUSION_COST(f.stars))return p;p.fusionCores-=FUSION_COST(f.stars);p.followers=p.followers.filter(u=>u.id!==a&&u.id!==b);p.equipped=p.equipped.filter(id=>id!==a&&id!==b);p.formation=p.formation.map(id=>id===a||id===b?null:id);return addFollower(p,f.type,f.xp,f.stars);}
-export function ascendFollower(raw,id,now=Date.now()){const p=normalizeGrowth(raw,now),u=p.followers.find(v=>v.id===id);if(u&&u.xp>=ASCEND_XP&&u.stars<1000&&p.coins>=ascensionCost(u.stars)&&p.ascensionStones>=1){p.ascensionStones--;p.coins-=ascensionCost(u.stars);u.xp=0;u.stars++;}return p;}
+export function fuseFollowers(raw,a,b,now=Date.now()){const p=normalizeGrowth(raw,now),f=fusionPreview(p,a,b);if(!f||p.fusionCores<FUSION_COST(f.stars))return p;p.fusionCores-=FUSION_COST(f.stars);p.fusionsDone++;p.followers=p.followers.filter(u=>u.id!==a&&u.id!==b);p.equipped=p.equipped.filter(id=>id!==a&&id!==b);p.formation=p.formation.map(id=>id===a||id===b?null:id);return addFollower(p,f.type,f.xp,f.stars);}
+export function ascendFollower(raw,id,now=Date.now()){const p=normalizeGrowth(raw,now),u=p.followers.find(v=>v.id===id);if(u&&u.xp>=ASCEND_XP&&u.stars<1000&&p.coins>=ascensionCost(u.stars)&&p.ascensionStones>=1){p.ascensionStones--;p.coins-=ascensionCost(u.stars);u.xp=0;u.stars++;p.ascensionsDone++;}return p;}
 export function drawRelic(raw,now=Date.now(),random=Math.random){return drawParts(raw,1,now,random);}
 export function dungeonInfo(id){const n=nat(id);if(n<1||n>50)return null;const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);if(!d)return null;return {...d,id:n,kind,difficulty,time:60,goal:d.mode==='kills'?25+difficulty*10:0,amount:kind===0?60*difficulty:kind===1?30*difficulty:100*difficulty};}
 export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&p.used[d.kind]<2&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
