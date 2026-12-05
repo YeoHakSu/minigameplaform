@@ -4,22 +4,20 @@ export const BASIC=[
  ['orange','폭발','#ff9c45','범위 폭발',30],
  ['yellow','도탄','#ffdf52','적 사이 반사',18],
  ['green','분열','#56e58a','파편 탄환',10],
- ['blue','중형 탄두','#4aa7ff','강력한 대형 탄환',2],['homing','유도탄','#52e0da','적을 추적하는 탄환',5]
+ ['homing','유도탄','#52e0da','적을 추적하는 탄환',5]
 ].map(([id,name,hex,role,weight])=>({id,name,hex,role,weight,effect:id}));
 export const FUSIONS=[
  ['red','orange','carpet','융단 폭격','#ff7953','폭발 범위 중첩 시 추가 피해'],
- ['red','yellow','cross','교차 사격','#ffb65a','교차 탄환이 만나 추가 탄환 생성'],
- ['red','green','multiply','기하급수 탄막','#e5b95e','적중 시 단계적으로 탄환 증식'],
- ['red','blue','focus','집중 포격','#a58dff','탄환을 결합해 대형 집중탄 발사'],
+ ['red','yellow','cross','교차 사격','#ffb65a','평행 탄환이 각각 명중하면 독립적으로 도탄'],
+ ['red','green','multiply','기하급수 탄막','#e5b95e','평행 탄환이 적중 시 단계적으로 분열'],
  ['orange','yellow','chainblast','연쇄 폭격','#ffd778','도탄할수록 폭발 반경 증가'],
  ['orange','green','cluster','집속탄','#c9e76d','폭발 후 파편 각각 폭발'],
- ['orange','blue','megabomb','초대형 폭탄','#c591ff','주변 적이 많을수록 폭발 위력 증가'],
  ['yellow','green','chainsplit','연쇄 증식탄','#b7ff76','도탄할 때마다 파편 생성'],
- ['yellow','blue','accelerate','가속 파괴탄','#a6e6fd','도탄마다 크기·피해 증가'],
- ['green','blue','double','이중 파괴탄','#56dfce','대형 탄환이 중형탄으로 분리 후 재분열'],
- ['red','homing','seekvolley','추적 탄막','#52e0da','평행 발사 후 개별 추적'],['orange','homing','seekbomb','추적 폭탄','#52e0da','유도 탄환이 적중하면 폭발'],['yellow','homing','seekchain','연쇄 추적','#52e0da','도탄도 다음 적을 추적'],['green','homing','seeksplit','군집 미사일','#52e0da','분열된 탄환이 개별 추적'],['blue','homing','seekheavy','추적 중탄두','#52e0da','대형 고위력 유도탄']
+ ['red','homing','seekvolley','추적 탄막','#52e0da','평행 발사 후 개별 추적'],['orange','homing','seekbomb','추적 폭탄','#52e0da','유도 탄환이 적중하면 폭발'],['yellow','homing','seekchain','연쇄 추적','#52e0da','도탄도 다음 적을 추적'],['green','homing','seeksplit','군집 미사일','#52e0da','분열된 탄환이 개별 추적']
 ].map(([a,b,id,name,hex,role])=>({a,b,id,name,hex,role,effect:id}));
 export const FOLLOWERS=[...BASIC,...FUSIONS],FOLLOWER_BY_ID=Object.fromEntries(FOLLOWERS.map(m=>[m.id,m]));
+// Preserve old follower IDs, experience, stars and formation when the heavy family is retired.
+const retiredTypes={blue:'homing',focus:'seekvolley',megabomb:'seekbomb',accelerate:'seekchain',double:'seeksplit',seekheavy:'homing'};
 export const FUSION_COST=stars=>1+nat(stars);
 export const AREA_CHIPS=['expand','double','triple'];
 export const AREA_NAMES={expand:'영역 확장 칩',double:'이중 영역 칩',triple:'삼중 영역 칩'};
@@ -44,18 +42,18 @@ export const followerLevel=xp=>Math.min(100,Math.floor((1+Math.sqrt(1+4*nat(xp)/
 export const followerShape=xp=>SHAPES[followerLevel(xp)<=10?0:followerLevel(xp)<=30?1:followerLevel(xp)<=60?2:3];
 export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 export function normalizeGrowth(raw,now=Date.now()){
- const p=raw||{},seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
+ const p=raw||{},seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const formation=Array(6).fill(null);for(let i=0;i<6;i++){const id=p.formation?.[i];if(equipped.includes(id)&&!formation.includes(id))formation[i]=id;}for(const id of equipped)if(!formation.includes(id))formation[formation.indexOf(null)]=id;
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped,formation,fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),relicTickets:nat(p.relicTickets),ascensionStones:nat(p.ascensionStones),coins:nat(p.coins),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped,formation,fusionCores:nat(p.fusionCores),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),relicTickets:nat(p.relicTickets),ascensionStones:nat(p.ascensionStones),coins:nat(p.coins),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=raw?.relics||{},v=id=>nat(r[id])*(RELIC_TYPES.find(t=>t[0]===id)?.[3]||0);
  return {damage:1+v('damage'),speed:v('speed'),hp:v('hp'),heal:v('heal'),crit:Math.min(.8,v('crit')),critDamage:v('critDamage'),gold:1+v('gold'),discount:Math.min(.75,v('discount')),xp:1+v('xp'),capture:1+Math.min(4,v('capture')),slow:0,boss:0,chain:0};
 }
 export function shapeRates(stage,boost=1){const a=[[1,.5,0,0,0],[10,.8,0,0,0],[11,.8,.1,0,0],[25,1,.3,0,0],[26,1,.3,.05,0],[40,1.2,.5,.15,0],[41,1.2,.5,.15,.02],[50,1.5,.7,.3,.1]],s=Math.max(1,Math.min(50,stage||1)),i=a.findIndex(x=>x[0]>=s),b=a[i],c=a[Math.max(0,i-1)],t=b[0]===c[0]?0:(s-c[0])/(b[0]-c[0]);return b.slice(1).map((n,j)=>(c[j+1]+(n-c[j+1])*t)*boost*.2);}
-export function colorRates(stage=1){const t=(Math.max(1,Math.min(50,stage))-1)/49;return [37-10*t,29-4*t,17+4*t,10+5*t,2+5*t,5];}
+export function colorRates(stage=1){const t=(Math.max(1,Math.min(50,stage))-1)/49;return [37-10*t,29-4*t,17+4*t,10+5*t,7+5*t];}
 export function rollColor(stage=1,random=Math.random){let r=random()*100;const weights=colorRates(stage);for(let i=0;i<BASIC.length;i++){r-=weights[i];if(r<0)return BASIC[i].id;}return BASIC.at(-1).id;}
 export function rollCapture(stage,boost=1,random=Math.random,dungeon=false){let r=random()*100;const rates=dungeon?[18,9,4,1]:shapeRates(stage,boost);for(let i=0;i<4;i++){r-=rates[i];if(r<0)return {shape:SHAPES[i],colorId:rollColor(dungeon?Math.max(25,stage):stage,random),capturable:true};}return {shape:'circle',colorId:'white',capturable:false};}
 export function collectTime(raw,now=Date.now()){const p=normalizeGrowth(raw,now),ticks=Math.floor((now-p.timeMark)/TIME_INTERVAL);if(ticks>0){p.coins+=Math.min(TIME_CAP,ticks)*TIME_REWARD;p.timeMark+=ticks*TIME_INTERVAL;}return p;}

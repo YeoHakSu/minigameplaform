@@ -60,7 +60,7 @@ test('V47 shards reward completed runs, beta and immediate deaths excluded, no d
 
 import {firstFreeSlot,gainUnitXp,SLOT_COLORS} from '../src/games/star-breaker/core/Fleet.js';
 test('V31 persistent slots preserve duplicate followers and discard invalid slots',()=>{const f=new Fleet({slotCapacity:2});f.units=[{slot:0,colorId:'red',shape:'triangle',level:1},{slot:1,colorId:'red',shape:'triangle',level:1},{slot:5,colorId:'blue',shape:'square',level:2}];f.ensureSlots();assert.equal(f.units.length,2);assert.deepEqual(f.units.map(u=>u.slot),[0,1]);});
-test('V31 six basic colors spawn and twenty-one abilities exist',()=>{const vals=[0,.99];assert.equal(randomIdentity(()=>vals.shift(),0,true,false,1).colorId,'homing');assert.equal(SLOT_COLORS.length,21);assert.equal(randomIdentity(()=>0,0,true,false,0).capturable,false);});
+test('V31 five basic colors spawn and fifteen abilities exist',()=>{const vals=[0,.99];assert.equal(randomIdentity(()=>vals.shift(),0,true,false,1).colorId,'homing');assert.equal(SLOT_COLORS.length,15);assert.equal(randomIdentity(()=>0,0,true,false,0).capturable,false);});
 test('V49 combat XP accumulates, carries excess and caps at 10 without changing shape',()=>{const u={shape:'triangle',level:1,xp:0};assert.equal(gainUnitXp(u,75),0);assert.equal(u.xp,75);assert.equal(gainUnitXp(u,30),1);assert.equal(u.level,2);assert.equal(u.xp,5);assert.equal(gainUnitXp(u,1e6),8);assert.equal(u.level,10);assert.equal(u.shape,'triangle');assert.equal(u.xp,0);assert.equal(gainUnitXp(u,100),0);});
 
 import {emptyBossBuffs,rollBossReward,applyBossBuff,bossBuffLabel} from '../src/games/star-breaker/core/bossBuffs.js';

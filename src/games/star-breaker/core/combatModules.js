@@ -15,13 +15,17 @@ export function sectorForAngle(angle,layer=0){const offset=-Math.PI/2+(layer?Mat
 export function sectorBands(e){const extra=Math.max(0,coreSize(Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;return [{inner:56+extra,outer:118+extra,port:87+extra},{inner:132+extra,outer:208+extra,port:170+extra}];}
 export function sectorRadius(e,layer=0){return sectorBands(e)[layer].inner;}
 export function sectorSlots(e,angle,layer){const primary=sectorForAngle(angle,layer),base=layer*3,chips=e.campaign?.growth?.areaSlots||[],out=[primary],next=base+(primary-base+1)%3,prev=base+(primary-base+2)%3;if(chips[primary]==='double'||chips[primary]==='triple')out.push(next);if(chips[primary]==='triple')out.push(prev);for(let i=base;i<base+3;i++)if(chips[i]==='expand'&&Math.abs(Math.atan2(Math.sin(angle-sectorAngle(i)),Math.cos(angle-sectorAngle(i))))<=Math.PI*5/12&&!out.includes(i))out.push(i);return out;}
-function parallel(e,p,count,damage,meta){const angle=Math.atan2(p.dy,p.dx),n=Math.min(12,Math.max(1,count)),spacing=Math.min(8,Math.max(4,p.radius*1.6)),ox=p.x,oy=p.y,dx=p.dx,dy=p.dy;const offset=i=>(i-(n-1)/2)*spacing;const position=i=>({x:ox-dy*offset(i),y:oy+dx*offset(i)});Object.assign(p,position(0),{damage,homingDelay:.08});for(let i=1;i<n;i++){const o=position(i),q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);if(q){q.dx=dx;q.dy=dy;}}}
+// The smallest configured enemy diameter is 18; two lanes leave no gap.
+export function parallelSpacing(n,radius=5){return Math.max(2*radius+2,16.56*Math.sqrt(2/Math.max(2,n)));}
+function parallel(e,p,count,damage,meta){
+ const angle=Math.atan2(p.dy,p.dx),n=Math.min(12,Math.max(1,count)),oldCount=p.parallelCount||1,oldIndex=p.parallelIndex||0,total=oldCount*n,spacing=parallelSpacing(total,p.radius),oldOffset=p.parallelOffset||0,ox=p.x,oy=p.y,dx=p.dx,dy=p.dy;
+ const lane=i=>{const index=oldIndex*n+i,offset=(index-(total-1)/2)*spacing,shift=offset-oldOffset;return {x:ox-dy*shift,y:oy+dx*shift,parallelCount:total,parallelIndex:index,parallelOffset:offset};};
+ const first=lane(0);Object.assign(p,first,{damage,homingDelay:.08});for(let i=1;i<n;i++){const o=lane(i),q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,parallelCount:o.parallelCount,parallelIndex:o.parallelIndex,parallelOffset:o.parallelOffset,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);if(q){q.dx=dx;q.dy=dy;}}
+}
 function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const v=abilityValues(u,modulePower(u,e.campaign)),angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*(m.id==='homing'?1:v.strength)});e.moduleSeen?.add(m.id);
  if(m.id==='homing'||m.a==='homing'||m.b==='homing'){p.homing=true;p.homingTurnRate=Math.max(p.homingTurnRate||0,v.homingTurnRate);}
- if(['red','carpet','seekvolley'].includes(m.id)){parallel(e,p,v.count,damage*.65*v.strength,meta);}
- else if(['blue','focus','seekheavy'].includes(m.id)){p.damage=damage*v.heavy*(m.id==='focus'?1.35:1);p.radius=Math.min(24,rad*(m.id==='focus'?2.3:1.7+.2*v.stars));}
- else if(m.id==='cross'){p.damage=damage*.65*v.strength;parallel(e,p,2,p.damage,meta);const mid=aim(origin,angle,120);e.crossBursts??=[];if(e.crossBursts.length<24)e.crossBursts.push({at:e.state.elapsedTime+120/p.speed,mid,angle,n:Math.min(3,1+v.stars),damage:damage*v.strength,color:m.hex,meta});}
- else if(['megabomb','accelerate','double'].includes(m.id))p.radius=Math.min(24,p.radius*1.6);
+ if(['red','carpet','cross','multiply','seekvolley'].includes(m.id)){parallel(e,p,v.count,damage*.65*v.strength,meta);}
+
 }
 export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active)applySector(e,q,slot);active=[...active,...list.slice(before)];}}}}
 export function moduleHit(e,t,p){const effects=p.sectorEffects;if(effects?.length){for(const effect of effects)applyModuleHit(e,t,{...p,...effect,sectorEffects:null});}else applyModuleHit(e,t,p);}
@@ -34,16 +38,13 @@ function applyModuleHit(e,t,p){
  const bounce=(ratio,rad=p.radius)=>{if(depth>=v.bounces)return;const next=nearby(e,t,330,visited)[0];if(next)shot(e,origin,next,d*ratio,rad,m.hex,meta,visited);};
  switch(id){
  case 'seekbomb':case 'orange':blast(v.radius,.65);break;
- case 'seekchain':case 'yellow':bounce(.75);break;
+ case 'cross':case 'seekchain':case 'yellow':bounce(.75);break;
  case 'seeksplit':case 'green':if(depth===0)split(v.count,.42,Math.max(3,p.radius*.6),{...meta,moduleId:null});break;
  case 'carpet':blast(v.radius,.65,true);break;
  case 'multiply':if(depth<Math.min(3,v.depth))split(Math.min(5,v.count),.52);break;
  case 'chainblast':blast(Math.min(280,v.radius*(1+depth*.25)),.48);bounce(.85);break;
  case 'cluster':blast(v.radius*(depth===0?1:.65),.5);if(depth===0)split(v.count,.5,4);break;
- case 'megabomb':{const n=nearby(e,t,v.radius*1.3).length;blast(v.radius*1.3,Math.min(4,.6+n*(.12+.025*v.stars)));break;}
  case 'chainsplit':if(depth<=v.bounces){split(v.count,.25,4,{...meta,moduleId:null});bounce(.8);}break;
- case 'accelerate':bounce(1.20+.05*v.stars,Math.min(24,p.radius*1.2));break;
- case 'double':if(depth===0)split(2,.7,Math.max(6,p.radius*.72));else if(depth<=Math.min(3,v.depth))split(v.count,.48,Math.max(3,p.radius*.65));break;
  }
 }
 export function tickModules(e,dt){convertSectorShots(e);if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
@@ -53,6 +54,6 @@ export function drawModule(ctx,u,e){
  // Canvas save/restore restores clipping and paint, but not the current path.
  // Rebuild each closed outline after clipping so no stripe can escape the icon.
  outline();ctx.strokeStyle=FOLLOWER_BY_ID[m.a].hex;ctx.lineWidth=2.5;ctx.stroke();outline(r-4);ctx.strokeStyle=FOLLOWER_BY_ID[m.b].hex;ctx.lineWidth=1.5;ctx.stroke();}else{outline();ctx.stroke();}ctx.shadowBlur=0;
- ctx.fillStyle=m.hex;const index=['red','orange','yellow','green','blue'].indexOf(u.colorId);if(index===0){for(const x of [-8,0,8])ctx.fillRect(x-2,-10,4,20);}else if(index===1){ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.stroke();ctx.fillRect(-3,-3,6,6);}else if(index===2){ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(0,6);ctx.lineTo(10,-7);ctx.stroke();}else if(index===3){for(const x of [-8,0,8]){ctx.beginPath();ctx.arc(x,x===0?-6:5,3,0,Math.PI*2);ctx.fill();}}else if(index===4){ctx.fillRect(-7,-12,14,24);}else{ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(m.name.slice(0,2),0,4);}
+ ctx.fillStyle=m.hex;const index=['red','orange','yellow','green','homing'].indexOf(u.colorId);if(index===0){for(const x of [-8,0,8])ctx.fillRect(x-2,-10,4,20);}else if(index===1){ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.stroke();ctx.fillRect(-3,-3,6,6);}else if(index===2){ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(0,6);ctx.lineTo(10,-7);ctx.stroke();}else if(index===3){for(const x of [-8,0,8]){ctx.beginPath();ctx.arc(x,x===0?-6:5,3,0,Math.PI*2);ctx.fill();}}else if(index===4){ctx.beginPath();ctx.moveTo(-8,7);ctx.quadraticCurveTo(10,9,3,-9);ctx.lineTo(-3,-4);ctx.moveTo(3,-9);ctx.lineTo(9,-4);ctx.stroke();}else{ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(m.name.slice(0,2),0,4);}
  ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Lv.'+u.level,0,r+13);if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-5);}ctx.restore();
 }

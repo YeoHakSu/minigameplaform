@@ -242,3 +242,13 @@ export default class Enemy {
     return Object.keys(ENEMY_TYPES);
   }
 }
+
+// Solve the actual curved boss trajectory at the projectile's arrival time, not a tangent extrapolation.
+export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0){
+ const speed=Math.max(1,Number(projectileSpeed)||520),dist=Math.hypot(enemy.x-origin.x,enemy.y-origin.y);
+ if(dist<=enemy.radius+origin.radius)return {x:enemy.x,y:enemy.y};
+ const ghost=Object.assign(Object.create(Object.getPrototypeOf(enemy)),enemy,{statusEffects:(enemy.statusEffects||[]).map(v=>({...v}))});
+ const dt=1/120,maxTime=Math.min(3,dist/speed+0.75);let elapsed=0,px=ghost.x,py=ghost.y,prevGap=dist;
+ while(elapsed<maxTime){ghost.update(dt,origin,1,relicSlow);elapsed+=dt;const gap=Math.hypot(ghost.x-origin.x,ghost.y-origin.y)-speed*elapsed;if(gap<=0){const t=prevGap/Math.max(.00001,prevGap-gap);return {x:px+(ghost.x-px)*t,y:py+(ghost.y-py)*t};}px=ghost.x;py=ghost.y;prevGap=gap;}
+ return {x:enemy.x,y:enemy.y};
+}

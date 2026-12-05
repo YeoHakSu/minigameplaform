@@ -16,7 +16,7 @@ export const BOSS_COLORS={...COLORS,red:{name:'빨강',hex:'#ff526a'},orange:{na
 
 import Player from "../entities/Player.js";
 import Projectile from "../entities/Projectile.js";
-import Enemy from "../entities/Enemy.js";
+import Enemy,{predictBossIntercept} from "../entities/Enemy.js";
 import WeaponManager from "../weapons/WeaponManager.js";
 import GameState from "./GameState.js";
 
@@ -418,8 +418,7 @@ export default class GameEngine {
     if (!weapon||(!this.autoAim&&!this.manualAim)) return;
 
     const nearestEnemy = this.autoAim&&!this.manualAim?this.findNearestEnemy():null;
-    const travel=nearestEnemy?.isBoss?Math.min(.9,Math.hypot(nearestEnemy.x-this.player.x,nearestEnemy.y-this.player.y)/Math.max(1,weapon.projectileSpeed||720)):0;
-    const laserTarget = nearestEnemy?{x:nearestEnemy.x+(nearestEnemy.motionX||0)*travel,y:nearestEnemy.y+(nearestEnemy.motionY||0)*travel}:{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
+    const laserTarget = nearestEnemy?(nearestEnemy.isBoss?predictBossIntercept(nearestEnemy,this.player,weapon.projectileSpeed,this.relicEffects.slow):{x:nearestEnemy.x,y:nearestEnemy.y}):{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
 
     if(weapon.cooldownRemaining>0)return;const stats=this.coreCombatStats,damage=stats.damage*(Math.random()<stats.crit?stats.critDamage:1);
     const start=this.weaponManager.projectiles.length;
