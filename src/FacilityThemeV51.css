@@ -104,3 +104,24 @@ body:has(.sr51-equipment-page){overflow:hidden;overscroll-behavior:none}
 .sr32-command .sr51-themed[data-facility=followers] .sr36-facility-tabs button[aria-pressed=true]:not([class]){
  background:#3c584d;color:#f3fcf6;
 }
+
+/* V53: restore the original midnight-blue surfaces for shop and hangar only. */
+.sr36-facility-page.sr51-themed:is([data-facility=shop],[data-facility=followers]){
+ --sr51-deep:#101b30;--sr51-surface:#1b2d46;--sr51-raised:#263e5c;
+ --sr51-ink:#edf3fc;--sr51-secondary:#c3d0e3;--sr51-active:#a3c7e9;--sr51-dark-ink:#132940;
+}
+.sr51-themed[data-facility=followers]>.sr38-return{background:var(--sr51-deep)}
+.sr32-command .sr51-themed[data-facility=followers] .sr36-facility-tabs button:not([class]){
+ background:var(--sr51-surface);color:var(--sr51-secondary)
+}
+.sr32-command .sr51-themed[data-facility=followers] .sr36-facility-tabs button[aria-pressed=true]:not([class]){
+ background:#335579;color:var(--sr51-ink)
+}
+.sr51-themed[data-facility=followers] :is(.sr40-summary strong,.sr40-summary span,.sr41-slot span,.sr40-detail-head strong){color:var(--sr51-ink)}
+.sr51-themed[data-facility=followers] :is(.sr41-slot small,.sr41-layers section>small,.sr40-formation>small,.sr40-section-title small,.sr40-tile small){color:var(--sr51-secondary)}
+.sr51-themed[data-facility=followers] .sr41-orbit-map text{fill:#edf3fc}
+.sr51-themed[data-facility=followers] .sr41-slot:not([data-active=true]){color:var(--sr51-secondary)}
+.sr51-themed[data-facility=followers] :is(.sr40-tile,.sr41-slot,.sr40-input)[data-active=true]{border-color:#aecdf0}
+.sr51-themed[data-facility=followers] :is(.sr40-tile,.sr41-slot,.sr40-input,.sr40-result){
+ background:color-mix(in srgb,var(--unit-color,#9caecc) 8%,var(--sr51-surface))
+}
