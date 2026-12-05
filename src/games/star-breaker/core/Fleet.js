@@ -88,7 +88,7 @@ export function isCapturableEnemy(enemy){
     (enemy.colorId==='rainbow' || (SHAPES[enemy.shape] && COLORS[enemy.colorId])));
 }
 export default class Fleet {
-  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.autoFillEnabled=false;this.captureCount=0;this.message='색깔 도형 터치 · 부하 조각 획득' ;this.messageTime=0;}
+  constructor(engine){this.engine=engine;this.units=[];this.storage=Array(STORAGE_SIZE).fill(null);this.storageSelected=-1;this.rainbow=0;this.effects=[];this.healEffects=[];this.recruitEffects=[];this.selected=-1;this.replaceTarget=null;this.autoMergeEnabled=false;this.autoFillEnabled=false;this.captureCount=0;this.message='색깔 도형 터치 · 부하 직접 획득' ;this.messageTime=0;}
   get capacity(){return this.engine.slotCapacity??MAX_FLEET;}
   ensureSlots(){this.units=this.units.filter(u=>FOLLOWER_BY_ID[u.colorId]&&u.slot>=0&&u.slot<this.capacity);}
   selectStorage(){return false;}

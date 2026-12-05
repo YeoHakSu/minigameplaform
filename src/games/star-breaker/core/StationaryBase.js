@@ -1,3 +1,4 @@
+import {sectorRadius} from './combatModules.js';
 import {FOLLOWER_BY_ID} from './growthV31.js';
 import {coreSize} from './betaConfig.js';
 import {SLOW_ZONE_RADIUS} from './recruitQueue.js';
@@ -22,6 +23,7 @@ export function drawBase(ctx,e){
   const field=ctx.createRadialGradient(x,y,20,x,y,230);field.addColorStop(0,'rgba(32,110,225,.16)');field.addColorStop(1,'rgba(20,80,200,0)');ctx.fillStyle=field;circle(ctx,x,y,230);ctx.fill();
   ctx.save();ctx.strokeStyle=full?'#55dfff':'#254c7e';ctx.globalAlpha=full?.8:.52;ctx.lineWidth=1.6;ctx.setLineDash([7,8]);circle(ctx,x,y,SLOW_ZONE_RADIUS);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;const t=e.state.elapsedTime;ctx.strokeStyle='#7bdbff';ctx.lineWidth=3;for(let age=t%1;age<2&&age<=t;age+=1){const phase=age/2;ctx.globalAlpha=.15*(1-phase);circle(ctx,x,y,Math.max(12,SLOW_ZONE_RADIUS*phase));ctx.stroke();}ctx.globalAlpha=1;
   if((e.slotCapacity??6)===6){poly(ctx,x,y,Math.hypot(points[0].x-x,points[0].y-y));ctx.fillStyle='rgba(24,52,84,.16)';ctx.fill();ctx.strokeStyle=full?'#61dcff':'#365d91';ctx.lineWidth=2;ctx.stroke();}
+  if(e.showSectors!==false){const outer=sectorRadius(e),inner=outer*.72;ctx.save();for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3,lo=a-Math.PI/6,hi=a+Math.PI/6,u=e.fleet.units.find(v=>v.slot===i),c=FOLLOWER_BY_ID[u?.colorId]?.hex||'#75889f';ctx.beginPath();ctx.arc(x,y,outer,lo,hi);ctx.arc(x,y,inner,hi,lo,true);ctx.closePath();ctx.fillStyle=c;ctx.globalAlpha=u?.22:.07;ctx.fill();ctx.globalAlpha=u?.8:.26;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();}ctx.restore();}
   for(let i=0;i<points.length;i++){
     const p=points[i],u=e.fleet.units.find(v=>v.slot===i),lit=Boolean(u),open=i<(e.slotCapacity??6),c=u?(FOLLOWER_BY_ID[u.colorId]?.hex||COLORS[u.colorId]?.hex||'#8da5bb'):open?'#8da5bb':'#526175';ctx.save();ctx.globalAlpha=open?1:.1;
     glowLine(ctx,x+Math.cos(p.a)*46,y+Math.sin(p.a)*46,p.x,p.y,c,lit?3:1.5);

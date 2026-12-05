@@ -1,6 +1,6 @@
 import {battleUnits,rollCapture,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
 import {stageNumber,stageScale,normalizeCampaign,bonuses,masteryLevel,activeCombos} from './campaignV30.js';
-import {powers,moduleHit,tickModules,fireModules} from './combatModules.js';
+import {powers,moduleHit,tickModules} from './combatModules.js';
 import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './bossBuffs.js';
 import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
 import {BETA_START_GOLD,AUTO_UPGRADE_INTERVAL,RECRUIT_UPGRADE_LEVEL,AUTO_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
@@ -421,8 +421,9 @@ export default class GameEngine {
     const laserTarget = nearestEnemy||{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
 
     if(weapon.cooldownRemaining>0)return;const stats=this.coreCombatStats,damage=stats.damage*(Math.random()<stats.crit?stats.critDamage:1);
+    const start=this.weaponManager.projectiles.length;
     const fired=this.weaponManager.fireWeapon("laser", this.player, laserTarget,damage);
-    if(fired){const last=this.weaponManager.projectiles.at(-1);if(last)last.piercing=0;fireModules(this,laserTarget,damage,weapon);}
+    if(fired){for(const p of this.weaponManager.projectiles.slice(start)){p.piercing=0;p.sectorPending=true;}}
     if (fired) {
       weapon.cooldownRemaining=1/stats.attackSpeed;
       this.playTone(520, 0.045, "triangle", 0.012, 300);
