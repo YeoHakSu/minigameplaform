@@ -3,7 +3,7 @@ import {BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
 import {readLabSchedule,labTechLevel} from './labV50.js';
 const HOUR=3600000,MINUTE=60000;
 const PERIOD={gold:MINUTE,bonusGold:5*MINUTE,relic:MINUTE};
-export const storageHours=p=>8+Math.min(16,Math.max(0,Math.floor(Number(p?.storageLevel)||0)));
+export const storageHours=p=>8+Math.min(20,Math.max(0,Math.floor(Number(p?.storageLevel)||0)));
 const mark=(p,k,now)=>{const n=p.production?.[k]??(k==='bonusGold'?p.production?.research:undefined)??p.growth?.timeMark??now;return Number.isFinite(n)?Math.min(n,now):now;};
 export function productionInfo(raw,now=Date.now()){
  const p=normalizeCampaign(raw),limit=storageHours(p)*HOUR,elapsed={},marks={},ticks={};
@@ -22,7 +22,7 @@ export function claimProduction(raw,now=Date.now()){
 }
 // Retained only for old callers; UI storage upgrades use the timed lab.
 export const storagePrice=level=>50+15*Math.max(0,Math.floor(level));
-export function upgradeStorage(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.storageLevel>=16)return p;const v=productionInfo(p,now);p.production=v.marks;p.storageLevel++;return p;}
+export function upgradeStorage(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.storageLevel>=20)return p;const v=productionInfo(p,now);p.production=v.marks;p.storageLevel++;return p;}
 export const SHOP_ITEMS=[
  {id:'chosenFollower',name:'선택 기본 부하',category:'followers',price:800,limit:1,amount:1,icon:'fleetPick'},
  {id:'relicSmall',name:'장비 뽑기권 25장',category:'equipment',price:450,limit:3,amount:25,icon:'ticket'},

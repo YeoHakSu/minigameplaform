@@ -43,7 +43,7 @@ test('legacy production grant continues in gold from its original accrual marker
  assert.equal(next.growth.coins,19);assert.equal(claimMission(next,'daily','runs',now).growth.coins,19);
 });
 
-test('time-only battle-speed research completes one level at a time and caps at level 3',()=>{
+test('time-only battle-speed research completes one level at a time and has more levels after the third',()=>{
  let p=applyTestWallet({testWalletVersion:2});
  for(let i=1;i<=3;i++){
   p=scheduleLabResearch(p,'battleSpeed',1_000_000*i);
@@ -52,5 +52,5 @@ test('time-only battle-speed research completes one level at a time and caps at 
   p=settleLabResearch(p,job.endsAt);
   assert.equal(labTechLevel(p,'battleSpeed'),i);
  }
- assert.equal(labQuote(p,'battleSpeed'),null);assert.equal(p.growth.coins,0);assert.equal(p.currency,0);
+ assert.equal(labQuote(p,'battleSpeed').level,4);assert.equal(p.growth.coins,0);assert.equal(p.currency,0);
 });

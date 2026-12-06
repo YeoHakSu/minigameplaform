@@ -18,7 +18,7 @@ export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],[
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const releaseRows=[['V63 · 무료 플레이','V63 · Free to play','V63 · 基本プレイ無料','V63 · 免费游玩','V63 · Juego gratuito','V63 · Gratuit','V63 · Kostenlos spielbar','V63 · Gratuito']];
+const releaseRows=[['V64 · 무료 플레이','V64 · Free to play','V64 · 基本プレイ無料','V64 · 免费游玩','V64 · Juego gratuito','V64 · Gratuit','V64 · Kostenlos spielbar','V64 · Gratuito']];
 releaseRows.push(
  ['정비소 정복','Workshop Conqueror','整備所制覇','征服维修站','Conquista del taller','Conquête de l’atelier','Werkstatt erobert','Conquista da oficina'],
  ['기체 부품 정비소 10단계 클리어','Clear Ship Parts Workshop tier 10','機体部品整備所の第10段階をクリア','通关机体零件维修站第10阶段','Completa el nivel 10 del taller de piezas','Terminez le niveau 10 de l’atelier de pièces','Schließe Stufe 10 der Schiffswerkstatt ab','Conclua o nível 10 da oficina de peças']

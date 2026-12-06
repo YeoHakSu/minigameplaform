@@ -68,7 +68,7 @@ export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
  return p;
 }
 
-export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',17,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',10,1],['sale','유물 판매 보상 증가',100,2]];
+export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',20,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',20,1],['sale','유물 판매 보상 증가',100,2]];
 export const normalizeRelicLab=raw=>Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)]));
 export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:1+l.quality,extra:l.extra*.005,batch:3+l.batch,duration:3000*(1-l.duration*.01),capacity:10+l.capacity,sale:1+l.sale*.02};}
 export function normalizeParts(raw){

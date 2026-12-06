@@ -1,6 +1,7 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
 import { localized } from '../../i18n.jsx';
-import {DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,normalizeUpgradePlan,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
+import {DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,normalizeUpgradePlan,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
+import {UPGRADE_MAX} from './core/betaConfig.js';
 import './UpgradeOrderV61.css';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
@@ -44,7 +45,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
           {DEFAULT_UPGRADE_ORDER.map(id=><option key={id} value={id}>{LABELS[id]}</option>)}
         </select>
         <select aria-label="목표 레벨" value={step.target} onChange={event=>editStep(index,{target:Number(event.target.value)})}>
-          {Array.from({length:20},(_,i)=><option key={i+1} value={i+1}>Lv. {i+1}</option>)}
+          {Array.from({length:MAX_UPGRADE_TARGET},(_,i)=><option key={i+1} value={i+1}>Lv. {i+1}</option>)}
         </select>
       </div>
       <div className="sr63-step-actions">
@@ -52,7 +53,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
         <button type="button" aria-label="한 칸 아래로" disabled={index===order.length-1} onClick={()=>moveStep(index,1)}>↓</button>
         <button type="button" aria-label="단계 삭제" onClick={()=>onChange(order.filter((_,i)=>i!==index))}>×</button>
       </div>
-      {step.target>maxLevel&&<small className="sr63-step-warning">현재 상한 초과: 전투에서 건너뜁니다.</small>}
+      {step.target>Math.min(maxLevel,UPGRADE_MAX[step.id])&&<small className="sr63-step-warning">현재 상한 초과: 전투에서 건너뜁니다.</small>}
     </li>)}</ol>
     <div className="sr62-order-actions">
       <button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={()=>onChange([...order,{id:'damage',target:1}])}>단계 추가</button>

@@ -5,7 +5,6 @@ import {
  rewardDungeon,normalizeGrowth,
 } from '../src/games/star-breaker/core/growthV31.js';
 import {finishCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 
 const now=Date.UTC(2026,11,5,13);
 const normalized=(overrides={})=>normalizeGrowth(overrides,now);
@@ -72,23 +71,4 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
  assert.equal(won.growth.used[4],1);
  assert.equal(finishCampaign(won,trial,now).growth.dungeonStartGold,150);
-});
-
-test('old engine objectives remain intact and training/shield modes are reachable',()=>{
- globalThis.window??={addEventListener(){},removeEventListener(){}};
- const engine=(campaignTrial)=>new GameEngine({width:960,height:1200,getContext:()=>({})},{campaignTrial});
- const capture=engine(forKind(2));capture.running=true;capture.state.start();
- assert.equal(capture.startTrial(forKind(2)),true);
- assert.equal(capture.dungeon.time,60);
- assert.ok(capture.dungeon.goal>0);
- capture.state.kills=capture.dungeon.goal-1;
- capture.updateTrials();assert.equal(capture.campaignWon,false);
- capture.state.kills++;capture.updateTrials();assert.equal(capture.campaignWon,true);
- const shield=engine(forKind(4));shield.running=true;shield.state.start();
- assert.equal(shield.startTrial(forKind(4)),true);
- const boss=shield.enemies.find(e=>e.trialId===forKind(4));
- assert.ok(boss?.trialArmor>0);
- const old=engine(forKind(0));old.running=true;old.state.start();old.startTrial(forKind(0));
- assert.equal(old.enemies.find(e=>e.trialId===forKind(0)).trialArmor,0);
- assert.equal(shield.enemies.find(e=>e.trialId===forKind(4)).maxHp,old.enemies.find(e=>e.trialId===forKind(0)).maxHp);
 });

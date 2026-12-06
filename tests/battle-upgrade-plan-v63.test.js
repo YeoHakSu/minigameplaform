@@ -27,5 +27,5 @@ test('legacy order migrates without arming automatic purchases and explicitly em
   assert.deepEqual(readUpgradePlan(storage).slice(0,2),[{id:'goldRate',target:1},{id:'damage',target:1}]);
   data.set(UPGRADE_PLAN_STORAGE_KEY,'[]');
   assert.deepEqual(readUpgradePlan(storage),[]);
-  assert.deepEqual(normalizeUpgradePlan([{id:'bad',target:1},{id:'damage',target:21},{id:'damage',target:0}]),[]);
+  assert.deepEqual(normalizeUpgradePlan([{id:'bad',target:1},{id:'damage',target:31},{id:'damage',target:0}]),[]);
 });

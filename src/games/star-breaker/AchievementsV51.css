@@ -64,45 +64,64 @@
 .v51-achievements .v51-ach-icon svg { width: 22px; height: 22px; }
 .v51-achievements .v51-ach-copy strong,
 .v51-achievements .v51-ach-copy small { overflow-wrap: anywhere; }
-.v51-achievements .v51-ach-copy strong { color: #f0f4fb; line-height: 1.25; }
-.v51-achievements .v51-ach-copy small { margin-top: 3px; color: #c6cfde; line-height: 1.35; }
+.v51-achievements .v64-ach-condition {
+  display: block; color: #f6f9ff; font-size: clamp(14px, 4.2vw, 19px);
+  font-weight: 850; line-height: 1.22;
+}
+.v51-achievements .v64-ach-name {
+  margin-top: 3px; color: #bdcadd; font-size: 11px; line-height: 1.3;
+}
 .v51-achievements .v51-ach-progress {
-  color: #e0e5ef !important;
+  margin-top: 3px; color: #aebfd3; font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
-.v51-achievements .v51-ach-claim.sr42-ach-reward {
-  box-sizing: border-box;
-  display: grid;
-  justify-self: end;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-  width: clamp(73px, 23vw, 111px);
-  margin: 0;
-  min-height: 44px;
-  padding: 5px 4px;
-  gap: 2px;
-  line-height: 1.18;
-  font-size: 10px;
-  color: #eff7fc;
-  border: 0;
-  border-radius: 7px;
-  background: #2f4351;
-  box-shadow: none;
+.v51-achievements .v51-ach-claim.sr42-ach-reward,
+.v51-achievements .v64-ach-state {
+  box-sizing: border-box; display: grid; place-content: center; justify-self: end;
+  width: clamp(74px, 24vw, 116px); min-width: 0; min-height: 44px;
+  margin: 0; padding: 5px 3px; gap: 2px; border-radius: 8px;
+  text-align: center; white-space: normal; overflow-wrap: anywhere;
+  font-size: 11px; font-weight: 700; line-height: 1.2;
 }
-.v51-achievements .v51-ach-claim.sr42-ach-reward:disabled {
-  opacity: 1;
-  color: #cdd6e1;
-  background: #283344;
+.v51-achievements .v64-ach-state {
+  background: #263243; color: #bdc9da; border: 1px solid #3b4b60;
 }
-.v51-achievements .v51-ach-row[data-status="ready"] .v51-ach-claim:not(:disabled) {
-  background: #705639;
-  color: #fff9ec;
+.v51-achievements .v51-ach-row[data-status="claimed"] .v64-ach-state {
+  color: #b9d2c6; background: #263735; border-color: #40534c;
 }
-.v51-achievements .v51-ach-claim .v51-ach-rp {
-  color: #ffe0a8; font-size: 11px; font-variant-numeric: tabular-nums;
+.v51-achievements .v51-ach-claim.sr42-ach-reward,
+.v51-achievements > .v51-ach-bulk.sr42-ach-reward:not(:disabled) {
+  color: #2e1d07;
+  background: linear-gradient(180deg,#ffe4a0 0%,#efbd60 100%);
+  border: 1px solid #ffe1a6; box-shadow: 0 2px 0 #906224;
+  cursor: pointer;
 }
-.v51-achievements > .v51-ach-bulk { margin-bottom: 8px; margin-inline-start: auto; }
+.v51-achievements .v51-ach-claim.sr42-ach-reward:hover,
+.v51-achievements > .v51-ach-bulk.sr42-ach-reward:not(:disabled):hover {
+  background: #ffe0a1;
+}
+.v51-achievements .v51-ach-claim.sr42-ach-reward:active,
+.v51-achievements > .v51-ach-bulk.sr42-ach-reward:not(:disabled):active {
+  box-shadow: none; transform: translateY(1px);
+}
+.v51-achievements .v51-ach-rp,
+.v51-achievements .v64-ach-future {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  white-space: normal; font-variant-numeric: tabular-nums;
+}
+.v51-achievements .v51-ach-rp { color: inherit; font-size: 12px; font-weight: 900; }
+.v51-achievements .v64-ach-future { color: #adbbcd; font-size: 10px; }
+.v51-achievements .v64-ach-coin { width: 12px; height: 12px; flex: none; }
+.v51-achievements > .v51-ach-bulk.sr42-ach-reward {
+  display: grid; place-items: center; min-height: 44px;
+  margin: 0 0 8px auto; padding: 6px 10px;
+}
+.v51-achievements > .v51-ach-bulk.sr42-ach-reward:disabled {
+  opacity: 1; background: #263243; color: #bdc9da; border-color: #3b4b60;
+}
+.v51-achievements .v64-ach-bulk-content {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 10px;
+}
 .v51-achievements button:focus-visible { outline: 2px solid #c2e0fb; outline-offset: 2px; }
 @media (max-width: 360px) {
   .v51-achievements .v47-ach-main { grid-template-columns: auto minmax(0, 1fr) minmax(68px,auto); gap: 6px; }

@@ -5,6 +5,7 @@ import './AchievementsV51.css';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation', 'chips']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
+const Coin = () => <svg className="v64-ach-coin" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6"/><path d="M10 5.5 13.6 10 10 14.5 6.4 10 10 5.5Z" fill="currentColor"/></svg>;
 
 function achievementCategory(id) {
   const [group, key] = id.split(':');
@@ -29,6 +30,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;
   const pending = ACHIEVEMENTS.filter(a => rank(a) === 0);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
+  const totalPendingGold = pending.reduce((sum,a) => sum + achievementReward(a.id), 0);
   const format = new Intl.NumberFormat(locale);
   const closeOnEscape = event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
@@ -46,24 +48,29 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
         <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
       </header>
       <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
-        ◇ {format.format(pending.reduce((sum,a) => sum + achievementReward(a.id), 0))} · 모든 보상 받기
+        <span className="v64-ach-bulk-content"><span>모든 보상 받기</span>
+        {pending.length>0 && <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+format.format(totalPendingGold),locale)}</span></strong>}</span>
       </button>
       <div className="v46-ach-list" tabIndex={0}>
         {[...ACHIEVEMENTS].sort((a,b) => rank(a) - rank(b)).map(a => {
           const status = rank(a) === 0 ? 'ready' : rank(a) === 2 ? 'claimed' : 'pending';
           const category = achievementCategory(a.id);
+          const reward = format.format(achievementReward(a.id));
           return <article key={a.id} data-done={earned.has(a.id)} data-category={category} data-status={status} className="v47-ach-row v51-ach-row">
             <div className="v47-ach-main">
               <span className="v51-ach-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">{art[category]}</svg></span>
               <div className="v51-ach-copy">
-                <strong>{earned.has(a.id)?'✓':'◇'} {a.name}</strong>
-                <small>{a.description}</small>
+                <strong className="v64-ach-condition" id={'v64-ach-'+a.id}>{a.description}</strong>
+                <small className="v64-ach-name">{a.name}</small>
                 {a.read && <small className="v51-ach-progress">{format.format(Math.min(a.goal, Math.floor(a.read(profile))))} / {format.format(a.goal)}</small>}
               </div>
-              <button type="button" className="sr42-ach-reward v51-ach-claim" disabled={status !== 'ready' || !onClaim} onClick={() => onClaim(a.id)}>
-                <span className="v51-ach-rp">◇ {format.format(achievementReward(a.id))} {translate('골드',locale)}</span>
-                <span>{status === 'claimed' ? '수령 완료' : status === 'ready' ? '보상 받기' : '진행 중'}</span>
-              </button>
+              {status==='ready' && onClaim ? <button type="button" className="sr42-ach-reward v51-ach-claim" aria-describedby={'v64-ach-'+a.id} onClick={() => onClaim(a.id)}>
+                <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+reward,locale)}</span></strong>
+                <span>보상 받기</span>
+              </button> : <div className="v64-ach-state">
+                {status!=='claimed' && <span className="v64-ach-future"><Coin/><span>{reward} {translate('골드',locale)}</span></span>}
+                <span>{status==='claimed'?'수령 완료':status==='ready'?'달성 · 미수령':'진행 중'}</span>
+              </div>}
             </div>
           </article>;
         })}

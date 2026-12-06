@@ -1,28 +1,28 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import { RELIC_LAB } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
-import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
+import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, legacyLabSpeedTier, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
 const SECOND = 1000;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 3;
-export const LAB_START_GOLD_CAP = 10;
+export const LAB_START_GOLD_CAP = LAB_RESEARCH_MAX_LEVEL;
 export const LAB_START_GOLD_PER_LEVEL = 50;
 export const LAB_TECHS = [
   { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
-  { id: 'storage', name: '보상 저장 용량', cap: 16 },
-  ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: STAT_RESEARCH[key][0] })),
+  { id: 'storage', name: '보상 저장 용량', cap: LAB_RESEARCH_MAX_LEVEL },
+  ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap: STAT_RESEARCH[key][0] })),
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
-  { id: 'battleSpeed', name: '전투 배속 해금', cap: 3 },
-  ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, cap]) => ({ id: 'relic:' + key, key, name, cap })),
-  { id: 'time', name: '연구 시간 단축', cap: 10 }
+  { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_RESEARCH_MAX_LEVEL },
+  ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap })),
+  { id: 'time', name: '연구 시간 단축', cap: LAB_RESEARCH_MAX_LEVEL }
 ];
 const byId = Object.fromEntries(LAB_TECHS.map(tech => [tech.id, tech]));
 export const getLabTech = id => Object.hasOwn(byId, id) ? byId[id] : null;
 
 function validJob(raw, withTime) {
   const tech = getLabTech(raw?.id);
-  if (!tech || !Number.isInteger(raw.level) || raw.level < 1 || raw.level > tech.cap ||
+  if (!tech || !Number.isInteger(raw.level) || raw.level < 1 || raw.level > Math.max(tech.cap,tech.legacyCap||0) ||
       !Number.isSafeInteger(raw.paid) || raw.paid < 0 ||
       !Number.isSafeInteger(raw.durationMs) || raw.durationMs < SECOND || raw.durationMs > 3600 * SECOND) return null;
   const { id, level, paid, durationMs } = raw;
@@ -35,9 +35,10 @@ export function readLabSchedule(campaign) {
   const active = validJob(raw?.active, true);
   const queued = validJob(raw?.queued, false);
   return {
-    time: integer(raw?.time, 10),
+    time: integer(raw?.time, LAB_RESEARCH_MAX_LEVEL),
     startGold: integer(raw?.startGold, LAB_START_GOLD_CAP),
-    battleSpeed: integer(raw?.battleSpeed, 3),
+    battleSpeed: integer(raw?.battleSpeed, LAB_RESEARCH_MAX_LEVEL),
+    legacySpeedUnlock: legacyLabSpeedTier(raw),
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     active,
     queued: active && queued?.id === active.id && queued.level === active.level + 1 ? queued : null
@@ -49,14 +50,14 @@ export function labTechLevel(campaign, id) {
   if (id === 'upgradeCap') return normalizeUpgradeCapResearch(campaign?.labV50?.upgradeCap);
   if (id === 'time' || id === 'startGold' || id === 'battleSpeed') return integer(campaign?.labV50?.[id], tech.cap);
   if (id === 'storage') return integer(campaign?.storageLevel, tech.cap);
-  return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], tech.cap);
+  return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], Math.max(tech.cap,tech.legacyCap||0));
 }
 export const labBattleUpgradeCap = campaign => BATTLE_UPGRADE_BASE_CAP + labTechLevel(campaign, 'upgradeCap');
 export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLevel(campaign, 'startGold');
 
 function quote(campaign, id, currentLevel, future = false) {
   const lab = readLabSchedule(campaign);
-  const factor = (value, tech) => 100 - LAB_DISCOUNT_STEP * Math.min(10, value + Number(future && id === tech));
+  const factor = (value, tech) => 100 - LAB_DISCOUNT_STEP * Math.min(LAB_RESEARCH_MAX_LEVEL, value + Number(future && id === tech));
   const baseSeconds = id === 'storage' ? 60 + 30 * currentLevel :
     id === 'time' ? 180 + 45 * currentLevel : 30 + 15 * currentLevel;
   return {

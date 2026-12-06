@@ -40,6 +40,14 @@
 }
 .tower-screen[data-dungeon-kind] .sr51-dungeon-result-layer{z-index:2}
 .sr51-dungeon-battle-status{position:absolute;right:6px;top:5px;z-index:5;max-width:calc(100% - 12px);padding:5px 8px;border-radius:6px;background:#131f2eee;color:#f1ebdb;font:700 12px/1.25 system-ui,sans-serif;pointer-events:none}
+.sr64-dungeon-hud{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;padding:4px 6px;border:1px solid #52647d;border-radius:6px;color:#dbe7f3;background:#172434;font:700 11px/1.25 system-ui,sans-serif}
+.sr64-dungeon-hud>.sr64-dungeon-progress{font-variant-numeric:tabular-nums;color:#f5e5b4}
+.sr64-dungeon-hud>small{color:#a7cbff}
+.sr64-dungeon-hud>.sr64-dungeon-timer{font-variant-numeric:tabular-nums;color:#9beacb;margin-inline-start:auto}
+.sr64-dungeon-timer[data-urgent=true]{color:#ffadad}
+.sr64-dungeon-result-actions{display:grid;gap:7px;width:min(92%,330px);margin-top:9px}
+.sr64-dungeon-result-actions button{min-height:42px;border:1px solid #477290;border-radius:8px;background:#1e3a53;color:#f0f8ff;font-weight:800}
+.sr64-dungeon-result-actions button:first-child{background:#a9e7fa;color:#10253b}
 .sr51-dungeon-outcome{
  display:grid;justify-items:center;gap:7px;max-width:min(92%,330px);padding:10px 12px;
  border-radius:10px;background:linear-gradient(145deg,rgba(var(--sr51-dungeon-tint),.19),transparent),#142030;

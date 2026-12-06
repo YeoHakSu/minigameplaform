@@ -22,7 +22,6 @@ import {
   Swords, Maximize, Minimize
 } from "lucide-react";
 import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
-import DungeonChallengeV63 from './DungeonChallengeV63.jsx';
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
@@ -119,12 +118,6 @@ export default function App() {
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if(firstBattlePending)return null;
   if(!entryAccepted)return <LocaleContext.Provider value={locale}><EntryV34 campaign={profile.campaign} snapshot={normalSaved} ready={authReady} onStart={enterGame}/></LocaleContext.Provider>;
-  if(activeGame==='star-breaker'&&trialId){
-    return <LocaleContext.Provider value={locale}><DungeonChallengeV63 key={trialId} trialId={trialId} locale={locale}
-      onResult={run=>run.won&&dungeonAllowed(profileRef.current.campaign?.growth,trialId)?updateProfile({campaignRun:{...run,stage:1,trialId,kills:0,bosses:0}}):{dungeonRewarded:false}}
-      onExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}}
-    /></LocaleContext.Provider>;
-  }
   if (activeGame === "star-breaker") {
     return <LocaleContext.Provider value={locale}><StarBreaker key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||freshTutorialRun||trialId?undefined:clearGame} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} onExit={() => {setReturnToDungeons(false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} /></LocaleContext.Provider>;
   }
@@ -140,7 +133,7 @@ export default function App() {
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V63 · 무료 플레이</strong>
+            현재 버전 <strong>V64 · 무료 플레이</strong>
           </div>
         </details>
 

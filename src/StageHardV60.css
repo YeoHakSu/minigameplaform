@@ -12,5 +12,38 @@
  line-height:1.1;
  vertical-align:.12em;
 }
-.sr36-stage-grid button[data-hard=true]{border-color:#a65e50}
-.sr36-stage-grid button[data-hard=true] .sr60-stage-hard{display:block;width:max-content;margin:2px auto 0}
+/* A hard tile occupies exactly the same grid cell as a standard tile. */
+.sr36-stage-grid button {
+ position:relative;
+ min-width:0;
+ height:44px;
+ padding-inline:2px;
+ white-space:nowrap;
+}
+.sr36-stage-grid button[data-hard=true]:not([aria-pressed=true]):not([data-cleared=true]){border-color:#957452}
+.sr36-stage-grid button[data-hard=true]::after {
+ content:"";
+ position:absolute;
+ inset-block-start:5px;
+ inset-inline-end:5px;
+ width:5px;
+ height:5px;
+ border-radius:50%;
+ background:#e6b573;
+ pointer-events:none;
+}
+/* Preserve the HARD suffix in the accessible name; show only the dot on the grid. */
+.sr36-stage-grid button[data-hard=true] .sr60-stage-hard {
+ position:absolute;
+ width:1px;
+ height:1px;
+ margin:0;
+ padding:0;
+ border:0;
+ overflow:hidden;
+ clip-path:inset(50%);
+ white-space:nowrap;
+}
+.sr64-stage-legend{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.sr64-stage-legend small:last-child{display:inline-flex;align-items:center;gap:5px;color:#f1c581;white-space:nowrap;font-weight:700;}
+.sr64-stage-legend i{width:6px;height:6px;border-radius:50%;background:#e6b573;}

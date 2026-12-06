@@ -1,7 +1,9 @@
+import {BATTLE_UPGRADE_BASE_CAP,LAB_UPGRADE_CAP_MAX_LEVEL} from './upgradeCapV61.js';
 export const DEFAULT_UPGRADE_ORDER = Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
 export const UPGRADE_ORDER_STORAGE_KEY = 'super-rush-v61-upgrade-order';
 export const UPGRADE_PLAN_STORAGE_KEY = 'super-rush-v63-upgrade-plan';
 export const MAX_UPGRADE_PLAN_STEPS = 20;
+export const MAX_UPGRADE_TARGET=BATTLE_UPGRADE_BASE_CAP+LAB_UPGRADE_CAP_MAX_LEVEL;
 export const DEFAULT_UPGRADE_PLAN = Object.freeze([
   Object.freeze({id:'damage',target:7}),Object.freeze({id:'attackSpeed',target:3}),
   Object.freeze({id:'goldRate',target:2})
@@ -27,7 +29,7 @@ export function nextPriorityUpgrade(items, raw, gold) {
 
 export function normalizeUpgradePlan(raw) {
   return (Array.isArray(raw) ? raw : []).filter(step=>DEFAULT_UPGRADE_ORDER.includes(step?.id)&&
-    Number.isInteger(step.target)&&step.target>=1&&step.target<=20).slice(0,MAX_UPGRADE_PLAN_STEPS)
+    Number.isInteger(step.target)&&step.target>=1&&step.target<=MAX_UPGRADE_TARGET).slice(0,MAX_UPGRADE_PLAN_STEPS)
     .map(({id,target})=>({id,target}));
 }
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import {localized} from './i18n.jsx';
+import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 import './DailyDungeonsV50.css';
 
 const dungeonIcons=['crate','radar','fleet','safe','chip'];
@@ -19,16 +20,29 @@ function DungeonIdentity({info,size=32}){
 }
 export const DungeonIdentityV51=localized(DungeonIdentity);
 
+export function DungeonCombatHudV64({progress,armor=0,locale}) {
+  const {mode,value,goal,remaining,limit}=progress;
+  const label=dungeonCombatText(mode,locale,{goal});
+  const seconds=Math.max(0,Math.ceil(remaining??limit));
+  return <div className="sr64-dungeon-hud" data-dungeon-mode={mode}>
+    <span>{label}</span>
+    <b className="sr64-dungeon-progress" data-value={value} data-goal={goal}>{Math.min(goal,Math.floor(value??0))}/{goal}{mode==='survive'?'s':''}</b>
+    {mode==='armor'&&armor>0&&<small>{dungeonCombatText('shield',locale,{count:armor})}</small>}
+    <strong className="sr64-dungeon-timer" role="timer" data-remaining={seconds} data-urgent={seconds<=5}>{dungeonCombatText('countdown',locale,{seconds})}</strong>
+  </div>;
+}
+
 const failureMessages={
   timeout:'제한 시간이 끝나기 전에 목표를 완료하지 못했습니다.',
   destroyed:'기체가 파괴되었습니다.',
   incomplete:'던전 목표를 완료하지 못했습니다.',
 };
-function DungeonOutcome({info,won,failure,failureDetail,rewarded}){
+function DungeonOutcome({info,won,failure,failureDetail,rewarded,progress,locale}){
   return <section className="sr51-dungeon-outcome" data-dungeon-kind={info.kind}
     data-dungeon-outcome={won?'clear':'fail'} aria-labelledby="sr51-dungeon-outcome-heading">
     <DungeonIdentityV51 info={info} size={38}/>
     <h2 id="sr51-dungeon-outcome-heading">{won?'일일 던전 클리어':'일일 던전 실패'}</h2>
+    {progress&&<small>{dungeonCombatText(progress.mode,locale,{goal:progress.goal})} · {Math.min(progress.goal,Math.floor(progress.value??0))}/{progress.goal}{progress.mode==='survive'?'s':''}</small>}
     {won&&(rewarded?
       <div className="sr51-dungeon-outcome-reward">
         <DungeonEmblem kind={info.kind} reward size={28}/>

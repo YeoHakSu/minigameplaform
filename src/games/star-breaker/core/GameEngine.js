@@ -1,5 +1,7 @@
 import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
+import {bossSideSpawn} from './bossSpawnV64.js';
+import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
 import {clusterEntry,milestoneWave} from './milestoneWaves.js';
 import {labStartingGold,labBattleUpgradeCap} from './labV50.js';
 import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
@@ -39,7 +41,7 @@ export default class GameEngine {
       ...config,
     };
 
-    this.betaMode=false;this.legacySlots=0;this.campaignStage=stageNumber(config.campaignStage);this.campaignTrial=Number(config.campaignTrial)||0;this.campaign=normalizeCampaign(config.campaign);this.permanent=bonuses(this.campaign);this.campaignWon=false;this.dungeon=dungeonInfo(this.campaignTrial);this.growthRun={id:null,captures:[],xp:{}};this.moduleSeen=new Set();this.comboSeen=new Set();
+    this.betaMode=false;this.legacySlots=0;this.campaignStage=stageNumber(config.campaignStage);this.campaignTrial=Number(config.campaignTrial)||0;this.campaign=normalizeCampaign(config.campaign);this.permanent=bonuses(this.campaign);this.campaignWon=false;this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun={id:null,captures:[],xp:{}};this.moduleSeen=new Set();this.comboSeen=new Set();
     this.state = new GameState(this.config.duration);
     this.player = new Player(this.width / 2, this.height / 2);
     this.runId=globalThis.crypto?.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2));this.achievementLevels={...(config.achievementLevels||{})};this.achievements=new Set(config.achievements||[]);this.achievementStats=achievementBonuses([],{});this.hpAchievementFactor=1+this.achievementStats.hp;this.player.maxHp*=this.hpAchievementFactor;this.player.maxHp*=1+this.permanent.maxHp+this.permanent.mastery+growthRelics(this.campaign.growth).hp;this.player.hp=this.player.maxHp;this.relicReviveUsed=false;this.relicShield=this.player.maxHp*growthRelics(this.campaign.growth).shield;this.relicShieldAt=30;
@@ -68,6 +70,9 @@ export default class GameEngine {
     this.running = false;
     this.recruitQueue=[];this.betaUsed=this.betaMode;this.betaDisabled=new Set();this.shieldEncountered=false;this.speed=1;this.lifeClaims=new Set();this.revivePulse=-Infinity;
     this.aimAngle=-Math.PI/2;this.manualAim=false;this.trialStatus={};this.trialEnd=0;this.autoTrial=false;this.planning=false;
+    this.trialClock=typeof config.trialClock==='function'?config.trialClock:null;
+    this.trialOrigin=null;this.trialTimer=null;this.trialBossKills=0;this.trialBossesSpawned=0;this.trialKills=0;this.trialFailure=null;this.trialFinishedAt=null;
+    this.trialDisruptedMs=0;this.trialAttentionAt=0;this.trialUnattended=false;this.onTrialVisibility=()=>this.updateTrials();
     this.musicMuted = false;this.musicInBackground=false;this.musicVolume=.65;this.effectVolume=.7;
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
@@ -101,8 +106,84 @@ export default class GameEngine {
   get relicAttack(){return this.relicEffects.damage;}
   get fleetRelic(){return 1+this.achievementStats.fleet;}
   aimAt(x,y){if(Math.hypot(x-this.player.x,y-this.player.y)>1)this.aimAngle=Math.atan2(y-this.player.y,x-this.player.x);}
-  startTrial(id){const d=this.dungeon;if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;this.trialStatus[id]='active';this.trialEnd=this.state.elapsedTime+d.time;if(d.mode==='boss'||d.mode==='armor'){const a=Math.random()*Math.PI*2,r=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(a))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(a)))),b=new Enemy(this.player.x+Math.cos(a)*r,this.player.y+Math.sin(a)*r,'boss');b.spiralDirection=Math.random()<.5?-1:1;const hp=Math.round(240*1.65**(d.difficulty-1));Object.assign(b,{isBoss:true,trialId:id,stage:d.difficulty,maxHp:hp,hp,colorId:d.mode==='armor'?'yellow':'red',color:d.mode==='armor'?'#ffdf52':'#ff526a',radius:48,speed:42,damage:8+d.difficulty*4,score:2500,xp:60,trialArmor:d.mode==='armor'?6+d.difficulty*5:0});fitBossOrbit(b,this.player,this.width,this.height);this.enemies.push(b);}return true;}
-  updateTrials(){const d=this.dungeon;if(!d||this.trialStatus[d.id]!=='active')return;const success=d.mode==='kills'&&this.state.kills>=d.goal||d.mode==='survive'&&this.state.elapsedTime>=this.trialEnd;if(success){this.trialStatus[d.id]='won';this.campaignWon=true;this.state.end();}else if(this.state.elapsedTime>=this.trialEnd){this.trialStatus[d.id]='failed';this.state.end();}}
+  trialNow(){
+    if(!this.trialOrigin)return 0;
+    if(this.trialClock)return Math.max(0,this.trialClock()-this.trialOrigin.mono);
+    return Math.max(0,performance.now()-this.trialOrigin.mono,Date.now()-this.trialOrigin.wall);
+  }
+  get trialProgress(){
+    const d=this.dungeonMission;if(!d)return null;
+    const status=this.trialStatus[this.campaignTrial]||'ready',left=this.trialFinishedAt??this.trialNow(),remaining=Math.max(0,d.limit-Math.floor(left/1000));
+    const value=d.mode==='kills'?this.trialKills:d.mode==='survive'?(status==='won'?d.goal:Math.min(d.goal,Math.floor(Math.max(0,left-this.trialDisruptedMs)/1000))):this.trialBossKills;
+    return {mode:d.mode,value,goal:d.goal,remaining,limit:d.limit,status,failure:this.trialFailure};
+  }
+  trackTrialAttention(elapsed){
+    const at=Math.min(elapsed,this.dungeonMission.limit*1000);
+    if(this.trialUnattended)this.trialDisruptedMs+=Math.max(0,at-this.trialAttentionAt);
+    this.trialAttentionAt=at;
+    this.trialUnattended=this.state.paused||globalThis.document?.visibilityState==='hidden';
+  }
+  startTrial(id){
+    const d=this.dungeonMission;
+    if(!d||id!==this.campaignTrial||!this.running||this.state.paused||this.state.gameOver||this.trialStatus[id])return false;
+    this.trialStatus[id]='active';this.trialEnd=d.limit;
+    this.trialOrigin={mono:this.trialClock?this.trialClock():performance.now(),wall:Date.now()};
+    this.trackTrialAttention(0);
+    globalThis.document?.addEventListener('visibilitychange',this.onTrialVisibility);
+    // A timer and visibility catch-up complement the animation/simulation paths.
+    if(!this.trialClock){this.trialTimer=setTimeout(()=>{this.updateTrials();},d.limit*1000+5);this.trialTimer?.unref?.();}
+    this.spawnTrialCombat(0,true);
+    return true;
+  }
+  stopTrialClock(){
+    if(this.trialTimer!==null){clearTimeout(this.trialTimer);this.trialTimer=null;}
+    globalThis.document?.removeEventListener('visibilitychange',this.onTrialVisibility);
+  }
+  finishTrial(won,failure=null,at=this.trialNow()){
+    const id=this.campaignTrial;if(this.trialStatus[id]!=='active')return false;
+    this.trialStatus[id]=won?'won':'failed';this.trialFailure=failure;
+    this.trialFinishedAt=Math.min(at,this.dungeonMission.limit*1000);
+    this.campaignWon=won;this.rewardOptions=null;this.bossReward=null;
+    this.stopTrialClock();this.state.end();
+    return true;
+  }
+  updateTrials(){
+    const d=this.dungeonMission;if(!d||this.trialStatus[this.campaignTrial]!=='active')return;
+    const elapsed=this.trialNow();this.trackTrialAttention(elapsed);
+    if(!this.player.alive||this.player.hp<=0){this.finishTrial(false,'destroyed',elapsed);return;}
+    if(elapsed>=d.limit*1000){
+      const survived=d.mode==='survive'&&this.trialDisruptedMs<=DUNGEON_SURVIVAL_GRACE_MS;
+      this.finishTrial(survived,survived?null:d.mode==='survive'?'interrupted':'timeout',elapsed);return;
+    }
+    if((d.mode==='kills'&&this.trialKills>=d.goal)||(d.bosses&&this.trialBossKills>=d.goal))this.finishTrial(true,null,elapsed);
+  }
+  spawnTrialCombat(deltaTime,opening=false){
+    const mission=this.dungeonMission;
+    if(!mission||this.trialStatus[this.campaignTrial]!=='active')return;
+    const next=mission.bosses;
+    if(next){
+      while(next[this.trialBossesSpawned]?.at<=this.state.elapsedTime){
+        const entry=next[this.trialBossesSpawned++],color=entry.color;
+        const stats=trialBossStats(mission,color,this.dungeon.difficulty),start=bossSideSpawn(this.player,this.width,stats.radius,entry.side,entry.turn);
+        const boss=new Enemy(start.x,start.y,'boss');
+        Object.assign(boss,stats,{hp:stats.maxHp,isBoss:true,trialId:this.campaignTrial,stage:this.dungeon.difficulty,
+          colorId:color,color:BOSS_COLORS[color].hex,spiralDirection:start.spiralDirection,score:2500,xp:25,trialArmor:mission.armor||0});
+        fitBossOrbit(boss,this.player,this.width,this.height);
+        this.enemies.push(boss);
+      }
+      return;
+    }
+    const normal=mission.normal;
+    if(!normal)return;
+    const spawn=()=>{
+      const side=Math.floor(Math.random()*4),extent=side%2===0?this.width:this.height;
+      const offset=extent*(.14+.72*Math.random());
+      this.spawnEnemy({side,offset,depth:17,trialNormal:normal,type:'normal'});
+    };
+    if(opening)for(let i=0;i<normal.initial;i++)spawn();
+    this.spawnTimer+=deltaTime;
+    while(this.spawnTimer>=normal.interval){this.spawnTimer-=normal.interval;if(this.enemies.length<100)spawn();}
+  }
   get lifeMultiplier(){return 1;}
   get lifeProgress(){return {sets:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this),relicCount:relicProgress(this.collection,this.fleet.units,this.lifeClaims,0,[],this).filter(v=>v.claimed).length,speeds:this.availableSpeeds,autoAim:this.autoAim,trials:trialRows(this),bossBuffs:{...this.bossBuffs},collected:this.collection.size,invulnerable:Math.ceil(this.player.invulnerableTime>1?this.player.invulnerableTime:0)};}
   setSpeed(value){this.speed=this.availableSpeeds.includes(value)?value:1;return this.speed;}
@@ -116,7 +197,7 @@ export default class GameEngine {
   restore(s){
     if(s?.version!==20||s.state?.gameOver||!Array.isArray(s.enemies)||!Array.isArray(s.units)||s.units.length>6)throw Error('저장 기록을 불러올 수 없습니다.');
     const dx=(this.width-s.width)/2,dy=(this.height-s.height)/2;
-    this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
+    this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss)fitBossOrbit(e,this.player,this.width,this.height);return e;});
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
@@ -216,6 +297,7 @@ export default class GameEngine {
     this.startBackgroundMusic();
     this.running = true;
     this.state.start();
+    if(this.campaignTrial)this.startTrial(this.campaignTrial);
 
     this.lastTime = performance.now();
     this.render();
@@ -252,6 +334,7 @@ export default class GameEngine {
   }
 
   update(deltaTime) {
+    if(this.campaignTrial)this.updateTrials();
     if (this.state.gameOver || this.state.paused) return;
 
     this.state.update(deltaTime);
@@ -263,8 +346,7 @@ export default class GameEngine {
     if (this.state.gameOver) return;
 
     if(!this.recruitmentUnlocked&&(this.betaMode||this.totalUpgradeLevel>=RECRUIT_UPGRADE_LEVEL)){this.recruitUnlockedAt=this.state.elapsedTime;this.unlockShown=true;}
-    if(this.campaignTrial&&this.state.elapsedTime>=8&&!this.trialStatus[this.campaignTrial])this.startTrial(this.campaignTrial);
-    if(this.campaignTrial){this.updateTrials();if(this.state.gameOver||this.trialStatus[this.campaignTrial]==='failed'){this.state.end();return;}}
+    if(this.campaignTrial&&!this.trialStatus[this.campaignTrial])this.startTrial(this.campaignTrial);
     // Trial bosses are exclusive to the trial dungeon.
     this.player.updateStatusEffects(deltaTime);if(this.state.elapsedTime>=this.relicShieldAt){this.relicShield=this.player.maxHp*this.relicEffects.shield;this.relicShieldAt=this.state.elapsedTime+30;}
     if(this.healRate>0)this.player.heal(this.healRate*deltaTime);
@@ -279,13 +361,12 @@ export default class GameEngine {
       
     }
 
-    this.spawnTimer += deltaTime;
-    const wave=this.campaignTrial?null:milestoneWave(this.campaignStage);
-    const spawnInterval = (wave?.batch||1)*(this.dungeon?.mode==='kills'?.42:this.dungeon?.mode==='survive'?.75:1)*tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,this.enemies.some(v=>v.alive&&v.isBoss))/(this.campaignTrial?1:campaignPressure(this.campaignStage).density);
-
-    if (this.spawnTimer >= spawnInterval) {
-      this.spawnTimer -= spawnInterval;
-      this.spawnCampaignWave(wave);
+    if(this.campaignTrial)this.spawnTrialCombat(deltaTime);
+    else{
+      this.spawnTimer += deltaTime;
+      const wave=milestoneWave(this.campaignStage);
+      const spawnInterval=(wave?.batch||1)*tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,this.enemies.some(v=>v.alive&&v.isBoss))/campaignPressure(this.campaignStage).density;
+      if(this.spawnTimer>=spawnInterval){this.spawnTimer-=spawnInterval;this.spawnCampaignWave(wave);}
     }
 
     this.enemies.forEach((enemy) => {
@@ -326,7 +407,7 @@ export default class GameEngine {
 
   spawnBoss() {
     if(this.campaignTrial||this.bossSpawnCount>=7)return;
-    const spawnAngle=Math.random()*Math.PI*2,spawnRadius=Math.min((this.width/2+60)/Math.max(.00001,Math.abs(Math.cos(spawnAngle))),(this.height/2+60)/Math.max(.00001,Math.abs(Math.sin(spawnAngle))));const boss=new Enemy(this.player.x+Math.cos(spawnAngle)*spawnRadius,this.player.y+Math.sin(spawnAngle)*spawnRadius,"boss");boss.spiralDirection=Math.random()<.5?-1:1;
+    const start=bossSideSpawn(this.player,this.width,52),boss=new Enemy(start.x,start.y,'boss');boss.spiralDirection=start.spiralDirection;
     const stage = Math.max(1,this.bossSpawnCount+1);
     const openingBossScale = bossScale(stage,this.recruitmentUnlocked);
     boss.stage=stage;boss.threatTier=threatTier(this.state.elapsedTime);
@@ -395,6 +476,7 @@ export default class GameEngine {
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * damageMultiplier);
+    if(entry?.trialNormal){const t=entry.trialNormal;Object.assign(enemy,{radius:t.radius,maxHp:t.hp,hp:t.hp,speed:t.speed,damage:t.damage,dungeonNormal:true,xp:2,score:50});this.enemies.push(enemy);return;}
     if(enemy.milestoneVariant==='cluster')enemy.radius=17;
     if(enemy.milestoneVariant==='rush'){
       enemy.radius=17;enemy.speed*=1.12;enemy.weaveAge=0;enemy.weavePhase=(side/4+offset/Math.max(1,this.width+this.height))*Math.PI*2;
@@ -481,17 +563,24 @@ export default class GameEngine {
   }
 
   awardEnemy(enemy) {
+    if(this.campaignTrial)this.updateTrials();
     if (enemy.isComet || enemy.rewardGiven || this.state.gameOver) return;
     enemy.rewardGiven = true;
     const reward = enemy.getReward();
 
     this.state.addKill(reward.score);
-    this.state.addExperience(reward.xp);if(enemy.trialId&&this.trialStatus[enemy.trialId]==='active'){this.trialStatus[enemy.trialId]='won';this.campaignWon=true;}else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;}this.rewardOptions=null;this.bossReward=null;awardRelics(this);
+    this.state.addExperience(reward.xp);
+    if(this.campaignTrial&&this.trialStatus[this.campaignTrial]==='active'){
+      if(enemy.trialId===this.campaignTrial&&enemy.isBoss)this.trialBossKills++;
+      if(enemy.dungeonNormal)this.trialKills++;
+    }else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;}
+    this.rewardOptions=null;this.bossReward=null;awardRelics(this);
     const baseGold=({normal:1,fast:1,tank:3,boss:50}[enemy.type]??1)*(enemy.isBoss&&enemy.colorId==='yellow'?1.5:1);
     const amount=baseGold*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(Math.random()<Math.min(1,this.relicEffects.luck)?3:1)*(enemy.trialId?1:openingGoldMultiplier(this.state.elapsedTime,this.recruitUnlockedAt));this.bonusGold+=amount-baseGold;
     this.gold += amount;this.totalGold+=amount;
     this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
-    if(this.campaignWon){this.rewardOptions=null;this.bossReward=null;this.state.end();}
+    if(this.campaignTrial)this.updateTrials();
+    else if(this.campaignWon){this.rewardOptions=null;this.bossReward=null;this.state.end();}
   }
 
   getShop() {
@@ -552,7 +641,7 @@ export default class GameEngine {
 
     if(!this.player.alive&&!this.relicReviveUsed&&this.relicEffects.revive>0&&Math.random()<Math.min(1,this.relicEffects.revive)){this.relicReviveUsed=true;this.player.alive=true;this.player.hp=this.player.maxHp;this.player.invulnerableTime=REVIVE_INVULNERABILITY;this.revivePulse=this.state.elapsedTime;}
     if (!this.player.alive) {
-      this.state.end();
+      if(this.campaignTrial)this.finishTrial(false,'destroyed');else this.state.end();
     }
   }
 
@@ -634,6 +723,7 @@ export default class GameEngine {
 
     this.lastTime = timestamp;
 
+    if(this.campaignTrial)this.updateTrials();
     if(!this.state.paused)advanceFrame(this,deltaTime);this.render();
 
     if (this.state.gameOver) {
@@ -650,13 +740,16 @@ export default class GameEngine {
 
   pause() {
     this.state.pause();
+    if(this.campaignTrial)this.updateTrials();
   }
 
   resume() {
     this.state.resume();
+    if(this.campaignTrial)this.updateTrials();
   }
 
   destroy() {
+    this.stopTrialClock();
     this.running = false;
     this.stopBackgroundMusic();
     if (this.audioContext && this.audioContext.state !== "closed") {

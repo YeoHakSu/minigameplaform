@@ -18,7 +18,7 @@ test('wallet keeps local exact amounts through 9,999 and floors compact amounts 
  assert.deepEqual(walletAmount(Infinity),{exact:'0',shown:'0'});
 });
 
-test('starting-gold research uses timed lab without currency cost, queues, saves, and caps at Lv.10',()=>{
+test('starting-gold research uses timed lab without currency cost, queues, saves, and caps at Lv.20',()=>{
  const start=normalizeCampaign({currency:1000,growth:{coins:3000}});
  const quote=labQuote(start,'startGold');
  assert.deepEqual({paid:quote.paid,time:quote.durationMs,level:quote.level},{paid:0,time:30_000,level:1});
@@ -33,8 +33,8 @@ test('starting-gold research uses timed lab without currency cost, queues, saves
  const levelTwo=settleLabResearch(levelOne,readLabSchedule(levelOne).active.endsAt);
  assert.equal(labStartingGold(levelTwo),100);
  assert.equal(levelTwo.growth.coins,3000);
- assert.equal(labStartingGold({labV50:{startGold:200}}),500);
- assert.equal(labQuote(normalizeCampaign({currency:1000,labV50:{startGold:10}}),'startGold'),null);
+ assert.equal(labStartingGold({labV50:{startGold:200}}),1000);
+ assert.equal(labQuote(normalizeCampaign({currency:1000,labV50:{startGold:20}}),'startGold'),null);
 });
 
 test('starting-gold bonus applies to fresh standard and dungeon battles but never adds to resumed gold',()=>{

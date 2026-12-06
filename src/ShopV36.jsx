@@ -6,17 +6,15 @@ import {BASIC} from './games/star-breaker/core/growthV31.js';
 import {shopText} from './ShopStringsV51.js';
 import './ShopV51.css';
 
-const groups=['all','followers','equipment','battle','research'];
 const tones={followers:'#8cb5c3',equipment:'#b6a3d2',battle:'#d5ba88',research:'#a3bda9'};
 const art={chosenFollower:'fleetPick',relicSmall:'ticket',relic:'crate',startGold:'coin',startGoldLarge:'coin',researchTime:'core'};
 function Shop({locale='ko',p,now,onChange,askConfirm}){
- const [tab,setTab]=useState('all'),[color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState('');
- const latest=useRef(p),listRef=useRef(null);latest.current=p;
+ const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState('');
+ const latest=useRef(p);latest.current=p;
  const number=n=>n.toLocaleString(locale);
  const t=(key,values)=>shopText(key,locale,values);
  const amend=(id,count)=>setUnits(v=>({...v,[id]:count}));
- const visible=SHOP_ITEMS.filter(i=>tab==='all'||i.category===tab);
- const item=visible.find(i=>i.id===picked)||visible[0];
+ const item=SHOP_ITEMS.find(i=>i.id===picked)||SHOP_ITEMS[0];
  const formatName=product=>t(product.id);
  const id=item.id,max=shopMaxBuy(p,id,now),qty=Math.min(units[id]||1,Math.max(max,1)),chosen=id==='chosenFollower';
  const name=formatName(item),expected=qty*item.price;
@@ -32,11 +30,9 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
    latest.current=next;onChange(next);setMessage(t('bought',{item:label,n:number(qty)}));amend(id,1);
   },t('buy'));
  };
- const pickCategory=n=>{setTab(n);setMessage('');if(listRef.current)listRef.current.scrollTop=0;};
  return <section className="sr52-shop">
-  <nav className="sr52-shop-tabs" aria-label={t('categories')}>{groups.map(n=><button className="sr52-shop-tab" key={n} type="button" aria-pressed={tab===n} onClick={()=>pickCategory(n)}>{t(n)}</button>)}</nav>
-  <div className="sr52-shop-list" ref={listRef} aria-label={t('products')}>
-   {visible.map(product=>{
+  <div className="sr52-shop-list" aria-label={t('products')}>
+   {SHOP_ITEMS.map(product=>{
     const key=product.id,active=key===id;
     const left=product.limit?Math.max(0,product.limit-shopUsed(p,key,now)):null;
     const paint=tones[product.category];
