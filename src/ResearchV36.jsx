@@ -37,7 +37,7 @@ const strings = {
   booked: ['예약됨','Queued','予約済み','已预约','En cola','En attente','Vorgemerkt','Na fila'],
   cancel: ['예약 취소','Cancel queue','予約取消','取消预约','Cancelar reserva','Annuler la réservation','Vormerkung stornieren','Cancelar reserva'],
   time: ['연구 시간 단축', 'Shorter research time', '研究時間短縮', '缩短研究时间', 'Menos tiempo de investigación', 'Temps de recherche réduit', 'Kürzere Forschungszeit', 'Menor tempo de pesquisa'],
-  start: ['연구 시작', 'Start research', '研究を開始', '开始研究', 'Iniciar investigación', 'Lancer la recherche', 'Forschung starten', 'Iniciar pesquisa'],
+  start: ['연구 시작', 'Start research', '研究を開始', '开始研究', 'Iniciar', 'Lancer', 'Starten', 'Iniciar'],
   queue: ['다음 레벨 예약', 'Queue next level', '次のレベルを予約', '预约下一级', 'Poner siguiente nivel en cola', 'Programmer le niveau suivant', 'Nächste Stufe vormerken', 'Reservar próximo nível'],
 };
 const labFirst = ['stat:maxHp','startGold','upgradeCap','time','relic:drawCooldown'];
@@ -128,14 +128,15 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       return <article className="sr67-lab-item" key={entry.id} data-lab-tech={entry.id} data-lab-active={running||undefined} data-lab-pending={pending||undefined}>
         <div className="sr67-lab-line">
           <div className="sr67-lab-description">
-            <div className="sr68-lab-title"><strong title={name}><i aria-hidden="true" style={{color}}>{symbol}</i>{name}</strong><small>{lvl(current)}</small></div>
+            <div className="sr68-lab-title"><strong title={name}><i aria-hidden="true" style={{color}}>{symbol}</i>{name}</strong></div>
             <div className="sr67-lab-effects">
               <small data-lab-effect="current">{get('current',locale)}<b>{effectLabel(p,entry,current,locale)}</b></small>
               {showTarget&&<><span className="sr69-lab-arrow" aria-hidden="true">→</span>
               <small data-lab-effect="target">{get(running?'runningEffect':pending?'reservedEffect':'nextEffect',locale)}<b>{effectLabel(p,entry,targetLevel,locale)}</b></small></>}
             </div>
           </div>
-          <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':'sr54-lab-primary')}
+          <b className="sr70-lab-level">{lvl(current)}</b>
+          <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':'sr54-lab-primary')+(!active&&!done?' sr70-lab-start':'')}
             disabled={running?!askConfirm:!quote} onClick={running?stop:()=>choose(entry.id)}>
             <span>{running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):get(active?'queueOther':'start',locale)}</span>
             {!running&&!done&&preview&&<ResearchDuration millis={preview.durationMs} text={get('nextTime',locale)}/>}

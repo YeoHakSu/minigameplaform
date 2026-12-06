@@ -4,13 +4,10 @@
 }
 .sr67-lab-item{display:grid;gap:5px;min-width:0;padding:8px 9px;border:1px solid var(--lab-border);border-radius:9px;background:var(--lab-bg)}
 .sr67-lab-item[data-lab-active]{border-color:#80c6d5;background:#1c3247}
-.sr67-lab-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,28%);gap:6px;align-items:center}
+.sr67-lab-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(84px,33%);gap:6px;align-items:center;min-block-size:80px}
 .sr67-lab-description{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
-.sr67-lab-description>strong{font-size:14px;line-height:1.2}
-.sr67-lab-description>strong small{display:inline-block;margin-inline-start:3px}
 .sr67-lab-description i{font-style:normal;margin-inline-end:5px}
 .sr67-lab small{font-size:11px;line-height:1.25;color:var(--lab-muted);overflow-wrap:anywhere}
-.sr67-lab-effects{display:flex;flex-wrap:wrap;gap:2px 8px}
 .sr67-lab-effects b{color:#f2cc90;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sr67-lab .sr67-lab-action,.sr67-lab .sr54-lab-instant,.sr67-lab .sr67-lab-queue{
  min-height:36px;border-radius:7px;padding:4px 6px;font-size:12px;font-weight:800;overflow-wrap:anywhere;line-height:1.13;
@@ -33,17 +30,13 @@
 
 /* Every collapsed project keeps the same information grid, regardless of action or description. */
 .sr67-lab-item[data-lab-pending]{border-color:#c49e63}
-.sr67-lab-line{grid-template-columns:minmax(0,1fr) minmax(78px,32%);min-block-size:62px}
-.sr68-lab-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start;min-block-size:2.4em;font-size:14px;line-height:1.2}
+.sr68-lab-title{min-block-size:2.4em;font-size:clamp(13px,3.5vw,14px);line-height:1.2}
 .sr68-lab-title>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.sr68-lab-title>small{align-self:start;padding-top:2px;white-space:nowrap}
-.sr67-lab-effects{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
 .sr67-lab-effects small{display:grid;align-content:end;line-height:1.15}
 .sr67-lab-effects b{display:block}
-.sr67-lab .sr67-lab-action{min-block-size:43px}
 .sr67-lab-item[data-lab-pending] .sr67-lab-action:disabled{background:#3f3529;color:#f7db9a;border-color:#aa8758;opacity:1}
 
-.sr67-lab-effects{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:end}
+.sr67-lab-effects{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:end}
 .sr67-lab-effects:not(:has([data-lab-effect=target])){grid-template-columns:minmax(0,1fr)}
 .sr67-lab-effects small{min-width:0;gap:2px}
 .sr67-lab-effects b{font-size:12px;white-space:normal;overflow-wrap:anywhere}
@@ -54,4 +47,27 @@
 }
 .sr67-lab .sr67-lab-action>span,.sr67-lab .sr69-lab-queue-action>span{max-width:100%}
 .sr67-lab button .sr69-lab-duration{color:inherit;opacity:.85;font-weight:700;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sr67-lab-line{min-block-size:71px}
+/* The level tag and launch button share the action rail, not the effect grid. */
+.sr70-lab-level{
+ justify-self:end;white-space:nowrap;padding:5px 5px;border:1px solid #a8844d;border-radius:6px;
+ background:linear-gradient(180deg,#493b29,#2d251b);color:#ffdfa0;
+ font-size:clamp(10px,3.25vw,12px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;
+ box-shadow:inset 0 1px #ffe5a826,0 1px 2px #0007;
+}
+.sr67-lab .sr70-lab-start:enabled{
+ min-block-size:62px;padding:5px 5px 7px;font-size:clamp(13px,3.6vw,15px);font-weight:900;
+ letter-spacing:.01em;text-shadow:0 1px #e8fcff4d;color:#102735;
+ background:linear-gradient(180deg,#d3f5f4 0%,#a9e7e9 45%,#78b9cf 100%);
+ border:1px solid #c1f8fc;
+ box-shadow:inset 0 1px #fff9,inset 0 -3px #478da6,0 1px 4px #70d8ea45;
+ transition:filter 120ms ease,box-shadow 120ms ease,transform 100ms ease;
+}
+.sr67-lab .sr70-lab-start .sr69-lab-duration{color:#14394a;font-size:10px;opacity:1}
+@media (hover:hover){.sr67-lab .sr70-lab-start:enabled:hover{filter:brightness(1.08);box-shadow:inset 0 1px #fff9,inset 0 -3px #478da6,0 0 8px #79e0eb65}}
+.sr67-lab .sr70-lab-start:enabled:active{transform:translateY(1px);filter:brightness(1.13);box-shadow:inset 0 2px 4px #3b8aa777,0 0 6px #79e0eb68}
+.sr67-lab .sr70-lab-start:focus-visible{outline:2px solid #e9f8ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.sr67-lab .sr70-lab-start:enabled{transition:none}}
+@media(max-width:350px){
+ .sr67-lab-effects small{font-size:10px}
+ .sr67-lab-effects b{font-size:11px}
+}

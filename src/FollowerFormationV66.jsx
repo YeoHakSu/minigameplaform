@@ -40,7 +40,6 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
       {arcs.map(({angle,slot})=><text key={slot} data-formation-slot={slot+1} data-sector-color={slotLayoutColor(slot)} pointerEvents="none" transform={'translate('+point(mid,angle)+')'} dy=".35em" textAnchor="middle" fill='#f2f7fc' className="sr66-map-number">{slot+1}</text>)}
      </g>;
     })}
-    {[[0,150,19],[3,282,150],[6,150,281],[9,18,150]].map(([n,x,y])=><text key={n} x={x} y={y} dy=".35em" textAnchor="middle" className="sr66-clock">{t('clock',{n:clock(n)})}</text>)}
    </svg>
    </div>
    <div className="sr66-map-legend">{['equipped','empty','inactive'].map(state=><span key={state} data-legend={state}>{t(state==='empty'?'available':state)}</span>)}</div>

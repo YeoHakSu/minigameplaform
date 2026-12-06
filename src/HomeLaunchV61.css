@@ -146,28 +146,40 @@
 .sr33-home .sr61-launch-footer{
   padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
 }
-@media (orientation:landscape) and (max-height:470px){
- .sr33-home .sr61-launch-inner{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(0,1fr)}
- .sr33-home .sr61-launch-inner > .sr32-stage-select{grid-column:1;grid-row:1}
- .sr33-home .sr61-launch-inner > .sr61-start{grid-column:3;grid-row:1}
- .sr33-home .sr61-launch-inner > .sr61-stage-purpose{grid-row:2}
-}
 
-.sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{
- display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column:1/-1;
+/* V70: the stage chooser stays above the slim three-control launch dock. */
+.sr33-home .sr61-launch-inner{grid-template-columns:minmax(0,1fr)}
+.sr33-home .sr70-battle-launch{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
+ align-items:stretch;gap:7px;min-width:0;
 }
-.sr33-home .sr61-launch-inner > .sr67-home-battle-prefs > button{min-height:38px}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-height:76px;padding:5px 4px;gap:5px;line-height:1.15;text-align:center;touch-action:manipulation;
+}
+.sr33-home .sr70-battle-launch .sr67-home-boss-auto,
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order{
+ font-size:clamp(10px,2.8vw,13px);font-weight:700;text-wrap:balance;
+}
+.sr33-home .sr70-battle-launch .sr67-home-boss-auto b{
+ min-width:30px;padding:3px 5px;border:1px solid #566a80;border-radius:4px;color:#d5e3ef;
+}
+.sr33-home .sr70-battle-launch .sr67-home-boss-auto[aria-pressed=true] b{border-color:#82c6aa;color:#b9ffe4}
+.sr70-battle-launch .sr67-home-upgrade-order svg{width:21px;height:21px;color:#a9c8e1;flex:none}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start{
+ position:relative;isolation:isolate;z-index:0;color:#1d2634;
+ background:linear-gradient(#fae7ae 0%,#f4cb77 49%,#e2ad52 53%,#d29a41 100%);
+ border-color:#fce8a9;padding:6px 4px;gap:2px;
+ font-size:clamp(14px,4.1vw,21px);font-weight:900;letter-spacing:.015em;
+ box-shadow:inset 0 1px 0 #fff2c9,inset 0 -2px 0 #885b30,0 2px 0 #885b30,0 1px 11px #fbbd5626;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start::before{
+ content:"";position:absolute;inset:4px;border:1px solid #75522870;border-radius:5px;
+ pointer-events:none;z-index:-1;
+}
+.sr70-battle-launch .sr61-start svg{width:26px;height:20px;flex:none}
 @media (orientation:landscape) and (max-height:470px){
- .sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{grid-column:2;grid-row:1}
-}
-
-.sr33-home .sr61-launch-inner .sr61-start{display:flex;justify-content:center;align-items:center;gap:12px}
-.sr68-start-stage{
- font-size:.73em;color:#1e374d;font-weight:800;letter-spacing:.05em;white-space:nowrap;
-}
-@media (orientation:landscape) and (max-height:470px){
- .sr33-home .sr61-launch-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- .sr33-home .sr61-launch-inner > .sr61-start{grid-column:2;grid-row:1}
- .sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{grid-column:2;grid-row:2}
- .sr33-home .sr61-launch-inner > .sr61-stage-purpose{grid-column:1;grid-row:2}
+ .sr33-home .sr61-launch-inner{width:min(100%,630px);gap:4px}
+ .sr33-home .sr61-launch-inner .sr32-stage-select button{min-height:36px}
+ .sr33-home .sr61-launch-inner .sr70-battle-launch>button{min-height:54px;gap:2px}
 }
