@@ -1,7 +1,34 @@
 import {localized} from './i18n.jsx';
 import ShipPreview from './ShipPreviewV34.jsx';
-import React from 'react';import {GACHA_COST,battleUnits,collectTime,hasAscensionReady,FOLLOWER_BY_ID} from './games/star-breaker/core/growthV31.js';import './SpaceHubV32.css';
+import React,{useLayoutEffect,useRef} from 'react';import {GACHA_COST,hasAscensionReady} from './games/star-breaker/core/growthV31.js';import './SpaceHubV32.css';
 export const FACILITIES=[{id:'research',name:'연구소',c:'#73dfff',s:'⚗',x:14,y:31,tabs:['upgrade']},{id:'relics',name:'장비',c:'#d7b5ff',s:'✧',x:86,y:31,tabs:['relics']},{id:'shop',name:'상점',c:'#ffca77',s:'◇',x:14,y:69,tabs:['shop']},{id:'followers',name:'부하 격납고',c:'#80e7a8',s:'△',x:86,y:69,tabs:['followers','slots','collection']},{id:'trial',name:'일일 던전',c:'#ef99a9',s:'▤',x:50,y:88,tabs:['trial']}];
-const poly=(x,y,r,n)=>Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n+(n===4?Math.PI/4:0);return (x+r*Math.cos(a))+','+(y+r*Math.sin(a));}).join(' ');
-function SpaceHub({p,now,open,snapshot}){const g=p.growth;return <div className="sr32-hub"><svg className="sr32-hub-art" viewBox="0 0 340 350" aria-hidden="true"><defs><radialGradient id="sr32-core"><stop stopColor="#cdfaff"/><stop offset=".25" stopColor="#50dfff"/><stop offset="1" stopColor="#14324f"/></radialGradient><radialGradient id="sr32-nebula"><stop stopColor="#2269a0" stopOpacity=".26"/><stop offset="1" stopColor="#10142a" stopOpacity="0"/></radialGradient></defs><circle cx="170" cy="168" r="135" fill="url(#sr32-nebula)"/>{Array.from({length:65},(_,i)=><circle key={i} cx={(i*73+17)%340} cy={(i*41+53)%350} r={i%8===0?1.2:.5} fill="#9cc7ec" opacity={.15+(i%5)*.1}/>)}<circle cx="170" cy="168" r="123" fill="none" stroke="#2c4969" strokeDasharray="3 6"/>{FACILITIES.map(d=><line key={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#365b7b" strokeWidth="1.5" strokeDasharray="5 5"/>)}</svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;return <button key={d.id} type="button" className="sr32-facility" style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><svg viewBox="0 0 80 72" aria-hidden="true"><polygon points="40,2 69,19 69,51 40,68 11,51 11,19" fill="none" stroke={d.c} strokeWidth="1.5"/><polygon points="40,10 62,23 62,47 40,60 18,47 18,23" fill="none" stroke={d.c} opacity=".3"/><text x="40" y="44" fontSize="28" fill={d.c} textAnchor="middle">{d.s}</text></svg><span>{d.name}</span>{notify&&<i aria-label="확인할 콘텐츠 있음"/>}</button>})}</div>}
+function SpaceHub({p,now,open,snapshot}){
+ const g=p.growth,hub=useRef(null),art=useRef(null);
+ useLayoutEffect(()=>{
+  const root=hub.current,svg=art.current,ship=root?.querySelector('.sr34-map-ship');
+  if(!root||!svg||!ship)return;
+  const ports=Array.from(root.querySelectorAll('[data-hub-port]'));
+  const align=()=>{
+   const matrix=svg.getScreenCTM();if(!matrix)return;
+   const inverse=matrix.inverse(),center=ship.getBoundingClientRect();
+   const from=new DOMPoint(center.left+center.width/2,center.top+center.height/2).matrixTransform(inverse);
+   const glow=svg.querySelector('[data-hub-glow]'),orbit=svg.querySelector('[data-hub-orbit]');
+   for(const ring of [glow,orbit]){ring?.setAttribute('cx',from.x);ring?.setAttribute('cy',from.y);}
+   for(const port of ports){
+    const portMatrix=port.getScreenCTM();if(!portMatrix)continue;
+    // Align to the hexagon's own center rather than to its button's text or hitbox.
+    const to=new DOMPoint(40,35).matrixTransform(portMatrix).matrixTransform(inverse);
+    const line=svg.querySelector('[data-hub-link="'+port.dataset.hubPort+'"]');
+    if(!line)continue;
+    line.setAttribute('x1',from.x);line.setAttribute('y1',from.y);
+    line.setAttribute('x2',to.x);line.setAttribute('y2',to.y);
+   }
+  };
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(align):null;
+  for(const el of [root,ship,...ports,...ports.map(port=>port.parentElement)])observer?.observe(el);
+  window.addEventListener('resize',align);
+  align();
+  return ()=>{observer?.disconnect();window.removeEventListener('resize',align);};
+ },[]);
+ return <div className="sr32-hub" ref={hub}><svg ref={art} className="sr32-hub-art" viewBox="0 0 340 350" aria-hidden="true"><defs><radialGradient id="sr32-core"><stop stopColor="#cdfaff"/><stop offset=".25" stopColor="#50dfff"/><stop offset="1" stopColor="#14324f"/></radialGradient><radialGradient id="sr32-nebula"><stop stopColor="#2269a0" stopOpacity=".26"/><stop offset="1" stopColor="#10142a" stopOpacity="0"/></radialGradient></defs><circle data-hub-glow="" cx="170" cy="168" r="135" fill="url(#sr32-nebula)"/>{Array.from({length:65},(_,i)=><circle key={i} cx={(i*73+17)%340} cy={(i*41+53)%350} r={i%8===0?1.2:.5} fill="#9cc7ec" opacity={.15+(i%5)*.1}/>)}<circle data-hub-orbit="" cx="170" cy="168" r="123" fill="none" stroke="#2c4969" strokeDasharray="3 6"/>{FACILITIES.map(d=><line key={d.id} data-hub-link={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#365b7b" strokeWidth="1.5" strokeDasharray="5 5"/>)}</svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;return <button key={d.id} type="button" className="sr32-facility" style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><svg data-hub-port={d.id} viewBox="0 0 80 72" aria-hidden="true"><polygon points="40,2 69,19 69,51 40,68 11,51 11,19" fill="none" stroke={d.c} strokeWidth="1.5"/><polygon points="40,10 62,23 62,47 40,60 18,47 18,23" fill="none" stroke={d.c} opacity=".3"/><text x="40" y="44" fontSize="28" fill={d.c} textAnchor="middle">{d.s}</text></svg><span>{d.name}</span>{notify&&<i aria-label="확인할 콘텐츠 있음"/>}</button>})}</div>}
 export default localized(SpaceHub);

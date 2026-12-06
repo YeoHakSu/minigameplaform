@@ -78,3 +78,16 @@ test('v55 protects last equipped item and sells only a replaced below-threshold 
  assert.ok(equalKept.partInventory[0].some(item=>item.id==='equal'));
  assert.equal(equalKept.partRecycled,swapped.partRecycled);
 });
+
+test('researched timing is used between live batches and one last preview does not charge again',async()=>{
+ const {relicLabEffects}=await import('../src/games/star-breaker/core/growthV31.js');
+ assert.equal(relicLabEffects({drawCooldown:20}).duration,2000);
+ assert.equal(relicLabEffects({duration:50,drawCooldown:20}).duration,1500);
+ const clock=fakeTimers(),charges=[],visibility=[];
+ const loop=createEquipmentDrawLoop({...clock,batchDelay:()=>relicLabEffects({drawCooldown:20}).duration,finishDelay:3000,onDue:n=>visibility.push(n),onBatch:n=>{charges.push(n);return false;}});
+ loop.start();clock.advance(1999);assert.deepEqual(charges,[]);
+ clock.advance(1);assert.deepEqual(charges,[2000]);assert.equal(loop.isRunning(),true);
+ clock.advance(2999);assert.deepEqual(visibility,[2000,5000]);
+ clock.advance(1);assert.equal(loop.isRunning(),false);assert.deepEqual(visibility,[2000,5000,null]);assert.deepEqual(charges,[2000]);
+ loop.start();clock.advance(2000);loop.stop();clock.advance(4000);assert.deepEqual(charges,[2000,7000]);assert.equal(clock.pending(),0);
+});

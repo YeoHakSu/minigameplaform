@@ -141,9 +141,6 @@
 .sr54-gear-tickets .sr65-gear-fragment-cost{border-inline-start:1px solid #66728a;padding-inline-start:6px;white-space:nowrap;color:#d7c6ec}
 
 /* V66: full batch first, with pinned equipment and paged overflow. */
-.sr66-gear-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.sr51-equipment .sr66-gear-tabs button{background:#172842;color:#e0eaf7;min-height:37px;padding:2px 6px;border:1px solid #516784;border-radius:7px;font-size:clamp(10px,3.4vw,14px);font-weight:800;line-height:1.1}
-.sr51-equipment .sr66-gear-tabs button[aria-pressed=true]{color:#190f27;background:#d8b7ef;border-color:#f0d6ff}
 .sr51-gear-pane.sr66-gear-results{background:#101c2d;border-color:#324967;overflow:auto;scrollbar-width:thin}
 .sr66-gear-result-head{font-size:clamp(13px,3.6vw,16px);min-height:18px;flex:none}
 .sr66-gear-result-head>small{color:#e3bff6;font-variant-numeric:tabular-nums}
@@ -173,6 +170,7 @@
  .sr51-equipment .sr51-gear-slot{min-height:44px;grid-template-rows:auto auto minmax(11px,1fr);padding:1px}
  .sr51-gear-slot svg{width:14px;height:14px}
  .sr51-equipment .sr66-gear-result{min-height:63px;padding:2px 1px}
- .sr51-equipment .sr66-gear-tabs button{min-height:29px}
 }
 .sr66-gear-result-number>small{font-size:8px;color:#c6d4e6;margin-inline-start:2px}
+
+.sr51-equipment.sr51-equipment{grid-template-rows:auto minmax(0,1fr) auto}

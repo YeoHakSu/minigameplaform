@@ -70,8 +70,8 @@ export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
 }
 
 export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',20,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',20,1],['sale','유물 판매 보상 증가',100,2]];
-export const normalizeRelicLab=raw=>Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)]));
-export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:1+l.quality,extra:l.extra*.005,batch:3+l.batch,duration:3000*(1-l.duration*.01),capacity:10+l.capacity,sale:1+l.sale*.02};}
+export const normalizeRelicLab=raw=>({...Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)])),drawCooldown:cap(raw?.drawCooldown,20)});
+export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:1+l.quality,extra:l.extra*.005,batch:3+l.batch,duration:Math.min(3000-50*l.drawCooldown,3000-30*l.duration),capacity:10+l.capacity,sale:1+l.sale*.02};}
 export function normalizeParts(raw){
  const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
  let refund=0,serial=nat(p.partSerial);
@@ -163,7 +163,8 @@ export const followerLevel=xp=>Math.min(100,Math.floor((1+Math.sqrt(1+4*nat(xp)/
 export const followerShape=xp=>SHAPES[followerLevel(xp)<=10?0:followerLevel(xp)<=30?1:followerLevel(xp)<=60?2:3];
 export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 export function normalizeGrowth(raw,now=Date.now()){
- const p=raw||{},seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
+ const {slotRewardFocus:_retiredFocus,slotFocusRemainder:_retiredRemainder,...p}=raw||{};
+ const seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);
  const types=new Map(followers.map(u=>[u.id,u.type])),placed=new Set(),claimed=new Set(),ringTypes=[new Set(),new Set()];
@@ -297,8 +298,12 @@ export function dungeonInfo(id){
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
  const fragments=9+difficulty,bonusCoins=[0,2,3].includes(kind)?4+difficulty:0;
  const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:fragments;
- const slot1Amount=kind===2?fragments:0,slot2Amount=kind===2&&difficulty>=SLOT2_DUNGEON_TIER?fragments:0;
- return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount,focusSlot2Amount:slot2Amount?slot2Amount+Math.floor(slot1Amount/3):0};
+ const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;
+ const slotTotal=kind===2?fragments*(split?2:1):0;
+ // Above the unlock, keep the same total but assign 40% through 70% to the outer ring.
+ const slot2Amount=split?Math.round(slotTotal*(40+5*(difficulty-SLOT2_DUNGEON_TIER))/100):0;
+ const slot1Amount=slotTotal-slot2Amount;
+ return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount};
 }
 export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
 export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
@@ -307,12 +312,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
  if(outerUnlocked){p.slotOuterUnlocked=true;p.ringLayouts[1]='starter';p.ringCopies[1]=p.outerSlotInventory.starter;p.outerSlotInventory.starter++;}
- const focus=p.slotRewardFocus==='outer'&&d.slot2Amount>0,
-  // Keep a modulo remainder across runs so auto exchange is precisely 3:1.
-  accumulated=focus?d.slot1Amount+cap(p.slotFocusRemainder,2):0,
-  slot1Amount=focus?0:d.slot1Amount,
-  slot2Amount=d.slot2Amount+Math.floor(accumulated/3);
- if(focus)p.slotFocusRemainder=accumulated%3;
+ const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);
  if(d.kind===1)p.dungeonResearchMs=sum(p.dungeonResearchMs,d.amount*1000);

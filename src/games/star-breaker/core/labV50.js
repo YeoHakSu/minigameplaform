@@ -15,6 +15,7 @@ export const LAB_TECHS = [
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
   { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_RESEARCH_MAX_LEVEL },
   ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap })),
+  { id: 'relic:drawCooldown', key: 'drawCooldown', name: '장비 뽑기 시간 단축', cap: LAB_RESEARCH_MAX_LEVEL },
   { id: 'time', name: '연구 시간 단축', cap: LAB_RESEARCH_MAX_LEVEL }
 ];
 const byId = Object.fromEntries(LAB_TECHS.map(tech => [tech.id, tech]));
@@ -66,14 +67,23 @@ function quote(campaign, id, currentLevel, future = false) {
     durationMs: SECOND * Math.max(1, Math.ceil(baseSeconds * factor(lab.time, 'time') / 100))
   };
 }
+// Preview uses precisely the same duration curve as the next order and works while another item is active.
+export function labPreview(campaign, id) {
+  const tech = getLabTech(id);
+  if (!tech) return null;
+  const { active, queued } = readLabSchedule(campaign);
+  if (queued?.id === id) return queued;
+  const running = active?.id === id;
+  const level = Math.max(labTechLevel(campaign, id), running ? active.level : 0);
+  return level < tech.cap ? quote(campaign, id, level, running) : null;
+}
+
 export function labQuote(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return null;
   const { active, queued } = readLabSchedule(campaign);
-  const level = labTechLevel(campaign, id);
   if (active && (active.id !== id || queued)) return null;
-  const currentLevel = active ? Math.max(level, active.level) : level;
-  return currentLevel < tech.cap ? quote(campaign, id, currentLevel, Boolean(active)) : null;
+  return labPreview(campaign, id);
 }
 
 function complete(campaign, job) {
@@ -145,6 +155,19 @@ export function cancelQueuedLabResearch(raw, now = Date.now()) {
   // Pre-V59 queues may have paid research points. Refund their old payment in gold.
   campaign.growth.coins += schedule.queued.paid;
   campaign.labV50 = { ...schedule, queued: null };
+  return campaign;
+}
+// Bind approval to this specific job. If it finished while the dialog was open,
+// keep its earned level and allow any queued job to start as normal.
+export function stopLabResearch(raw, approval, now = Date.now()) {
+  const settled = settleLabResearch(raw, now);
+  const schedule = readLabSchedule(settled), job = schedule.active;
+  if (!job || !approval || job.id !== approval.id || job.level !== approval.level || job.endsAt !== approval.endsAt) return settled;
+  const campaign = normalizeCampaign(settled);
+  // Only old, still-pending point payments use the existing point-to-gold refund rule.
+  const validStep = job.level === labTechLevel(settled, job.id) + 1;
+  if (validStep) campaign.growth.coins += job.paid + (schedule.queued?.paid || 0);
+  campaign.labV50 = { ...schedule, active: null, queued: null };
   return campaign;
 }
 export const LAB_INSTANT_GOLD_PER_SECOND = 5;

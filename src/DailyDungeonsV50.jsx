@@ -35,11 +35,6 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
     if(next!==tier){setSelectedStage(next===highest?null:next);setNotice(null);}
   }
   const mission=combatDungeonMission(info);
-  const focus=value.growth.slotRewardFocus;
-  const remainder=value.growth.slotFocusRemainder||0;
-  const preview=focus==='outer'&&info.slot2Amount>0
-    ?{...info,focusSlot2Amount:info.slot2Amount+Math.floor((info.slot1Amount+remainder)/3)}
-    :info;
   const unlocking=info.kind===2&&!value.growth.slotOuterUnlocked;
   const allowed=!disabled&&dungeonAllowed(value.growth,info.id,now);
   const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
@@ -54,7 +49,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       for(const k of Object.keys(actual))actual[k]+=r.reward?.[k]??0;
     }
     if(done)onChange(applyDungeonResearchCredit({...value,growth},now));
-    setNotice({id:info.id,focus,count:done,actual});
+    setNotice({id:info.id,count:done,actual});
   }
   const clearedSweeps=notice?.id===info.id?notice:null;
   return <article className="sr50-dungeon-card sr66-dungeon-detail" data-dungeon-kind={dungeon.legacyKind} aria-labelledby="sr66-dungeon-title">
@@ -68,7 +63,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=highest}><span aria-hidden="true">›</span></button>
       </div>
       <div className="sr50-dungeon-tier sr66-dungeon-reward-box">
-        <DungeonRewardList info={preview} focus={focus} className="sr65-dungeon-preview"/>
+        <DungeonRewardList info={info} className="sr65-dungeon-preview"/>
         <small className="sr65-dungeon-mission">{dungeonCombatText(mission.mode,locale,{goal:mission.goal})} · {dungeonCombatText('limit',locale,{seconds:mission.limit})}</small>
       </div>
       <div className="sr50-dungeon-actions">
@@ -78,7 +73,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       </div>
       <div className="sr56-dungeon-notice" role="status">
         {clearedSweeps?
-          (clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} focus={clearedSweeps.focus} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>):
+          (clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>):
           <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역과 기본 슬롯 해금':dungeonRewardUsage[info.kind]}</small>}
       </div>
   </article>;
@@ -101,15 +96,6 @@ function DailyDungeons(props){
       ?<p className="sr66-dungeon-placeholder">{ui(props.locale,3)}</p>
       :<DailyDungeonDetail key={chosen} {...props} index={chosen}/>}
   </section>
-  {chosen!==null&&DUNGEONS[chosen].legacyKind===2&&props.value.growth.slotOuterUnlocked&&
-    <fieldset className="sr65-dungeon-focus" data-dungeon-kind="2">
-      <legend>부하 슬롯 던전 보상</legend>
-      <label><input type="radio" name="sr65-slot-focus" value="both" disabled={props.disabled} checked={props.value.growth.slotRewardFocus!=='outer'}
-        onChange={()=>props.onChange({...props.value,growth:{...props.value.growth,slotRewardFocus:'both'}})}/>1·2번 조각 함께</label>
-      <label><input type="radio" name="sr65-slot-focus" value="outer" disabled={props.disabled} checked={props.value.growth.slotRewardFocus==='outer'}
-        onChange={()=>props.onChange({...props.value,growth:{...props.value.growth,slotRewardFocus:'outer'}})}/>2번 조각에 집중</label>
-      <small>2번 조각이 나오는 단계에만 적용 · 1번 조각 3개를 2번 조각 1개로 교환</small>
-    </fieldset>}
   <div className="sr66-dungeon-choices">
     {DUNGEONS.map((d,index)=>{
       const {highest,remain}=dungeonTierOptions(props.value.growth,index,props.now);

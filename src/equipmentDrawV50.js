@@ -10,18 +10,23 @@ export function createEquipmentDrawLoop({
  now=Date.now,
  schedule=(fn,delay)=>setTimeout(fn,delay),
  cancel=id=>clearTimeout(id),
+ batchDelay=()=>EQUIPMENT_DRAW_INTERVAL,
+ finishDelay=0,
 }){
  let active=false,timer=null,generation=0;
  const arm=()=>{
-  const next=now()+EQUIPMENT_DRAW_INTERVAL,token=generation;
+  const delay=Math.max(0,Number(batchDelay())||0),next=now()+delay,token=generation;
   onDue(next);
   timer=schedule(()=>{
    if(!active||token!==generation)return;
    timer=null;
    const again=onBatch(now());
    if(!active||token!==generation)return;
-   if(again)arm();else stop();
-  },EQUIPMENT_DRAW_INTERVAL);
+   if(again){arm();return;}
+   // The last successful batch can be read briefly without charging again.
+   if(finishDelay>0){onDue(now()+finishDelay);timer=schedule(()=>{if(active&&token===generation)stop();},finishDelay);}
+   else stop();
+  },delay);
  };
  const stop=(notify=true)=>{
   generation++;active=false;

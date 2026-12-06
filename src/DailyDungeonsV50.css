@@ -83,11 +83,6 @@
 .sr54-dungeon-detail{gap:7px}
 
 /* Reward choices share one compact control; all five combat cards stay level. */
-.sr65-dungeon-focus{min-width:0;margin:0;padding:5px 8px 7px;border:1px solid #517060;border-radius:8px;background:#192b32;display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;color:#eef5fa;font-size:11px}
-.sr65-dungeon-focus>legend{padding-inline:4px;color:var(--sr51-dungeon-accent);font-weight:800}
-.sr65-dungeon-focus>label{display:inline-flex;align-items:center;gap:3px;min-height:26px;cursor:pointer}
-.sr65-dungeon-focus input{margin:0;accent-color:var(--sr51-dungeon-accent)}
-.sr65-dungeon-focus>small{flex-basis:100%;font-size:10px}
 .sr65-dungeon-rewards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1px 7px;align-items:center}
 .sr65-dungeon-rewards>li{display:inline-flex;gap:3px;align-items:center;min-width:0;font-size:11px;line-height:1.2;color:#e4edf8}
 .sr65-dungeon-rewards>li span{min-width:0;overflow-wrap:anywhere}

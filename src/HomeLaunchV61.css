@@ -134,3 +134,29 @@
   text-align:center;pointer-events:none;font-weight:700;font-size:11px;
 }
 .sr63-production-claim:focus-visible{outline:2px solid #a9e7ff;outline-offset:2px}
+
+/* V67: safe margins without moving the main-menu map or its five destinations. */
+.sr33-home:has(.sr61-launch-footer) .sr32-home-main{
+  padding-top:calc(16px + env(safe-area-inset-top, 0px));
+}
+.sr33-home:has(.sr61-launch-footer) .sr33-header-actions{margin-top:3px}
+.sr33-home:has(.sr61-launch-footer){
+  padding-bottom:var(--sr67-footer-height,calc(198px + env(safe-area-inset-bottom,0px)));
+}
+.sr33-home .sr61-launch-footer{
+  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home .sr61-launch-inner{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(0,1fr)}
+ .sr33-home .sr61-launch-inner > .sr32-stage-select{grid-column:1;grid-row:1}
+ .sr33-home .sr61-launch-inner > .sr61-start{grid-column:3;grid-row:1}
+ .sr33-home .sr61-launch-inner > .sr61-stage-purpose{grid-row:2}
+}
+
+.sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column:1/-1;
+}
+.sr33-home .sr61-launch-inner > .sr67-home-battle-prefs > button{min-height:38px}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{grid-column:2;grid-row:1}
+}

@@ -36,3 +36,18 @@
 .sr66-ring-units small{color:#bad0e3;font-size:10px;line-height:1.22;overflow-wrap:anywhere}
 .sr66-sector-role{align-self:start}
 .sr54-slots button:disabled{opacity:.42}
+
+.sr67-formation-stage{position:relative;isolation:isolate;width:min(100%,345px);aspect-ratio:1;margin-inline:auto;background:radial-gradient(circle,#13283d 19%,#111e31 66%,transparent 75%)}
+.sr67-formation-stage .sr67-formation-ship,.sr67-formation-stage .sr66-formation-map{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.sr67-formation-stage .sr66-formation-map{pointer-events:none}
+.sr67-formation-stage .sr66-formation-map path[data-sector-slot]{pointer-events:all}
+.sr67-formation-stage .sr66-map-number{paint-order:stroke;stroke:#122033;stroke-width:2.6px;stroke-linejoin:round;font-size:11.5px}
+
+.sr67-combinations{min-width:0;display:grid;gap:7px;text-align:left}
+.sr67-combinations h3,.sr67-combinations p{margin:0}.sr67-combinations p{color:#bdd2e2;font-size:12px;line-height:1.45}
+.sr67-combo-picks{display:flex;gap:4px;flex-wrap:wrap}
+.sr67-combo-picks button{min-width:0;padding:4px 6px;min-height:36px;border-radius:7px;background:#182c44;color:#e1ecf4;border:1px solid #405974;display:inline-flex;align-items:center;gap:3px;font-size:11px}
+.sr67-combo-picks button[aria-pressed=true]{background:#23455a;border-color:#90dcf2}
+.sr67-combo-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}.sr67-combo-list li{border:1px solid #384f68;border-radius:8px;background:#16263a;padding:5px 8px;min-width:0}
+.sr67-combo-list strong{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:#f0f6fd;font-size:13px}
+.sr67-combo-list small{color:#bed2e2;font-size:11px;line-height:1.4}

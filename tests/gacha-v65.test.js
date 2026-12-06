@@ -27,21 +27,23 @@ test('tier four first clear opens ring 2, grants starter and both fragments; no 
  const result=rewardDungeon(p,18,'first4',now);
  assert.equal(result.reward.outerUnlocked,true);assert.equal(result.growth.ringLayouts[1],'starter');
  assert.equal(result.growth.outerSlotInventory.starter,1);
- assert.equal(result.growth.slot1Shards,113);assert.equal(result.growth.slot2Shards,103);
+ assert.equal(result.growth.slot1Shards,116);assert.equal(result.growth.slot2Shards,100);
  assert.equal(rewardDungeon(result.growth,18,'duplicate',now,true).reward.outerUnlocked,false);
- assert.equal(drawRingLayout(result.growth,()=>.999,now,1).growth.slot2Shards,53);
- assert.equal(drawRingLayout(result.growth,()=>.999,now,0).growth.slot2Shards,103);
+ assert.equal(drawRingLayout(result.growth,()=>.999,now,1).growth.slot2Shards,50);
+ assert.equal(drawRingLayout(result.growth,()=>.999,now,0).growth.slot2Shards,100);
 });
-test('2-focus carries units at exact 3:1, with manual roundtrip loss and same-ring dismantle only',()=>{
- let p=save({...save(),slotOuterUnlocked:true,slotRewardFocus:'outer',clears:[0,0,4],slot1Shards:73,slot2Shards:0});
+test('fixed split ignores legacy focus; manual roundtrip loss and same-ring dismantle still apply',()=>{
+ let p=save({...save(),slotOuterUnlocked:true,slotRewardFocus:'outer',slotFocusRemainder:2,clears:[0,0,4],slot1Shards:73,slot2Shards:0});
+ assert.equal(p.slot1Shards,73);assert.equal(p.slot2Shards,0);
+ assert.equal(p.slotRewardFocus,undefined);assert.equal(p.slotFocusRemainder,undefined);
  for(let i=0;i<3;i++)p=rewardDungeon(p,18,'reward'+i,now+i*86400000,true).growth;
- assert.equal(p.slot1Shards,73);assert.equal(p.slot2Shards,52);assert.equal(p.slotFocusRemainder,0);
- p=exchangeSlotShards(p,'toOuter',2,now);assert.equal(p.slot1Shards,67);assert.equal(p.slot2Shards,54);
- p=exchangeSlotShards(p,'toInner',2,now);assert.equal(p.slot1Shards,69);assert.equal(p.slot2Shards,52);
+ assert.equal(p.slot1Shards,121);assert.equal(p.slot2Shards,30);
+ p=exchangeSlotShards(p,'toOuter',2,now);assert.equal(p.slot1Shards,115);assert.equal(p.slot2Shards,32);
+ p=exchangeSlotShards(p,'toInner',2,now);assert.equal(p.slot1Shards,117);assert.equal(p.slot2Shards,30);
  const drawn=drawRingLayout(p,()=>0,now,0).growth;
- assert.equal(dismantleRingLayout(drawn,'starter',0,now,0).slot1Shards,19);
+ assert.equal(dismantleRingLayout(drawn,'starter',0,now,0).slot1Shards,67);
  const dismantled=dismantleRingLayout(drawn,'starter',0,now,1);
- assert.equal(dismantled.slot1Shards,29);assert.equal(dismantled.slot2Shards,52);
+ assert.equal(dismantled.slot1Shards,77);assert.equal(dismantled.slot2Shards,30);
  assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],0);
 });
 test('eggs and keys are independent and cost 50, all three reward curves pay tier plus nine',()=>{

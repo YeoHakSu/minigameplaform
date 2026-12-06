@@ -29,3 +29,10 @@ dialog.sr62-order[open] {
 .fleet-control-tabs .sr63-auto-upgrade:disabled { opacity:.55; }
 .sr63-auto-progress { display:grid;grid-template-columns:auto 1fr;gap:2px 7px;padding:2px 8px;color:#d5edee;font-size:.72rem;line-height:1.25; }
 .sr63-auto-progress small { min-width:0;color:#ffca83;overflow-wrap:anywhere; }
+.sr67-home-battle-prefs{display:flex;align-items:stretch;gap:4px;min-width:0}
+.sr67-home-battle-prefs>button{min-height:34px;min-width:0;padding:3px 7px;border:1px solid #50657d;border-radius:7px;background:#23364b;color:#dce9fa;font:inherit;font-size:.72rem;line-height:1.15;text-wrap:balance;cursor:pointer}
+.sr67-home-battle-prefs .sr67-home-boss-auto{display:grid;place-items:center}
+.sr67-home-battle-prefs .sr67-home-boss-auto b{font-size:.63rem;letter-spacing:.05em;color:#aab9ca}
+.sr67-home-battle-prefs .sr67-home-boss-auto[aria-pressed=true]{border-color:#6fc9ac;background:#1e433b;color:#d1ffef}
+.sr67-home-battle-prefs .sr67-home-boss-auto[aria-pressed=true] b{color:#a6ffe1}
+.tower-life.v56-status-grid>button.sr67-battle-order{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.03;color:#d5e7ff}

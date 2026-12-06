@@ -5,8 +5,7 @@ export function gearResultOptions(item) {
 }
 const languages=['ko','en','ja','zh-CN','es','fr','de','pt'];
 const copy={
- recent:['최근 뽑기','Recent draws','最近の抽選','最近抽取','Últimos sorteos','Derniers tirages','Letzte Ziehungen','Sorteios recentes'],
- owned:['보유 장비','Equipment owned','所持装備','持有装备','Equipo en posesión','Équipement détenu','Eigene Ausrüstung','Equipamento em posse'],
+ loading:['장비를 뽑고 있습니다…','Drawing gear…','装備を抽選中…','正在抽取装备…','Sorteando equipo…','Tirage en cours…','Ausrüstung wird gezogen…','Sorteando equipamento…'],
  result:['이번 뽑기 결과','Latest draw results','今回の抽選結果','本轮抽取结果','Resultados de este sorteo','Résultats de ce tirage','Aktuelle Ziehung','Resultado do sorteio'],
  pick:['카드를 눌러 효과를 비교하세요.','Tap a card to compare effects.','カードを押して効果を比較。','点按卡片比较效果。','Toca una carta para comparar efectos.','Touchez une carte pour comparer les effets.','Tippe auf eine Karte zum Vergleichen.','Toque em uma carta para comparar.'],
  inspect:['자세히 보기','View details','詳細を見る','查看详情','Ver detalles','Voir le détail','Details ansehen','Ver detalhes'],

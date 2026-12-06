@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
+import {
+  labTechLevel,labPreview,labQuote,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch
+} from '../src/games/star-breaker/core/labV50.js';
+
+const now=1_800_000_000_000, id='stat:damage';
+const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500}}),id,start),id,start);
+
+test('stop atomically clears active and dependent queue, loses elapsed time and charges nothing',()=>{
+ const p=pending(), approval=readLabSchedule(p).active;
+ assert.equal(labQuote(p,'startGold'),null);
+ assert.equal(labPreview(p,'startGold').durationMs,30_000);
+ assert.equal(labPreview(p,id).durationMs,45_000);
+ const stopped=stopLabResearch(p,approval,now+9000);
+ assert.deepEqual([readLabSchedule(stopped).active,readLabSchedule(stopped).queued],[null,null]);
+ assert.equal(stopped.permanent.damage,0);
+ assert.equal(stopped.growth.coins,p.growth.coins);
+ const resumed=scheduleLabResearch(stopped,id,now+9000);
+ assert.equal(readLabSchedule(resumed).active.endsAt,now+39_000);
+ assert.equal(stopLabResearch(resumed,approval,now+9100),resumed);
+});
+
+test('stop approval after the deadline never cancels the new queued job or refunds completed payment',()=>{
+ const p=pending(), approval=readLabSchedule(p).active;
+ const settled=stopLabResearch(p,approval,approval.endsAt);
+ assert.equal(settled.permanent.damage,1);
+ assert.equal(readLabSchedule(settled).active.level,2);
+ assert.equal(settled.growth.coins,p.growth.coins);
+});
+
+test('cancelling valid old paid jobs refunds unresolved active and queued payments once',()=>{
+ const p=pending(), paid=normalizeCampaign({...p,labV50:{...p.labV50,active:{...p.labV50.active,paid:35},queued:{...p.labV50.queued,paid:60}}});
+ const approval=readLabSchedule(paid).active;
+ const stopped=stopLabResearch(paid,approval,now+1);
+ assert.equal(stopped.growth.coins,paid.growth.coins+95);
+ assert.equal(stopLabResearch(stopped,approval,now+2),stopped);
+});
+
+test('equipment draw research progresses 50ms per new level, preserves legacy speed and caps at level 20',()=>{
+ const draw='relic:drawCooldown';
+ const fresh=normalizeCampaign({});
+ const legacy=normalizeCampaign({growth:{relicLab:{duration:20}}});
+ assert.equal(relicLabEffects(fresh.growth.relicLab).duration,3000);
+ assert.equal(relicLabEffects(legacy.growth.relicLab).duration,2400);
+ assert.equal(labTechLevel(legacy,draw),0);
+ const p=scheduleLabResearch(fresh,draw,now);
+ const first=settleLabResearch(p,readLabSchedule(p).active.endsAt);
+ assert.equal(labTechLevel(first,draw),1);
+ assert.equal(relicLabEffects(first.growth.relicLab).duration,2950);
+ const nearCap=normalizeCampaign({growth:{relicLab:{drawCooldown:19,duration:20}}});
+ const task=scheduleLabResearch(nearCap,draw,now);
+ const capped=settleLabResearch(task,readLabSchedule(task).active.endsAt);
+ const restored=normalizeCampaign(JSON.parse(JSON.stringify(capped)));
+ assert.equal(relicLabEffects(restored.growth.relicLab).duration,2000);
+ assert.equal(restored.growth.relicLab.duration,20);
+ assert.equal(labTechLevel(restored,draw),20);
+ assert.equal(labQuote(restored,draw),null);
+});

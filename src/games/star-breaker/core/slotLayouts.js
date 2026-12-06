@@ -80,7 +80,7 @@ export function normalizeSlotState(raw={}){
  if(outer){outerInventory[outer]=Math.max(1,outerInventory[outer]);outerCopy=Math.min(outerCopy,outerInventory[outer]-1);}
  const shards=v=>Number.isSafeInteger(v)&&v>0?v:0;
  return {slotGachaV65:true,ringLayouts:[inner,outer],ringCopies:[innerCopy,outer?outerCopy:0],slotInventory:inventory,outerSlotInventory:outerInventory,slotLevels:levels,outerSlotLevels:outerLevels,
- slotOuterUnlocked:unlocked,slotRewardFocus:unlocked&&raw.slotRewardFocus==='outer'?'outer':'both',
+ slotOuterUnlocked:unlocked,
  slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
  slotTickets:0};
 }

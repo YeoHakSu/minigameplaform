@@ -20,8 +20,8 @@ function DungeonIdentity({info,size=32}){
   </span>;
 }
 export const DungeonIdentityV51=localized(DungeonIdentity);
-function RewardList({info,focus,count,actual,className}){
-  const parts=dungeonRewardParts(info,focus,count,actual);
+function RewardList({info,count,actual,className}){
+  const parts=dungeonRewardParts(info,count,actual);
   return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
     {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
       <span>{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b>
