@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
+import { BATTLE_UPGRADE_BASE_CAP } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
   LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, getLabTech, labQuote, labTechLevel, readLabSchedule,
@@ -13,6 +14,8 @@ const strings = {
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   cap: ['최대 {gold}골드를 사용합니다. 남은 시간이 줄면 실제 비용도 낮아집니다.','Spend up to {gold} gold. The cost falls as time runs down.','最大{gold}ゴールドを使います。残り時間が減ると費用も下がります。','最多消耗 {gold} 金币。剩余时间越少，费用越低。','Se gastarán hasta {gold} de oro. El coste baja con el tiempo restante.','Dépensez jusqu’à {gold} pièces d’or. Le coût baisse avec le temps restant.','Kostet bis zu {gold} Gold. Bei kürzerer Restzeit sinken die Kosten.','Gaste até {gold} de ouro. O custo diminui com o tempo restante.'],
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
+  upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
+  upgradeCapHint: ['전투 중 강화할 수 있는 최대 레벨이 오릅니다. 시작 레벨은 그대로입니다.','Raises the maximum level of upgrades during battle. Starting levels stay the same.','戦闘中に強化できる上限レベルが上がります。開始レベルは変わりません。','提高战斗中的强化等级上限。初始等级不变。','Aumenta el nivel máximo de las mejoras en combate. El nivel inicial no cambia.','Augmente le niveau max des améliorations en combat. Le niveau de départ ne change pas.','Erhöht das Stufenlimit für Verbesserungen im Kampf. Die Startstufe bleibt gleich.','Aumenta o nível máximo das melhorias em combate. O nível inicial não muda.'],
   startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   intro: ['게임을 종료해도 연구는 계속됩니다. 진행 중인 연구의 다음 레벨 1개를 예약할 수 있습니다.', 'Research continues offline. You can queue one more level of the active project.', 'オフラインでも研究は継続します。進行中の研究の次のレベルを1つ予約できます。', '离线期间研究也会继续。可预约当前研究的下一级。', 'La investigación continúa sin conexión. Puedes poner en cola un nivel más del proyecto activo.', 'La recherche continue hors ligne. Vous pouvez programmer un niveau supplémentaire du projet en cours.', 'Forschung läuft offline weiter. Du kannst eine weitere Stufe des laufenden Projekts vormerken.', 'A pesquisa continua offline. Você pode colocar mais um nível da pesquisa ativa na fila.'],
   idle: ['진행 중인 연구 없음', 'No research in progress', '進行中の研究なし', '没有正在进行的研究', 'Sin investigación en curso', 'Aucune recherche en cours', 'Keine laufende Forschung', 'Nenhuma pesquisa em andamento'],
@@ -26,7 +29,7 @@ const strings = {
   blocked: ['다른 연구 진행 중', 'Another project is active', '別の研究が進行中', '另一项研究正在进行', 'Otro proyecto está en curso', 'Un autre projet est en cours', 'Ein anderes Projekt läuft', 'Outro projeto está em andamento'],
 };
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-const techName = (tech, locale) => tech.id === 'time' || tech.id === 'startGold' || tech.id === 'battleSpeed' ? get(tech.id, locale) : translate(tech.name, locale);
+const techName = (tech, locale) => Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = millis => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -34,9 +37,10 @@ const clock = millis => {
 const names = {
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
-  goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
+  upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
 };
 function effectLabel(campaign, tech, level, locale) {
+  if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+level).toLocaleString(locale);
   if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';
   if (tech.id === 'storage') return translate(storageHours({ ...campaign, storageLevel: level }) + '시간', locale);
@@ -68,6 +72,7 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
       <span>→</span>
       <div><small>다음 효과</small><strong>{level===cap?'최대':effectLabel(campaign,tech,level+1,locale)}</strong></div>
     </div>
+    {id==='upgradeCap'&&<small className="sr61-lab-effect-description">{get('upgradeCapHint',locale)}</small>}
     <button type="button" className="sr54-lab-primary" disabled={!quote} onClick={()=>choose(id)}>
       <strong>{action}</strong>{quote&&<small>◷ {clock(quote.durationMs)}</small>}
     </button>
@@ -97,13 +102,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     },get('instant',locale));
   };
   const groups = [
-    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='startGold'||t.id==='battleSpeed'||t.id.startsWith('stat:'))],
+    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='upgradeCap'||t.id==='startGold'||t.id==='battleSpeed'||t.id.startsWith('stat:'))],
     ['유물 연구', LAB_TECHS.filter(t=>t.id.startsWith('relic:'))],
     [get('planning',locale), LAB_TECHS.filter(t=>t.id==='time')]
   ];
   return <>
     <div className="sr36-lab-intro sr50-lab-summary">
-      <span>◈ RESEARCH LAB</span><strong>영구 기술 개발</strong><small>{get('intro',locale)}</small>
+      <span>◈ RESEARCH LAB</span><strong>영구 기술 개발</strong><small>{get('intro',locale)}</small>{p.growth.dungeonResearchMs>0&&<small>연구 시간 단축 · {clock(p.growth.dungeonResearchMs)}</small>}
       <div className="sr50-lab-timeline" aria-label={get('active',locale)}>
         {active ? <>
           <div className="sr50-lab-run"><div><small>{get('active',locale)}</small><strong>{techName(getLabTech(active.id),locale)} · Lv.{active.level.toLocaleString(locale)}</strong></div>
@@ -120,7 +125,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     {groups.map(([title,techs])=><section className="sr50-lab-group" key={title}>
       <h3>{title}</h3>
       <div className="sr42-research-grid">{techs.map(tech=><ResearchCard
-        key={tech.id} campaign={p} tech={tech} schedule={schedule} choose={choose}
+        key={tech.id} locale={locale} campaign={p} tech={tech} schedule={schedule} choose={choose}
       />)}</div>
     </section>)}
   </>;

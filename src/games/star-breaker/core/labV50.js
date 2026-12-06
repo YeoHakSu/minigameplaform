@@ -1,6 +1,7 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import { RELIC_LAB } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
+import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
 const SECOND = 1000;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
@@ -8,6 +9,7 @@ export const LAB_DISCOUNT_STEP = 3;
 export const LAB_START_GOLD_CAP = 10;
 export const LAB_START_GOLD_PER_LEVEL = 50;
 export const LAB_TECHS = [
+  { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
   { id: 'storage', name: '보상 저장 용량', cap: 16 },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: STAT_RESEARCH[key][0] })),
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
@@ -36,6 +38,7 @@ export function readLabSchedule(campaign) {
     time: integer(raw?.time, 10),
     startGold: integer(raw?.startGold, LAB_START_GOLD_CAP),
     battleSpeed: integer(raw?.battleSpeed, 3),
+    upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     active,
     queued: active && queued?.id === active.id && queued.level === active.level + 1 ? queued : null
   };
@@ -43,10 +46,12 @@ export function readLabSchedule(campaign) {
 export function labTechLevel(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return 0;
+  if (id === 'upgradeCap') return normalizeUpgradeCapResearch(campaign?.labV50?.upgradeCap);
   if (id === 'time' || id === 'startGold' || id === 'battleSpeed') return integer(campaign?.labV50?.[id], tech.cap);
   if (id === 'storage') return integer(campaign?.storageLevel, tech.cap);
   return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], tech.cap);
 }
+export const labBattleUpgradeCap = campaign => BATTLE_UPGRADE_BASE_CAP + labTechLevel(campaign, 'upgradeCap');
 export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLevel(campaign, 'startGold');
 
 function quote(campaign, id, currentLevel, future = false) {
@@ -75,7 +80,7 @@ function complete(campaign, job) {
   const level = labTechLevel(campaign, tech.id);
   // Never double-apply or skip levels if the persisted profile already includes a completion.
   if (job.level !== level + 1) return;
-  if (job.id === 'time' || job.id === 'startGold' || job.id === 'battleSpeed') {
+  if (job.id === 'time' || job.id === 'startGold' || job.id === 'battleSpeed' || job.id === 'upgradeCap') {
     campaign.labV50[job.id] = job.level;
   } else if (job.id === 'storage') {
     const { marks } = productionInfo(campaign, job.endsAt);
@@ -114,6 +119,21 @@ export function scheduleLabResearch(raw, id, now = Date.now()) {
   if (schedule.active) schedule.queued = ordered;
   else schedule.active = { ...ordered, endsAt: now + ordered.durationMs };
   campaign.labV50 = schedule;
+  return applyDungeonResearchCredit(campaign,now);
+}
+export function applyDungeonResearchCredit(raw, now=Date.now()) {
+  let campaign=settleLabResearch(raw,now);
+  if(!campaign?.growth?.dungeonResearchMs||!readLabSchedule(campaign).active) return campaign;
+  campaign=normalizeCampaign(campaign);
+  while(campaign.growth.dungeonResearchMs>0){
+    const schedule=readLabSchedule(campaign),job=schedule.active;
+    if(!job)break;
+    const spent=Math.min(campaign.growth.dungeonResearchMs,job.endsAt-now);
+    campaign.growth.dungeonResearchMs-=spent;
+    job.endsAt-=spent;campaign.labV50=schedule;
+    if(job.endsAt>now)break;
+    campaign=settleLabResearch(campaign,now);
+  }
   return campaign;
 }
 export function cancelQueuedLabResearch(raw, now = Date.now()) {

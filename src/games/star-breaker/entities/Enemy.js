@@ -1,3 +1,4 @@
+import {rushWeave} from '../core/milestoneWaves.js';
 import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
 import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
 import { drawShape, randomIdentity, COLORS } from "../core/Fleet.js";
@@ -112,8 +113,16 @@ export default class Enemy {
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
-      this.x += (dx / distance) * movement;
-      this.y += (dy / distance) * movement;
+      const forwardX=dx/distance,forwardY=dy/distance;
+      if(this.milestoneVariant==='rush'){
+        if(movement>0)this.weaveAge=(this.weaveAge||0)+deltaTime;
+        const lateral=rushWeave(this.weaveAge||0,this.weavePhase||0);
+        this.x+=(forwardX-forwardY*lateral)*movement;
+        this.y+=(forwardY+forwardX*lateral)*movement;
+      }else{
+        this.x+=forwardX*movement;
+        this.y+=forwardY*movement;
+      }
     }
 
     this.updateStatusEffects(deltaTime);
@@ -200,6 +209,11 @@ export default class Enemy {
     ctx.stroke();
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?(this.trialLabel||"Trial Boss"):(this.bossLabel||"BOSS"), this.x, this.y - this.radius - 14); }
 
+    }
+    if(this.milestoneVariant==='cluster'){
+      ctx.save();ctx.strokeStyle='#f7a369';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }else if(this.milestoneVariant==='rush'){
+      ctx.save();ctx.translate(this.x,this.y);ctx.rotate(Math.atan2(this.motionY||0,this.motionX||1));ctx.strokeStyle='#68e6dc';ctx.lineWidth=2;ctx.beginPath();for(const offset of [3,10]){ctx.moveTo(-this.radius-offset,-6);ctx.lineTo(-this.radius+5-offset,0);ctx.lineTo(-this.radius-offset,6);}ctx.stroke();ctx.restore();
     }
     if((this.recruitTutorial||this.reservedRecruit)&&this.recruitShield>0){
       ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=4;ctx.shadowColor='#ffe49c';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);

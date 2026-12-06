@@ -1,0 +1,115 @@
+/* Main command only: producers are a single row, with details on demand. */
+.sr33-home .sr61-home-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+.sr33-home .sr61-home-production { min-width: 0; }
+.sr33-home .sr61-home-production > summary,
+.sr33-home .sr61-home-quick > .sr61-home-mission {
+  box-sizing: border-box;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 6px 25px;
+  list-style: none;
+  border: 1px solid #465d78;
+  border-radius: 8px;
+  background: #17283d;
+  color: #e1edf8;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.18;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sr33-home .sr61-home-production > summary::-webkit-details-marker { display: none; }
+.sr61-home-production > summary > span,
+.sr61-home-mission > span { position: absolute; right: 10px; color: #a4b9cb; font-size: 17px; }
+.sr61-home-production[open] > summary > span { transform: rotate(180deg); }
+.sr61-home-production > summary > i { width: 6px; height: 6px; margin-left: 6px; flex: none; border-radius: 50%; background: #ffda8b; }
+.sr61-production-details {
+  margin-top: 4px;
+  min-width: 0;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  background: #132336;
+  border: 1px solid #405773;
+  border-radius: 8px;
+}
+.sr61-production-details > small { color: #bdcde0; line-height: 1.2; }
+.sr61-production-details .sr36-production-amounts { flex-wrap: wrap; }
+.sr61-production-details > button {
+  min-height: 32px;
+  border: 1px solid #58718a;
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: #203a55;
+  color: #e1edf8;
+  font: inherit;
+  font-size: 12px;
+}
+.sr61-production-details > button.full { border: 1px solid #d9b16a; border-radius: 6px; color: #ffe3ad; background: #44351e; }
+
+/* Keep the launch controls in view without changing the map or facility pages. */
+.sr33-home:has(.sr61-launch-footer) {
+  --sr61-launch-space: calc(116px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  padding-bottom: var(--sr61-launch-space);
+}
+.sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub {
+  max-width: min(620px, 100%, max(245px, calc((100dvh - 250px) * .9714)));
+}
+.sr33-home .sr61-launch-footer {
+  position: fixed;
+  z-index: 25;
+  inset: auto 0 0;
+  padding: 7px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+  border-top: 1px solid #435b76;
+  background: #111f32;
+  box-shadow: 0 -8px 16px #07101b44;
+}
+.sr33-home .sr61-launch-inner {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 820px);
+  margin-inline: auto;
+}
+.sr33-home .sr61-launch-inner .sr32-stage-select { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+.sr33-home .sr61-launch-inner .sr32-stage-select button {
+  padding: 4px 6px;
+  min-height: 34px;
+}
+.sr33-home .sr61-launch-inner .sr61-start {
+  min-height: 46px;
+  margin: 0 !important;
+  border-color: #f8d895;
+  border-radius: 9px;
+  color: #172337;
+  background: linear-gradient(#f8d48a, #e6b65f);
+  box-shadow: inset 0 1px 0 #ffe8b6, 0 2px 0 #906634;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+.sr33-home .sr61-launch-inner .sr61-start:not(:disabled):active { transform: translateY(1px); box-shadow: inset 0 1px 0 #ffe8b6; }
+.sr61-home-quick :is(button, summary):focus-visible,
+.sr61-launch-footer button:focus-visible { outline: 2px solid #a9e7ff; outline-offset: 2px; }
+@media (orientation: landscape) and (max-height: 470px) {
+  .sr33-home:has(.sr61-launch-footer) { --sr61-launch-space: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .sr33-home .sr61-launch-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+  }
+}
+
+.sr61-stage-purpose{display:block;text-align:center;font-size:.72rem;color:#dfc58b;line-height:1.35;padding:0 .25rem;grid-column:1/-1;}
+
+.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(142px + env(safe-area-inset-bottom,0px));}
+@media (orientation:landscape) and (max-height:470px){.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(96px + env(safe-area-inset-bottom,0px));}}

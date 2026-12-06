@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {normalizeCampaign,finishCampaign,stageScale,unlockedStage,stageLimit,STAGE_COUNT,upgrade,drawGear,mergeGear,MODULES,activeCombos,beginResearch,settleResearch} from '../src/games/star-breaker/core/campaignV30.js';
 test('500 stages, 15 physical followers',()=>{assert.equal(MODULES.length,15);assert.equal(new Set(MODULES.map(m=>m.id)).size,15);assert.ok(stageScale(50).hp<7);assert.ok(stageScale(50).hp>1);assert.equal(activeCombos(['chainblast']).length,1);});
 test('V59 clear and fail award only gold and do not duplicate clear rewards',()=>{let p=finishCampaign(normalizeCampaign(),{id:'a',stage:1,won:true,kills:100,bosses:7,seconds:240,modules:['yellow']});assert.equal(unlockedStage(p),2);assert.equal(p.currency,0);assert.equal(p.growth.coins,98);assert.ok(p.xp>0);assert.deepEqual(finishCampaign(p,{id:'a',stage:1,won:true}),p);const q=finishCampaign(p,{id:'b',stage:2,won:false,kills:10});assert.equal(q.currency,0);assert.equal(q.growth.coins,p.growth.coins+2);assert.ok(q.xp>p.xp);});
-test('V59 research dungeon rewards gold only',()=>{const p=finishCampaign({}, {id:'t',stage:1,trialId:2,won:true,kills:100,bosses:1});assert.equal(p.tickets,0);assert.equal(p.currency,0);assert.equal(p.growth.coins,120);});
+test('V61 research dungeon banks research time instead of gold',()=>{const p=finishCampaign({}, {id:'t',stage:1,trialId:2,won:true,kills:100,bosses:1});assert.equal(p.tickets,0);assert.equal(p.currency,0);assert.equal(p.growth.coins,0);assert.equal(p.growth.dungeonResearchMs,20_000);});
 
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import {powers} from '../src/games/star-breaker/core/combatModules.js';

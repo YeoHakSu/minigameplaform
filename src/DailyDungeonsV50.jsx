@@ -1,7 +1,8 @@
 import React,{useState} from 'react';
+import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
-  DUNGEONS,DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,
+  DUNGEONS,DUNGEON_DAILY_LIMIT,dungeonId,dungeonInfo,
   dungeonTierOptions,dungeonAllowed,rewardDungeon,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem} from './DungeonThemeV51.jsx';
@@ -25,8 +26,8 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
       if(!r.awarded)break;
       growth=r.growth;reward+=info.kind===2?r.tickets:info.amount;done++;
     }
-    if(done)onChange({...value,growth});
-    setNotice(done?'소탕 '+done+'회 완료 · '+info.reward+' ×'+reward:'소탕 불가');
+    if(done)onChange(applyDungeonResearchCredit({...value,growth},now));
+    setNotice(done?'소탕 '+done+'회 완료 · '+info.reward+(info.kind===1?' '+reward+'초':' ×'+reward):'소탕 불가');
   }
   return <article className="sr50-dungeon-card sr56-dungeon-card" data-dungeon-kind={dungeon.legacyKind}>
       <header>
@@ -41,8 +42,8 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
           {prior.map(level=><option key={level} value={level}>{level}단계 ✓</option>)}
         </select>}
         <div className="sr56-dungeon-reward">
-        <strong><DungeonEmblem kind={info.kind} reward size={21}/><span>{info.reward}</span><b>×{info.amount}</b></strong>
-        <small>{info.goal?'목표 '+info.goal:'제한 '+info.time+'초'} · {cleared}/{DUNGEON_MAX_LEVEL}</small>
+        <strong><DungeonEmblem kind={info.kind} reward size={21}/><span>{info.reward}</span><b>{info.kind===1?info.amount+'초':info.kind===4?'+'+info.amount:'×'+info.amount}</b></strong>
+        <small>{info.goal?info.time+'초 내 적 '+info.goal+'기 처치':dungeon.desc+' · '+info.time+'초'}</small>
         </div>
       </div>
       <div className="sr50-dungeon-actions">
@@ -50,7 +51,7 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
         {btn('1회 소탕',()=>sweep(1),!canSweep)}
         {btn('2회 소탕',()=>sweep(2),!canSweep||remain<2)}
       </div>
-      <small className="sr56-dungeon-notice" role="status">{notice|| dungeon.desc}</small>
+      <small className="sr56-dungeon-notice" role="status">{notice||({0:'장비에서 사용',1:'남은 시간은 다음 연구에 자동 적용',2:'격납고 → 부하 슬롯에서 사용',3:'상점·장비 승천에서 사용',4:'다음 일반 전투 시작 시 자동 적용'})[info.kind]}</small>
   </article>;
 }
 const DailyDungeonCard=localized(DungeonCard);

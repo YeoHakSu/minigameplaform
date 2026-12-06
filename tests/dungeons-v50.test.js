@@ -38,7 +38,9 @@ test('five independent rewards use their existing inventories without inflating 
  assert.deepEqual(growth.clears,[1,1,1,1,1]);
  assert.equal(growth.relicTickets,60);
  assert.equal(growth.ascensionStones,0);
- assert.equal(growth.coins,370);
+ assert.equal(growth.coins,100);
+ assert.equal(growth.dungeonResearchMs,20_000);
+ assert.equal(growth.dungeonStartGold,150);
  assert.equal(growth.fusionCores,0);
  assert.equal(growth.xpTickets.xp1000,0);
  assert.equal(growth.slotTickets,1);
@@ -46,7 +48,7 @@ test('five independent rewards use their existing inventories without inflating 
  assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
  for(const level of [1,4,5,8,10]){
   const workshop=dungeonInfo(forKind(4,level));
-  assert.equal(workshop.reward,'골드');
+  assert.equal(workshop.reward,'다음 전투 시작 골드');
   assert.equal(workshop.amount,150*level);
  }
  assert.equal(dungeonInfo(forKind(2)).reward,'부하 슬롯 뽑기권');
@@ -66,10 +68,10 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  const lost=finishCampaign({growth}, {...trial,id:'loss',won:false},now);
  assert.equal(lost.growth.used[4],0);
  const won=finishCampaign({growth},trial,now);
- assert.equal(won.growth.coins,150);
+ assert.equal(won.growth.dungeonStartGold,150);
  assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
  assert.equal(won.growth.used[4],1);
- assert.equal(finishCampaign(won,trial,now).growth.coins,150);
+ assert.equal(finishCampaign(won,trial,now).growth.dungeonStartGold,150);
 });
 
 test('old engine objectives remain intact and training/shield modes are reachable',()=>{

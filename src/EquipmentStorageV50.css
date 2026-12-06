@@ -103,3 +103,8 @@
  .sr50-draw-control[data-draw-phase=opened] .sr59-crate-lid{transform:translateY(-3px)}
  .sr59-equipment-pop{transform:translateY(-3px)}
 }
+/* Keep ascension payoff readable before users spend gold on the item. */
+.sr61-gear-options,.sr61-gear-next{display:grid;gap:3px;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+.sr61-gear-next{border-left:2px solid #c6aa68;padding:2px 0 2px 6px}
+.sr51-gear-item-actions .sr61-gear-ascend{color:#252318!important;background:#e2c583!important;border-color:#f0d69b!important}
+.sr59-slot-stat{white-space:normal;text-align:center}

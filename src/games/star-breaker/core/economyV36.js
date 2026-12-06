@@ -53,7 +53,7 @@ export function shopBuyQuantity(raw,id,quantity,target,now=Date.now(),random=Mat
  return p;
 }
 export function shopBuy(raw,id,target,now=Date.now(),random=Math.random){return shopBuyQuantity(raw,id,1,target,now,random);}
-export function takeBattleSupplies(raw){const p=normalizeCampaign(raw),items={...p.consumables},boost={gold:0};if(items.startGold>0){items.startGold--;boost.gold=100;}p.consumables=items;return {campaign:p,boost};}
+export function takeBattleSupplies(raw){const p=normalizeCampaign(raw),items={...p.consumables},boost={gold:p.growth.dungeonStartGold};p.growth.dungeonStartGold=0;if(items.startGold>0){items.startGold--;boost.gold+=100;}p.consumables=items;return {campaign:p,boost};}
 
 // Existing public-test gold and equipment grants remain unchanged. No new RP grants.
 export const TEST_WALLET={enabled:true,version:2,gold:2_000_000,relic:20_000};

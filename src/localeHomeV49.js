@@ -1,6 +1,12 @@
 /* Navigation, settings, and account milestones. Fields: ko,en,ja,zh-CN,es,fr,de,pt. */
 const parse = value => value.trim().split('\n').map(line => line.split('|'));
 const navigation = parse(`
+밀집 편대|Clustered formation|密集編隊|密集编队|Formación agrupada|Formation groupée|Enge Formation|Formação agrupada
+폭발·분열로 뭉친 적을 함께 공격|Use Explosion or Split to hit clustered enemies|爆発・分裂弾で密集した敵をまとめて攻撃|用爆炸弹或分裂弹同时攻击成群敌人|Usa Explosión o División contra enemigos agrupados|Utilisez Explosion ou Fragmentation contre les ennemis groupés|Nutze Explosion oder Spaltung gegen dicht stehende Gegner|Use Explosão ou Divisão contra inimigos agrupados
+급습 편대|Rush formation|急襲編隊|突袭编队|Formación de asalto|Formation d’assaut|Sturmformation|Formação de ataque rápido
+유도탄으로 방향을 바꾸는 빠른 적 추적|Use Homing to track fast enemies as they dodge|誘導弾で進路を変える高速の敵を追跡|用追踪弹追击快速闪避的敌人|Usa misiles guiados para seguir a enemigos rápidos que esquivan|Utilisez des tirs guidés pour suivre les ennemis rapides qui esquivent|Verfolge schnelle ausweichende Gegner mit Lenkschüssen|Use projéteis teleguiados para perseguir inimigos rápidos que desviam
+장갑 편대|Armored formation|装甲編隊|装甲编队|Formación blindada|Formation blindée|Gepanzerte Formation|Formação blindada
+탄막을 여러 번 적중시켜 보호막 제거|Land repeated hits with Barrage to break shields|連射で何度も当ててシールドを破壊|用弹幕连续命中以击破护盾|Encadena impactos con Ráfaga para romper escudos|Enchaînez les impacts avec Barrage pour briser les boucliers|Durchbrich Schilde mit wiederholten Treffern aus einer Salve|Acerte repetidamente com Rajada para quebrar os escudos
 게임 초기화|Reset game|ゲームを初期化|重置游戏|Reiniciar partida|Réinitialiser le jeu|Spiel zurücksetzen|Redefinir jogo
 초기화|Reset|初期化|重置|Reiniciar|Réinitialiser|Zurücksetzen|Redefinir
 모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.|All saves and progress will be deleted. This cannot be undone.|セーブデータと進行状況がすべて削除されます。元に戻すことはできません。|所有存档和进度都将被删除，且无法恢复。|Se eliminarán todas las partidas guardadas y todo el progreso. No se puede deshacer.|Toutes les sauvegardes et la progression seront effacées. Cette action est irréversible.|Alle Spielstände und Fortschritte werden gelöscht. Dies kann nicht rückgängig gemacht werden.|Todos os saves e o progresso serão apagados. Esta ação não pode ser desfeita.

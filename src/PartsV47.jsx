@@ -1,12 +1,12 @@
 import {localized,translate} from './i18n.jsx';
 import React,{useEffect,useRef,useState} from 'react';
-import {PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects} from './games/star-breaker/core/growthV31.js';
+import {PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects,equipmentOptions,equipmentAscensionPreview,ascendEquipment} from './games/star-breaker/core/growthV31.js';
 import {createEquipmentDrawLoop,sortEquipmentEntries} from './equipmentDrawV50.js';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import './EquipmentStorageV50.css';
+import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
 
 const options=Object.fromEntries(PART_OPTIONS.map(v=>[v[0],v]));
-const effect=(item,locale)=>options[item.key][2] ? fmt(options[item.key][2]*item.quality/100,locale):'0%';
 const fmt=(n,locale)=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:3}).format(n/100);
 const drawings={
  reactor:'M12 3c4 0 8 4 8 9s-4 9-8 9-8-4-8-9 4-9 8-9Zm-2 5 5-1-2 4h3l-6 6 2-5H9Z',
@@ -25,7 +25,6 @@ const Pic=({name})=><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false
 const langs=['ko','en','ja','zh-CN','es','fr','de','pt'];
 const saleLabels=[
  ['기존 장비 자동 판매','Auto-sell existing equipment','所持装備の自動売却','自动出售已有装备','Venta automática de equipo','Vente automatique','Vorhandene Ausrüstung verkaufen','Venda automática de equipamentos'],
- ['기준 품질 미만 미장착 장비 {n}개를 판매합니다. 장착 장비는 남습니다.','Sell {n} unequipped items below the threshold. Equipped items are kept.','基準未満の未装着装備{n}個を売却します。装着中の装備は残ります。','出售低于标准的 {n} 件未装备物品。已装备物品保留。','Vende {n} objetos sin equipar bajo el umbral. Se conserva el equipo equipado.','Vendez {n} objets non équipés sous le seuil. L’équipement porté est conservé.','Verkaufe {n} nicht ausgerüstete Teile unter dem Grenzwert. Ausgerüstete Teile bleiben erhalten.','Venda {n} itens não equipados abaixo do limite. Itens equipados são mantidos.'],
  ['판매하고 뽑기','Sell and draw','売却して抽選','出售并抽取','Vender y extraer','Vendre et tirer','Verkaufen und ziehen','Vender e sortear'],
  ['판매 대상이 바뀌었습니다. 수량을 다시 확인하세요.','Items to sell have changed. Review the new count.','売却対象が変わりました。件数を確認してください。','待出售物品已变化，请确认新数量。','La lista de venta cambió. Revisa la cantidad.','La liste a changé. Vérifiez la quantité.','Die Verkaufsliste hat sich geändert. Prüfe die Anzahl.','A lista de venda mudou. Confira a quantidade.'],
 ];
@@ -46,8 +45,8 @@ function DrawCrate({reveal}){
 }
 function PartsV47({locale='ko',value,onChange,now}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false);
- const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null);
+ const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
   const current=latest.current,next={...current.value,growth};
@@ -84,6 +83,20 @@ function PartsV47({locale='ko',value,onChange,now}){
  const closeDetails=()=>{dialog.current?.close();setDetails(false);detailsButton.current?.focus();};
  useEffect(()=>{const node=saleDialog.current;if(salePreview&&node&&!node.open)node.showModal();if(!salePreview&&node?.open)node.close();},[salePreview]);
  useEffect(()=>{if(pane.current)pane.current.scrollTop=0;},[slot,sort,showRecent]);
+ useEffect(()=>{const node=gearDialog.current;if(gearDecision&&node&&!node.open)node.showModal();if(!gearDecision&&node?.open)node.close();},[gearDecision]);
+ const closeGear=()=>{gearDialog.current?.close();setGearDecision(null);if(gearAction.current?.isConnected&&!gearAction.current.disabled)gearAction.current.focus();else pane.current?.focus();};
+ const requestGear=(event,item,action)=>{gearAction.current=event.currentTarget;setGearDecision({id:item.id,slot,action,stars:item.stars+1});};
+ const gearItem=gearDecision?p.partInventory[gearDecision.slot].find(it=>it.id===gearDecision.id):null;
+ const gearPreview=gearDecision?.action==='ascend'?equipmentAscensionPreview(gearItem):null;
+ const confirmGear=()=>{
+  const current=normalizeGrowth(latest.current.value.growth);
+  if(!gearDecision)return;
+  const {id,slot:target,stars,action}=gearDecision;
+  const growth=action==='ascend'?ascendEquipment(current,target,id,stars):sellPart(current,target,id);
+  if(growth.coins!==current.coins||growth.partRecycled!==current.partRecycled)saveGrowth(growth);
+  closeGear();
+ };
+
  const closeSale=()=>{saleDialog.current?.close();setSalePreview(null);setPreviewChanged(false);drawButton.current?.focus();};
  const requestDraw=()=>{
   if(loop.current.isRunning()){loop.current.stop();setReveal(null);return;}
@@ -103,6 +116,9 @@ function PartsV47({locale='ko',value,onChange,now}){
  };
  const amount=new Intl.NumberFormat(locale);
  const format=n=>amount.format(n);
+ const ascText=(key,n)=>equipmentAscensionText(key,locale,n);
+ const optionLabels=items=>items.map(({key,tier,value})=>translate(options[key][1],locale)+' '+ascText('tier',format(tier))+' '+fmt(value,locale)).join(' · ');
+
  const result=p.lastPartDraw,active=p.partEquipped[slot],inventoryCount=p.partInventory.reduce((n,items)=>n+items.length,0);
  const entries=sortEquipmentEntries(p.partInventory[slot],active,sort,(a,b)=>translate(options[a.key][1],locale).localeCompare(translate(options[b.key][1],locale),locale));
  const mounted=PARTS.flatMap((part,i)=>{const item=p.partInventory[i].find(x=>x.id===p.partEquipped[i]);return item?[{part,item,i}]:[];});
@@ -114,7 +130,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   <section className="sr51-gear-mounted" aria-label="장착 장비">
    <div className="sr54-gear-mounted-head"><strong>장착 부위</strong><span>{mounted.length}/8</span></div>
    <div className="sr51-gear-slots" aria-label="장비 부위 선택">
-    {PARTS.map(([id,name],i)=><button key={id} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!showRecent} onClick={()=>selectSlot(i)}><Pic name={id}/><span>{name}</span><small className="sr59-slot-stat">{options[mountedParts.get(i)?.key]?.[1]||gearText(emptyMountedLabel,locale)}</small></button>)}
+    {PARTS.map(([id,name],i)=><button key={id} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!showRecent} onClick={()=>selectSlot(i)}><Pic name={id}/><span>{name}</span><small className="sr59-slot-stat">{equipmentOptions(mountedParts.get(i)).map(opt=>translate(options[opt.key][1],locale)).join(' / ')||gearText(emptyMountedLabel,locale)}</small></button>)}
    </div>
   </section>
   <button className="sr51-gear-disclosure sr51-gear-recent" type="button" onClick={()=>setShowRecent(v=>!v)} aria-expanded={showRecent} aria-controls="sr51-gear-pane"><strong>최근 장비 뽑기 결과</strong><span>{showRecent?'▴':'▾'}</span></button>
@@ -124,9 +140,13 @@ function PartsV47({locale='ko',value,onChange,now}){
     <div className="sr54-gear-list" ref={pane} tabIndex={0}>{latestItems.map((it,i)=><div className="sr51-gear-record" key={i}><strong><span>{PARTS[it.slot][1]}</span>{' · '}<span>{options[it.key][1]}</span></strong><small>{'품질 '+fmt(it.quality,locale)}</small></div>)}</div>
    </>:<p className="sr51-gear-empty">최근 뽑기 결과가 없습니다.</p>):<>
     <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="quality">품질순</option><option value="name">능력 이름순</option></select></div>
-    <div className="sr54-gear-list" ref={pane} tabIndex={0}>{entries.length?entries.map(it=><div className="sr51-gear-record sr51-gear-item" data-equipped={active===it.id} key={it.id}><strong><span>{options[it.key][1]}</span>{' '+effect(it,locale)}</strong><small>{'품질 '+fmt(it.quality,locale)}</small>
-     <div className="sr51-gear-item-actions"><button type="button" disabled={active===it.id&&entries.length===1} onClick={()=>{const raw=latest.current.value.growth,current=normalizeGrowth(raw);saveGrowth(equipPart(current,slot,current.partEquipped[slot]===it.id?null:it.id,Date.now(),{drawing:loop.current.isRunning()}));}}>{active===it.id?(entries.length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button><button type="button" disabled={active===it.id} onClick={()=>saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),slot,it.id))}>판매</button></div>
-    </div>):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>
+    <div className="sr54-gear-list" ref={pane} tabIndex={0}> {entries.length?entries.map(it=>{const next=equipmentAscensionPreview(it);return <div className="sr51-gear-record sr51-gear-item" data-equipped={active===it.id} key={it.id}>
+     <div className="sr61-gear-options"><strong>{optionLabels(equipmentOptions(it))}</strong><small>{ascText('ascension',format(it.stars))}{' · '}{translate('품질',locale)+' '+fmt(it.quality,locale)}</small></div>
+     <div className="sr61-gear-next"><small>{next?ascText('next')+': '+optionLabels(next.options)+' · '+ascText('cost',format(next.cost)):ascText('max')}</small></div>
+     <div className="sr51-gear-item-actions"><button type="button" disabled={active===it.id&&entries.length===1} onClick={()=>{const raw=latest.current.value.growth,current=normalizeGrowth(raw);saveGrowth(equipPart(current,slot,current.partEquipped[slot]===it.id?null:it.id,Date.now(),{drawing:loop.current.isRunning()}));}}>{active===it.id?(entries.length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button>
+     {next&&<button className="sr61-gear-ascend" type="button" onClick={e=>requestGear(e,it,'ascend')}>{ascText('ascend')}</button>}
+     <button type="button" disabled={active===it.id} onClick={e=>it.stars?requestGear(e,it,'sell'):saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),slot,it.id))}>판매</button></div>
+    </div>}):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>
    </>}
   </section>
 
@@ -141,10 +161,18 @@ function PartsV47({locale='ko',value,onChange,now}){
   <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr54-equipment-confirm-title" ref={saleDialog} onCancel={e=>{e.preventDefault();closeSale();}} onClick={e=>{if(e.target===e.currentTarget)closeSale();}}>
    <div className="sr51-gear-modal">
     <strong id="sr54-equipment-confirm-title">{saleText(0,locale)}</strong>
-    {salePreview&&<p className="sr54-equipment-confirm-note" role="status">{saleText(1,locale,format(salePreview.length))}</p>}
-    {previewChanged&&<small>{saleText(3,locale)}</small>}
-    <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeSale}>취소</button><button type="button" onClick={confirmSale}>{saleText(2,locale)}</button></div>
+    {salePreview&&<p className="sr54-equipment-confirm-note" role="status">{ascText('sellTarget',format(salePreview.length))}</p>}
+    {previewChanged&&<small>{saleText(2,locale)}</small>}
+    <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeSale}>취소</button><button type="button" onClick={confirmSale}>{saleText(1,locale)}</button></div>
    </div>
+  </dialog>
+  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr61-gear-decision-title" ref={gearDialog} onCancel={e=>{e.preventDefault();closeGear();}} onClick={e=>{if(e.target===e.currentTarget)closeGear();}}>
+   {gearDecision&&<div className="sr51-gear-modal">
+    <strong id="sr61-gear-decision-title">{gearDecision.action==='ascend'?ascText('next'):ascText('confirmSell')}</strong>
+    {gearItem&&<small>{ascText('current')}{': '}{optionLabels(equipmentOptions(gearItem))}</small>}
+    {gearPreview&&<><strong>{ascText('ascension',format(gearPreview.stars))}{': '}{optionLabels(gearPreview.options)}</strong><small>{ascText('cost',format(gearPreview.cost))}</small>{p.coins<gearPreview.cost&&<small role="status">{ascText('noGold')}</small>}</>}
+    <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeGear}>취소</button><button type="button" disabled={!gearItem||(gearDecision.action==='ascend'&&(!gearPreview||p.coins<gearPreview.cost))} onClick={confirmGear}>{gearDecision.action==='ascend'?ascText('ascend'):'판매'}</button></div>
+   </div>}
   </dialog>
   <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-gear-details" aria-labelledby="sr50-equipment-dialog-title" ref={dialog} data-open={details} onCancel={e=>{e.preventDefault();closeDetails();}} onClick={e=>{if(e.target===e.currentTarget)closeDetails();}}>
    <div className="sr51-gear-modal">
@@ -156,7 +184,7 @@ function PartsV47({locale='ko',value,onChange,now}){
     {detailsTab==='sale'?<div className="sr51-gear-modal-pane">
      <label><input type="checkbox" checked={p.partAutoSale} onChange={e=>saveGrowth({...p,partAutoSale:e.target.checked})}/><span>품질 미달 자동 판매</span></label>
      <label><span>기준 품질</span><strong>{'품질 '+fmt(p.partSaleQuality,locale)+' 미만'}</strong><input aria-label="기준 품질" type="range" min="1" max="100" value={p.partSaleQuality} onChange={e=>saveGrowth({...p,partSaleQuality:Number(e.target.value)})}/></label>
-     <small>능력 종류 무관 · 보관 초과 시 미장착 최저 품질 판매</small>
+     <small>능력 종류 무관 · 보관 초과 시 미장착 최저 품질 판매</small><small>{ascText('protect')}</small>
     </div>:<section className="sr51-gear-modal-pane" aria-label="능력·확률 정보">
      <small>장비 뽑기권은 분당 1장, 최대 24시간까지 쌓입니다.</small>
      <small>{'8부위 각각 12.5% · 10능력 각각 10% · 품질 '+lab.quality+'~100%'}</small>

@@ -33,23 +33,58 @@ export const PARTS=[['reactor','동력로','◉'],['barrel','포신','╋'],['dr
 export const PART_OPTIONS=[['boss','보스 사냥',12,'보스 추가 피해'],['slayer','섬멸',12,'일반 적 추가 피해'],['execute','처형',3,'일반 적 체력 기준'],['first','선제공격',25,'첫 명중 추가 피해'],['shield','방어막',5,'최대 체력 비례 · 30초마다'],['guard','피해 감소',5,'받는 피해 감소'],['revive','부활',5,'전투당 1회 성공'],['slow','시간 왜곡',4,'적 이동속도 감소'],['freeze','빙결',3,'명중 시 1초 · 보스 0.3초'],['luck','행운',12.5,'처치 골드 3배']];
 export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,[max,max*100]]));
 const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
+export const EQUIPMENT_ASCENSION_MAX=3;
+export const EQUIPMENT_ASCENSION_COST=[100,200,400];
+export const EQUIPMENT_TIER_MULTIPLIERS=[0,1,1.5];
+// Stable per-item option lets players see the guaranteed payoff before spending.
+function secondaryOption(item){
+ if(optionKeys.includes(item.secondaryKey)&&item.secondaryKey!==item.key)return item.secondaryKey;
+ const keys=optionKeys.filter(k=>k!==item.key);
+ let hash=2166136261;
+ for(const v of item.id)hash=Math.imul(hash^v.codePointAt(0),16777619);
+ return keys[(hash>>>0)%keys.length];
+}
+export function equipmentOptions(item){
+ if(!item||!optionKeys.includes(item.key)||typeof item.id!=='string')return [];
+ const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX),quality=Math.max(1,cap(item.quality,100));
+ const option=(key,tier)=>({key,tier,value:OPTION_RANGES[key][0]*quality*EQUIPMENT_TIER_MULTIPLIERS[tier]/100});
+ return [option(item.key,stars>=1?2:1),...(stars>=2?[option(secondaryOption(item),stars>=3?2:1)]:[])];
+}
+export function equipmentAscensionPreview(item){
+ if(!item||!optionKeys.includes(item.key)||typeof item.id!=='string')return null;
+ const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);
+ return stars>=EQUIPMENT_ASCENSION_MAX?null:{stars:stars+1,cost:EQUIPMENT_ASCENSION_COST[stars],options:equipmentOptions({...item,stars:stars+1})};
+}
+export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
+ const p=normalizeGrowth(raw,now),item=Number.isInteger(slot)?p.partInventory[slot]?.find(x=>x.id===id):null;
+ const preview=equipmentAscensionPreview(item);
+ if(!preview||preview.stars!==expectedStars||p.coins<preview.cost)return p;
+ item.stars=preview.stars;
+ if(preview.stars>=2){
+  item.secondaryKey=preview.options[1].key;
+  p.partDiscoveries=[...new Set([...p.partDiscoveries,item.secondaryKey])];
+ }
+ p.coins=Math.round((p.coins-preview.cost)*100)/100;
+ return p;
+}
+
 export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',17,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',10,1],['sale','유물 판매 보상 증가',100,2]];
 export const normalizeRelicLab=raw=>Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)]));
-export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:Math.max(1,l.quality),extra:l.extra*.005,batch:3+l.batch,duration:3000*(1-l.duration*.01),capacity:10+l.capacity,sale:1+l.sale*.02};}
+export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:1+l.quality,extra:l.extra*.005,batch:3+l.batch,duration:3000*(1-l.duration*.01),capacity:10+l.capacity,sale:1+l.sale*.02};}
 export function normalizeParts(raw){
  const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
  let refund=0,serial=nat(p.partSerial);
  const parts=Array.from({length:8},()=>[]),equipped=Array(8).fill(null);
  if(p.partsV48){
   const seen=new Set();
-  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);parts[i].push({id:item.id,key:item.key,quality:Math.max(1,cap(item.quality,100)),stars:0});}
-   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
+  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:Math.max(1,cap(item.quality,100)),stars,...(stars>=2?{secondaryKey:secondaryOption(item)}:{})});}
+   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(b.stars>0)-Number(a.stars>0)||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
  return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,partDiscoveries:[...new Set((Array.isArray(p.partDiscoveries)?p.partDiscoveries:[]).filter(k=>optionKeys.includes(k)))],partBestQuality:cap(p.partBestQuality,100),partExtra:nat(p.partExtra),partSalesGold:Math.max(0,Number(p.partSalesGold)||0),fusionsDone:nat(p.fusionsDone),ascensionsDone:nat(p.ascensionsDone),relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,relicTickets:nat(p.relicTickets)+refund};
 }
-export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);if(item&&optionKeys.includes(item.key))out[item.key]+=item.quality*OPTION_RANGES[item.key][1]/1000000;}return out;}
+export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);for(const {key,value} of equipmentOptions(item))out[key]+=value/100;}return out;}
 export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
  const p=normalizeGrowth(raw,now),items=Number.isInteger(slot)?p.partInventory[slot]:null;
  if(!items)return p;
@@ -58,7 +93,7 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
  if(previous===key||!items.some(item=>item.id===key))return p;
  const removed=items.find(item=>item.id===previous);
  p.partEquipped[slot]=key;
- if(drawing&&p.partAutoSale&&removed&&removed.quality<p.partSaleQuality){
+ if(drawing&&p.partAutoSale&&removed&&!removed.stars&&removed.quality<p.partSaleQuality){
   p.partInventory[slot]=items.filter(item=>item.id!==previous);
   recyclePart(p);
  }
@@ -67,7 +102,7 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
 function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
 export function lowQualityEquipmentIds(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);
- return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
+ return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&!item.stars&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
 }
 export function sellLowQualityEquipment(raw,expectedIds,now=Date.now()){
  const p=normalizeGrowth(raw,now),ids=lowQualityEquipmentIds(p,now),expected=new Set(expectedIds);
@@ -87,7 +122,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;p.partDiscoveries=[...new Set([...p.partDiscoveries,key])];p.partBestQuality=Math.max(p.partBestQuality,quality);summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({slot,key,quality});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
   const items=p.partInventory[slot];items.push(item);if(!p.partEquipped[slot])p.partEquipped[slot]=id;
-  if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
+  if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!v.stars).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
   summary.improved++;
  };
  for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra){p.partExtra++;draw();}}
@@ -97,10 +132,10 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
 export const DUNGEON_MAX_LEVEL=10,DUNGEON_DAILY_LIMIT=2;
 export const DUNGEONS=[
  {name:'장비 보급고',reward:'장비 뽑기권',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
- {name:'연구 기지',reward:'골드',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
+ {name:'연구 기지',reward:'연구 시간 단축',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
  {name:'보급 기지',reward:'골드',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
  {name:'부하 훈련소',reward:'부하 슬롯 뽑기권',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:2},
- {name:'기체 부품 정비소',reward:'골드',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
+ {name:'기체 부품 정비소',reward:'다음 전투 시작 골드',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
 ];
 export const dungeonId=(difficulty,index)=>(difficulty-1)*5+DUNGEONS[index].legacyKind+1;
 export function dungeonTierOptions(raw,index,now=Date.now()){
@@ -130,7 +165,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);for(const i of slots){const id=p.formation?.[i];if(equipped.includes(id)&&!formation.includes(id))formation[i]=id;}for(const id of equipped){const slot=slots.find(i=>!formation[i]);if(slot!==undefined&&!formation.includes(id))formation[slot]=id;}
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;
@@ -204,7 +239,7 @@ export function dungeonInfo(id){
  const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);
  if(!d)return null;
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
- const amount=kind===0?60*difficulty:kind===1?120*difficulty:kind===2?1:kind===3?100*difficulty:150*difficulty;
+ const amount=kind===0?60*difficulty:kind===1?20*difficulty:kind===2?1:kind===3?100*difficulty:150*difficulty;
  return {...d,id:n,kind,difficulty,time:60,goal,amount};
 }
 export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&(d.kind!==2||p.slotTickets<999999)&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
@@ -215,7 +250,9 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(d.kind===0)p.relicTickets+=d.amount;
  const tickets=d.kind===2?Math.min(d.amount,999999-p.slotTickets):0;
  p.slotTickets+=tickets;
- if(d.kind===1||d.kind===3||d.kind===4)p.coins+=d.amount;
+ if(d.kind===1)p.dungeonResearchMs=Math.min(Number.MAX_SAFE_INTEGER,p.dungeonResearchMs+d.amount*1000);
+ if(d.kind===3)p.coins+=d.amount;
+ if(d.kind===4)p.dungeonStartGold=Math.min(Number.MAX_SAFE_INTEGER,p.dungeonStartGold+d.amount);
  return {growth:p,tickets,points:0,awarded:true};
 }
 export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=p.followers.find(v=>v.id===id);return u?[{...u,followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}

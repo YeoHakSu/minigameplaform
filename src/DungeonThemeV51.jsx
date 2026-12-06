@@ -33,8 +33,9 @@ function DungeonOutcome({info,won,failure,rewarded}){
       <div className="sr51-dungeon-outcome-reward">
         <DungeonEmblem kind={info.kind} reward size={28}/>
         <span><small>획득 보상</small><strong>{info.reward}</strong></span>
-        <b>×{info.amount}</b>
+        <b>{info.kind===1?info.amount+'초':info.kind===4?'+'+info.amount:'×'+info.amount}</b>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
+    {won&&rewarded&&<small>{{0:'장비에서 사용',1:'남은 시간은 다음 연구에 자동 적용',2:'격납고 → 부하 슬롯에서 사용',3:'상점·장비 승천에서 사용',4:'다음 일반 전투 시작 시 자동 적용'}[info.kind]}</small>}
     {!won&&<>
       <p>{failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>
