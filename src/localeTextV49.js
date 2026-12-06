@@ -18,12 +18,144 @@ export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],[
 const indices=new Map(LANGUAGES.map(([code],i)=>[code,i]));
 const normalize=s=>s.trim().replace(/\s+/gu,' ');
 const hangul=/[\uac00-\ud7af]/u;
-const releaseRows=[['V61 · 무료 플레이','V61 · Free to play','V61 · 基本プレイ無料','V61 · 免费游玩','V61 · Juego gratuito','V61 · Gratuit','V61 · Kostenlos spielbar','V61 · Gratuito']];
+const releaseRows=[['V62 · 무료 플레이','V62 · Free to play','V62 · 基本プレイ無料','V62 · 免费游玩','V62 · Juego gratuito','V62 · Gratuit','V62 · Kostenlos spielbar','V62 · Gratuito']];
 releaseRows.push(
  ['정비소 정복','Workshop Conqueror','整備所制覇','征服维修站','Conquista del taller','Conquête de l’atelier','Werkstatt erobert','Conquista da oficina'],
  ['기체 부품 정비소 10단계 클리어','Clear Ship Parts Workshop tier 10','機体部品整備所の第10段階をクリア','通关机体零件维修站第10阶段','Completa el nivel 10 del taller de piezas','Terminez le niveau 10 de l’atelier de pièces','Schließe Stufe 10 der Schiffswerkstatt ab','Conclua o nível 10 da oficina de peças']
 );
-const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows,...slotLayoutRows,...followerEconomyRows,...followerV59Rows,...tutorialV59Rows,...guideV60Rows,...purposeV61Rows];
+const uiV62Rows=[
+ [
+  "강화 순서 설정",
+  "Upgrade order",
+  "強化順序の設定",
+  "设置强化顺序",
+  "Orden de mejoras",
+  "Ordre des améliorations",
+  "Upgrade-Reihenfolge",
+  "Ordem de melhorias"
+ ],
+ [
+  "이 순서대로 전투 강화 버튼을 배치합니다. 강화는 직접 눌러야 적용됩니다.",
+  "This order arranges your combat upgrade buttons. Tap a button to buy its upgrade.",
+  "戦闘中の強化ボタンをこの順に並べます。強化するにはボタンを押してください。",
+  "战斗中的强化按钮按此顺序排列。点击按钮才会强化。",
+  "Los botones de mejora se ordenan así. Pulsa uno para aplicar la mejora.",
+  "Les boutons de combat suivent cet ordre. Touchez un bouton pour appliquer son amélioration.",
+  "Die Upgrade-Tasten im Kampf folgen dieser Reihenfolge. Tippe auf eine Taste, um das Upgrade zu kaufen.",
+  "Os botões de combate seguem esta ordem. Toque em um botão para aplicar a melhoria."
+ ],
+ [
+  "한 칸 위로",
+  "Move up one place",
+  "1つ上へ",
+  "上移一位",
+  "Subir una posición",
+  "Monter d’un rang",
+  "Eine Position nach oben",
+  "Subir uma posição"
+ ],
+ [
+  "한 칸 아래로",
+  "Move down one place",
+  "1つ下へ",
+  "下移一位",
+  "Bajar una posición",
+  "Descendre d’un rang",
+  "Eine Position nach unten",
+  "Descer uma posição"
+ ],
+ [
+  "기본 순서",
+  "Reset order",
+  "初期順序に戻す",
+  "恢复默认顺序",
+  "Restablecer orden",
+  "Rétablir l’ordre",
+  "Reihenfolge zurücksetzen",
+  "Restaurar ordem"
+ ],
+ [
+  "전체화면 미지원 · 외부 브라우저 또는 홈 화면 앱에서 실행하세요.",
+  "Fullscreen is unavailable here. Open the game in your browser or from your home screen.",
+  "全画面表示を利用できません。ブラウザーで開くか、ホーム画面から起動してください。",
+  "此处不支持全屏。请在浏览器中打开或从主屏幕启动。",
+  "La pantalla completa no está disponible aquí. Abre el juego en tu navegador o desde la pantalla de inicio.",
+  "Le plein écran est indisponible ici. Ouvrez le jeu dans votre navigateur ou depuis l’écran d’accueil.",
+  "Vollbild ist hier nicht verfügbar. Öffne das Spiel im Browser oder über den Startbildschirm.",
+  "A tela cheia não está disponível aqui. Abra o jogo no navegador ou pela tela inicial."
+ ],
+ [
+  "기본공격력",
+  "Base attack",
+  "基本攻撃力",
+  "基础攻击力",
+  "Ataque básico",
+  "Attaque de base",
+  "Basisangriff",
+  "Ataque básico"
+ ],
+ [
+  "공격 속도",
+  "Attack speed",
+  "攻撃速度",
+  "攻击速度",
+  "Velocidad de ataque",
+  "Vitesse d’attaque",
+  "Angriffstempo",
+  "Velocidade de ataque"
+ ],
+ [
+  "치명타 피해",
+  "Critical damage",
+  "クリティカルダメージ",
+  "暴击伤害",
+  "Daño crítico",
+  "Dégâts critiques",
+  "Kritischer Schaden",
+  "Dano crítico"
+ ],
+ [
+  "치명타 확률",
+  "Critical chance",
+  "クリティカル率",
+  "暴击率",
+  "Probabilidad de crítico",
+  "Chance de critique",
+  "Kritische Trefferchance",
+  "Chance de crítico"
+ ],
+ [
+  "최대 체력",
+  "Max HP",
+  "最大HP",
+  "最大生命值",
+  "PS máximos",
+  "PV max",
+  "Max. LP",
+  "PV máximos"
+ ],
+ [
+  "체력 회복",
+  "HP recovery",
+  "HP回復",
+  "生命恢复",
+  "Recuperación de PS",
+  "Récupération des PV",
+  "LP-Regeneration",
+  "Recuperação de PV"
+ ],
+ [
+  "골드 생산",
+  "Gold production",
+  "ゴールド生産",
+  "金币产量",
+  "Producción de oro",
+  "Production d’or",
+  "Goldproduktion",
+  "Produção de ouro"
+ ]
+];
+const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows,...slotLayoutRows,...followerEconomyRows,...followerV59Rows,...tutorialV59Rows,...guideV60Rows,...purposeV61Rows,...uiV62Rows];
 const dictionary=new Map();
 for(const row of allRows){
  const translated=row.map(equipmentLocale);

@@ -1,0 +1,43 @@
+.sr36-facility-header .sr62-facility-screen,
+.sr36-facility-header .sr62-order-trigger {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 4px 7px;
+  border: 1px solid #557591;
+  border-radius: 8px;
+  background: #21364c;
+  color: #dcecff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.16;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sr36-facility-header .sr62-facility-screen {
+  flex: 0 0 42px;
+  align-self: flex-start;
+  margin-inline-start: auto;
+  font-size: 21px;
+}
+.sr36-facility-header .sr62-facility-screen[aria-pressed="true"] {
+  border-color: #74bba2;
+  background: #254539;
+  color: #caf5e5;
+}
+.sr36-facility-header:has(.sr62-facility-screen),
+.sr36-facility-header:has(.sr62-order-trigger) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sr36-facility-header .sr62-order-trigger { margin-inline-start: auto; max-width: 56%; }
+.sr62-facility-screen-message {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 4px 2px;
+  font-size: 12px;
+  color: #ffe09c;
+  text-align: start;
+}
+
+.sr36-facility-header .sr62-facility-screen svg { display:block; margin:auto; }

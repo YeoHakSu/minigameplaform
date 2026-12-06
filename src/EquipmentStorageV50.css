@@ -108,3 +108,32 @@
 .sr61-gear-next{border-left:2px solid #c6aa68;padding:2px 0 2px 6px}
 .sr51-gear-item-actions .sr61-gear-ascend{color:#252318!important;background:#e2c583!important;border-color:#f0d69b!important}
 .sr59-slot-stat{white-space:normal;text-align:center}
+
+/* Inventory cards put the three actions in a single row at their right.
+   The payoff keeps the full card width so multi-option text can wrap. */
+.sr51-equipment .sr51-gear-item {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) max-content;
+ grid-template-areas:"options actions" "next next";
+ align-items:center;
+ column-gap:6px;
+ row-gap:2px;
+}
+.sr51-gear-item .sr61-gear-options{grid-area:options}
+.sr51-gear-item .sr61-gear-next{grid-area:next;padding-block:1px}
+.sr51-gear-item .sr51-gear-item-actions{
+ grid-area:actions;
+ justify-self:end;
+ display:grid;
+ grid-auto-flow:column;
+ grid-auto-columns:minmax(44px,max-content);
+ align-items:stretch;
+ gap:3px;
+}
+.sr51-gear-item .sr51-gear-item-actions button{
+ min-inline-size:44px;
+ min-block-size:44px;
+ max-inline-size:clamp(44px,13vw,68px);
+ white-space:normal;
+ overflow-wrap:anywhere;
+}

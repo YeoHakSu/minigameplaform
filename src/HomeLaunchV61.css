@@ -59,7 +59,7 @@
 
 /* Keep the launch controls in view without changing the map or facility pages. */
 .sr33-home:has(.sr61-launch-footer) {
-  --sr61-launch-space: calc(116px + env(safe-area-inset-bottom, 0px));
+  --sr61-launch-space: calc(126px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   padding-bottom: var(--sr61-launch-space);
 }
@@ -85,7 +85,7 @@
 .sr33-home .sr61-launch-inner .sr32-stage-select { grid-template-columns: 40px minmax(0, 1fr) 40px; }
 .sr33-home .sr61-launch-inner .sr32-stage-select button {
   padding: 4px 6px;
-  min-height: 34px;
+  min-height: 44px;
 }
 .sr33-home .sr61-launch-inner .sr61-start {
   min-height: 46px;
@@ -111,5 +111,5 @@
 
 .sr61-stage-purpose{display:block;text-align:center;font-size:.72rem;color:#dfc58b;line-height:1.35;padding:0 .25rem;grid-column:1/-1;}
 
-.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(142px + env(safe-area-inset-bottom,0px));}
+.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(152px + env(safe-area-inset-bottom,0px));}
 @media (orientation:landscape) and (max-height:470px){.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(96px + env(safe-area-inset-bottom,0px));}}
