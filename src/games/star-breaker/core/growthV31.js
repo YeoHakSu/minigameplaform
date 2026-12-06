@@ -120,13 +120,14 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,Math.floor(p.relicTickets/GACHA_COST),nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
  if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
- const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;p.partDiscoveries=[...new Set([...p.partDiscoveries,key])];p.partBestQuality=Math.max(p.partBestQuality,quality);summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({slot,key,quality});
+ const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;p.partDiscoveries=[...new Set([...p.partDiscoveries,key])];p.partBestQuality=Math.max(p.partBestQuality,quality);summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({id,slot,key,quality,stars:0});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
   const items=p.partInventory[slot];items.push(item);if(!p.partEquipped[slot])p.partEquipped[slot]=id;
   if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!v.stars).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
   summary.improved++;
  };
  for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra){p.partExtra++;draw();}}
+ for(const item of summary.items)item.sold=!p.partInventory[item.slot].some(v=>v.id===item.id);
  p.relicTickets-=n*GACHA_COST;p.partDraws+=n;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 // ID stride and kind slots are intentionally stable for older saves and counters.
@@ -164,7 +165,11 @@ export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 export function normalizeGrowth(raw,now=Date.now()){
  const p=raw||{},seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
- const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);for(const i of slots){const id=p.formation?.[i];if(equipped.includes(id)&&!formation.includes(id))formation[i]=id;}for(const id of equipped){const slot=slots.find(i=>!formation[i]);if(slot!==undefined&&!formation.includes(id))formation[slot]=id;}
+ const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);
+ const types=new Map(followers.map(u=>[u.id,u.type])),placed=new Set(),claimed=new Set(),ringTypes=[new Set(),new Set()];
+ // Keep legal saved placements. Old same-ring duplicates stay owned, but are not auto-moved.
+ for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
+ for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
  const day=growthDay(now),daily=p.day===day;
  return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=75&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
@@ -177,11 +182,33 @@ export function colorRates(stage=1){const t=(Math.max(1,Math.min(50,stage))-1)/4
 export function rollColor(stage=1,random=Math.random){let r=random()*100;const weights=colorRates(stage);for(let i=0;i<BASIC.length;i++){r-=weights[i];if(r<0)return BASIC[i].id;}return BASIC.at(-1).id;}
 export function rollCapture(stage,boost=1,random=Math.random,dungeon=false){let r=random()*100;const rates=dungeon?[18,9,4,1]:shapeRates(stage,boost);for(let i=0;i<4;i++){r-=rates[i];if(r<0)return {shape:SHAPES[i],colorId:rollColor(dungeon?Math.max(25,stage):stage,random),capturable:true};}return {shape:'circle',colorId:'white',capturable:false};}
 export function collectTime(raw,now=Date.now()){const p=normalizeGrowth(raw,now),ticks=Math.floor((now-p.timeMark)/TIME_INTERVAL);if(ticks>0){p.coins+=Math.min(TIME_CAP,ticks)*TIME_REWARD;p.timeMark+=ticks*TIME_INTERVAL;}return p;}
-export function addFollower(p,type,xp=0,stars=0){const id='v31-'+(++p.serial);p.followers.push({id,type,xp:cap(xp,ASCEND_XP),stars});p.discoveries=[...new Set([...p.discoveries,type])];const slot=activeLayoutSlots(p.ringLayouts).find(i=>!p.formation?.[i]);if(slot!==undefined){p.equipped.push(id);if(p.formation)p.formation[slot]=id;}p.lastFollower=type;return p;}
+export function addFollower(p,type,xp=0,stars=0){
+ const id='v31-'+(++p.serial);p.followers.push({id,type,xp:cap(xp,ASCEND_XP),stars});p.discoveries=[...new Set([...p.discoveries,type])];
+ const slot=activeLayoutSlots(p.ringLayouts).find(i=>!p.formation?.[i]&&canSetFollowerSlot(p,id,i));
+ if(slot!==undefined){p.equipped.push(id);p.formation[slot]=id;}p.lastFollower=type;return p;
+}
 export function acquireFollower(raw,type,now=Date.now()){const p=normalizeGrowth(raw,now);if(!BASIC.some(m=>m.id===type)||p.shards[type]<SHARD_COST)return p;p.shards[type]-=SHARD_COST;return addFollower(p,type);}
 export function buyFollower(raw,now=Date.now(),random=Math.random){const p=collectTime(raw,now);if(p.coins<SHOP_PRICE)return p;p.coins-=SHOP_PRICE;return addFollower(p,rollColor(1,random));}
-export function equipFollower(raw,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(!p.followers.some(u=>u.id===id))return p;if(p.equipped.includes(id)){p.equipped=p.equipped.filter(x=>x!==id);p.formation=p.formation.map(x=>x===id?null:x);}else{const slot=activeLayoutSlots(p.ringLayouts).find(i=>!p.formation[i]);if(slot!==undefined){p.equipped.push(id);p.formation[slot]=id;}}return p;}
-export function setFollowerSlot(raw,id,slot,now=Date.now()){const p=normalizeGrowth(raw,now);if(!layoutArc(p.ringLayouts,slot)||!p.followers.some(u=>u.id===id))return p;const old=p.formation.indexOf(id),target=p.formation[slot];if(old>=0)p.formation[old]=target;p.formation[slot]=id;p.equipped=p.formation.filter(Boolean);return p;}
+export function equipFollower(raw,id,now=Date.now()){
+ const p=normalizeGrowth(raw,now);if(!p.followers.some(u=>u.id===id))return p;
+ if(p.equipped.includes(id)){p.equipped=p.equipped.filter(x=>x!==id);p.formation=p.formation.map(x=>x===id?null:x);}
+ else{const slot=activeLayoutSlots(p.ringLayouts).find(i=>!p.formation[i]&&canSetFollowerSlot(p,id,i));if(slot!==undefined){p.equipped.push(id);p.formation[slot]=id;}}
+ return p;
+}
+// A follower type may be used once per ring. Different rings are independent.
+export function canSetFollowerSlot(p,id,slot){
+ if(!Number.isInteger(slot)||!layoutArc(p.ringLayouts,slot)||!p.followers.some(u=>u.id===id))return false;
+ const proposed=[...p.formation],old=proposed.indexOf(id);
+ if(old>=0)proposed[old]=proposed[slot];
+ proposed[slot]=id;
+ const byId=new Map(p.followers.map(u=>[u.id,u.type]));
+ return [0,3].every(start=>{const kinds=proposed.slice(start,start+3).filter(Boolean).map(key=>byId.get(key));return new Set(kinds).size===kinds.length;});
+}
+export function setFollowerSlot(raw,id,slot,now=Date.now()){
+ const p=normalizeGrowth(raw,now);if(!canSetFollowerSlot(p,id,slot))return p;
+ const old=p.formation.indexOf(id),target=p.formation[slot];if(old>=0)p.formation[old]=target;
+ p.formation[slot]=id;p.equipped=p.formation.filter(Boolean);return p;
+}
 const slotFields=ring=>ring===1?['outerSlotInventory','outerSlotLevels','slot2Shards']:ring===0?['slotInventory','slotLevels','slot1Shards']:null;
 export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
  const p=normalizeGrowth(raw,now),fields=slotFields(layer);

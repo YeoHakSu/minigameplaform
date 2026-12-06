@@ -66,3 +66,21 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
 .sr51-xp-stock{display:grid;gap:5px;margin-top:8px;padding:7px;border-radius:7px;background:#223951}
 .sr51-xp-stock-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
 .sr51-xp-stock-row button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* V66: stock is separate from daily allowance; the order tray stays in one place. */
+.sr52-shop{grid-template-rows:auto minmax(0,1fr) auto;gap:7px}
+.sr66-shop-list-label{font-size:13px;color:#bbcadb;padding:1px 0}
+.sr52-shop-row{min-height:61px;border:1px solid #344b64;background:#152336}
+.sr52-shop-row[aria-pressed=true]{border-color:#e8c388;background:#303548;box-shadow:none}
+.sr52-shop-price{color:#efc889}
+.sr66-shop-inventory{display:flex;gap:3px 8px;flex-wrap:wrap;align-items:center}
+.sr52-shop-name .sr66-shop-owned{color:#e8cea1;font-weight:750}
+.sr52-shop-name small.sr63-shop-limit{color:#bfcedf}
+.sr52-shop-tray{padding:8px 10px;border-radius:11px;border:1px solid #344b64;background:#152336}
+.sr52-shop-tray .sr52-shop-which strong{font-size:15px}
+.sr52-shop-choice{background:#1b2e45;border:1px solid #344b64}
+.sr52-shop-count{padding:0;background:none}
+.sr52-shop-tray .sr52-shop-footer{display:grid}
+.sr52-shop-tray .sr52-shop-buy{max-width:none;width:100%;background:#efc990;color:#201c18}
+.sr66-shop-total{color:#f1c789;font-size:16px;font-variant-numeric:tabular-nums;text-align:end}
+.sr52-shop button:disabled{opacity:.62;cursor:not-allowed}

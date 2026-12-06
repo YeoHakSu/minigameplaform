@@ -1,5 +1,17 @@
 const languages=['ko','en','ja','zh','es','fr','de','pt'];
 const rows={
+ formationTitle:['전투 슬롯 배치','Battle formation','戦闘スロット配置','战斗槽位布局','Formación de combate','Formation de combat','Kampfformation','Formação de combate'],
+ openSlots:['슬롯 교체','Change layouts','スロット変更','更换布局','Cambiar diseño','Changer la disposition','Anordnung ändern','Trocar disposição'],
+ equipped:['장착','Equipped','装備中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'],
+ available:['장착 가능','Available','装備可能','可装备','Disponible','Disponible','Verfügbar','Disponível'],
+ inactive:['슬롯 없는 구간','No slot','スロットなし','无槽位','Sin ranura','Sans emplacement','Kein Platz','Sem espaço'],
+ cells:['{n}칸','{n} cells','{n}マス','{n}格','{n} casillas','{n} cases','{n} Felder','{n} células'],
+ clock:['{n}시','{n}','{n}時','{n}点','{n}','{n} h','{n} Uhr','{n} h'],
+ arc:['{from}시–{to}시','{from}–{to} o’clock','{from}時–{to}時','{from}点–{to}点','{from}–{to} h','{from} h–{to} h','{from}–{to} Uhr','{from} h–{to} h'],
+ fullArc:['전방위','Full circle','全周','全周','Círculo completo','Cercle complet','Vollkreis','Círculo completo'],
+ duplicate:['같은 영역에 같은 종류를 장착할 수 없습니다.','This type is already equipped in this ring.','この種類は同じエリアに装備済みです。','此区域已装备同类型随从。','Este tipo ya está equipado en esta zona.','Ce type est déjà équipé dans cette zone.','Dieser Typ ist in diesem Ring bereits ausgerüstet.','Este tipo já está equipado nesta área.'],
+ currentLayout:['현재 배치','Current layout','現在の配置','当前布局','Diseño actual','Disposition actuelle','Aktuelle Anordnung','Disposição atual'],
+ newLayout:['새 배치','New layout','新しい配置','新布局','Nuevo diseño','Nouvelle disposition','Neue Anordnung','Nova disposição'],
  hint:['같은 칸을 다시 눌러 장착을 변경합니다.','Tap the same tile again to change placement.','同じ枠をもう一度押すと配置を変更できます。','再次点击同一个格子可调整配置。','Toca la misma casilla otra vez para cambiar la posición.','Touchez de nouveau la même case pour modifier le placement.','Tippe erneut auf dasselbe Feld, um die Platzierung zu ändern.','Toque novamente no mesmo espaço para alterar a posição.'],
  formation:['탄환은 내부층과 외부층을 통과하며 두 능력을 순차 적용합니다.','Shots apply the inner and outer abilities in order.','弾は内側と外側の能力を順に適用します。','子弹依次应用内外两层的能力。','Los disparos aplican en orden las habilidades interna y externa.','Les tirs appliquent les capacités interne et externe dans l’ordre.','Schüsse wenden die innere und äußere Fähigkeit nacheinander an.','Os disparos aplicam as habilidades interna e externa em sequência.'],
  pick:['장착할 슬롯','Equip in slot','装備スロット','装备槽位','Elegir ranura','Choisir un emplacement','Platz wählen','Escolher espaço'],

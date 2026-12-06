@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {localized,translate} from './i18n.jsx';
+import {followerText} from './FollowerStringsV54.js';
 import {GACHA_COST,SLOT_LAYOUTS,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCoverage,slotCopyKey,slotUpgradeCost} from './games/star-breaker/core/slotLayouts.js';
 import './SlotLayoutsV56.css';
 
@@ -66,7 +67,10 @@ function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,
     const active=current[layer]===id&&copies[layer]===copy;
     const pick=n=>setCopiesPicked(value=>({...value,[layer+':'+id]:Math.max(0,Math.min(quantity-1,n))}));
     return <article key={id} className="sr56-layout-card sr58-layout-card" data-slot-layout={id} data-equipped={active} style={{'--layout-ink':grade.color}}>
-     <span className="sr56-plate-id">{t(grade.name)}</span><SlotLayoutMap ids={[id,id]} layer={layer}/>
+     <span className="sr56-plate-id">{t(grade.name)}</span><div className="sr66-layout-compare" data-layout-comparison>
+      <div><small>{followerText('currentLayout',locale)}</small><SlotLayoutMap ids={current} layer={layer}/></div>
+      <div><small>{followerText('newLayout',locale)}</small><SlotLayoutMap ids={[id,id]} layer={layer}/></div>
+     </div>
      <strong>{t(name)}</strong><small>{cells.map(([,length])=>length).join(' + ')} / 12</small>
      {quantity>1&&<div className="sr58-slot-copies">
       <button type="button" onClick={()=>pick(copy-1)} disabled={copy<=0} aria-label={t('이전 슬롯 아이템')}>‹</button>

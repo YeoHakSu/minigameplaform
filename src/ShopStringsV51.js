@@ -1,5 +1,11 @@
 const languages=['ko','en','ja','zh-CN','es','fr','de','pt'];
 const rows={
+ productCount:['전체 상품 {n}개','All products · {n}','全商品 {n} 点','全部 {n} 件商品','Todos los productos · {n}','Tous les produits · {n}','Alle Artikel · {n}','Todos os produtos · {n}'],
+ ownedGoldBoost:['보유 {n}개','Owned: {n}','所持 {n} 個','持有 {n} 个','En posesión: {n}','En stock : {n}','Vorrat: {n}','Em estoque: {n}'],
+ ownedKeyFragments:['공용 조각 보유 {n}개','Shared fragments: {n}','共通の欠片の所持数：{n}','共用碎片：{n}','Fragmentos compartidos: {n}','Fragments partagés : {n}','Gemeinsame Fragmente: {n}','Fragmentos compartilhados: {n}'],
+ reviewPurchase:['구매 확인','Review purchase','購入内容を確認','确认购买内容','Revisar compra','Vérifier l’achat','Kauf prüfen','Revisar compra'],
+ chooseQuantity:['구매할 수량을 먼저 정합니다.','Choose the purchase quantity first.','購入する数量を選びます。','请先选择购买数量。','Elige primero la cantidad.','Choisissez d’abord la quantité.','Wähle zuerst die Menge.','Escolha primeiro a quantidade.'],
+
  all:["전체", "All", "すべて", "全部", "Todo", "Tout", "Alle", "Tudo"],
  followers:["부하", "Followers", "部下", "部下", "Aliados", "Alliés", "Gefolge", "Aliados"],
  equipment:["장비", "Gear", "装備", "装备", "Equipo", "Équipement", "Ausrüstung", "Equipamento"],
@@ -12,7 +18,7 @@ const rows={
  startGoldLarge:["시작 골드 +300", "Starting gold +300", "開始ゴールド +300", "初始金币 +300", "Oro inicial +300", "Or de départ +300", "Startgold +300", "Ouro inicial +300"],
  researchTime:["연구 가속 30초", "30s research boost", "研究加速30秒", "研究加速 30 秒", "Acelerar investigación 30 s", "Accélération de recherche : 30 s", "Forschung um 30 s beschleunigen", "Acelerar pesquisa em 30 s"],
  packEffect:["장비 {n}회 뽑기 분량","Enough for {n} gear draws","装備抽選 {n}回分","可抽取装备 {n} 次","Para {n} extracciones de equipo","De quoi effectuer {n} tirages d’équipement","Reicht für {n} Ausrüstungsziehungen","Suficiente para {n} sorteios de equipamento"],
- battleEffect:["일반 전투 시작 +{n} 골드 · 큰 보급품 우선", "Regular battle start: +{n} gold · largest first", "通常戦闘開始時＋{n}ゴールド・大きい補給品優先", "普通战斗开始 +{n} 金币 · 优先用大份", "Combate normal: +{n} oro · primero el mayor", "Combat normal : +{n} or · bonus le plus élevé d’abord", "Normaler Kampfstart: +{n} Gold · größter zuerst", "Batalha normal: +{n} ouro · maior primeiro"],
+ battleEffect:["일반 전투 1회당 1개 사용 · 큰 보급품 우선","One used per regular battle · largest first","通常戦闘1回につき1個を消費・大きい補給品優先","每场普通战斗消耗一个 · 优先使用大份","Uno por combate normal · primero el mayor","Un par combat normal · bonus le plus élevé d’abord","Eins pro normalem Kampf · größter zuerst","Um por batalha normal · maior primeiro"],
  researchEffect:["진행 중인 연구 30초 단축", "Reduce active research by 30s", "進行中の研究を30秒短縮", "将当前研究缩短 30 秒", "Reduce 30 s de investigación activa", "Retire 30 s à la recherche en cours", "Laufende Forschung um 30 s verkürzen", "Reduz a pesquisa ativa em 30 s"],
  researchUnavailable:["진행 중인 연구가 30초 이상 남아 있어야 구매할 수 있습니다.", "Requires active research with at least 30s left.", "進行中の研究が残り30秒以上あると購入できます。", "购买需要当前研究剩余至少 30 秒。", "Requiere al menos 30 s de investigación activa.", "Nécessite une recherche avec au moins 30 s restantes.", "Nur bei laufender Forschung mit mindestens 30 s Restzeit.", "Exige uma pesquisa ativa com pelo menos 30 s restantes."],
  dailyLeft:["오늘 {n}/{total}회 남음", "Today: {n}/{total} left", "本日残り {n}/{total} 回", "今日剩余 {n}/{total} 次", "Hoy: quedan {n}/{total}", "Aujourd’hui : reste {n}/{total}", "Heute: {n}/{total} übrig", "Hoje: restam {n}/{total}"],

@@ -139,3 +139,40 @@
 }
 
 .sr54-gear-tickets .sr65-gear-fragment-cost{border-inline-start:1px solid #66728a;padding-inline-start:6px;white-space:nowrap;color:#d7c6ec}
+
+/* V66: full batch first, with pinned equipment and paged overflow. */
+.sr66-gear-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sr51-equipment .sr66-gear-tabs button{background:#172842;color:#e0eaf7;min-height:37px;padding:2px 6px;border:1px solid #516784;border-radius:7px;font-size:clamp(10px,3.4vw,14px);font-weight:800;line-height:1.1}
+.sr51-equipment .sr66-gear-tabs button[aria-pressed=true]{color:#190f27;background:#d8b7ef;border-color:#f0d6ff}
+.sr51-gear-pane.sr66-gear-results{background:#101c2d;border-color:#324967;overflow:auto;scrollbar-width:thin}
+.sr66-gear-result-head{font-size:clamp(13px,3.6vw,16px);min-height:18px;flex:none}
+.sr66-gear-result-head>small{color:#e3bff6;font-variant-numeric:tabular-nums}
+.sr66-gear-result-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none;align-items:stretch}
+.sr51-equipment .sr66-gear-result{background:#17263c;border:1px solid #465977;border-radius:7px;min-width:0;min-height:75px;padding:3px 1px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;color:#edf4ff;text-align:center;line-height:1.02;overflow-wrap:anywhere;word-break:keep-all}
+.sr51-equipment .sr66-gear-result[aria-pressed=true]{border-color:#d5aaf4;background:#332746}
+.sr51-equipment .sr66-gear-result[data-sold=true]{border-style:dashed;background:#202733}
+.sr66-gear-result-part{font-size:9px;display:flex;align-items:center;justify-content:center;gap:1px;color:#d0deef}
+.sr66-gear-result-part svg{width:12px;height:12px;flex:none;color:#a6c8f2}
+.sr66-gear-result-name{font-size:clamp(8px,2.7vw,12px);font-weight:700}
+.sr66-gear-result-number{font-size:clamp(13px,4.2vw,21px);font-variant-numeric:tabular-nums;color:#d9baff}
+.sr66-gear-result-context,.sr66-gear-result-quality{font-size:clamp(8px,2.4vw,10px);color:#bccbdf}
+.sr66-gear-result-quality{line-height:1.08}
+.sr66-gear-result[data-sold=true] .sr66-gear-result-quality{color:#ffd28d}
+.sr66-gear-result-hint{font-size:11px;color:#a7b8cc;margin:1px 0}
+.sr66-gear-selection{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;padding:4px 6px;background:#202e48;border:1px solid #485d7c;border-radius:6px;font-size:clamp(10px,3vw,13px);line-height:1.15;flex:none}
+.sr66-gear-selection>div{display:grid;gap:2px}.sr66-gear-selection small{color:#c5d2e6}
+.sr51-equipment .sr66-gear-selection button,.sr51-equipment .sr66-gear-owned-link{padding:4px 6px;background:#293e5b;color:#edf4ff;min-height:36px;border:1px solid #6b81a6;border-radius:5px;font-weight:700}
+.sr66-gear-pagination.sr51-gear-pager{margin-top:0;flex:none}
+.sr66-gear-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sr66-gear-comparison section{display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere;border:1px solid #526c84;border-radius:7px;background:#182a42;padding:8px}
+.sr66-gear-comparison section:last-child{border-color:#aa80cc;background:#302542}
+.sr66-gear-comparison section>strong{color:#e6cef8;font-size:12px}
+.sr66-gear-comparison section small{font-size:11px;color:#d3dcec}
+.sr66-gear-effect{display:grid;gap:2px;font-size:14px}
+@media(max-height:610px){
+ .sr51-equipment .sr51-gear-slot{min-height:44px;grid-template-rows:auto auto minmax(11px,1fr);padding:1px}
+ .sr51-gear-slot svg{width:14px;height:14px}
+ .sr51-equipment .sr66-gear-result{min-height:63px;padding:2px 1px}
+ .sr51-equipment .sr66-gear-tabs button{min-height:29px}
+}
+.sr66-gear-result-number>small{font-size:8px;color:#c6d4e6;margin-inline-start:2px}

@@ -1,5 +1,5 @@
 import {PUBLIC_BETA_ALL_SPEEDS} from './games/star-breaker/core/betaConfig.js';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
@@ -12,6 +12,17 @@ import {
 import './ResearchV50.css';
 
 const strings = {
+  max: ['최대 Lv.{n}','Max Lv.{n}','最大 Lv.{n}','最高 Lv.{n}','Máx. Nv.{n}','Max niv.{n}','Max. St.{n}','Máx. Nv.{n}'],
+  list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
+  selected: ['선택','Selected','選択中','已选','Seleccionado','Sélection','Auswahl','Selecionado'],
+  next: ['다음','Next','次','下一级','Siguiente','Suivant','Danach','Próximo'],
+  estimate: ['예상 소요','Estimated duration','所要時間の目安','预计耗时','Duración estimada','Durée estimée','Geschätzte Dauer','Duração estimada'],
+  noCost: ['연구 비용은 시간만','Research costs only time','研究に必要なのは時間のみ','研究只消耗时间','Solo cuesta tiempo','La recherche ne coûte que du temps','Forschung kostet nur Zeit','A pesquisa só custa tempo'],
+  remaining: ['남은 시간','Time left','残り時間','剩余时间','Tiempo restante','Temps restant','Restzeit','Tempo restante'],
+  confirmCost: ['골드 사용 전 비용을 한 번 더 확인합니다.','The gold cost is confirmed before spending.','消費するゴールドは確定前に確認できます。','消耗金币前会确认费用。','Confirma el coste antes de gastar oro.','Confirmez le prix avant de dépenser de l’or.','Goldkosten vor dem Bezahlen bestätigen.','Confirme o custo antes de gastar ouro.'],
+  autoStart: ['현재 연구가 끝나면 자동 시작','Starts automatically after the current research','現在の研究完了後、自動で開始','当前研究结束后自动开始','Empieza al terminar la investigación actual','Démarre à la fin de la recherche en cours','Startet nach Abschluss der laufenden Forschung','Começa ao concluir a pesquisa atual'],
+  queueFull: ['예약 자리를 비우면 예약 가능','Clear the queue to reserve another level','予約を取り消すと新たに予約できます','清空预约后可再次预约','Libera la cola para reservar otro nivel','Libérez la file pour programmer un autre niveau','Vormerkung entfernen, um erneut vorzumerken','Libere a fila para reservar outro nível'],
+
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   cap: ['최대 {gold}골드를 사용합니다. 남은 시간이 줄면 실제 비용도 낮아집니다.','Spend up to {gold} gold. The cost falls as time runs down.','最大{gold}ゴールドを使います。残り時間が減ると費用も下がります。','最多消耗 {gold} 金币。剩余时间越少，费用越低。','Se gastarán hasta {gold} de oro. El coste baja con el tiempo restante.','Dépensez jusqu’à {gold} pièces d’or. Le coût baisse avec le temps restant.','Kostet bis zu {gold} Gold. Bei kürzerer Restzeit sinken die Kosten.','Gaste até {gold} de ouro. O custo diminui com o tempo restante.'],
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
@@ -32,6 +43,8 @@ const strings = {
   queue: ['다음 레벨 예약', 'Queue next level', '次のレベルを予約', '预约下一级', 'Poner siguiente nivel en cola', 'Programmer le niveau suivant', 'Nächste Stufe vormerken', 'Reservar próximo nível'],
   blocked: ['다른 연구 진행 중', 'Another project is active', '別の研究が進行中', '另一项研究正在进行', 'Otro proyecto está en curso', 'Un autre projet est en cours', 'Ein anderes Projekt läuft', 'Outro projeto está em andamento'],
 };
+const labFirst = ['stat:maxHp','startGold','upgradeCap','time'];
+const labList = [...labFirst.map(getLabTech), ...LAB_TECHS.filter(tech=>!labFirst.includes(tech.id))];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
 const techName = (tech, locale) => Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = millis => {
@@ -61,31 +74,8 @@ function effectLabel(campaign, tech, level, locale) {
   };
   return labels[tech.key];
 }
-function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
-  const {id,cap} = tech;
-  const level = labTechLevel(campaign, id), quote = labQuote(campaign, id);
-  const ownActive = schedule.active?.id === id, ownQueue = schedule.queued?.id === id;
-  const [symbol,color] = names[tech.key || id] || ['◆','#80dfff'];
-  const action = level >= cap ? translate('연구 완료',locale) : ownQueue ? get('queued',locale)
-    : quote ? get(ownActive ? 'queue' : 'start',locale) : get('blocked',locale);
-  return <article className="sr36-research-card sr50-lab-card" style={{'--lab-color':color}} data-lab-tech={id}>
-    <div className="sr36-research-head"><span>{symbol}</span><strong>{techName(tech,locale)}</strong><b>{'Lv.'+level.toLocaleString(locale)}{level<=cap?' / '+cap:''}</b></div>
-    <div className="sr36-research-progress"><i style={{width:100*Math.min(level,cap)/cap+'%'}}/></div>
-    <div className="sr36-research-values">
-      <div><small>현재 효과</small><strong>{effectLabel(campaign,tech,level,locale)}</strong></div>
-      <span>→</span>
-      <div><small>다음 효과</small><strong>{level>=cap?'최대':effectLabel(campaign,tech,level+1,locale)}</strong></div>
-    </div>
-    {id==='battleSpeed'&&<><small className="sr61-lab-effect-description">{get('speedMilestones',locale)}</small>{PUBLIC_BETA_ALL_SPEEDS&&<small className="sr61-lab-effect-description">{get('betaSpeed',locale)}</small>}</>}
-    {id==='upgradeCap'&&<small className="sr61-lab-effect-description">{get('upgradeCapHint',locale)} {get('capNotes',locale)}</small>}
-    <button type="button" className="sr54-lab-primary" disabled={!quote} onClick={()=>choose(id)}>
-      <strong>{action}</strong>{quote&&<small>◷ {clock(quote.durationMs)}</small>}
-    </button>
-  </article>;
-}
-const ResearchCard = localized(ResearchCardContent);
-
 function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
+  const [selected,setSelected]=useState('stat:maxHp');
   const state=useRef(p);
   state.current=p;
   if (tab!=='upgrade') return null;
@@ -106,33 +96,53 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       (onResearchUpdate||apply)(value=>finishLabResearchNow(value,approval,Date.now()));
     },get('instant',locale));
   };
-  const groups = [
-    ['영구 기술 개발', LAB_TECHS.filter(t=>t.id==='storage'||t.id==='upgradeCap'||t.id==='startGold'||t.id==='battleSpeed'||t.id.startsWith('stat:'))],
-    ['유물 연구', LAB_TECHS.filter(t=>t.id.startsWith('relic:'))],
-    [get('planning',locale), LAB_TECHS.filter(t=>t.id==='time')]
-  ];
-  return <>
-    <div className="sr36-lab-intro sr50-lab-summary">
-      <span>◈ RESEARCH LAB</span><strong>영구 기술 개발</strong><small>{get('intro',locale)}</small>{p.growth.dungeonResearchMs>0&&<small>연구 시간 단축 · {clock(p.growth.dungeonResearchMs)}</small>}
-      <div className="sr50-lab-timeline" aria-label={get('active',locale)}>
+  const tech = getLabTech(selected) || LAB_TECHS[0];
+  const level = labTechLevel(p,tech.id), quote = labQuote(p,tech.id);
+  const ownActive = active?.id === tech.id;
+  const reserved = queued?.id === tech.id ? queued : null;
+  const details = reserved || quote || (!ownActive ? labQuote({...p,labV50:{...p.labV50,active:null,queued:null}},tech.id) : null);
+  const action = reserved ? get('queued',locale) : quote ? get(ownActive?'queue':'start',locale)
+    : level>=tech.cap ? translate('연구 완료',locale)
+    : ownActive&&active.level>=tech.cap ? get('active',locale)
+    : queued ? get('queueFull',locale) : get('blocked',locale);
+  const number=n=>n.toLocaleString(locale);
+  const lvl=n=>'Lv.'+number(n);
+  return <section className="sr66-lab">
+    <div className="sr66-lab-top">
+      <div className="sr66-lab-meta"><small>{get('intro',locale)}</small><b>{get('max',locale).replace('{n}',number(tech.cap))}</b></div>
+      <div className="sr50-lab-timeline sr66-lab-box" aria-label={get('active',locale)}>
         {active ? <>
-          <div className="sr50-lab-run"><div><small>{get('active',locale)}</small><strong>{techName(getLabTech(active.id),locale)} · Lv.{active.level.toLocaleString(locale)}</strong></div>
-            <b data-lab-remaining>{clock(active.endsAt-now)}</b></div>
-          <progress max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
-          {shownInstant&&askConfirm&&<button type="button" className="sr54-lab-instant" disabled={!canFinish} onClick={instant}>{get('instant',locale)} · ◇ {shownInstant.maxGold.toLocaleString(locale)}</button>}
-        </> : <small>{get('idle',locale)}</small>}
-        {queued&&<div className="sr50-lab-run sr50-lab-queue" data-lab-queue>
-          <div><small>{get('queued',locale)}</small><strong>{techName(getLabTech(queued.id),locale)} · Lv.{queued.level.toLocaleString(locale)} · {clock(queued.durationMs)}</strong></div>
-          <button type="button" onClick={()=>apply(c=>cancelQueuedLabResearch(c))}>{get('cancel',locale)}</button>
-        </div>}
+          <strong>{get('active',locale)} · {techName(getLabTech(active.id),locale)} {lvl(active.level)}</strong>
+          <div className="sr50-lab-run"><small>{get('remaining',locale)}</small><b data-lab-remaining>{clock(active.endsAt-now)}</b></div>
+          <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
+          {shownInstant&&askConfirm&&<><button type="button" className="sr54-lab-instant" disabled={!canFinish} onClick={instant}>{get('instant',locale)} · ◇ {number(shownInstant.maxGold)}</button><small>{get('confirmCost',locale)}</small></>}
+        </> : <strong>{get('idle',locale)}</strong>}
+        {p.growth.dungeonResearchMs>0&&<small>{get('time',locale)} · {clock(p.growth.dungeonResearchMs)}</small>}
       </div>
+      {queued&&<div className="sr50-lab-run sr50-lab-queue sr66-lab-box" data-lab-queue>
+        <div><strong>{get('queued',locale)} · {techName(getLabTech(queued.id),locale)} {lvl(queued.level)}</strong><small>{get('autoStart',locale)} · {clock(queued.durationMs)}</small></div>
+        <button type="button" className="sr66-lab-cancel" onClick={()=>apply(c=>cancelQueuedLabResearch(c))}>{get('cancel',locale)}</button>
+      </div>}
     </div>
-    {groups.map(([title,techs])=><section className="sr50-lab-group" key={title}>
-      <h3>{title}</h3>
-      <div className="sr42-research-grid">{techs.map(tech=><ResearchCard
-        key={tech.id} locale={locale} campaign={p} tech={tech} schedule={schedule} choose={choose}
-      />)}</div>
-    </section>)}
-  </>;
+    <div className="sr66-lab-items" aria-label={get('list',locale)}>
+      <h3>{get('list',locale)}</h3>
+      {labList.map(entry=>{
+        const current=labTechLevel(p,entry.id);
+        const [symbol,color]=names[entry.key||entry.id]||['◆','#80dfff'];
+        return <button type="button" className="sr66-lab-item" key={entry.id} data-lab-tech={entry.id} aria-pressed={tech.id===entry.id} onClick={()=>setSelected(entry.id)}>
+          <strong><i aria-hidden="true" style={{color}}>{symbol}</i>{techName(entry,locale)}</strong>
+          <small>{lvl(current)}</small>
+          <span>{current>=entry.cap?translate('연구 완료',locale):get('next',locale)+': '+effectLabel(p,entry,current+1,locale)}</span>
+        </button>;
+      })}
+    </div>
+    <div className="sr66-lab-summary sr66-lab-box">
+      <strong>{get('selected',locale)}: {techName(tech,locale)} {lvl(details?.level ?? (ownActive ? active.level : level))}</strong>
+      {details&&<small>{get('next',locale)}: {effectLabel(p,tech,details.level,locale)} · {get('estimate',locale)} {clock(details.durationMs)} · {get('noCost',locale)}</small>}
+      {tech.id==='battleSpeed'&&<small>{get('speedMilestones',locale)}{PUBLIC_BETA_ALL_SPEEDS?' · '+get('betaSpeed',locale):''}</small>}
+      {tech.id==='upgradeCap'&&<small>{get('upgradeCapHint',locale)} {get('capNotes',locale)}</small>}
+      <button type="button" className="sr54-lab-primary" disabled={!quote} onClick={()=>choose(tech.id)}>{action}</button>
+    </div>
+  </section>;
 }
 export default localized(Research);

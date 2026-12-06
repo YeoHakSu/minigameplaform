@@ -4,6 +4,7 @@ import {GACHA_COST,PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPa
 import {availableEquipmentDraws,createEquipmentDrawLoop,sortEquipmentEntries} from './equipmentDrawV50.js';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import './EquipmentStorageV50.css';
+import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
 
 const options=Object.fromEntries(PART_OPTIONS.map(v=>[v[0],v]));
@@ -45,8 +46,8 @@ function DrawCrate({reveal}){
 }
 function PartsV47({locale='ko',value,onChange,now}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(false),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null);
- const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[showRecent,setShowRecent]=useState(true),[resultPage,setResultPage]=useState(0),[resultSelected,setResultSelected]=useState(null),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null);
+ const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
   const current=latest.current,next={...current.value,growth};
@@ -64,6 +65,7 @@ function PartsV47({locale='ko',value,onChange,now}){
    const retained=next.partInventory.flatMap((items,slot)=>items.filter(item=>!oldIds.has(item.id)).map(item=>({item,slot})));
    const novel=retained.find(({item})=>!current.partDiscoveries.includes(item.key)),shown=novel||retained[0];
    setReveal({at,icon:shown?PARTS[shown.slot][0]:null,novel:!!novel});
+   setResultPage(0);setResultSelected(null);
    saveGrowth(next);
    return next.relicTickets>=GACHA_COST;
   }
@@ -80,6 +82,8 @@ function PartsV47({locale='ko',value,onChange,now}){
   if(details&&node&&!node.open)node.showModal?.();
   if(!details&&node?.open)node.close();
  },[details]);
+ useEffect(()=>{const node=resultDialog.current;if(resultDetails&&node&&!node.open)node.showModal();if(!resultDetails&&node?.open)node.close();},[resultDetails]);
+ const closeResult=()=>{resultDialog.current?.close();setResultDetails(null);if(resultTrigger.current?.isConnected)resultTrigger.current.focus();else drawButton.current?.focus();};
  const closeDetails=()=>{dialog.current?.close();setDetails(false);detailsButton.current?.focus();};
  useEffect(()=>{const node=saleDialog.current;if(salePreview&&node&&!node.open)node.showModal();if(!salePreview&&node?.open)node.close();},[salePreview]);
  useEffect(()=>{if(pane.current)pane.current.scrollTop=0;},[slot,sort,showRecent]);
@@ -103,7 +107,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   const current=normalizeGrowth(latest.current.value.growth);
   if(current.relicTickets<GACHA_COST)return;
   const ids=lowQualityEquipmentIds(current);
-  if(ids.length){setPreviewChanged(false);setSalePreview(ids);}else loop.current.start();
+  if(ids.length){setPreviewChanged(false);setSalePreview(ids);}else{setShowRecent(true);loop.current.start();}
  };
  const confirmSale=()=>{
   const current=normalizeGrowth(latest.current.value.growth),ids=lowQualityEquipmentIds(current);
@@ -112,10 +116,11 @@ function PartsV47({locale='ko',value,onChange,now}){
   if(ids.length!==preview.size||ids.some(id=>!preview.has(id))){setPreviewChanged(true);setSalePreview(ids);return;}
   const result=sellLowQualityEquipment(current,ids);
   if(result.sold)saveGrowth(result.growth);
-  closeSale();loop.current.start();
+  closeSale();setShowRecent(true);loop.current.start();
  };
  const amount=new Intl.NumberFormat(locale);
  const format=n=>amount.format(n);
+ const resultText=key=>gearResultText(key,locale);
  const ascText=(key,n)=>equipmentAscensionText(key,locale,n);
  const optionLabels=items=>items.map(({key,tier,value})=>translate(options[key][1],locale)+' '+ascText('tier',format(tier))+' '+fmt(value,locale)).join(' · ');
 
@@ -125,6 +130,15 @@ function PartsV47({locale='ko',value,onChange,now}){
  const mountedParts=new Map(mounted.map(({i,item})=>[i,item]));
  const batch=availableEquipmentDraws(p.relicTickets,lab.batch);
  const latestItems=result?.count?result.items?.filter(it=>PARTS[it.slot]&&options[it.key])||[]:[];
+ const totalPages=Math.max(1,Math.ceil(latestItems.length/GEAR_RESULT_PAGE_SIZE)),shownPage=Math.min(resultPage,totalPages-1);
+ const rollSold=item=>item.sold===true||!!item.id&&!p.partInventory[item.slot].some(gear=>gear.id===item.id);
+ const selectedLatest=resultSelected==null?null:latestItems[resultSelected];
+ const detailCurrent=resultDetails?p.partInventory[resultDetails.slot].find(item=>item.id===p.partEquipped[resultDetails.slot]):null;
+ const rolledOwned=resultDetails?.id?p.partInventory[resultDetails.slot].find(item=>item.id===resultDetails.id):null;
+ const resultOptions=(item,legacy=false)=>{
+  const opts=legacy?gearResultOptions(item):equipmentOptions(item);
+  return opts.map(opt=>{const metric=gearMetric(opt,locale);return <div key={opt.key} className="sr66-gear-effect"><b>{translate(options[opt.key][1],locale)} · {metric.label} {metric.number}</b><small>{ascText('tier',format(opt.tier))}{' · '+(metric.full||translate(options[opt.key][3],locale))}</small></div>;});
+ };
  const selectSlot=i=>{setSlot(i);setShowRecent(false);};
  return <div className="sr50-equipment sr51-equipment">
   <section className="sr51-gear-mounted" aria-label="장착 장비">
@@ -133,12 +147,32 @@ function PartsV47({locale='ko',value,onChange,now}){
     {PARTS.map(([id,name],i)=><button key={id} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!showRecent} onClick={()=>selectSlot(i)}><Pic name={id}/><span>{name}</span><small className="sr59-slot-stat">{equipmentOptions(mountedParts.get(i)).map(opt=>translate(options[opt.key][1],locale)).join(' / ')||gearText(emptyMountedLabel,locale)}</small></button>)}
    </div>
   </section>
-  <button className="sr51-gear-disclosure sr51-gear-recent" type="button" onClick={()=>setShowRecent(v=>!v)} aria-expanded={showRecent} aria-controls="sr51-gear-pane"><strong>최근 장비 뽑기 결과</strong><span>{showRecent?'▴':'▾'}</span></button>
-  <section className="sr51-gear-pane" id="sr51-gear-pane" aria-label={showRecent?'최근 장비 뽑기 결과':'부위 보유 장비'}>
-   {showRecent?(result?.count>0?<>
-    <div className="sr51-gear-record"><strong>{'획득 '+format(result.received??result.count)+'개 · 판매 '+format(result.recycled)+'개'}</strong><small>{'골드 +'+format(Number((result.gold??result.recycled).toFixed(2)))}</small></div>
-    <div className="sr54-gear-list" ref={pane} tabIndex={0}>{latestItems.map((it,i)=><div className="sr51-gear-record" key={i}><strong><span>{PARTS[it.slot][1]}</span>{' · '}<span>{options[it.key][1]}</span></strong><small>{'품질 '+fmt(it.quality,locale)}</small></div>)}</div>
-   </>:<p className="sr51-gear-empty">최근 뽑기 결과가 없습니다.</p>):<>
+  <div className="sr66-gear-tabs" role="group" aria-label="장비 목록">
+   <button type="button" onClick={()=>setShowRecent(true)} aria-pressed={showRecent} aria-controls="sr51-gear-pane">{resultText('recent')}{latestItems.length>0?' · '+format(latestItems.length):''}</button>
+   <button type="button" onClick={()=>setShowRecent(false)} aria-pressed={!showRecent} aria-controls="sr51-gear-pane">{resultText('owned')}</button>
+  </div>
+  <section className={'sr51-gear-pane'+(showRecent?' sr66-gear-results':'')} id="sr51-gear-pane" aria-label={showRecent?resultText('result'):'부위 보유 장비'}>
+   {showRecent?<>{latestItems.length>0?<>
+    <div className="sr51-gear-pane-head sr66-gear-result-head"><strong>{resultText('result')}</strong><small>{format(latestItems.length)}{result.recycled>0?' · ◇ +'+format(Number((result.gold??result.recycled).toFixed(2))):''}</small></div>
+    <div className="sr66-gear-result-grid">
+     {latestItems.slice(shownPage*GEAR_RESULT_PAGE_SIZE,(shownPage+1)*GEAR_RESULT_PAGE_SIZE).map((it,i)=>{
+      const index=shownPage*GEAR_RESULT_PAGE_SIZE+i,opt=gearResultOptions(it)[0],metric=gearMetric(opt,locale);
+      return <button type="button" key={it.id||index} className="sr66-gear-result" data-sold={rollSold(it)} data-option={it.key} aria-pressed={resultSelected===index}
+       onClick={()=>setResultSelected(index)}>
+       <span className="sr66-gear-result-part"><Pic name={PARTS[it.slot][0]}/>{PARTS[it.slot][1]}</span>
+       <span className="sr66-gear-result-name">{options[it.key][1]}</span>
+       <strong className="sr66-gear-result-number">{metric.number}{it.key==='freeze'&&<small>{metric.label}</small>}</strong>
+       <small className="sr66-gear-result-context">{metric.extra||metric.label}</small>
+       <small className="sr66-gear-result-quality">{rollSold(it)?resultText('sold')+' · ':''}{translate('품질',locale)} {fmt(it.quality,locale)}</small>
+      </button>;
+     })}
+    </div>
+    {totalPages>1&&<div className="sr51-gear-pager sr66-gear-pagination"><button type="button" aria-label={resultText('prev')} disabled={!shownPage} onClick={()=>{setResultPage(shownPage-1);setResultSelected(null);}}>‹</button><small>{shownPage+1}/{totalPages}</small><button type="button" aria-label={resultText('next')} disabled={shownPage+1>=totalPages} onClick={()=>{setResultPage(shownPage+1);setResultSelected(null);}}>›</button></div>}
+    {selectedLatest?<div className="sr66-gear-selection">
+     <div><strong>{PARTS[selectedLatest.slot][1]} · {options[selectedLatest.key][1]}</strong><small>{resultText('current')}: {optionLabels(equipmentOptions(mountedParts.get(selectedLatest.slot)))||gearText(emptyMountedLabel,locale)}</small></div>
+     <button type="button" onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails(selectedLatest);}}>{resultText('inspect')}</button>
+    </div>:<small className="sr66-gear-result-hint">{resultText('pick')}</small>}
+   </>:<p className="sr51-gear-empty">최근 뽑기 결과가 없습니다.</p>}</>:<>
     <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="quality">품질순</option><option value="name">능력 이름순</option></select></div>
     <div className="sr54-gear-list" ref={pane} tabIndex={0}> {entries.length?entries.map(it=>{const next=equipmentAscensionPreview(it);return <div className="sr51-gear-record sr51-gear-item" data-equipped={active===it.id} key={it.id}>
      <div className="sr61-gear-options"><strong>{optionLabels(equipmentOptions(it))}</strong><small>{ascText('ascension',format(it.stars))}{' · '}{translate('품질',locale)+' '+fmt(it.quality,locale)}</small></div>
@@ -158,6 +192,17 @@ function PartsV47({locale='ko',value,onChange,now}){
    </div>
   </div>
 
+  <dialog ref={resultDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr66-gear-detail" aria-labelledby="sr66-gear-detail-title"
+   onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}}>
+   {resultDetails&&<div className="sr51-gear-modal">
+    <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {resultText('inspect')}</strong><button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
+    <div className="sr66-gear-comparison">
+     <section><strong>{resultText('current')}</strong>{detailCurrent?<>{resultOptions(detailCurrent)}<small>{translate('품질',locale)} {fmt(detailCurrent.quality,locale)}</small></>:<small>{gearText(emptyMountedLabel,locale)}</small>}</section>
+     <section><strong>{resultText('rolled')}</strong>{resultOptions(resultDetails,true)}<small>{translate('품질',locale)} {fmt(resultDetails.quality,locale)}{rollSold(resultDetails)?' · '+resultText('sold'):''}</small></section>
+    </div>
+    {rolledOwned&&<button type="button" className="sr66-gear-owned-link" onClick={()=>{const target=resultDetails.slot;closeResult();selectSlot(target);}}>{resultText('owned')}</button>}
+   </div>}
+  </dialog>
   <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr54-equipment-confirm-title" ref={saleDialog} onCancel={e=>{e.preventDefault();closeSale();}} onClick={e=>{if(e.target===e.currentTarget)closeSale();}}>
    <div className="sr51-gear-modal">
     <strong id="sr54-equipment-confirm-title">{saleText(0,locale)}</strong>

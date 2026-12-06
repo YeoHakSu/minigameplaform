@@ -38,3 +38,9 @@
 .sr65-slot-result-info{display:flex;gap:5px;align-items:center}
 .sr65-slot-exchange label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#d8e6f9}
 .sr65-slot-exchange input{width:92px;min-height:32px;padding:4px 7px;border:1px solid #4c617c;border-radius:6px;color:#d8e6f9;background:#142238}
+
+.sr66-layout-compare{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:start}
+.sr66-layout-compare>div{min-width:0;display:grid;justify-items:center;text-align:center;background:#101e2d;border:1px solid #304660;border-radius:6px;padding:3px 1px}
+.sr66-layout-compare>div:nth-child(2){border-color:#526c86}
+.sr66-layout-compare small{font-size:clamp(9px,2.3vw,11px);line-height:1.2;color:#d2e6fb}
+.sr66-layout-compare .sr56-preview-map{width:100%;max-width:120px;margin:auto}

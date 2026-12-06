@@ -31,11 +31,14 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
   },t('buy'));
  };
  return <section className="sr52-shop">
+  <strong className="sr66-shop-list-label">{t('productCount',{n:number(SHOP_ITEMS.length)})}</strong>
   <div className="sr52-shop-list" aria-label={t('products')}>
    {SHOP_ITEMS.map(product=>{
     const key=product.id,active=key===id;
     const left=product.limit?Math.max(0,product.limit-shopUsed(p,key,now)):null;
     const paint=tones[product.category];
+    const owned=product.category==='equipment'?t('ownedKeyFragments',{n:number(p.growth.relicTickets)})
+      : product.category==='battle'?t('ownedGoldBoost',{n:number(p.consumables?.[key]||0)}):null;
     const description=key==='chosenFollower'?t('pickFollower')
      :product.category==='equipment'?t('packEffect',{n:number(product.amount)})
      :product.category==='battle'?t('battleEffect',{n:number(product.amount)})
@@ -43,24 +46,25 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
     return <button className="sr52-shop-row" key={key} type="button" data-shop-item={key} aria-pressed={active} style={{'--row-tone':paint}}
       onClick={()=>{setPicked(key);setMessage('');}}>
       <FacilityIcon kind={art[key]} color={paint} size={30}/>
-      <span className="sr52-shop-name"><strong>{formatName(product)}</strong><small>{description}</small><small className="sr63-shop-limit">{left===null?t('uncapped'):t('dailyLeft',{n:number(left),total:number(product.limit)})}</small></span>
+      <span className="sr52-shop-name"><strong>{formatName(product)}</strong><small>{description}</small><span className="sr66-shop-inventory">{owned&&<small className="sr66-shop-owned" data-shop-owned={key}>{owned}</small>}<small className="sr63-shop-limit">{left===null?t('uncapped'):t('dailyLeft',{n:number(left),total:number(product.limit)})}</small></span></span>
       <span className="sr52-shop-price"><FacilityIcon kind="coin" size={17}/><b>{number(product.price)}</b></span>
     </button>;
    })}
   </div>
   <div className="sr52-shop-tray">
-   {chosen&&<label className="sr52-shop-choice"><span>{t('pickFollower')}</span><select aria-label={t('pickFollower')} value={color} onChange={e=>setColor(e.target.value)}>{BASIC.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+   <div className="sr52-shop-which"><strong>{name}</strong><small>{t('chooseQuantity')}</small></div>
+   {chosen&&<label className="sr52-shop-choice"><span>{t('pickFollower')}</span><select aria-label={t('pickFollower')} value={color} onChange={e=>setColor(e.target.value)}>{BASIC.map(m=><option key={m.id} value={m.id}>{translate(m.name,locale)}</option>)}</select></label>}
    <div className="sr52-shop-count">
-    <div className="sr52-shop-which"><strong>{name}</strong><small>{t('selectedQuantity')}</small></div>
     <div className="sr52-shop-quantity" role="group" aria-label={t('quantity',{n:number(qty)})}>
      <button className="sr52-shop-step" type="button" aria-label={t('minus')} disabled={qty<=1} onClick={()=>amend(id,qty-1)}>−</button>
      <output>{number(qty)}</output>
      <button className="sr52-shop-step" type="button" aria-label={t('plus')} disabled={qty>=max} onClick={()=>amend(id,qty+1)}>+</button>
     </div>
+    <b className="sr66-shop-total">{t('total',{gold:number(expected)})}</b>
    </div>
    <div className="sr52-shop-footer">
-    <div><small>{message||(id==='researchTime'&&shopResearchRemainingMs(p,now)<30000?t('researchUnavailable'):t('confirmationHint'))}</small><b>{t('total',{gold:number(expected)})}</b></div>
-    <button type="button" className="sr52-shop-buy" disabled={!max} onClick={purchase}>{t('buy')}</button>
+    {(message||(id==='researchTime'&&shopResearchRemainingMs(p,now)<30000))&&<small>{message||t('researchUnavailable')}</small>}
+    <button type="button" className="sr52-shop-buy" disabled={!max} onClick={purchase}>{t('reviewPurchase')}</button>
    </div>
    <div className="sr52-shop-status" role="status">{message}</div>
   </div>
