@@ -15,7 +15,7 @@ export function CurrencyIcon({kind}){
 export default localized(function WalletV57({locale,coins,gearTickets,slotTickets}){
  const entries=[
   ['gold','골드',coins],
-  ['relic','장비 뽑기권',gearTickets],['slot','부하 슬롯 뽑기권',slotTickets],
+  ['relic','장비 열쇠 조각',gearTickets],['slot','1번 슬롯 조각',slotTickets],
  ];
  return <div className="sr35-wallet-row sr57-wallet">{entries.map(([kind,label,value])=>{
   const {exact,shown}=walletAmount(value,locale);

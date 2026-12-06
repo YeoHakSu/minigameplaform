@@ -54,7 +54,7 @@ const account=[
  ['labSale','경제 전문가','판매 보상 연구 완료',100,p=>num(lab(p).sale)],
  ['dungeonBoss','보급고 정복','유물 보급고 10단계 클리어',10,p=>num(g(p).clears?.[0])],
  ['dungeonResearch','연구 기지 정복','연구 기지 10단계 클리어',10,p=>num(g(p).clears?.[1])],
- ['dungeonGold','보급 기지 정복','골드 보급 기지 10단계 클리어',10,p=>num(g(p).clears?.[3])]
+ ['dungeonGold','부하 보급 기지 정복','부하 보급 기지 10단계 클리어',10,p=>num(g(p).clears?.[3])]
 ].map(v=>milestone(...v));
 
 export const ACHIEVEMENTS=[

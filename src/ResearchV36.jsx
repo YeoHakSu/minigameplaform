@@ -1,3 +1,4 @@
+import {PUBLIC_BETA_ALL_SPEEDS} from './games/star-breaker/core/betaConfig.js';
 import React, { useRef } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
@@ -17,6 +18,7 @@ const strings = {
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
   upgradeCapHint: ['전투 중 강화할 수 있는 최대 레벨이 오릅니다. 시작 레벨은 그대로입니다.','Raises the maximum level of upgrades during battle. Starting levels stay the same.','戦闘中に強化できる上限レベルが上がります。開始レベルは変わりません。','提高战斗中的强化等级上限。初始等级不变。','Aumenta el nivel máximo de las mejoras en combate. El nivel inicial no cambia.','Augmente le niveau max des améliorations en combat. Le niveau de départ ne change pas.','Erhöht das Stufenlimit für Verbesserungen im Kampf. Die Startstufe bleibt gleich.','Aumenta o nível máximo das melhorias em combate. O nível inicial não muda.'],
   capNotes:['공격속도는 Lv.20, 치명타 확률은 Lv.25까지 전투에서 강화할 수 있습니다.','Combat caps: attack speed Lv.20, critical chance Lv.25.','戦闘中の上限：攻撃速度Lv.20、クリティカル率Lv.25。','战斗强化上限：攻速 Lv.20，暴击率 Lv.25。','Límites en combate: velocidad de ataque Nv.20 y crítico Nv.25.','Limites en combat : vitesse niv.20 et chance critique niv.25.','Kampflimit: Angriffstempo St.20, Krit-Chance St.25.','Limites em combate: velocidade Nv.20, chance crítica Nv.25.'],
+  betaSpeed:['베타에서는 연구 없이 5배속까지 사용 가능','Up to 5× without research in beta','ベータ版では研究なしで5倍速まで利用可能','测试期间无需研究即可使用最高5倍速','Hasta 5× sin investigar en la beta','Jusqu’à 5× sans recherche en bêta','In der Beta bis 5× ohne Forschung','Até 5× sem pesquisa na versão beta'],
   speedMilestones:['배속 해금: Lv.1에서 3배속, Lv.10에서 4배속, Lv.20에서 5배속','Speed unlocks: 3× at Lv.1, 4× at Lv.10, 5× at Lv.20','Lv.1で3倍、Lv.10で4倍、Lv.20で5倍を解放','1级解锁3倍速，10级解锁4倍速，20级解锁5倍速','Velocidad: 3× en niv. 1, 4× en niv. 10, 5× en niv. 20','Vitesses : 3× niv. 1, 4× niv. 10, 5× niv. 20','Tempo: 3× auf St. 1, 4× auf St. 10, 5× auf St. 20','Velocidade: 3× no Nv.1, 4× no Nv.10, 5× no Nv.20'],
   startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   intro: ['게임을 종료해도 연구는 계속됩니다. 진행 중인 연구의 다음 레벨 1개를 예약할 수 있습니다.', 'Research continues offline. You can queue one more level of the active project.', 'オフラインでも研究は継続します。進行中の研究の次のレベルを1つ予約できます。', '离线期间研究也会继续。可预约当前研究的下一级。', 'La investigación continúa sin conexión. Puedes poner en cola un nivel más del proyecto activo.', 'La recherche continue hors ligne. Vous pouvez programmer un niveau supplémentaire du projet en cours.', 'Forschung läuft offline weiter. Du kannst eine weitere Stufe des laufenden Projekts vormerken.', 'A pesquisa continua offline. Você pode colocar mais um nível da pesquisa ativa na fila.'],
@@ -74,7 +76,7 @@ function ResearchCardContent({locale='ko', campaign, tech, schedule, choose}) {
       <span>→</span>
       <div><small>다음 효과</small><strong>{level>=cap?'최대':effectLabel(campaign,tech,level+1,locale)}</strong></div>
     </div>
-    {id==='battleSpeed'&&<small className="sr61-lab-effect-description">{get('speedMilestones',locale)}</small>}
+    {id==='battleSpeed'&&<><small className="sr61-lab-effect-description">{get('speedMilestones',locale)}</small>{PUBLIC_BETA_ALL_SPEEDS&&<small className="sr61-lab-effect-description">{get('betaSpeed',locale)}</small>}</>}
     {id==='upgradeCap'&&<small className="sr61-lab-effect-description">{get('upgradeCapHint',locale)} {get('capNotes',locale)}</small>}
     <button type="button" className="sr54-lab-primary" disabled={!quote} onClick={()=>choose(id)}>
       <strong>{action}</strong>{quote&&<small>◷ {clock(quote.durationMs)}</small>}

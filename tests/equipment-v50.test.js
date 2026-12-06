@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createEquipmentDrawLoop,sortEquipmentEntries} from '../src/equipmentDrawV50.js';
-import {drawParts,normalizeGrowth} from '../src/games/star-breaker/core/growthV31.js';
+import {availableEquipmentDraws,createEquipmentDrawLoop,sortEquipmentEntries} from '../src/equipmentDrawV50.js';
+import {GACHA_COST,drawParts,normalizeGrowth} from '../src/games/star-breaker/core/growthV31.js';
 
 function fakeTimers(){
  let time=0,next=0;
@@ -26,12 +26,18 @@ test('auto draw charges at 3000 ms intervals, stops immediately, and never charg
  loop.start();clock.advance(1);loop.stop(false);clock.advance(5999);
  assert.deepEqual(calls,[3000,6000]);assert.deepEqual(deadlines,[3000,6000,9000,null,15000]);
 });
-test('real batch refuses extra charge when tickets run out and preserves compatible saves',()=>{
+test('draw batch respects whole sets of 50 fragments and keeps the remainder',()=>{
+ assert.equal(availableEquipmentDraws(49,3),0);
+ assert.equal(availableEquipmentDraws(50,3),1);
+ assert.equal(availableEquipmentDraws(149,3),2);
+ assert.equal(availableEquipmentDraws(599,3),3);
  const clock=fakeTimers();let p=normalizeGrowth({relicTickets:4},0),calls=0;
- const loop=createEquipmentDrawLoop({...clock,onBatch:at=>{calls++;p=drawParts(p,3,at,()=>.5);return p.relicTickets>0;}});
- loop.start();clock.advance(2999);assert.equal(p.relicTickets,4);
- clock.advance(1);assert.equal(p.relicTickets,1);assert.equal(p.lastPartDraw.count,3);
- clock.advance(3000);assert.equal(p.relicTickets,0);assert.equal(p.lastPartDraw.count,1);assert.equal(loop.isRunning(),false);
+ assert.equal(p.relicTickets,4*GACHA_COST); // migrate legacy units once
+ p.relicTickets+=GACHA_COST-1;
+ const loop=createEquipmentDrawLoop({...clock,onBatch:at=>{calls++;p=drawParts(p,3,at,()=>.5);return p.relicTickets>=GACHA_COST;}});
+ loop.start();clock.advance(2999);assert.equal(p.relicTickets,5*GACHA_COST-1);
+ clock.advance(1);assert.equal(p.relicTickets,2*GACHA_COST-1);assert.equal(p.lastPartDraw.count,3);
+ clock.advance(3000);assert.equal(p.relicTickets,GACHA_COST-1);assert.equal(p.lastPartDraw.count,1);assert.equal(loop.isRunning(),false);
  clock.advance(9000);assert.equal(calls,2);assert.equal(p.partDraws,4);assert.ok(p.partInventory.flat().length>0);
 });
 test('mounted equipment remains first in both sorts; inventory source is not mutated',()=>{
@@ -50,7 +56,7 @@ test('v54 auto-sale preview applies across slots, protects equipped/threshold it
  assert.equal(lowQualityEquipmentIds({...seed,partAutoSale:false}).length,0);
  assert.equal(sellLowQualityEquipment({...seed,partSaleQuality:30},preview).sold,0);
  const {growth,sold}=sellLowQualityEquipment(seed,preview);
- assert.equal(sold,2);assert.equal(growth.relicTickets,7);assert.equal(growth.coins,12);assert.equal(growth.partRecycled,2);
+ assert.equal(sold,2);assert.equal(growth.relicTickets,seed.relicTickets);assert.equal(growth.coins,12);assert.equal(growth.partRecycled,2);
  assert.deepEqual(new Set(growth.partInventory.flat().map(x=>x.id)),new Set(['equipped','equal']));
  assert.equal(seed.partInventory.flat().length,4);
 });
@@ -67,7 +73,7 @@ test('v55 protects last equipped item and sells only a replaced below-threshold 
  assert.equal(equip({...seed,partAutoSale:false},0,'equal',drawing).partInventory[0].length,3);
  const swapped=equip(seed,0,'equal',drawing);
  assert.equal(swapped.partEquipped[0],'equal');assert.equal(swapped.partInventory[0].length,2);
- assert.equal(swapped.partRecycled,seed.partRecycled+1);assert.equal(swapped.relicTickets,7);
+ assert.equal(swapped.partRecycled,seed.partRecycled+1);assert.equal(swapped.relicTickets,seed.relicTickets);
  const equalKept=equip(swapped,0,'better',drawing);
  assert.ok(equalKept.partInventory[0].some(item=>item.id==='equal'));
  assert.equal(equalKept.partRecycled,swapped.partRecycled);

@@ -2,7 +2,7 @@ import {localized,translate} from './i18n.jsx';
 import React,{useRef,useState} from 'react';
 import FacilityIcon from './FacilityIconV51.jsx';
 import {SHOP_ITEMS,shopUsed,shopMaxBuy,shopBuyQuantity,shopResearchRemainingMs} from './games/star-breaker/core/economyV36.js';
-import {BASIC} from './games/star-breaker/core/growthV31.js';
+import {BASIC,GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import {shopText} from './ShopStringsV51.js';
 import './ShopV51.css';
 
@@ -15,7 +15,7 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
  const t=(key,values)=>shopText(key,locale,values);
  const amend=(id,count)=>setUnits(v=>({...v,[id]:count}));
  const item=SHOP_ITEMS.find(i=>i.id===picked)||SHOP_ITEMS[0];
- const formatName=product=>t(product.id);
+ const formatName=product=>t(product.id,{n:number(product.amount*GACHA_COST)});
  const id=item.id,max=shopMaxBuy(p,id,now),qty=Math.min(units[id]||1,Math.max(max,1)),chosen=id==='chosenFollower';
  const name=formatName(item),expected=qty*item.price;
  const purchase=()=>{

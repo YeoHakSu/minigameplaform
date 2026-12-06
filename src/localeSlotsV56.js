@@ -47,3 +47,19 @@ slotLayoutRows.push(
  ['다음 슬롯 아이템','Next slot item','次のスロットアイテム','下一个槽位道具','Ranura siguiente','Zone suivante','Nächster Slot','Próximo espaço'],
  ['남는 부하 3기 분해 시 1장 획득','Dismantle 3 spare followers for 1 ticket','余った部下を3体解体すると1枚獲得','分解 3 名多余部下可得 1 张','Desmonta 3 seguidores sobrantes para obtener 1 vale','Démantelez 3 acolytes en trop pour 1 ticket','3 überzählige Gefolgsleute zerlegen: 1 Los','Desmonte 3 seguidores extras para ganhar 1 vale'],
 );
+
+slotLayoutRows.push(
+ ['1번 슬롯 조각','Ring 1 fragments','第1領域のかけら','1区槽位碎片','Fragmentos del anillo 1','Fragments de l’anneau 1','Ring-1-Fragmente','Fragmentos do anel 1'],
+ ['2번 슬롯 조각','Ring 2 fragments','第2領域のかけら','2区槽位碎片','Fragmentos del anillo 2','Fragments de l’anneau 2','Ring-2-Fragmente','Fragmentos do anel 2'],
+ ['부하 슬롯 뽑기 · 조각 {count}개','Draw a slot · {count} fragments','スロット抽選・かけら{count}個','抽取槽位 · {count}枚碎片','Sortear ranura · {count} fragmentos','Tirer un emplacement · {count} fragments','Slot ziehen · {count} Fragmente','Sortear espaço · {count} fragmentos'],
+ ['1회 뽑기까지 {count}개','{count} more to draw','あと{count}個で1回抽選','再集齐{count}枚可抽一次','Faltan {count} para un sorteo','Encore {count} pour un tirage','Noch {count} bis zur Ziehung','Faltam {count} para um sorteio'],
+ ['지금 뽑을 수 있습니다.','Ready to draw','抽選できます','可以抽取','Sorteo disponible','Tirage disponible','Ziehung verfügbar','Sorteio disponível'],
+ ['일일 던전 보상','Daily dungeon reward','デイリーダンジョン報酬','每日地牢奖励','Premio de mazmorra diaria','Récompense de donjon quotidien','Tägliche Dungeonbelohnung','Recompensa da masmorra diária'],
+ ['받을 조각 수','Fragments to receive','受取数','兑换数量','Fragmentos a recibir','Fragments à recevoir','Fragmente erhalten','Fragmentos a receber'],
+ ['1번 {from}개 → 2번 {to}개','{from} Ring 1 → {to} Ring 2','第1領域{from}個 → 第2領域{to}個','1区{from}枚 → 2区{to}枚','{from} del anillo 1 → {to} del anillo 2','{from} anneau 1 → {to} anneau 2','{from} Ring 1 → {to} Ring 2','{from} do anel 1 → {to} do anel 2'],
+ ['2번 {count}개 → 1번 {count}개','{count} Ring 2 → {count} Ring 1','第2領域{count}個 → 第1領域{count}個','2区{count}枚 → 1区{count}枚','{count} del anillo 2 → {count} del anillo 1','{count} anneau 2 → {count} anneau 1','{count} Ring 2 → {count} Ring 1','{count} do anel 2 → {count} do anel 1'],
+ ['영역 조각 교환','Exchange ring fragments','領域のかけら交換','交换槽位碎片','Cambiar fragmentos','Échanger des fragments','Ringfragmente tauschen','Trocar fragmentos'],
+ ['슬롯 분해','Dismantle slot','スロット分解','分解槽位','Desmontar ranura','Démonter l’emplacement','Slot zerlegen','Desmontar espaço'],
+ ['선택한 슬롯을 잃는 대신 같은 영역의 조각을 돌려받습니다.','The selected slot will be lost. You get fragments for that same ring.','選んだスロットは失われます。同じ領域のかけらを受け取ります。','所选槽位将被消耗，并返还同区域的碎片。','Pierdes la ranura y recibes fragmentos de su anillo.','L’emplacement sera détruit. Vous récupérez des fragments du même anneau.','Der gewählte Slot geht verloren. Dafür gibt es Fragmente desselben Rings.','O espaço será perdido. Você recebe fragmentos do mesmo anel.'],
+ ['부하 훈련소 {tier}단계 첫 클리어 시 기본 슬롯과 함께 해금','First clear of Follower Training tier {tier} unlocks this ring and grants a starter slot.','部下訓練所の段階{tier}を初クリアすると領域と初期スロットを解放。','首次通过部下训练场第{tier}阶即可解锁该区域并获得初始槽位。','Completa por primera vez el nivel {tier} de entrenamiento para abrir el anillo y recibir una ranura inicial.','Terminez le palier {tier} de l’entraînement pour ouvrir l’anneau et obtenir un emplacement de base.','Schließe Trainingsstufe {tier} erstmals ab, um den Ring und einen Startslot zu erhalten.','Conclua o nível {tier} de treino pela primeira vez para liberar o anel e receber um espaço inicial.'],
+);

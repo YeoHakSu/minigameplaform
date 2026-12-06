@@ -1,3 +1,5 @@
+import {GACHA_COST} from './games/star-breaker/core/growthV31.js';
+
 // A batch is charged only when its delay has fully elapsed. The timer and
 // running flag are intentionally session-only, not part of a save.
 export const EQUIPMENT_DRAW_INTERVAL=3000;
@@ -33,6 +35,8 @@ export function createEquipmentDrawLoop({
   isRunning:()=>active
  };
 }
+
+export const availableEquipmentDraws=(fragments,batch)=>Math.max(0,Math.min(batch,Math.floor(fragments/GACHA_COST)));
 
 export function sortEquipmentEntries(items,equipped,sort='quality',byName=()=>0){
  return [...items].sort((a,b)=>

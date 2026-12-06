@@ -6,7 +6,7 @@ import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
 import {STAGE_COUNT} from './core/campaignV30.js';
-import {BETA_START_SHARDS} from './core/betaConfig.js';
+import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
 import Achievements from './Achievements.jsx';
 import {BOSS_BUFFS,bossBuffLabel,bossBuffGain,bossBuffLevel,bossBuffMaxLevel} from './core/bossBuffs.js';
@@ -41,7 +41,7 @@ const ONBOARDING=[
  '전투 골드로 본체를 강화할 수 있습니다. 하단에서 강화 한 번을 해보세요.',
  '전투 화면의 숫자는 다음 보스가 나오기까지 남은 시간입니다. 보스 7마리를 모두 잡으면 클리어합니다.',
  '기다리지 않으려면 보스 즉시 소환을 누르세요.',
- '상단 숫자를 눌러 전투 속도를 바꿉니다. 잠긴 배속은 연구소에서 해금할 수 있습니다.',
+ PUBLIC_BETA_ALL_SPEEDS?'상단 숫자를 눌러 전투 속도를 바꿉니다. 베타에서는 처음부터 5배속까지 선택할 수 있습니다.':'상단 숫자를 눌러 전투 속도를 바꿉니다. 잠긴 배속은 연구소에서 해금할 수 있습니다.',
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
 export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battleBoost=null, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
@@ -334,7 +334,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     if (!canvas) { startLockRef.current = false; return; }
 
     const testProfile={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS};if(betaMode){betaProfileRef.current=testProfile;setBetaProfile(testProfile);setBetaAchievementsOpen(false);}const runProfile=betaMode?testProfile:profile;
-    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,campaignStage:stageNumber,campaignTrial:trialId,campaign:runProfile.campaign,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
+    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS,campaignStage:stageNumber,campaignTrial:trialId,campaign:runProfile.campaign,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
 
     engineRef.current = engine;engine.locale=locale;
     stopAutoUpgrade();setAutoProgress(null);lastAutoSummary.current='';
@@ -473,7 +473,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
           };
           const receipt=!engine.betaUsed&&(!trial||won)?onProfile?.(patch):null;
           setResult({won,stage:engine.campaignStage,trialProgress:progress,
-            trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded)});
+            trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
         }
             setStatus(engine.campaignWon?"CLEAR":"GAME OVER");
@@ -546,7 +546,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
                 <button type="button" onClick={onExit} style={{minHeight:44,background:'#20243a',color:'#eef8ff',border:'1px solid #566080',borderRadius:9,fontSize:15,fontWeight:700}}>메인 메뉴</button>
               </div>:<>
                 {gameOver&&result&&trialInfo
-                  ? <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} progress={result.trialProgress} locale={locale}/>
+                  ? <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} reward={result.dungeonReward} progress={result.trialProgress} locale={locale}/>
                   : <h2 style={{color:"#8cecff",letterSpacing:"3px"}}>READY TO FIGHT?</h2>}
 
                 {gameOver&&trialId?<div className="sr64-dungeon-result-actions">

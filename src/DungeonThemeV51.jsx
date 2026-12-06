@@ -2,11 +2,12 @@ import React from 'react';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import {localized} from './i18n.jsx';
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
+import {dungeonRewardParts,dungeonRewardUsage} from './dungeonRewardV65.js';
 import './DailyDungeonsV50.css';
 
-const dungeonIcons=['crate','radar','fleet','safe','chip'];
+const dungeonIcons=['crate','radar','fleet','fleetPick','chip'];
 const dungeonColors=['#bcabde','#92bec0','#a3c6ab','#dec183','#d7a38b'];
-const rewardIcons=['ticket','coin','ticket','coin','coin'];
+const rewardIcons=['ticket','radar','chip','fleetPick','coin'];
 
 export function DungeonEmblem({kind,size=40,reward=false}){
   return <FacilityIconV51 size={size} kind={(reward?rewardIcons:dungeonIcons)[kind]} color={dungeonColors[kind]}/>;
@@ -19,6 +20,16 @@ function DungeonIdentity({info,size=32}){
   </span>;
 }
 export const DungeonIdentityV51=localized(DungeonIdentity);
+function RewardList({info,focus,count,actual,className}){
+  const parts=dungeonRewardParts(info,focus,count,actual);
+  return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
+    {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
+      <span>{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b>
+    </li>)}
+  </ul>;
+}
+export const DungeonRewardList=localized(RewardList);
+
 
 export function DungeonCombatHudV64({progress,armor=0,locale}) {
   const {mode,value,goal,remaining,limit}=progress;
@@ -37,7 +48,7 @@ const failureMessages={
   destroyed:'기체가 파괴되었습니다.',
   incomplete:'던전 목표를 완료하지 못했습니다.',
 };
-function DungeonOutcome({info,won,failure,failureDetail,rewarded,progress,locale}){
+function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress,locale}){
   return <section className="sr51-dungeon-outcome" data-dungeon-kind={info.kind}
     data-dungeon-outcome={won?'clear':'fail'} aria-labelledby="sr51-dungeon-outcome-heading">
     <DungeonIdentityV51 info={info} size={38}/>
@@ -46,10 +57,10 @@ function DungeonOutcome({info,won,failure,failureDetail,rewarded,progress,locale
     {won&&(rewarded?
       <div className="sr51-dungeon-outcome-reward">
         <DungeonEmblem kind={info.kind} reward size={28}/>
-        <span><small>획득 보상</small><strong>{info.reward}</strong></span>
-        <b>{info.kind===1?info.amount+'초':info.kind===4?'+'+info.amount:'×'+info.amount}</b>
+        <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward}/></div>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
-    {won&&rewarded&&<small>{{0:'장비에서 사용',1:'남은 시간은 다음 연구에 자동 적용',2:'격납고 → 부하 슬롯에서 사용',3:'상점·장비 승천에서 사용',4:'다음 일반 전투 시작 시 자동 적용'}[info.kind]}</small>}
+    {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역과 기본 슬롯 해금</strong>}
+    {won&&rewarded&&<small>{dungeonRewardUsage[info.kind]}</small>}
     {!won&&<>
       <p>{failureDetail||failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>

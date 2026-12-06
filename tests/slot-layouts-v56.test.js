@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SLOT_LAYOUTS,SLOT_COLORS,layoutArcs,layoutSlotAt,START_SLOT_TICKETS,slotCoverage,slotGrade,slotCopyKey,slotUpgradeCost} from '../src/games/star-breaker/core/slotLayouts.js';
-import {normalizeGrowth,addFollower,equipSlotLayout,drawFollowerSlot,setFollowerSlot,battleUnits,upgradeFollowerSlot} from '../src/games/star-breaker/core/growthV31.js';
+import {normalizeGrowth,addFollower,equipSlotLayout,drawRingLayout,drawFollowerSlot,setFollowerSlot,battleUnits,upgradeFollowerSlot} from '../src/games/star-breaker/core/growthV31.js';
 import {convertSectorShots} from '../src/games/star-breaker/core/combatModules.js';
 import {portPosition} from '../src/games/star-breaker/core/StationaryBase.js';
 const angle=cell=>cell*Math.PI/6-Math.PI/2;
@@ -27,20 +27,20 @@ test('save migration preserves six original assignments; replacing one ring neve
  for(const type of ['red','orange','yellow','green','homing','red'])p=addFollower(p,type,125);
  const before=p.formation.slice();
  assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(p))).formation,before);
- const withDraw=drawFollowerSlot(p,Date.now(),()=>0).growth;
+ const withDraw=drawRingLayout({...p,slot2Shards:50},()=>0,Date.now(),1).growth;
  const next=equipSlotLayout(withDraw,1,'starter');
  assert.deepEqual(next.followers,p.followers);assert.deepEqual(next.formation.slice(0,3),before.slice(0,3));
  assert.deepEqual(battleUnits(next).map(u=>u.slot),[0,1,2,3]);
  assert.deepEqual(setFollowerSlot(next,p.followers[4].id,5).formation,next.formation);
  assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(next))).ringLayouts,next.ringLayouts);
  assert.deepEqual(equipSlotLayout(next,0,'starter').ringLayouts,next.ringLayouts);
- const migrated=normalizeGrowth({...p,ringLayouts:undefined,slotLayout:'03'});assert.deepEqual(migrated.ringLayouts,['legacy-twin','legacy-twin']);assert.equal(migrated.slotInventory['legacy-twin'],2);
+ const migrated=normalizeGrowth({version:31,slotLayout:'03',slotInventory:{'legacy-twin':2}});assert.deepEqual(migrated.ringLayouts,['legacy-twin','legacy-twin']);assert.equal(migrated.slotInventory['legacy-twin'],1);assert.equal(migrated.outerSlotInventory['legacy-twin'],1);
 });
 
-test('draw consumes one ticket, empty stock is rejected, and rarity is based on coverage',()=>{
- const p=normalizeGrowth();assert.equal(p.slotTickets,START_SLOT_TICKETS);
- const d=drawFollowerSlot(p,Date.now(),()=>.9999);assert.equal(d.id,'full-pair');assert.equal(d.growth.slotTickets,p.slotTickets-1);assert.equal(d.growth.slotInventory['full-pair'],1);
- assert.equal(drawFollowerSlot({...p,slotTickets:0}).id,null);
+test('draw consumes fifty fragments, empty stock is rejected, and rarity is based on coverage',()=>{
+ const p=normalizeGrowth();assert.equal(p.slot1Shards,START_SLOT_TICKETS*50);
+ const d=drawFollowerSlot(p,Date.now(),()=>.9999);assert.equal(d.id,'full-pair');assert.equal(d.growth.slot1Shards,p.slot1Shards-50);assert.equal(d.growth.slotInventory['full-pair'],1);
+ assert.equal(drawFollowerSlot({...p,slot1Shards:49}).id,null);
  assert.deepEqual([...new Set(SLOT_LAYOUTS.map(slotCoverage))].sort((a,b)=>a-b),[4,6,8,10,12]);
  assert.equal(new Set(SLOT_LAYOUTS.map(x=>slotGrade(x).name)).size,5);
 
@@ -59,7 +59,7 @@ test('combat conversion recognizes wraparound and leaves non-deployable clock ce
 
 test('copy upgrades use their rarity price and never change the other copy',()=>{
  const item=SLOT_LAYOUTS.find(x=>x.id==='full');
- let p=normalizeGrowth({slotInventory:{full:2},coins:100000});
+ let p=normalizeGrowth({...normalizeGrowth(),slotOuterUnlocked:true,slotInventory:{full:2},outerSlotInventory:{full:2},coins:100000});
  p=equipSlotLayout(p,0,'full',Date.now(),0);
  p=equipSlotLayout(p,1,'full',Date.now(),1);
  let spend=0;

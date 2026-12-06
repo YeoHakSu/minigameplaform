@@ -1,5 +1,5 @@
 import SlotLayouts,{SlotLayoutMap} from './SlotLayoutsV56.jsx';
-import {activeLayoutSlots} from './games/star-breaker/core/slotLayouts.js';
+import {activeLayoutSlots,slotCopyKey} from './games/star-breaker/core/slotLayouts.js';
 import DailyDungeonsV50 from './DailyDungeonsV50.jsx';
 import './FollowersV50.css';
 import {followerText} from './FollowerStringsV54.js';
@@ -9,9 +9,8 @@ import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {formationSlotColors} from './FormationSlotColorsV55.js';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWERS,FOLLOWER_BY_ID,RELIC_TYPES,ascensionProgress,legacyFollowerPower,normalizeGrowth,equipSlotLayout,upgradeFollowerSlot,drawFollowerSlot,collectTime,shapeRates,colorRates,acquireFollower,buyFollower,equipFollower,setFollowerSlot,ascendFollower,drawRelic,SHOP_PRICE,TIME_INTERVAL,TIME_REWARD,relicEffects,abilityValues} from './games/star-breaker/core/growthV31.js';
+import {FOLLOWERS,FOLLOWER_BY_ID,ascensionProgress,legacyFollowerPower,normalizeGrowth,equipSlotLayout,upgradeFollowerSlot,GACHA_COST,drawRingLayout,drawFollowerEgg,exchangeSlotShards,dismantleRingLayout,SLOT2_DUNGEON_TIER,equipFollower,setFollowerSlot,ascendFollower,abilityValues} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
-const button={padding:'8px 10px',borderRadius:7,border:'1px solid #647d9c',background:'#20496c',color:'#e4f5ff'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
  return <svg width="44" height="48" viewBox="0 0 50 54" aria-hidden="true" data-follower-glyph={type}>
@@ -19,14 +18,22 @@ export function FollowerIcon({type,stars=0}){
   {stars>0&&<text x="25" y="9" textAnchor="middle" fill="#ffd966" fontSize="10">★{stars}</text>}
  </svg>;
 }
-function StageRecruitInfo({stage,growth,cleared}){
- return <div style={box}><strong>{cleared?'첫 클리어 부하 보상 수령 완료':'첫 클리어 보상: 무작위 기본 부하 1기'}</strong></div>;
+function StageRecruitInfo(){
+ return <div style={box}><small>일반 스테이지는 전투력을 시험하는 곳입니다. 부하 재료는 일일 던전에서 얻습니다.</small></div>;
+}
+function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
+ const t=key=>translate(key,locale),drawCost=GACHA_COST;
+ return <section className="sr56-slot-intro sr65-draw-panel sr65-follower-draw" aria-label={t('부하 뽑기')}>
+  <div><strong>{t('부하 알 조각')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
+  <progress aria-label={t('부하 알 조각')} max={drawCost} value={Math.min(drawCost,balance)}/>
+  <small>{balance>=drawCost?t('지금 뽑을 수 있습니다.'):t('1회 뽑기까지 {count}개').replace('{count}',(drawCost-balance).toLocaleString(locale))} · {t('일일 던전 보상')}</small>
+  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={onDraw}>{t('부하 뽑기 · 조각 {count}개').replace('{count}',drawCost)}</button>
+  {drawn&&<div role="status" className="sr57-slot-result"><span className="sr65-slot-result-info"><FollowerIcon type={drawn}/><strong>{t(FOLLOWER_BY_ID[drawn].name)}</strong></span><b>{t('획득 완료')}</b></div>}
+ </section>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[message,setMessage]=useState(''),[newDraw,setNewDraw]=useState(null),[selected,setSelected]=useState(''),[catalog,setCatalog]=useState(''),[filter,setFilter]=useState('all'),[catalogFilter,setCatalogFilter]=useState('all'),[targetSlot,setTargetSlot]=useState(null),[popover,setPopover]=useState(''),[sort,setSort]=useState('level'),[relicSelected,setRelicSelected]=useState('');
- const change=fn=>onChange({...value,growth:fn(p)}),available=collectTime(p,now),ticks=Math.floor((now-p.timeMark)/TIME_INTERVAL),timeLeft=Math.ceil((TIME_INTERVAL-(now-p.timeMark)%TIME_INTERVAL)/1000);
  const nextLabel=u=>FOLLOWER_BY_ID[u.type].name+(u.stars?' ★'+u.stars:'');
- const pick=fn=>e=>fn(e.target.value);
  const u=p.followers.find(v=>v.id===selected),cm=FOLLOWER_BY_ID[catalog],ordered=[...p.followers].filter(v=>filter==='all'||!!FOLLOWER_BY_ID[v.type].a).sort((a,b)=>sort==='type'?a.type.localeCompare(b.type):b.stars-a.stars||b.xp-a.xp);
  const tile=(v,active,onClick,extra,locked=false)=><button key={v.id} type="button" className="sr40-tile" data-active={active} data-locked={locked} disabled={locked} style={{'--unit-color':FOLLOWER_BY_ID[v.type]?.hex||'#8197ae'}} onClick={onClick}><FollowerIcon type={v.type} xp={v.xp} stars={v.stars}/><strong>{FOLLOWER_BY_ID[v.type]?.name}</strong>{v.stars>0&&<small>★ {v.stars}</small>}{extra&&<em>{extra}</em>}</button>;
  const activeSlots=activeLayoutSlots(p.ringLayouts),[drawnSlot,setDrawnSlot]=useState(null);
@@ -58,6 +65,28 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  };
 
  const count=n=>n.toLocaleString(locale);
+ const drawEgg=()=>{
+  const current=latest.current;if(current.disabled)return;
+  const result=drawFollowerEgg(current.value.growth,Math.random,Date.now());
+  if(!result.id)return;
+  const unit=result.growth.followers.find(f=>f.id===result.id);
+  const type=unit?.type||result.received;
+  current.onChange({...current.value,growth:result.growth});
+  if(FOLLOWER_BY_ID[type])setNewDraw(type);
+ };
+ const dismantle=(id,ring,copy,quantity,level)=>{
+  if(!askConfirm||disabled)return;
+  askConfirm(translate('슬롯 분해',locale),translate('선택한 슬롯을 잃는 대신 같은 영역의 조각을 돌려받습니다.',locale),()=>{
+   const current=latest.current;if(current.disabled)return;
+   const ts=Date.now(),p=normalizeGrowth(current.value.growth,ts);
+   const levels=ring?p.outerSlotLevels:p.slotLevels, stock=ring?p.outerSlotInventory:p.slotInventory;
+   if(stock?.[id]!==quantity||(levels?.[slotCopyKey(id,copy)]||0)!==level)return;
+   const growth=dismantleRingLayout(p,id,ring,ts,copy);
+   if((ring?growth.outerSlotInventory:growth.slotInventory)?.[id]!==quantity)
+    current.onChange({...current.value,growth});
+  },translate('분해',locale));
+ };
+
  const ascensionLabel=(line,progress)=>translate(line,locale).replace('{need}',count(progress.need)).replace('{legacy}',count(progress.legacy)).replace('{have}',count(progress.available));
  const ascend=id=>{
   const unit=p.followers.find(v=>v.id===id),plan=ascensionProgress(p,id);
@@ -75,24 +104,28 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  };
 
  return <>
- {tab==='followers'&&<><div className="sr40-summary"><strong>{translate('장착 '+p.equipped.length+' / 활성 슬롯 '+activeSlots.length,locale)}</strong><span>◇ {p.coins.toLocaleString(locale)}</span></div><section className="sr40-formation"><div className="sr40-section-title"><strong>이중 부하 영역</strong><small>{t('hint')}</small></div><div className="sr41-formation"><SlotLayoutMap ids={p.ringLayouts} selected={targetSlot} numbered/><div className="sr41-layers">{[0,1].map(layer=><section key={layer}><small>{layer?'외부층 · 2차 변환':'내부층 · 1차 변환'}</small><div className="sr41-slot-row">{activeSlots.filter(i=>Math.floor(i/3)===layer).map(i=>{const id=p.formation[i],v=p.followers.find(x=>x.id===id);return <button type="button" className="sr41-slot" data-active={targetSlot===i} key={i} style={{'--unit-color':FOLLOWER_BY_ID[v?.type]?.hex||'#718da7'}} onClick={()=>chooseSlot(i)}><small className="sr55-slot-number" style={{color:formationSlotColors[i]}}>{i+1}번</small>{v?<FollowerIcon type={v.type} xp={v.xp} stars={v.stars}/>:<b>＋</b>}<span>{v?FOLLOWER_BY_ID[v.type].name:'빈 슬롯'}</span></button>})}</div></section>)}</div></div><small>{t('formation')}</small></section>{u&&(()=>{const m=FOLLOWER_BY_ID[u.type],v=abilityValues(u),plan=ascensionProgress(p,u.id);return <div className="sr40-detail" style={{'--unit-color':m.hex}}><div className="sr40-detail-head"><FollowerIcon type={u.type} xp={u.xp} stars={u.stars}/><div><strong>{nextLabel(u)}</strong><small>{m.role}</small></div><button aria-label="상세 닫기" onClick={()=>{setSelected('');setTargetSlot(null);setPopover('');}}>×</button></div>{u.xp>0&&<small>{translate('기존 성장 보너스',locale)} +{Math.round(legacyFollowerPower(u.xp)*1000)/10}%</small>}<div className="sr40-metrics"><span>위력 <b>{Math.round(v.strength*100)}%</b></span><span>영역 변환 <b>100%</b></span>{(m.id==='homing'||m.a==='homing'||m.b==='homing')&&<span>유도 <b>{v.homingTurnRate.toFixed(2)} rad/s</b></span>}</div><div className="sr40-actions"><small>{u.stars>=1000?'최대 승천':ascensionLabel('같은 종류 재료 {have}/{need}기',plan)}</small>{btn('승천',()=>ascend(u.id),disabled||!plan.ready)}</div></div>})()}<div className="sr40-section-title"><strong>보유 부하</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="level">승천순</option><option value="type">능력순</option></select></div>{(p.ascensionStones||Object.values(p.xpTickets).some(Boolean))&&<small>기존 경험치권과 승천 코어는 기록에 보존되며 더 이상 사용되지 않습니다.</small>}{message&&<p role="status">{message}</p>}<nav className="sr40-filters">{[['all','전체']].map(([id,n])=><button key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{n}</button>)}</nav><div className="sr40-grid">{ordered.map(v=><div key={v.id} className="sr54-owned" ref={popover===v.id?anchor:null}>{tile(v,selected===v.id,()=>chooseOwned(v.id),null)}{popover===v.id&&!p.equipped.includes(v.id)&&<div className="sr54-slots" role="group" aria-label={t('pick')}><strong>{t('pick')}</strong><div>{activeSlots.map(i=><button key={i} type="button" data-occupied={!!p.formation[i]} aria-label={t('slot',{slot:i+1,unit:label(p.formation[i])})} title={label(p.formation[i])} onClick={()=>assign(i,v.id)}>{i+1}</button>)}</div></div>}</div>)}</div>{!ordered.length&&<p>표시할 부하가 없습니다.</p>}</>}
- {tab==='slots'&&<SlotLayouts current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} tickets={p.slotTickets} result={drawnSlot} disabled={disabled} onDraw={()=>{
+ {tab==='followers'&&<><div className="sr40-summary"><strong>{translate('장착 '+p.equipped.length+' / 활성 슬롯 '+activeSlots.length,locale)}</strong><span>◇ {p.coins.toLocaleString(locale)}</span></div><section className="sr40-formation"><div className="sr40-section-title"><strong>{p.slotOuterUnlocked?'이중 부하 영역':'부하 영역'}</strong><small>{t('hint')}</small></div><div className="sr41-formation"><SlotLayoutMap ids={p.ringLayouts} selected={targetSlot} numbered/><div className="sr41-layers">{[0,1].map(layer=><section key={layer}><small>{layer?(p.slotOuterUnlocked?'외부층 · 2차 변환':'2번 영역 잠김'):'내부층 · 1차 변환'}</small><div className="sr41-slot-row">{activeSlots.filter(i=>Math.floor(i/3)===layer).map(i=>{const id=p.formation[i],v=p.followers.find(x=>x.id===id);return <button type="button" className="sr41-slot" data-active={targetSlot===i} key={i} style={{'--unit-color':FOLLOWER_BY_ID[v?.type]?.hex||'#718da7'}} onClick={()=>chooseSlot(i)}><small className="sr55-slot-number" style={{color:formationSlotColors[i]}}>{i+1}번</small>{v?<FollowerIcon type={v.type} xp={v.xp} stars={v.stars}/>:<b>＋</b>}<span>{v?FOLLOWER_BY_ID[v.type].name:'빈 슬롯'}</span></button>})}</div></section>)}</div></div><small>{t('formation')}</small></section>{u&&(()=>{const m=FOLLOWER_BY_ID[u.type],v=abilityValues(u),plan=ascensionProgress(p,u.id);return <div className="sr40-detail" style={{'--unit-color':m.hex}}><div className="sr40-detail-head"><FollowerIcon type={u.type} xp={u.xp} stars={u.stars}/><div><strong>{nextLabel(u)}</strong><small>{m.role}</small></div><button aria-label="상세 닫기" onClick={()=>{setSelected('');setTargetSlot(null);setPopover('');}}>×</button></div>{u.xp>0&&<small>{translate('기존 성장 보너스',locale)} +{Math.round(legacyFollowerPower(u.xp)*1000)/10}%</small>}<div className="sr40-metrics"><span>위력 <b>{Math.round(v.strength*100)}%</b></span><span>영역 변환 <b>100%</b></span>{(m.id==='homing'||m.a==='homing'||m.b==='homing')&&<span>유도 <b>{v.homingTurnRate.toFixed(2)} rad/s</b></span>}</div><div className="sr40-actions"><small>{u.stars>=1000?'최대 승천':ascensionLabel('같은 종류 재료 {have}/{need}기',plan)}</small>{btn('승천',()=>ascend(u.id),disabled||!plan.ready)}</div></div>})()}<FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/><div className="sr40-section-title"><strong>보유 부하</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="level">승천순</option><option value="type">능력순</option></select></div>{(p.ascensionStones||Object.values(p.xpTickets).some(Boolean))&&<small>기존 경험치권과 승천 코어는 기록에 보존되며 더 이상 사용되지 않습니다.</small>}{message&&<p role="status">{message}</p>}<nav className="sr40-filters">{[['all','전체']].map(([id,n])=><button key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{n}</button>)}</nav><div className="sr40-grid">{ordered.map(v=><div key={v.id} className="sr54-owned" ref={popover===v.id?anchor:null}>{tile(v,selected===v.id,()=>chooseOwned(v.id),null)}{popover===v.id&&!p.equipped.includes(v.id)&&<div className="sr54-slots" role="group" aria-label={t('pick')}><strong>{t('pick')}</strong><div>{activeSlots.map(i=><button key={i} type="button" data-occupied={!!p.formation[i]} aria-label={t('slot',{slot:i+1,unit:label(p.formation[i])})} title={label(p.formation[i])} onClick={()=>assign(i,v.id)}>{i+1}</button>)}</div></div>}</div>)}</div>{!ordered.length&&<p>표시할 부하가 없습니다.</p>}</>}
+ {tab==='slots'&&<SlotLayouts current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
+  innerShards={p.slot1Shards||0} outerShards={p.slot2Shards||0} outerUnlocked={p.slotOuterUnlocked} unlockTier={SLOT2_DUNGEON_TIER}
+  result={drawnSlot} disabled={disabled} onDraw={layer=>{
    const current=latest.current;if(current.disabled)return;
-   const result=drawFollowerSlot(current.value.growth,Date.now());
-   if(result.id){current.onChange({...current.value,growth:result.growth});setDrawnSlot(result.id);}
- }} onUpgrade={(id,copy,level)=>{
-   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:upgradeFollowerSlot(current.value.growth,id,copy,level,Date.now())});
+   const result=drawRingLayout(current.value.growth,Math.random,Date.now(),layer);
+   if(result.id){current.onChange({...current.value,growth:result.growth});setDrawnSlot({id:result.id,layer});}
+ }} onExchange={(direction,count)=>{
+   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:exchangeSlotShards(current.value.growth,direction,count,Date.now())});
+ }} onDismantle={dismantle} onUpgrade={(id,copy,level,layer)=>{
+   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:upgradeFollowerSlot(current.value.growth,id,copy,level,Date.now(),layer)});
  }} onEquip={(layer,id,copy)=>{
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
    const apply=()=>{const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});};
-   if(equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length)
+   if(equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length&&askConfirm)
     askConfirm('부하 슬롯 교체','이 슬롯에 들어가지 않는 부하는 보유 목록으로 돌아갑니다.',apply,'교체');
    else apply();
  }}/>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
  {tab==='relics'&&<PartsV47 value={value} onChange={onChange} now={now}/>} 
  {tab==='trial'&&<DailyDungeonsV50 value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
- {tab==='collection'&&<><div className="sr40-summary"><strong>부하 도감</strong><span>{p.discoveries.length}/{FOLLOWERS.length} 획득</span></div><progress className="sr40-collection-progress" value={p.discoveries.length} max={FOLLOWERS.length}/><nav className="sr40-filters">{[['all','전체'],['owned','획득'],['locked','미획득']].map(([id,n])=><button key={id} aria-pressed={catalogFilter===id} onClick={()=>setCatalogFilter(id)}>{n}</button>)}</nav><div className="sr40-grid sr50-codex-grid">{FOLLOWERS.filter(m=>catalogFilter==='all'||(catalogFilter==='fusion'?m.a:catalogFilter==='owned'?p.discoveries.includes(m.id):!p.discoveries.includes(m.id))).map(m=><button key={m.id} className="sr40-tile" data-active={catalog===m.id} data-unowned={!p.discoveries.includes(m.id)} style={{'--unit-color':m.hex}} onClick={()=>setCatalog(m.id)}><FollowerIcon type={m.id}/><strong>{m.name}</strong><small>{p.discoveries.includes(m.id)?'✓ 획득':'◇ 미획득'}</small></button>)}</div>{cm&&<div className="sr40-detail" style={{'--unit-color':cm.hex}}><div className="sr40-detail-head"><FollowerIcon type={cm.id}/><div><strong>{cm.name}</strong><small>{p.discoveries.includes(cm.id)?'획득 완료':'미획득'}</small></div><button onClick={()=>setCatalog('')} aria-label="상세 닫기">×</button></div><p>{cm.role}</p><small>{cm.a?'이전 버전에서 획득한 합성형 부하':'획득 경로: 스테이지 첫 클리어 또는 상점 영입'}</small></div>}</>}
+ {tab==='collection'&&<><div className="sr40-summary"><strong>부하 도감</strong><span>{p.discoveries.length}/{FOLLOWERS.length} 획득</span></div><progress className="sr40-collection-progress" value={p.discoveries.length} max={FOLLOWERS.length}/><nav className="sr40-filters">{[['all','전체'],['owned','획득'],['locked','미획득']].map(([id,n])=><button key={id} aria-pressed={catalogFilter===id} onClick={()=>setCatalogFilter(id)}>{n}</button>)}</nav><div className="sr40-grid sr50-codex-grid">{FOLLOWERS.filter(m=>catalogFilter==='all'||(catalogFilter==='fusion'?m.a:catalogFilter==='owned'?p.discoveries.includes(m.id):!p.discoveries.includes(m.id))).map(m=><button key={m.id} className="sr40-tile" data-active={catalog===m.id} data-unowned={!p.discoveries.includes(m.id)} style={{'--unit-color':m.hex}} onClick={()=>setCatalog(m.id)}><FollowerIcon type={m.id}/><strong>{m.name}</strong><small>{p.discoveries.includes(m.id)?'✓ 획득':'◇ 미획득'}</small></button>)}</div>{cm&&<div className="sr40-detail" style={{'--unit-color':cm.hex}}><div className="sr40-detail-head"><FollowerIcon type={cm.id}/><div><strong>{cm.name}</strong><small>{p.discoveries.includes(cm.id)?'획득 완료':'미획득'}</small></div><button onClick={()=>setCatalog('')} aria-label="상세 닫기">×</button></div><p>{cm.role}</p><small>{cm.a?'이전 버전에서 획득한 합성형 부하':'획득 경로: 부하 뽑기 또는 상점 영입'}</small></div>}</>}
 
  </>;
 }

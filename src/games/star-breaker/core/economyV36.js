@@ -1,5 +1,5 @@
 import {normalizeCampaign} from './campaignV30.js';
-import {BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
+import {GACHA_COST,BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
 import {readLabSchedule,labTechLevel} from './labV50.js';
 const HOUR=3600000,MINUTE=60000;
 const PERIOD={gold:MINUTE,bonusGold:5*MINUTE,relic:MINUTE};
@@ -16,7 +16,7 @@ export function productionInfo(raw,now=Date.now()){
 }
 export function claimProduction(raw,now=Date.now()){
  const p=normalizeCampaign(raw),v=productionInfo(p,now);
- p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic;
+ p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic*GACHA_COST;
  p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,v.marks[key]+v.ticks[key]*period]));
  p.growth.timeMark=now;return p;
 }
@@ -49,7 +49,7 @@ export function shopBuyQuantity(raw,id,quantity,target,now=Date.now()){
  if(id==='chosenFollower'&&!BASIC.some(m=>m.id===target))return p;
  switch(id){
   case 'chosenFollower':addFollower(g,target);g.followerRecruited++;break;
-  case 'relic':case 'relicSmall':g.relicTickets+=item.amount*quantity;break;
+  case 'relic':case 'relicSmall':g.relicTickets+=item.amount*quantity*GACHA_COST;break;
   case 'startGold':case 'startGoldLarge':p.consumables={...p.consumables,[id]:Math.max(0,Math.floor(Number(p.consumables?.[id])||0))+quantity};break;
   case 'researchTime':p.labV50={...p.labV50,active:{...p.labV50.active,endsAt:p.labV50.active.endsAt-item.amount*quantity}};break;
   default:return p;
@@ -60,8 +60,10 @@ export function shopBuyQuantity(raw,id,quantity,target,now=Date.now()){
  return p;
 }
 export function shopBuy(raw,id,target,now=Date.now()){return shopBuyQuantity(raw,id,1,target,now);}
+export const nextDungeonGold=p=>p.growth.dungeonStartGold||p.growth.dungeonStartGoldQueue?.[0]||0;
 export function takeBattleSupplies(raw){
- const p=normalizeCampaign(raw),items={...p.consumables},boost={gold:p.growth.dungeonStartGold};p.growth.dungeonStartGold=0;
+ const p=normalizeCampaign(raw),items={...p.consumables},boost={gold:nextDungeonGold(p)};
+ if(p.growth.dungeonStartGold)p.growth.dungeonStartGold=0;else p.growth.dungeonStartGoldQueue.shift();
  for(const id of ['startGoldLarge','startGold']){if(items[id]>0){items[id]--;boost.gold+=shopItem(id).amount;break;}}
  p.consumables=items;return {campaign:p,boost};
 }
@@ -88,8 +90,8 @@ function migrateResearchCurrency(p){
 export function applyTestWallet(raw){
  const p=normalizeCampaign(raw);
  if(TEST_WALLET.enabled&&p.testWalletVersion!==TEST_WALLET.version){
-  if(p.testWalletVersion===1){p.growth.coins+=1_000_000;p.growth.relicTickets+=10_000;}
-  else{p.growth.coins=Math.max(p.growth.coins,TEST_WALLET.gold);p.growth.relicTickets=Math.max(p.growth.relicTickets,TEST_WALLET.relic);}
+  if(p.testWalletVersion===1){p.growth.coins+=1_000_000;p.growth.relicTickets+=10_000*GACHA_COST;}
+  else{p.growth.coins=Math.max(p.growth.coins,TEST_WALLET.gold);p.growth.relicTickets=Math.max(p.growth.relicTickets,TEST_WALLET.relic*GACHA_COST);}
   p.testWalletVersion=TEST_WALLET.version;
  }
  return migrateResearchCurrency(p);

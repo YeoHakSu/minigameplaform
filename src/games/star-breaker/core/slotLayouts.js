@@ -1,7 +1,8 @@
 // One clock cell is 30 degrees, clockwise from twelve o'clock.
-// An item is a single ring, and can be equipped to either ring.
+// Ring inventory is separated by area; layouts share a catalog.
 export const SLOT_COLORS=Object.freeze(['#75a9ed','#e6b96c','#c3a0eb','#63bbb0','#e18a9c','#bbce77']);
 export const START_SLOT_TICKETS=3;
+export const GACHA_COST=50,SLOT2_DUNGEON_TIER=4;
 export const SLOT_GRADES={
  4:{name:'일반',color:'#b6c6d7',cost:200},6:{name:'레어',color:'#77c4f5',cost:320},
  8:{name:'에픽',color:'#c798f4',cost:500},10:{name:'전설',color:'#f7c56d',cost:760},
@@ -33,7 +34,7 @@ export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
 export const slotCopyKey=(id,copy)=>id+':'+copy;
 export const slotMultiplier=level=>1+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
 export const slotUpgradeCost=(item,level)=>slotGrade(item).cost*(1+level);
-export const ringSlotLevel=(growth,layer)=>growth?.slotLevels?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
+export const ringSlotLevel=(growth,layer)=>(layer===1?growth?.outerSlotLevels:growth?.slotLevels)?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
 const byId=new Map(SLOT_LAYOUTS.map(item=>[item.id,item]));
 const classic=['classic-in','classic-out'];
 const previous={
@@ -45,25 +46,46 @@ const TAU=2*Math.PI;
 const count=n=>Number.isFinite(n)?Math.max(0,Math.min(999999,Math.floor(n))):0;
 export const getSlotLayout=id=>byId.get(id);
 export const slotLayoutColor=slot=>SLOT_COLORS[slot];
-export const layoutForRing=(ids,layer)=>getSlotLayout(ids?.[layer])??getSlotLayout(classic[layer]);
+export const layoutForRing=(ids,layer)=>ids?.[layer]===null?null:getSlotLayout(ids?.[layer])??getSlotLayout(classic[layer]);
+const emptyInventory=()=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,0]));
+const inventoryFrom=raw=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,count(raw?.[id])]));
+const levelsFrom=(raw,inventory)=>Object.fromEntries(Object.entries(raw||{}).filter(([key,lv])=>{const m=/^([a-z-]+):(0|[1-9]\d*)$/.exec(key);return m&&Number(m[2])<inventory[m[1]]&&count(lv)>0;}).map(([k,lv])=>[k,Math.min(10,count(lv))]));
 export function normalizeSlotState(raw={}){
- const fresh=!raw.version&&!raw.slotLayout&&!raw.ringLayouts&&!raw.followers?.length&&!raw.equipped?.length;
- const rings=Array.isArray(raw.ringLayouts)?[0,1].map(i=>layoutForRing(raw.ringLayouts,i).id):previous[raw.slotLayout]??(fresh?['starter','twin']:classic);
- const inventory=Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,count(raw.slotInventory?.[id])]));
- const equippedCounts={};
- for(const id of rings)equippedCounts[id]=(equippedCounts[id]||0)+1;
- for(const [id,n] of Object.entries(equippedCounts))inventory[id]=Math.max(n,inventory[id]);
- const copies=rings.map((id,i)=>Math.min(count(raw.ringCopies?.[i]),inventory[id]-1));
- if(rings[0]===rings[1]&&copies[0]===copies[1])copies[1]=copies[0]===0?1:0;
- const slotLevels={};
- for(const [key,level] of Object.entries(raw.slotLevels||{})){
-  const match=/^([a-z-]+):(0|[1-9]\d*)$/.exec(key);
-  if(match&&Number(match[2])<inventory[match[1]]&&count(level)>0)slotLevels[key]=Math.min(10,count(level));
+ const migrated=raw.slotGachaV65===true;
+ const legacy=!!(raw.version||raw.slotLayout||raw.ringLayouts||raw.equipped?.length);
+ const defaultRings=previous[raw.slotLayout]??(legacy?classic:['starter',null]);
+ const inner=getSlotLayout(raw.ringLayouts?.[0])?.id??defaultRings[0];
+ const priorOuter=getSlotLayout(raw.ringLayouts?.[1])?.id??(!migrated?defaultRings[1]:null);
+ const inventory=inventoryFrom(raw.slotInventory),outerInventory=migrated?inventoryFrom(raw.outerSlotInventory):emptyInventory();
+ const levels=levelsFrom(raw.slotLevels,inventory),outerLevels=levelsFrom(raw.outerSlotLevels,outerInventory);
+ let innerCopy=Math.min(count(raw.ringCopies?.[0]),Math.max(0,inventory[inner]-1)),outerCopy=count(raw.ringCopies?.[1]);
+ const outerUsed=!!(raw.formation?.slice?.(3).some(Boolean)||raw.equipped?.length>3||
+   priorOuter&&levels[slotCopyKey(priorOuter,outerCopy)]&&!(priorOuter===inner&&outerCopy===innerCopy));
+ const unlocked=migrated?!!raw.slotOuterUnlocked:count(raw.clears?.[2])>=SLOT2_DUNGEON_TIER||outerUsed||legacy&&!!priorOuter;
+ inventory[inner]=Math.max(1,inventory[inner]);
+ if(!migrated&&priorOuter){
+  if(priorOuter===inner&&outerCopy===innerCopy)outerCopy=innerCopy===0?1:0;
+  outerInventory[priorOuter]=1;
+  if(outerCopy<inventory[priorOuter]){
+   for(let i=outerCopy;i<inventory[priorOuter]-1;i++){const next=levels[slotCopyKey(priorOuter,i+1)];if(next)levels[slotCopyKey(priorOuter,i)]=next;else delete levels[slotCopyKey(priorOuter,i)];}
+   const oldLevel=raw.slotLevels?.[slotCopyKey(priorOuter,outerCopy)];
+   if(count(oldLevel))outerLevels[slotCopyKey(priorOuter,0)]=Math.min(10,count(oldLevel));
+   delete levels[slotCopyKey(priorOuter,--inventory[priorOuter])];
+   if(priorOuter===inner&&innerCopy>outerCopy)innerCopy--;
+  }
+  inventory[inner]=Math.max(1,inventory[inner]);
+  outerCopy=0;
  }
- return {ringLayouts:[...rings],ringCopies:copies,slotInventory:inventory,slotLevels,slotTickets:raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets)};
+ const outer=unlocked?(priorOuter??'starter'):null;
+ if(outer){outerInventory[outer]=Math.max(1,outerInventory[outer]);outerCopy=Math.min(outerCopy,outerInventory[outer]-1);}
+ const shards=v=>Number.isSafeInteger(v)&&v>0?v:0;
+ return {slotGachaV65:true,ringLayouts:[inner,outer],ringCopies:[innerCopy,outer?outerCopy:0],slotInventory:inventory,outerSlotInventory:outerInventory,slotLevels:levels,outerSlotLevels:outerLevels,
+ slotOuterUnlocked:unlocked,slotRewardFocus:unlocked&&raw.slotRewardFocus==='outer'?'outer':'both',
+ slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
+ slotTickets:0};
 }
 export function layoutArcs(ids,layer){
- return layoutForRing(ids,layer).cells.map(([start,length],index)=>({
+ return (layoutForRing(ids,layer)?.cells??[]).map(([start,length],index)=>({
   slot:layer*3+index,start,length,width:length/12,
   lo:start*TAU/12-Math.PI/2,hi:(start+length)*TAU/12-Math.PI/2,angle:length===12?-Math.PI/2:(start+length/2)*TAU/12-Math.PI/2,
  }));

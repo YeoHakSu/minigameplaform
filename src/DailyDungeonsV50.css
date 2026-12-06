@@ -81,3 +81,32 @@
 .sr54-dungeon-row>small{color:var(--sr51-dungeon-accent);font-size:11px;text-align:end;overflow-wrap:anywhere}
 .sr54-dungeon-row:focus-visible{outline:2px solid var(--sr51-dungeon-accent);outline-offset:2px}
 .sr54-dungeon-detail{gap:7px}
+
+/* Reward choices share one compact control; all five combat cards stay level. */
+.sr65-dungeon-focus{min-width:0;margin:0;padding:5px 8px 7px;border:1px solid #517060;border-radius:8px;background:#192b32;display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;color:#eef5fa;font-size:11px}
+.sr65-dungeon-focus>legend{padding-inline:4px;color:var(--sr51-dungeon-accent);font-weight:800}
+.sr65-dungeon-focus>label{display:inline-flex;align-items:center;gap:3px;min-height:26px;cursor:pointer}
+.sr65-dungeon-focus input{margin:0;accent-color:var(--sr51-dungeon-accent)}
+.sr65-dungeon-focus>small{flex-basis:100%;font-size:10px}
+.sr65-dungeon-rewards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1px 7px;align-items:center}
+.sr65-dungeon-rewards>li{display:inline-flex;gap:3px;align-items:center;min-width:0;font-size:11px;line-height:1.2;color:#e4edf8}
+.sr65-dungeon-rewards>li span{min-width:0;overflow-wrap:anywhere}
+.sr65-dungeon-rewards>li>b{font-size:inherit!important;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--sr51-dungeon-accent)}
+.sr65-dungeon-rewards .sr65-dungeon-coins>b{color:#f2dba4}
+.sr65-dungeon-cards{display:grid;grid-auto-rows:1fr;gap:8px;min-width:0}
+.sr50-dungeon-card.sr56-dungeon-card:has(.sr65-dungeon-preview){
+ height:auto;min-height:160px;grid-template-rows:31px minmax(51px,1fr) 34px minmax(23px,auto);
+}
+.sr56-dungeon-card>.sr50-dungeon-tier:has(.sr65-dungeon-preview){
+ grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;column-gap:6px;row-gap:2px;padding:3px 5px;
+}
+.sr56-dungeon-card>.sr50-dungeon-tier:has(.sr65-dungeon-preview):has(select){grid-template-columns:minmax(0,1fr) auto}
+.sr56-dungeon-card .sr50-dungeon-tier:has(.sr65-dungeon-preview)>div:first-child{display:flex;gap:4px;align-items:center}
+.sr56-dungeon-card .sr50-dungeon-tier:has(.sr65-dungeon-preview)>select{width:auto;justify-self:end;min-height:19px;padding-block:1px}
+.sr65-dungeon-preview{grid-column:1/-1;justify-content:start;line-height:1.12}
+.sr65-dungeon-mission{grid-column:1/-1;justify-self:start;line-height:1.15;text-align:start;font-size:10px}
+.sr65-dungeon-sweep{display:inline-flex;margin-inline-start:6px}
+.sr65-dungeon-sweep>li,.sr56-dungeon-notice>small{font-size:10px}
+.sr51-dungeon-outcome-reward>.sr51-facility-icon{flex:none}
+.sr51-dungeon-outcome-reward .sr65-dungeon-rewards{justify-content:center}
+.sr65-dungeon-unlocked{color:#bae7c4;font-size:12px}

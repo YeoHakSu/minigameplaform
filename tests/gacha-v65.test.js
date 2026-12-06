@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {activeLayoutSlots,ringSlotLevel} from '../src/games/star-breaker/core/slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,normalizeGrowth,rewardDungeon,dungeonInfo,drawFollowerEgg,drawRingLayout,drawParts,exchangeSlotShards,dismantleRingLayout,equipSlotLayout} from '../src/games/star-breaker/core/growthV31.js';
+import {takeBattleSupplies} from '../src/games/star-breaker/core/economyV36.js';
+const now=Date.UTC(2026,11,6,12),save=(raw={})=>normalizeGrowth(raw,now);
+
+test('new profile has only ring 1, and v64 migration never loses paid equipped parts or doubles fragments',()=>{
+ const fresh=save();
+ assert.equal(fresh.slotOuterUnlocked,false);assert.deepEqual(fresh.ringLayouts,['starter',null]);
+ assert.deepEqual(activeLayoutSlots(fresh.ringLayouts),[0]);
+ const raw={version:31,slotTickets:5,relicTickets:7,ringLayouts:['full','full'],ringCopies:[1,0],
+  slotInventory:{full:3},slotLevels:{'full:0':4,'full:1':5,'full:2':8},
+  followers:[{id:'pilot',type:'homing'}],equipped:['pilot'],formation:[null,null,null,'pilot']};
+ const migrated=save(raw);
+ assert.equal(migrated.relicTickets,350);assert.equal(migrated.slot1Shards,250);
+ assert.equal(migrated.formation[3],'pilot');assert.deepEqual(migrated.ringCopies,[0,0]);
+ assert.equal(migrated.slotInventory.full,2);assert.equal(migrated.outerSlotInventory.full,1);
+ assert.equal(ringSlotLevel(migrated,0),5);assert.equal(ringSlotLevel(migrated,1),4);
+ assert.equal(migrated.slotLevels['full:1'],8);assert.deepEqual(save(migrated),migrated);
+});
+test('tier four first clear opens ring 2, grants starter and both fragments; no premature draws or exchanges',()=>{
+ const p=save({clears:[0,0,SLOT2_DUNGEON_TIER-1],slot2Shards:90,slotTickets:2});
+ assert.equal(drawRingLayout(p,()=>0,now,1).id,null);
+ assert.equal(exchangeSlotShards(p,'toOuter',1,now).slot1Shards,100);
+ assert.equal(rewardDungeon(p,18,'cannot-sweep',now,true).awarded,false);
+ const result=rewardDungeon(p,18,'first4',now);
+ assert.equal(result.reward.outerUnlocked,true);assert.equal(result.growth.ringLayouts[1],'starter');
+ assert.equal(result.growth.outerSlotInventory.starter,1);
+ assert.equal(result.growth.slot1Shards,113);assert.equal(result.growth.slot2Shards,103);
+ assert.equal(rewardDungeon(result.growth,18,'duplicate',now,true).reward.outerUnlocked,false);
+ assert.equal(drawRingLayout(result.growth,()=>.999,now,1).growth.slot2Shards,53);
+ assert.equal(drawRingLayout(result.growth,()=>.999,now,0).growth.slot2Shards,103);
+});
+test('2-focus carries units at exact 3:1, with manual roundtrip loss and same-ring dismantle only',()=>{
+ let p=save({...save(),slotOuterUnlocked:true,slotRewardFocus:'outer',clears:[0,0,4],slot1Shards:73,slot2Shards:0});
+ for(let i=0;i<3;i++)p=rewardDungeon(p,18,'reward'+i,now+i*86400000,true).growth;
+ assert.equal(p.slot1Shards,73);assert.equal(p.slot2Shards,52);assert.equal(p.slotFocusRemainder,0);
+ p=exchangeSlotShards(p,'toOuter',2,now);assert.equal(p.slot1Shards,67);assert.equal(p.slot2Shards,54);
+ p=exchangeSlotShards(p,'toInner',2,now);assert.equal(p.slot1Shards,69);assert.equal(p.slot2Shards,52);
+ const drawn=drawRingLayout(p,()=>0,now,0).growth;
+ assert.equal(dismantleRingLayout(drawn,'starter',0,now,0).slot1Shards,19);
+ const dismantled=dismantleRingLayout(drawn,'starter',0,now,1);
+ assert.equal(dismantled.slot1Shards,29);assert.equal(dismantled.slot2Shards,52);
+ assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],0);
+});
+test('eggs and keys are independent and cost 50, all three reward curves pay tier plus nine',()=>{
+ const p=save({...save(),followerEggShards:56,relicTickets:55});
+ let d=drawFollowerEgg(p,()=>.9,now);
+ assert.equal(d.received,'homing');assert.equal(d.growth.followerEggShards,6);assert.equal(d.growth.relicTickets,55);
+ assert.equal(drawFollowerEgg(d.growth,()=>0,now).id,null);
+ d=drawParts(d.growth,2,now,()=>0);
+ assert.equal(d.relicTickets,5);assert.equal(d.followerEggShards,6);assert.equal(d.lastPartDraw.count,1);
+ for(const id of [1,3,4]){assert.equal(dungeonInfo(id).amount,10);assert.equal(dungeonInfo(id+45).amount,19);}
+});
+test('new starting gold rewards do not stack on a single battle and earned amounts survive reload',()=>{
+ let p=rewardDungeon(save({clears:[0,0,0,0,9]}),5,'workshop1',now,true).growth;
+ p=rewardDungeon(p,50,'workshop10',now).growth;
+ assert.deepEqual(p.dungeonStartGoldQueue,[30,75]);
+ let r=takeBattleSupplies({growth:p});assert.equal(r.boost.gold,30);
+ r=takeBattleSupplies(r.campaign);assert.equal(r.boost.gold,75);
+ assert.equal(takeBattleSupplies(r.campaign).boost.gold,0);
+});

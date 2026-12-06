@@ -148,7 +148,7 @@ const milestoneNames = parse(`
 경제 전문가|Economy Expert|経済の達人|经济专家|Experto en economía|Expert en économie|Wirtschaftsprofi|Especialista em economia
 보급고 정복|Depot Conqueror|補給庫制覇|征服补给仓库|Conquista del almacén|Conquête du dépôt|Depoteroberer|Conquista do depósito
 연구 기지 정복|Research Base Conqueror|研究基地制覇|征服研究基地|Conquista de la base de investigación|Conquête de la base de recherche|Eroberer der Forschungsbasis|Conquista da base de pesquisa
-보급 기지 정복|Supply Base Conqueror|補給基地制覇|征服补给基地|Conquista de la base de suministros|Conquête de la base de ravitaillement|Eroberer der Versorgungsbasis|Conquista da base de suprimentos
+부하 보급 기지 정복|Follower Supply Base Conqueror|部下補給基地制覇|征服部下补给基地|Conquista de la base de aliados|Conquête de la base de ravitaillement des alliés|Verbündeten-Nachschub erobert|Conquista da base de suprimentos de aliados
 첫 번째 승리|First Victory|初勝利|首场胜利|Primera victoria|Première victoire|Erster Sieg|Primeira vitória
 첫 동료|First Ally|最初の味方|首位友军|Primer aliado|Premier allié|Erster Verbündeter|Primeiro aliado
 성장의 시작|First Steps|成長の始まり|成长的起点|Primeros pasos|Premiers pas|Erste Schritte|Primeiros passos
@@ -201,7 +201,7 @@ Lv.100 부하 6기 보유|Own 6 Lv. 100 allies|Lv.100の味方を6機所持|拥�
 판매 보상 연구 완료|Max out sale reward research|売却報酬の研究を完了|完成出售奖励研究|Completa la investigación de recompensas por venta|Terminez la recherche de gains de vente|Schließe die Verkaufserlösforschung ab|Conclua a pesquisa de recompensas de venda
 유물 보급고 10단계 클리어|Clear Equipment Depot tier 10|装備補給庫の第10段階をクリア|通关装备补给库第10阶|Completa el almacén de equipo de nivel 10|Terminez le niveau 10 du dépôt d’équipement|Schließe Stufe 10 des Ausrüstungsdepots ab|Conclua o nível 10 do depósito de equipamento
 연구 기지 10단계 클리어|Clear Research Base tier 10|研究基地の第10段階をクリア|通关研究基地第10阶|Completa la base de investigación de nivel 10|Terminez le niveau 10 de la base de recherche|Schließe Stufe 10 der Forschungsbasis ab|Conclua o nível 10 da base de pesquisa
-골드 보급 기지 10단계 클리어|Clear Gold Supply Base tier 10|ゴールド補給基地の第10段階をクリア|通关金币补给基地第10阶|Completa la base de suministro de oro de nivel 10|Terminez le niveau 10 de la base de ravitaillement en or|Schließe Stufe 10 der Goldversorgungsbasis ab|Conclua o nível 10 da base de suprimento de ouro
+부하 보급 기지 10단계 클리어|Clear Follower Supply Base tier 10|部下補給基地の第10段階をクリア|通关部下补给基地第10阶|Completa la base de aliados de nivel 10|Terminez le niveau 10 de la base de ravitaillement des alliés|Schließe Stufe 10 des Verbündeten-Nachschubs ab|Conclua o nível 10 da base de suprimentos de aliados
 일반 보스 1기 처치|Defeat one regular boss|通常ボスを1体倒す|击败1个普通首领|Derrota a un jefe normal|Battez un boss normal|Besiege einen normalen Boss|Derrote um chefe comum
 부하 1기 영입|Recruit one ally|味方を1機勧誘|招募1架友军|Recluta a un aliado|Recrutez un allié|Rekrutiere einen Verbündeten|Recrute um aliado
 합계 강화 Lv.50 달성|Reach 50 combined upgrade levels|強化の合計レベル50に到達|强化等级合计达到50|Alcanza 50 niveles totales de mejora|Atteignez 50 niveaux d’amélioration cumulés|Erreiche insgesamt 50 Upgradestufen|Alcance 50 níveis totais de melhoria

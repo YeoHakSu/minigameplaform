@@ -86,7 +86,7 @@ export default class GameEngine {
   setRecruitQueue(next){this.recruitQueue=normalizeQueue(next);for(const v of this.enemies)if(v.reservedRecruit&&v.colorId!==this.recruitQueue[0]){v.reservedRecruit=false;v.recruitShield=0;}return [...this.recruitQueue];}
   get recruitmentUnlocked(){return this.recruitUnlockedAt!==null;}
   hasFeature(f){return f!=='auto'&&this.recruitmentUnlocked;}
-  get availableSpeeds(){return runSpeeds(this.lifeClaims,this.betaMode,this.campaign);}
+  get availableSpeeds(){return runSpeeds(this.lifeClaims,this.betaMode||this.config.publicBetaAllSpeeds,this.campaign);}
   get totalUpgradeLevel(){return totalUpgradeLevel(this.shopLevels);}
   get coreTier(){return Math.floor(this.totalUpgradeLevel/100);}
   get evolutionHpBonus(){return coreEvolutionHp(this.coreTier)*this.hpAchievementFactor*this.hpBuffFactor;}

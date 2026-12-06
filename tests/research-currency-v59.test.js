@@ -11,7 +11,7 @@ test('V59 converts an existing V58 balance 1:1 just once and refunds canceled co
  assert.equal(p.currency,0);assert.equal(p.researchData,0);
  assert.deepEqual(p.researchCurrencyMigratedV59,{points:2_000_125,retiredResearchRefund:220});
  assert.equal(p.growth.coins,2_000_425);
- assert.equal(p.growth.relicTickets,19);assert.equal(p.storageLevel,3);assert.equal(p.permanent.damage,7);
+ assert.equal(p.growth.relicTickets,950);assert.equal(p.storageLevel,3);assert.equal(p.permanent.damage,7);
  assert.equal(p.labV50.cost,undefined);assert.equal(p.labV50.time,5);assert.equal(p.labV50.startGold,4);
  assert.equal(readLabSchedule(p).active,null);assert.equal(readLabSchedule(p).queued,null);
  assert.deepEqual(applyTestWallet(JSON.parse(JSON.stringify(p))),p);

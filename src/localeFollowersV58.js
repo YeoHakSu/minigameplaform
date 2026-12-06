@@ -17,3 +17,13 @@ export const followerEconomyRows=[
  ['부하 정비 전문가','Follower maintenance expert','部下整備の専門家','部下维护专家','Especialista en mantenimiento de seguidores','Spécialiste de la maintenance des acolytes','Experte für Gefolgswartung','Especialista em manutenção de seguidores'],
  ['부하 분해 20회','Dismantle 20 followers','部下を20回解体','分解 20 名部下','Desmantela 20 seguidores','Démanteler 20 acolytes','20 Gefolgsleute zerlegen','Desmonte 20 seguidores'],
 ];
+
+followerEconomyRows.push(
+ ['부하 영역','Follower ring','部下領域','部下区域','Anillo de aliados','Anneau des acolytes','Gefolgsring','Anel de seguidores'],
+ ['2번 영역 잠김','Ring 2 locked','第2領域ロック中','2区未解锁','Anillo 2 bloqueado','Anneau 2 verrouillé','Ring 2 gesperrt','Anel 2 bloqueado'],
+ ['부하 뽑기','Draw a follower','部下抽選','抽取部下','Sortear aliado','Tirer un acolyte','Gefolgsmann ziehen','Sortear seguidor'],
+ ['부하 알 조각','Follower egg fragments','部下の卵のかけら','部下蛋碎片','Fragmentos de huevo','Fragments d’œuf','Ei-Fragmente','Fragmentos de ovo'],
+ ['부하 뽑기 · 조각 {count}개','Draw a follower · {count} fragments','部下抽選・かけら{count}個','抽取部下 · {count}枚碎片','Sortear aliado · {count} fragmentos','Tirer un acolyte · {count} fragments','Gefolgsmann ziehen · {count} Fragmente','Sortear seguidor · {count} fragmentos'],
+ ['획득 경로: 부하 뽑기 또는 상점 영입','Source: follower draws or shop recruitment','入手方法：部下抽選またはショップで雇用','获取途径：抽取部下或商店招募','Se consigue por sorteo o en la tienda.','Obtention : tirage ou recrutement en boutique.','Erhältlich per Ziehung oder im Laden.','Obtido por sorteio ou recrutamento na loja.'],
+ ['일반 스테이지는 전투력을 시험하는 곳입니다. 부하 재료는 일일 던전에서 얻습니다.','Test your build in campaign stages. Find follower materials in daily dungeons.','通常ステージで編成を試せます。部下素材はデイリーダンジョンで入手。','普通关卡用于测试战力。部下材料可在每日地牢获得。','Prueba tu equipo en la campaña. Consigue materiales de aliados en las mazmorras diarias.','Testez votre équipe en campagne. Trouvez des matériaux d’acolytes dans les donjons quotidiens.','Teste deine Aufstellung in der Kampagne. Gefolgsmaterial gibt es in täglichen Dungeons.','Teste sua formação na campanha. Os materiais de seguidores vêm das masmorras diárias.'],
+);

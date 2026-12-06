@@ -23,7 +23,7 @@ test('pay exact total and reject over-budget, invalid quantity/color and daily e
  }
  assert.equal(shopMaxBuy(p,'relic',now),1);
  const next=shopBuyQuantity(p,'relic',1,null,now);
- assert.equal(next.growth.coins,800);assert.equal(next.growth.relicTickets,100);
+ assert.equal(next.growth.coins,800);assert.equal(next.growth.relicTickets,5000);
  assert.equal(shopUsed(next,'relic',now),1);assert.equal(shopMaxBuy(next,'relic',now),0);
  assert.equal(shopMaxBuy(base(999_999_999),'startGold',now),MAX_SHOP_QUANTITY);
 });
@@ -41,6 +41,6 @@ test('one exact basic follower per KST day and other deterministic rewards scale
  next=shopBuyQuantity(next,'chosenFollower',1,'red',before+1000);
  assert.deepEqual(next.growth.followers.map(v=>v.type),['homing','red']);
  next=shopBuyQuantity(next,'relic',1,null,before+1000);
- assert.equal(next.growth.relicTickets,100);
+ assert.equal(next.growth.relicTickets,5000);
  assert.equal(next.growth.coins,6900);
 });

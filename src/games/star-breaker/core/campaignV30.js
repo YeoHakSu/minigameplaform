@@ -1,4 +1,4 @@
-import {BASIC,addFollower,FOLLOWERS,FUSIONS,normalizeGrowth,applyBattleProgress,rewardDungeon,collectTime,dungeonInfo,RELIC_LAB,normalizeRelicLab} from './growthV31.js';
+import {FOLLOWERS,FUSIONS,normalizeGrowth,applyBattleProgress,rewardDungeon,collectTime,dungeonInfo,RELIC_LAB,normalizeRelicLab} from './growthV31.js';
 import { normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 // Persistent progression, stage difficulty, and attack module definitions.
 export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=true;
@@ -28,8 +28,9 @@ export const dayKey=now=>new Date(now+9*3600000).toISOString().slice(0,10),weekK
 export function finishCampaign(raw,run,now=Date.now(),random=Math.random){
  const p=normalizeCampaign(raw);if(!run?.id||p.rewarded.includes(run.id)||run.trialId&&!run.won)return p;p.growth=applyBattleProgress(p.growth,run.growthRun,now);
  const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=stageLimit(p);
- const clearGold=won&&!trial?20+stage*5+(newClear?30+stage*2:0):0,tickets=0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
- if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;}if(!trial)p.growth.coins+=clearGold+Math.floor(kills/5)+bosses*3;if(won&&!trial){if(newClear){const type=BASIC[Math.max(0,Math.min(BASIC.length-1,Math.floor(random()*BASIC.length)))].id;addFollower(p.growth,type);p.growth.followerRecruited++;p.firstClearFollower={runId:run.id,stage,type};}}
+ const clearGold=won&&!trial?(newClear?12:5):0,tickets=0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
+ if(won&&trial){const d=rewardDungeon(p.growth,run.trialId,run.id,now);p.growth=d.growth;if(d.awarded)p.lastDungeonReward=d.reward;}
+ if(!trial)p.growth.coins+=clearGold;
  const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0)});
  return {...p,selectedStage:trial?p.selectedStage:stageNumber(stage+(won?1:0)),clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,tickets:p.tickets+tickets,xp:p.xp+xp,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
 }

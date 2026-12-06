@@ -1,7 +1,7 @@
 import {localized,translate} from './i18n.jsx';
 import React,{useEffect,useRef,useState} from 'react';
-import {PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects,equipmentOptions,equipmentAscensionPreview,ascendEquipment} from './games/star-breaker/core/growthV31.js';
-import {createEquipmentDrawLoop,sortEquipmentEntries} from './equipmentDrawV50.js';
+import {GACHA_COST,PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects,equipmentOptions,equipmentAscensionPreview,ascendEquipment} from './games/star-breaker/core/growthV31.js';
+import {availableEquipmentDraws,createEquipmentDrawLoop,sortEquipmentEntries} from './equipmentDrawV50.js';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import './EquipmentStorageV50.css';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
@@ -57,7 +57,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   onDue(next){setDue(next);},
   onBatch(at){
    const current=normalizeGrowth(latest.current.value.growth,at);
-   if(!current.relicTickets)return false;
+   if(current.relicTickets<GACHA_COST)return false;
    const next=drawParts(current,relicLabEffects(current.relicLab).batch,at);
    if(!next.lastPartDraw?.count)return false;
    const oldIds=new Set(current.partInventory.flatMap(items=>items.map(item=>item.id)));
@@ -65,7 +65,7 @@ function PartsV47({locale='ko',value,onChange,now}){
    const novel=retained.find(({item})=>!current.partDiscoveries.includes(item.key)),shown=novel||retained[0];
    setReveal({at,icon:shown?PARTS[shown.slot][0]:null,novel:!!novel});
    saveGrowth(next);
-   return next.relicTickets>0;
+   return next.relicTickets>=GACHA_COST;
   }
  });
  useEffect(()=>()=>loop.current.stop(false),[]);
@@ -101,13 +101,13 @@ function PartsV47({locale='ko',value,onChange,now}){
  const requestDraw=()=>{
   if(loop.current.isRunning()){loop.current.stop();setReveal(null);return;}
   const current=normalizeGrowth(latest.current.value.growth);
-  if(!current.relicTickets)return;
+  if(current.relicTickets<GACHA_COST)return;
   const ids=lowQualityEquipmentIds(current);
   if(ids.length){setPreviewChanged(false);setSalePreview(ids);}else loop.current.start();
  };
  const confirmSale=()=>{
   const current=normalizeGrowth(latest.current.value.growth),ids=lowQualityEquipmentIds(current);
-  if(!current.relicTickets){closeSale();return;}
+  if(current.relicTickets<GACHA_COST){closeSale();return;}
   const preview=new Set(salePreview);
   if(ids.length!==preview.size||ids.some(id=>!preview.has(id))){setPreviewChanged(true);setSalePreview(ids);return;}
   const result=sellLowQualityEquipment(current,ids);
@@ -123,7 +123,7 @@ function PartsV47({locale='ko',value,onChange,now}){
  const entries=sortEquipmentEntries(p.partInventory[slot],active,sort,(a,b)=>translate(options[a.key][1],locale).localeCompare(translate(options[b.key][1],locale),locale));
  const mounted=PARTS.flatMap((part,i)=>{const item=p.partInventory[i].find(x=>x.id===p.partEquipped[i]);return item?[{part,item,i}]:[];});
  const mountedParts=new Map(mounted.map(({i,item})=>[i,item]));
- const batch=Math.min(lab.batch,p.relicTickets);
+ const batch=availableEquipmentDraws(p.relicTickets,lab.batch);
  const latestItems=result?.count?result.items?.filter(it=>PARTS[it.slot]&&options[it.key])||[]:[];
  const selectSlot=i=>{setSlot(i);setShowRecent(false);};
  return <div className="sr50-equipment sr51-equipment">
@@ -151,7 +151,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   </section>
 
   <div className="sr51-gear-bottom">
-   <small className="sr54-gear-tickets"><FacilityIconV51 kind="ticket" size={17}/><span>장비 뽑기권</span><b>{format(p.relicTickets)}</b></small>
+   <small className="sr54-gear-tickets"><FacilityIconV51 kind="ticket" size={17}/><span>장비 열쇠 조각</span><b>{format(p.relicTickets)}</b><span className="sr65-gear-fragment-cost">{translate('1회 '+format(GACHA_COST)+'개',locale)}</span></small>
    <div className="sr51-gear-controls sr55-gear-controls">
     <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':running?'charging':'idle'} data-new-ability={!!reveal?.novel}><DrawCrate key={reveal?.at??'ready'} reveal={reveal}/><span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</b></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><Pic name="settings"/></button>
@@ -186,7 +186,7 @@ function PartsV47({locale='ko',value,onChange,now}){
      <label><span>기준 품질</span><strong>{'품질 '+fmt(p.partSaleQuality,locale)+' 미만'}</strong><input aria-label="기준 품질" type="range" min="1" max="100" value={p.partSaleQuality} onChange={e=>saveGrowth({...p,partSaleQuality:Number(e.target.value)})}/></label>
      <small>능력 종류 무관 · 보관 초과 시 미장착 최저 품질 판매</small><small>{ascText('protect')}</small>
     </div>:<section className="sr51-gear-modal-pane" aria-label="능력·확률 정보">
-     <small>장비 뽑기권은 분당 1장, 최대 24시간까지 쌓입니다.</small>
+     <small>장비 열쇠 조각은 일일 던전, 상점, 기지 생산으로 얻습니다.</small>
      <small>{'8부위 각각 12.5% · 10능력 각각 10% · 품질 '+lab.quality+'~100%'}</small>
      {PART_OPTIONS.map(([id,name,max,desc])=><div key={id} className="sr51-gear-record sr54-gear-odds-row"><strong><span>{name}</span>{' · '+fmt(100/PART_OPTIONS.length,locale)}</strong><small><span>{'최대 '+fmt(max,locale)}</span>{' · '}<span>{desc}</span></small></div>)}
     </section>}

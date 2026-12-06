@@ -7,7 +7,7 @@ test('all accrued base production credits both balances once with no lost partia
  const p={growth:{coins:100,relicTickets:3,timeMark:now-155000},production:{gold:now-155000,relic:now-155000,bonusGold:now-155000}};
  assert.deepEqual(productionInfo(p,now).amount,{gold:2,relic:2});
  const q=claimProduction(p,now);
- assert.equal(q.growth.coins,102);assert.equal(q.growth.relicTickets,5);
+ assert.equal(q.growth.coins,102);assert.equal(q.growth.relicTickets,250);
  assert.deepEqual(productionInfo(q,now).amount,{gold:0,relic:0});
  assert.deepEqual(productionInfo(q,now+25000).amount,{gold:1,relic:1});
 });
@@ -19,7 +19,7 @@ test('new shop bundles charge once and remain useful for existing progression',(
  assert.equal(q.growth.coins,1760);
  assert.equal(shopBuyQuantity(q,'researchTime',1,null,now).growth.coins,1760);
  const r=shopBuyQuantity(q,'relicSmall',1,null,now);
- assert.equal(r.growth.relicTickets,25);
+ assert.equal(r.growth.relicTickets,1250);
  const s=shopBuyQuantity({...r,consumables:{startGold:1}},'startGoldLarge',1,null,now);
  const first=takeBattleSupplies(s);
  assert.equal(first.boost.gold,300);
