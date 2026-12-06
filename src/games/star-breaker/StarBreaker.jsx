@@ -1,5 +1,5 @@
 import {activeLayoutSlots} from './core/slotLayouts.js';
-import UpgradeOrderV62,{useUpgradeOrder} from './UpgradeOrderV62.jsx';
+import UpgradeOrderV62,{useUpgradeOrder,useAutoUpgradeEnabled} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference} from './core/bossAutoPreferenceV67.js';
 import {orderedUpgradeItems,upgradePlanDecision} from './core/upgradeOrderV61.js';
 import {DungeonIdentityV51,DungeonCombatHudV64,DungeonOutcomeV51} from '../../DungeonThemeV51.jsx';
@@ -37,6 +37,7 @@ const AUTO_BOSS_GUIDE = '잘하셨습니다! 두 번째 보스를 소환했습�
 
 const INTRO='슈퍼 러시는 본체를 지키는 디펜스 게임입니다. 적을 처치해 본체를 강화하세요. 보스 7마리를 모두 잡으면 스테이지를 클리어합니다.';
 const AUTO_SUMMON_INTRO='보스 자동 소환을 켜면 보스가 없을 때 다음 보스를 자동으로 부릅니다. 처음에는 꺼져 있습니다.';
+const AUTO_UPGRADE_INTRO='자동 강화는 상단의 강화 순서 설정에서 켤 수 있습니다. 켜면 저장한 순서대로 강화합니다.';
 const ONBOARDING=[
  '화면을 누른 채 움직이면 원하는 방향으로 수동 조준할 수 있습니다.',
  '전투 골드로 본체를 강화할 수 있습니다. 하단에서 강화 한 번을 해보세요.',
@@ -109,9 +110,11 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const [upgradeOrderOpen,setUpgradeOrderOpen]=useState(false);
   const [upgradeOrder,saveUpgradeOrder]=useUpgradeOrder();
   const sortedShop=orderedUpgradeItems(availableShop(shop),upgradeOrder.map(step=>step.id));
-  const [autoUpgradeOn,setAutoUpgradeOn]=useState(false),[autoProgress,setAutoProgress]=useState(null);
-  const autoRunning=useRef(false),autoTick=useRef(null),nextAutoTick=useRef(0),lastAutoSummary=useRef('');
-  const stopAutoUpgrade=()=>{autoRunning.current=false;setAutoUpgradeOn(false);};
+  const [autoUpgradeOn]=useAutoUpgradeEnabled(),[autoProgress,setAutoProgress]=useState(null);
+  const autoTick=useRef(null),nextAutoTick=useRef(0),lastAutoSummary=useRef('');
+  const [restartOpen,setRestartOpen]=useState(false),[restartBusy,setRestartBusy]=useState(false),[restartError,setRestartError]=useState('');
+  const restartLock=useRef(false),menuLayerRef=useRef(null);
+  menuLayerRef.current=restartOpen?'restart':upgradeOrderOpen?'upgrade':null;
   const [fleet, setFleet] = useState([]);
   const [storage,setStorage]=useState(Array(4).fill(null)),[storageSelected,setStorageSelected]=useState(-1);
   const [rainbow,setRainbow]=useState(0),[dragGhost,setDragGhost]=useState(null),[tutorial,setTutorial]=useState('');
@@ -141,7 +144,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const resumeRef=useRef(resumeData),lastSave=useRef(0),lastProfile=useRef(""),profileBest=useRef(profile.best||0),resultRecorded=useRef(false),runKey=useRef(null);
   const saveRef=useRef(onSave);saveRef.current=onSave;
   const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current({campaignTrial:e.campaignTrial,growthRun:e.growthRun})).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
-  const exitOpenRef=useRef(false);const requestExit=()=>{if(exitBusy.current)return;if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setBetaAchievementsOpen(false);setExitOpen(true);}else onExit();};
+  const exitOpenRef=useRef(false);const requestExit=()=>{if(exitBusy.current||restartLock.current)return;if(restartOpen){setRestartOpen(false);return;}if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setBetaAchievementsOpen(false);setExitOpen(true);}else onExit();};
   const closeExit=()=>{if(exitBusy.current)return;exitOpenRef.current=false;setExitOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setManualPause(false);setDetailOpen(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions&&!e.state.gameOver){if(guideReading.current||guideAction.current){e.pause();e.planning=!guideReading.current;}else e.resume();}}};
   const exitBusy=useRef(false),[savingExit,setSavingExit]=useState(false);
   const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave({campaignTrial:e.campaignTrial,growthRun:e.growthRun});}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}(trialId?(onDungeonExit||onExit):onExit)();};
@@ -278,14 +281,14 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const [gameOver, setGameOver] = useState(false);
   const togglePause=()=>{const e=engineRef.current;if(guideReading.current||guideAction.current||!e?.running||e.state.gameOver||fleetGuide||exitOpen||menuOpen||rewardOptions||detailOpen)return;if(manualPause){setManualPause(false);e.planning=false;e.resume();}else if(!e.state.paused){aimPointer.current=null;e.manualAim=false;e.pause();e.planning=false;setManualPause(true);safeSave();}};
   const openMenu=()=>{const e=engineRef.current;if(guideReading.current||guideAction.current||!e?.running||e.state.gameOver||fleetGuide||rewardOptions||detailOpen)return;e.pause();e.planning=false;setMenuOpen(true);};
-  const closeMenu=()=>{setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions)e.resume();}};
+  const closeMenu=()=>{setRestartOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions)e.resume();}};
   const openBattleUpgradeOrder=()=>{const e=engineRef.current;if(guideReading.current||guideAction.current||!e?.running||e.state.paused||e.state.gameOver||fleetGuide||rewardOptions||detailOpen||exitOpen)return;e.pause();e.planning=false;setMenuOpen(true);setUpgradeOrderOpen(true);};
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   const lastBack=useRef({time:0,source:''});
   const handleBack=source=>{const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};exitRef.current();};
   fullExitHandler.current=()=>{if(started){fullLost.current=true;handleBack('fullscreen');}};
-  useEffect(()=>{if(!started)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
+  useEffect(()=>{if(!started)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&menuLayerRef.current==='upgrade')return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
   const [autoReward,setAutoReward]=useState(false),[rewardSeconds,setRewardSeconds]=useState(1);const [selectedReward,setSelectedReward]=useState(null);const rewardSelectionLock=useRef(false);const chooseReward=(id,automatic=false)=>{const e=engineRef.current;if(rewardSelectionLock.current||!e?.rewardOptions?.includes(id))return;rewardSelectionLock.current=true;setSelectedReward({id,automatic});setTimeout(()=>{if(engineRef.current!==e){rewardSelectionLock.current=false;setSelectedReward(null);return;}if(e.chooseReward(id)){setRewardOptions(null);setManualPause(false);e.planning=false;setHp(Math.ceil(e.player.hp));setMaxHp(Math.ceil(e.player.maxHp));setShop(e.getShop());syncFleet(e);syncLife(e);if(!exitOpen&&!fleetGuide)e.resume();safeSave();}rewardSelectionLock.current=false;setSelectedReward(null);},150);};
   const [rewardPriority,setRewardPriority]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('star-rush-reward-priority')||'[]');return [0,1,2].map(i=>Object.hasOwn(BOSS_BUFFS,a[i])?a[i]:'');}catch{return ['','',''];}});const [priorityPicker,setPriorityPicker]=useState(null);const priorityRef=useRef(rewardPriority);priorityRef.current=rewardPriority;const changePriority=(i,id)=>{const next=rewardPriority.map((v,j)=>j===i?id:id&&v===id?'':v);setRewardPriority(next);try{localStorage.setItem('star-rush-reward-priority',JSON.stringify(next));}catch{}};const rewardChooseRef=useRef(chooseReward);rewardChooseRef.current=chooseReward;const rewardKey=rewardOptions?.join('|')||'';
   useEffect(()=>{setRewardSeconds(1);if(!started||!autoReward||!rewardKey||exitOpen||priorityPicker!==null)return;let left=1;const timer=setInterval(()=>{if(document.hidden)return;left--;setRewardSeconds(left);if(left<=0){clearInterval(timer);const opts=engineRef.current?.rewardOptions;if(opts?.length)rewardChooseRef.current(priorityRef.current.find(id=>opts.includes(id))||opts[Math.floor(Math.random()*opts.length)],true);}},1000);return()=>clearInterval(timer);},[started,autoReward,rewardKey,exitOpen,priorityPicker]);useEffect(()=>{setPriorityPicker(null);},[rewardKey]);
@@ -324,9 +327,9 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   }, [started]);
 
   const supplyUsed=useRef(false);
-  const startGame = (event) => {
+  const startGame = (event,{restart=false,savedProfile=null}={}) => {
     event?.preventDefault?.();
-    if (startLockRef.current || (started&&!gameOver)) return;
+    if (startLockRef.current || (started&&!gameOver&&!restart)) return;
     startLockRef.current = true;
     if (engineRef.current) {
       engineRef.current.destroy();
@@ -335,11 +338,12 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     const canvas = canvasRef.current;
     if (!canvas) { startLockRef.current = false; return; }
 
-    const testProfile={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS};if(betaMode){betaProfileRef.current=testProfile;setBetaProfile(testProfile);setBetaAchievementsOpen(false);}const runProfile=betaMode?testProfile:profile;
+    const testProfile={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS};if(betaMode){betaProfileRef.current=testProfile;setBetaProfile(testProfile);setBetaAchievementsOpen(false);}const runProfile=betaMode?testProfile:(savedProfile||profile);
     const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS,campaignStage:stageNumber,campaignTrial:trialId,campaign:runProfile.campaign,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
 
     engineRef.current = engine;engine.locale=locale;
-    stopAutoUpgrade();setAutoProgress(null);lastAutoSummary.current='';
+    nextAutoTick.current=0;setAutoProgress(null);lastAutoSummary.current='';
+    aimPointer.current=null;clearTimeout(toastTimer.current);setLockToast('');setSelectedReward(null);setPriorityPicker(null);
     setSpeed(engine.setSpeed(1));setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setControlsCollapsed(false);
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
@@ -350,11 +354,13 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
     engine.autoBossSummon=false;
     if(!trialId&&!firstGuide)engine.autoBossSummon=readBossAutoPreference();
-    if(!continuing&&!trialId&&battleBoost&&!supplyUsed.current){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
+    if(!continuing&&!trialId&&battleBoost&&(restart||!supplyUsed.current)){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
     engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setRewardOptions(engine.rewardOptions);setLevel(engine.state.level);setXpProgress(engine.state.xp/engine.state.xpToNextLevel);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
+    setBossCountdown(!trialId&&engine.bossSpawnCount<7?Math.max(0,engine.nextBossTime-engine.state.elapsedTime):null);
+    setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
     setScore(engine.state.score);
     setKills(engine.state.kills);
     setHp(Math.ceil(engine.player.hp));
@@ -373,13 +379,27 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     if(firstGuide){
       try{localStorage.setItem('super-rush-v59-tutorial-seen','1');}catch{}
       presentGuideMessage(INTRO);
-      tutorialQueue.current=[...ONBOARDING.slice(1,4),AUTO_SUMMON_INTRO,...ONBOARDING.slice(4)].map(msg=>({msg,duration:3000,interactive:true}));
+      tutorialQueue.current=[...ONBOARDING.slice(1,4),AUTO_SUMMON_INTRO,...ONBOARDING.slice(4),AUTO_UPGRADE_INTRO].map(msg=>({msg,duration:3000,interactive:true}));
     }
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
-    setResult(null);setExitOpen(false);setDetailOpen(false);
+    setResult(null);setRestartOpen(false);setRestartError('');setExitOpen(false);setDetailOpen(false);
     startLockRef.current=false;
+  };
+
+  const confirmRestart=async()=>{
+    const engine=engineRef.current;
+    if(trialId||!restartOpen||restartLock.current||!engine?.running||engine.state.gameOver)return;
+    restartLock.current=true;setRestartBusy(true);setRestartError('');
+    try{
+      const savedProfile=await saveRef.current?.({campaignTrial:0,growthRun:engine.growthRun});
+      if(engineRef.current===engine)startGame(null,{restart:true,savedProfile});
+    }catch{
+      setRestartError('저장 실패 · 다시 시도하세요.');
+    }finally{
+      restartLock.current=false;setRestartBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -410,19 +430,13 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const canAutoUpgrade=(engine)=>Boolean(engine?.running&&!engine.state.gameOver&&!engine.state.paused&&
     !engine.planning&&!engine.rewardOptions&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&
     !guideReading.current&&!guideAction.current&&(!guided||guideSkipped.current)&&!document.hidden);
-  const toggleAutoUpgrade=()=>{
-    if(autoRunning.current){stopAutoUpgrade();setAutoProgress(null);return;}
-    if(!canAutoUpgrade(engineRef.current))return;
-    if(!upgradeOrder.length){showLock('자동 강화 플랜을 먼저 설정해 주세요.',true);return;}
-    autoRunning.current=true;nextAutoTick.current=0;lastAutoSummary.current='';setAutoProgress(null);setAutoUpgradeOn(true);
-  };
+  useEffect(()=>{nextAutoTick.current=0;lastAutoSummary.current='';setAutoProgress(null);},[autoUpgradeOn,upgradeOrder]);
   autoTick.current=engine=>{
     const now=performance.now();
-    if(!autoRunning.current||!canAutoUpgrade(engine)||now<nextAutoTick.current)return;
+    if(!autoUpgradeOn||!canAutoUpgrade(engine)||now<nextAutoTick.current)return;
     nextAutoTick.current=now+200;
     const decision=upgradePlanDecision(upgradeOrder,engine.getShop(),engine.gold);
     if(decision.kind==='buy')engine.buyUpgrade(decision.item.id);
-    else if(decision.kind==='done')stopAutoUpgrade();
     const {kind,index,step,item,skipped}=decision;
     const summary={kind,index,step,level:step?engine.shopLevels[step.id]:null,cost:kind==='wait'?item.cost:null,skipped};
     const signature=JSON.stringify(summary);
@@ -458,7 +472,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
       // V43 no persistent collection UI or collection profile writes.
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=30000){lastSave.current=Date.now();safeSave();}
       if (engine.state.gameOver) {
-        stopAutoUpgrade();
+        setRestartOpen(false);
         setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setFleetGuide(false);setGuidePlaying(false);cancelDiscard();cancelMerge();setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
         if(!resultRecorded.current){
           resultRecorded.current=true;
@@ -565,24 +579,23 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
           <div className="v55-gold-focus" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,padding:'5px 10px',margin:'2px 8px',borderRadius:9,background:'rgba(255,193,64,.10)',border:'1px solid rgba(255,193,64,.45)',color:'#ffdc73',fontVariantNumeric:'tabular-nums'}}><span style={{fontSize:11,fontWeight:700}}>◆ GOLD</span><strong style={{fontSize:23,lineHeight:1.15,color:'#ffe18a',textShadow:'0 0 9px rgba(255,193,64,.35)'}}>{goldParts.map(({ type, value }, index) => (
               <span key={index} style={hideGoldFraction && (type === 'decimal' || type === 'fraction') ? {visibility:'hidden'} : undefined}>{value}</span>
             ))}</strong><small style={{fontSize:11,color:'#e5c87b'}}>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:2})}/s</small></div><div className="fleet-control-tabs v40-tabs v42-tabs"><span style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,minWidth:0}}><span>⚡ 강화 {shop.reduce((n,v)=>n+(v.level||0),0)}{recruitUnlocked&&<> · 장착 {fleet.length} / 활성 슬롯 {activeLayoutSlots(engineRef.current?.campaign?.growth?.ringLayouts).length}</>}</span></span><small className="v54-unlock" style={{color:'#b5cbe3'}}>강화 상한 Lv.{Math.max(10,...shop.map(item=>item.max))}</small>
-            {started&&(!guided||guideSkipped.current)&&<button type="button" className="sr63-auto-upgrade" aria-pressed={autoUpgradeOn} disabled={!autoUpgradeOn&&!canAutoUpgrade(engineRef.current)} onClick={toggleAutoUpgrade}><span>자동 강화</span> <strong>{autoUpgradeOn?'ON':'OFF'}</strong></button>}
           </div>
-          {started&&autoProgress&&<div className="sr63-auto-progress" role="status" aria-live="polite">
-            {autoProgress.kind==='done'?<strong>플랜 완료</strong>:<span>{autoProgress.index+1}. {SHORT_UPGRADE_NAMES[autoProgress.step.id]} Lv.{autoProgress.level} / {autoProgress.step.target}{autoProgress.kind==='wait'&&<> · <b>골드 대기</b> ◆ {autoProgress.cost.toLocaleString(locale)}</>}</span>}
+              {started&&autoUpgradeOn&&autoProgress&&<div className="sr63-auto-progress" role="status" aria-live="polite">
+            {autoProgress.kind==='done'?<strong>{upgradeOrder.length>autoProgress.skipped.length?'플랜 완료':'자동 강화 플랜을 먼저 설정해 주세요.'}</strong>:<span>{autoProgress.index+1}. {SHORT_UPGRADE_NAMES[autoProgress.step.id]} Lv.{autoProgress.level} / {autoProgress.step.target}{autoProgress.kind==='wait'&&<> · <b>골드 대기</b> ◆ {autoProgress.cost.toLocaleString(locale)}</>}</span>}
             {autoProgress.skipped.length>0&&<small><b>도달 불가</b> · {autoProgress.skipped.map(step=><span key={step.index}>{step.index+1}. {SHORT_UPGRADE_NAMES[step.id]} Lv.{step.target} </span>)}</small>}
           </div>}
           {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-onboarding-focus={tutorial===ONBOARDING[1]||undefined} style={{paddingBottom:12}} role="group" aria-label="빠른 강화"><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}
 .v48-compact-orb[data-guide=true]::after{content:'';position:absolute;inset:-4px;border:2px solid #ffdf82;border-right-color:transparent;border-bottom-color:#ffbd5260;border-radius:50%;box-shadow:0 0 7px #ffce65a0;pointer-events:none;animation:upgrade-guide-orbit 1.1s linear infinite;z-index:2}
 @media(prefers-reduced-motion:reduce){.v48-compact-orb[data-guide=true]::after{animation:none;border-color:#ffdf82}}
-`}</style>{sortedShop.map(item=><button type="button" key={item.id} className="v48-compact-button" aria-label={item.name+' Lv.'+item.level+' · '+item.level+'/'+item.max+' · 터치 강화'} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onClick={()=>{if(buyUpgrade(item.id))safeSave();}}><span className="v48-compact-orb" data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span>{item.locked&&<span className="v48-lock">🔒</span>}</span><span className="v48-compact-name" style={{fontSize:11}}>{SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small>{controlMode===1&&<small>{item.capped?'MAX':'Lv.'+item.level+' · '}{!item.capped&&<><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></>}</small>}</button>)}</div>}
+`}</style>{sortedShop.map(item=><button type="button" key={item.id} className="v48-compact-button" aria-label={item.name+' Lv.'+item.level+' · '+item.level+'/'+item.max+' · 터치 강화'} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onClick={()=>{if(buyUpgrade(item.id))safeSave();}}><span className="v48-compact-orb" data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span>{item.locked&&<span className="v48-lock">🔒</span>}</span><span className="v48-compact-name" style={{fontSize:11}}>{SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small>{controlMode===1&&<small>{item.capped?'Lv.'+item.max+' MAX':'Lv.'+item.level+' · '}{!item.capped&&<><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></>}</small>}</button>)}</div>}
           <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
         <section data-onboarding-focus={tutorial===ONBOARDING[1]||undefined} className={`command-dock ${recruitUnlocked?"":"early-upgrades"}`} aria-label="실시간 강화">
           <div className="command-caption"><strong>강화</strong></div>
           <div className="v39-console">
             <img className="v39-art" src="/upgrade-cockpit.svg" alt="" draggable="false"/>
-            {sortedShop.map((item,i,arr)=>{const split=Math.ceil(arr.length/2),left=i<split,n=left?split:arr.length-split,j=left?split-1-i:i-split,f=n>1?j/(n-1):.5;const selected=(sortedShop.find(v=>v.id===upgradeChoice)||arr[0])?.id===item.id;return <button key={item.id} className="v39-orb" ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:"translate(-50%,-50%) scale(1)"},{transform:"translate(-50%,-50%) scale(1.2)",offset:.45},{transform:"translate(-50%,-50%) scale(1)"}],{duration:200,easing:"ease-out"});}}} onContextMenu={ev=>ev.preventDefault()} style={{left:(50+(left?-1:1)*(24+20*f))+'%',top:(14+68*f)+'%'}} aria-label={`${item.name} Lv.${item.level}`} data-locked={item.locked?'true':undefined} aria-pressed={selected} disabled={!started||fleetGuide} onClick={()=>setUpgradeChoice(item.id)}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span><span key={item.pulse} className="v44-pulse-ring" aria-hidden="true"/><small className="v41-orb-level" data-max={item.capped?'true':undefined}>{item.capped?'MAX':item.level}</small></button>;})}
-            {(()=>{const item=sortedShop.find(v=>v.id===upgradeChoice)||sortedShop[0];return item&&<div className="v39-content"><div className="v39-main-icon"><UpgradeGlyph id={item.id}/></div><strong>{item.name} 강화</strong><div className="v39-divider"/><span>Lv. {item.level} <em>→ Lv. {item.capped?item.level:item.level+1}</em></span><span>{item.value} <em>→ {item.capped?item.value:item.next}</em></span><button className="v39-buy" disabled={!started||fleetGuide||item.locked||item.capped} onClick={()=>{if(buyUpgrade(item.id))safeSave();}}>{item.locked?'🔒 유물 해금':item.capped?'MAX':<><span style={{color:'#ffdc73'}}>◆</span> <span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost.toLocaleString(locale)}</span> <b>강화</b></>}</button></div>;})()}
+            {sortedShop.map((item,i,arr)=>{const split=Math.ceil(arr.length/2),left=i<split,n=left?split:arr.length-split,j=left?split-1-i:i-split,f=n>1?j/(n-1):.5;const selected=(sortedShop.find(v=>v.id===upgradeChoice)||arr[0])?.id===item.id;return <button key={item.id} className="v39-orb" ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:"translate(-50%,-50%) scale(1)"},{transform:"translate(-50%,-50%) scale(1.2)",offset:.45},{transform:"translate(-50%,-50%) scale(1)"}],{duration:200,easing:"ease-out"});}}} onContextMenu={ev=>ev.preventDefault()} style={{left:(50+(left?-1:1)*(24+20*f))+'%',top:(14+68*f)+'%'}} aria-label={`${item.name} Lv.${item.level}`} data-locked={item.locked?'true':undefined} aria-pressed={selected} disabled={!started||fleetGuide} onClick={()=>setUpgradeChoice(item.id)}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span><span key={item.pulse} className="v44-pulse-ring" aria-hidden="true"/><small className="v41-orb-level" data-max={item.capped?'true':undefined}>{item.capped?'Lv.'+item.max+' MAX':item.level}</small></button>;})}
+            {(()=>{const item=sortedShop.find(v=>v.id===upgradeChoice)||sortedShop[0];return item&&<div className="v39-content"><div className="v39-main-icon"><UpgradeGlyph id={item.id}/></div><strong>{item.name} 강화</strong><div className="v39-divider"/><span>Lv. {item.level} <em>→ Lv. {item.capped?item.level:item.level+1}</em></span><span>{item.value} <em>→ {item.capped?item.value:item.next}</em></span><button className="v39-buy" disabled={!started||fleetGuide||item.locked||item.capped} onClick={()=>{if(buyUpgrade(item.id))safeSave();}}>{item.locked?'🔒 유물 해금':item.capped?'Lv.'+item.max+' MAX':<><span style={{color:'#ffdc73'}}>◆</span> <span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost.toLocaleString(locale)}</span> <b>강화</b></>}</button></div>;})()}
           </div>
         </section>
           </div>
@@ -590,7 +603,8 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
         </div>
       </div>
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>{trialInfo?dungeonCombatText('unpaused',locale):'화면 아무 곳이나 터치하여 계속하기'}</small></button>}
-      {menuOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2>{trialInfo&&<p>{dungeonCombatText('unpaused',locale)}</p>}<button onClick={closeMenu}>▶ 게임 계속하기</button>{!!trialId&&<button onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button>}<button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>{betaMode&&<button onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}<button onClick={requestExit}>게임 종료</button></div></div>}
+      {menuOpen&&!restartOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2>{trialInfo&&<p>{dungeonCombatText('unpaused',locale)}</p>}<button onClick={closeMenu}>▶ 게임 계속하기</button>{!!trialId&&<button onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button>}<button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>{betaMode&&<button onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}{!trialId&&<button onClick={()=>{setRestartError('');setRestartOpen(true);}}>스테이지 재시작</button>}<button onClick={requestExit}>게임 종료</button></div></div>}
+      {restartOpen&&menuOpen&&started&&!trialId&&!exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="스테이지 재시작"><h2>스테이지 재시작</h2><p>이번 전투의 골드와 강화 레벨이 초기화됩니다. 영구 성장 기록은 그대로 유지됩니다.</p>{restartError&&<p role="alert">{restartError}</p>}<button type="button" disabled={restartBusy} onClick={()=>setRestartOpen(false)}>취소</button><button type="button" disabled={restartBusy} onClick={confirmRestart}>{restartBusy?'저장 중…':'스테이지 재시작'}</button></div></div>}
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
       {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}

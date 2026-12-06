@@ -18,10 +18,9 @@ dialog.sr62-order[open] {
 .sr68-order .sr68-limit-note { margin:5px 0 0;color:#ffca83;font-size:.76rem; }
 .sr62-order-actions { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px; }
 .sr62-order-actions button { min-height: 42px; }
-.fleet-controls .fleet-control-tabs.v40-tabs:has(.sr63-auto-upgrade) { grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center;gap:5px; }
-.fleet-control-tabs .sr63-auto-upgrade { min-height:30px;white-space:nowrap;padding:4px 7px;border:1px solid #647994;border-radius:7px;background:#253244;color:#dde7f0;font-size:.74rem;touch-action:manipulation; }
-.fleet-control-tabs .sr63-auto-upgrade[aria-pressed=true] { border-color:#72d9bc;background:#183e35;color:#bbffe6; }
-.fleet-control-tabs .sr63-auto-upgrade:disabled { opacity:.55; }
+.sr68-order .sr69-auto-upgrade-mode{display:flex;justify-content:space-between;align-items:center;min-height:38px;margin:0 0 4px;border-color:#647994;background:#253244;color:#dde7f0;touch-action:manipulation}
+.sr68-order .sr69-auto-upgrade-mode[aria-pressed=true]{border-color:#72d9bc;background:#183e35;color:#bbffe6}
+.v48-compact-button[data-capped=true]>small:last-child{font-size:clamp(6px,2vw,9px);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sr63-auto-progress { display:grid;grid-template-columns:auto 1fr;gap:2px 7px;padding:2px 8px;color:#d5edee;font-size:.72rem;line-height:1.25; }
 .sr63-auto-progress small { min-width:0;color:#ffca83;overflow-wrap:anywhere; }
 .sr67-home-battle-prefs{display:flex;align-items:stretch;gap:4px;min-width:0}

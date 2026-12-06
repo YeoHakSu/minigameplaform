@@ -11,14 +11,14 @@ import {combatDungeonMission} from './games/star-breaker/core/dungeonCombatV64.j
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 
 const dungeonUi={
-  ko:['열기','이전 단계','다음 단계','던전을 고르면 여기서 단계와 보상을 볼 수 있습니다.','부하 슬롯 조각'],
-  en:['Open','Previous tier','Next tier','Choose a dungeon to see its tiers and rewards.','Ally slot fragments'],
-  ja:['開く','前の段階','次の段階','ダンジョンを選ぶと段階と報酬が表示されます。','部下スロットのかけら'],
-  'zh-CN':['打开','上一阶','下一阶','选择地下城以查看难度和奖励。','部下槽位碎片'],
-  es:['Abrir','Nivel anterior','Nivel siguiente','Elige una mazmorra para ver sus niveles y recompensas.','Fragmentos de ranura'],
-  fr:['Ouvrir','Palier précédent','Palier suivant','Choisissez un donjon pour voir ses paliers et récompenses.','Fragments d’emplacement'],
-  de:['Öffnen','Vorherige Stufe','Nächste Stufe','Wähle einen Dungeon, um Stufen und Belohnungen zu sehen.','Slotfragmente'],
-  pt:['Abrir','Nível anterior','Próximo nível','Escolha uma masmorra para ver seus níveis e recompensas.','Fragmentos de espaço'],
+  ko:['열기','이전 단계','다음 단계','부하 슬롯 조각'],
+  en:['Open','Previous tier','Next tier','Ally slot fragments'],
+  ja:['開く','前の段階','次の段階','部下スロットのかけら'],
+  'zh-CN':['打开','上一阶','下一阶','部下槽位碎片'],
+  es:['Abrir','Nivel anterior','Nivel siguiente','Fragmentos de ranura'],
+  fr:['Ouvrir','Palier précédent','Palier suivant','Fragments d’emplacement'],
+  de:['Öffnen','Vorherige Stufe','Nächste Stufe','Slotfragmente'],
+  pt:['Abrir','Nível anterior','Próximo nível','Fragmentos de espaço'],
 };
 const ui=(locale,index)=>(dungeonUi[locale]||dungeonUi.en)[index];
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
@@ -80,7 +80,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
 }
 const DailyDungeonDetail=localized(DungeonDetail);
 function DailyDungeons(props){
- const [chosen,setChosen]=useState(null),details=useRef(null);
+ const [chosen,setChosen]=useState(0),details=useRef(null);
  function open(index){
    setChosen(index);
    requestAnimationFrame(()=>details.current?.scrollIntoView({block:'nearest'}));
@@ -92,9 +92,7 @@ function DailyDungeons(props){
    <small>{dungeonCombatText('unpaused',props.locale)}</small>
   </div>
   <section ref={details} className="sr66-dungeon-detail-region">
-    {chosen===null
-      ?<p className="sr66-dungeon-placeholder">{ui(props.locale,3)}</p>
-      :<DailyDungeonDetail key={chosen} {...props} index={chosen}/>}
+    <DailyDungeonDetail key={chosen} {...props} index={chosen}/>
   </section>
   <div className="sr66-dungeon-choices">
     {DUNGEONS.map((d,index)=>{
@@ -106,7 +104,7 @@ function DailyDungeons(props){
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
           <small className="sr66-dungeon-row-condition">{dungeonCombatText(mission.mode,props.locale,{goal:mission.goal})}</small>
-          <small className="sr66-dungeon-row-reward">{d.legacyKind===2?ui(props.locale,4):d.reward}</small>
+          <small className="sr66-dungeon-row-reward">{d.legacyKind===2?ui(props.locale,3):d.reward}</small>
         </span>
         <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
         <span className="sr66-dungeon-open">{ui(props.locale,0)}</span>

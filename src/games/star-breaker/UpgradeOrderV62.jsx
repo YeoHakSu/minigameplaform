@@ -2,11 +2,27 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import { localized } from '../../i18n.jsx';
 import {DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,normalizeUpgradePlan,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
 import {UPGRADE_MAX} from './core/betaConfig.js';
+import {AUTO_UPGRADE_PREFERENCE_KEY,readAutoUpgradePreference,writeAutoUpgradePreference} from './core/autoUpgradePreferenceV69.js';
 import './UpgradeOrderV61.css';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
 
 const PLAN_CHANGED='super-rush-upgrade-plan-changed';
+const MODE_CHANGED='super-rush-auto-upgrade-changed';
+export function useAutoUpgradeEnabled(){
+  const [enabled,setEnabled]=useState(()=>readAutoUpgradePreference());
+  useEffect(()=>{
+    const sync=event=>{if(event.type===MODE_CHANGED)setEnabled(event.detail);else if(event.key===AUTO_UPGRADE_PREFERENCE_KEY||event.key===null)setEnabled(readAutoUpgradePreference());};
+    window.addEventListener(MODE_CHANGED,sync);window.addEventListener('storage',sync);
+    return ()=>{window.removeEventListener(MODE_CHANGED,sync);window.removeEventListener('storage',sync);};
+  },[]);
+  const save=next=>{
+    const value=writeAutoUpgradePreference(next);
+    setEnabled(value);window.dispatchEvent(new CustomEvent(MODE_CHANGED,{detail:value}));
+  };
+  return [enabled,save];
+}
+
 export function useUpgradeOrder(){
   const load=()=>{try{return readUpgradePlan(localStorage);}catch{return normalizeUpgradePlan(DEFAULT_UPGRADE_PLAN);}};
   const [order,setOrder]=useState(load);
@@ -25,6 +41,7 @@ export function useUpgradeOrder(){
 
 function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   const title=useId(),warning=useId(),panel=useRef(null),returnFocus=useRef(null),closeRef=useRef(onClose);
+  const [autoUpgradeEnabled,saveAutoUpgradeEnabled]=useAutoUpgradeEnabled();
   closeRef.current=onClose;
   useEffect(()=>{
     const node=panel.current;returnFocus.current=document.activeElement;
@@ -38,6 +55,8 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   return <dialog className="v20-modal sr61-order sr62-order sr68-order" ref={panel} aria-labelledby={title}
       onCancel={event=>{event.preventDefault();closeRef.current();}}>
     <h2 id={title}>강화 순서 설정</h2>
+    <button type="button" className="sr69-auto-upgrade-mode" aria-label="자동 강화" aria-pressed={autoUpgradeEnabled}
+      onClick={()=>saveAutoUpgradeEnabled(!autoUpgradeEnabled)}><span>자동 강화</span> <strong>{autoUpgradeEnabled?'ON':'OFF'}</strong></button>
     <p>설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.</p>
     <ol role="list">{order.map((step,index)=><li key={index} className="sr68-step">
         <span className="sr68-step-number">{index+1}.</span>

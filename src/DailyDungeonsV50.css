@@ -108,7 +108,6 @@
 
 /* One action panel above five compact, equal-height dungeon choices. */
 .sr66-dungeon-detail-region{min-width:0;scroll-margin-top:5px}
-.sr66-dungeon-placeholder{margin:0;padding:10px;color:#b9cee2;background:#152537;border:1px solid #314758;border-radius:8px;font-size:12px}
 .sr50-dungeon-card.sr66-dungeon-detail{gap:7px;padding:9px 10px}
 .sr66-dungeon-detail>.sr50-dungeon-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .sr66-dungeon-detail>.sr50-dungeon-actions button{font-size:clamp(11px,3.1vw,14px);padding:3px 4px!important;line-height:1.13;overflow-wrap:anywhere}

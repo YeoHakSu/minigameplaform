@@ -174,3 +174,36 @@
 .sr66-gear-result-number>small{font-size:8px;color:#c6d4e6;margin-inline-start:2px}
 
 .sr51-equipment.sr51-equipment{grid-template-rows:auto minmax(0,1fr) auto}
+
+/* V69: navy locker, with a fixed silhouette and accent for each hardware part. */
+.sr69-part-art{display:block;flex:none;color:var(--part-accent,#c9d9ee);fill:var(--part-shade,#36435a);stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.sr69-part-wire{fill:none;stroke-width:1.2}
+.sr69-part-cavity{fill:#142236;stroke-width:1.15}
+.sr69-part-core{fill:currentColor;stroke:none}
+.sr51-equipment .sr51-gear-slot,
+.sr51-equipment .sr51-gear-record.sr51-gear-item,
+.sr51-equipment .sr66-gear-result{background:#142339;background:linear-gradient(145deg,color-mix(in srgb,var(--part-accent) 7%,#142339),#111d2f 64%);border-color:#465977;border-color:color-mix(in srgb,var(--part-accent) 45%,#31445f);color:#eaf0f8}
+.sr51-equipment .sr51-gear-slot[data-mounted=false] .sr69-part-art{opacity:.67}
+.sr51-equipment .sr51-gear-slot .sr69-part-art,.sr51-equipment .sr66-gear-result .sr69-part-art{color:var(--part-accent)}
+.sr51-equipment .sr51-gear-slot .sr69-part-art{width:25px;height:25px}
+.sr51-equipment .sr66-gear-result .sr69-part-art{width:17px;height:17px}
+.sr51-equipment .sr66-gear-result .sr66-gear-result-number{color:var(--part-accent,#ead6fa)}
+.sr66-gear-result-part{gap:2px}
+.sr51-equipment .sr51-gear-slot[aria-pressed=true],
+.sr51-equipment .sr66-gear-result[aria-pressed=true]{outline:2px solid #ecdcff;outline-offset:-2px}
+.sr51-equipment .sr51-gear-item[data-equipped=true]{border-inline-start:3px solid var(--part-accent);background:#1a2c42}
+.sr51-equipment .sr66-gear-result[data-sold=true]{border-style:dashed;background:#202735}
+.sr51-equipment .sr51-gear-item .sr61-gear-options{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:4px}
+.sr51-gear-item .sr69-part-art{width:22px;height:22px}
+.sr69-gear-item-text{display:grid;gap:2px;min-width:0}
+.sr69-gear-item-text small{font-size:.79em}
+.sr66-gear-comparison section>strong{display:flex;align-items:center;gap:4px}
+.sr66-gear-comparison .sr69-part-art{width:19px;height:19px}
+.sr69-gear-changes{display:grid;gap:2px;width:100%;font-size:clamp(10px,2.9vw,13px)}
+.sr69-gear-change{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:#d8e4f2}
+.sr69-gear-change b{color:#fff4cd}
+.sr69-gear-change i{font-style:normal;color:#bcdcf9}
+@media(max-height:610px){
+ .sr51-equipment .sr51-gear-slot .sr69-part-art{width:17px;height:17px}
+ .sr51-equipment .sr66-gear-result .sr69-part-art{width:13px;height:13px}
+}

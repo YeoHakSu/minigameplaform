@@ -13,7 +13,10 @@ import './ResearchV50.css';
 const strings = {
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
   current: ['현재 효과','Current effect','現在の効果','当前效果','Efecto actual','Effet actuel','Aktueller Effekt','Efeito atual'],
-  nextTime: ['다음 연구 시간','Next duration','次の所要時間','下级所需时间','Próxima duración','Prochaine durée','Nächste Dauer','Próxima duração'],
+  nextEffect: ['다음 효과','Next effect','次の効果','下一级效果','Próximo efecto','Prochain effet','Nächster Effekt','Próximo efeito'],
+  runningEffect: ['완료 후 효과','After completion','完了後の効果','完成后效果','Al completar','Après la fin','Nach Abschluss','Ao concluir'],
+  reservedEffect: ['예약 효과','Queued effect','予約後の効果','预约效果','Efecto en cola','Effet en attente','Vorgemerkter Effekt','Efeito na fila'],
+  nextTime: ['연구 소요 시간','Research duration','研究所要時間','研究所需时间','Duración de la investigación','Durée de recherche','Forschungsdauer','Tempo de pesquisa'],
   credit: ['저장된 연구 시간 단축','Saved research time credit','保存済みの研究短縮時間','已存储的研究加速时间','Crédito de investigación guardado','Crédit de recherche conservé','Gespeicherte Zeitgutschrift','Crédito de pesquisa guardado'],
   remaining: ['남은 시간','Time left','残り時間','剩余时间','Tiempo restante','Temps restant','Restzeit','Tempo restante'],
   autoStart: ['현재 연구가 끝나면 자동 시작','Starts automatically after the current research','現在の研究完了後、自動で開始','当前研究结束后自动开始','Empieza al terminar la investigación actual','Démarre à la fin de la recherche en cours','Startet nach Abschluss der laufenden Forschung','Começa ao concluir a pesquisa atual'],
@@ -72,6 +75,9 @@ function effectLabel(campaign, tech, level, locale) {
   };
   return labels[tech.key];
 }
+function ResearchDuration({millis, text}) {
+  return <small className="sr69-lab-duration" data-lab-duration={millis} title={text}><span aria-hidden="true">◷ </span>{clock(millis)}</small>;
+}
 function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
   const state=useRef(p);
   state.current=p;
@@ -114,6 +120,9 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       const reservation=running?queued:null;
       const preview=labPreview(p,entry.id);
       const quote=labQuote(p,entry.id);
+      // A running row previews its in-progress upgrade, not a reserved extra level.
+      const targetLevel=done?null:running?active.level:preview?.level;
+      const showTarget=targetLevel>current;
       const [symbol,color]=names[entry.key||entry.id]||['◆','#80dfff'];
       const name=techName(entry,locale);
       return <article className="sr67-lab-item" key={entry.id} data-lab-tech={entry.id} data-lab-active={running||undefined} data-lab-pending={pending||undefined}>
@@ -121,13 +130,15 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <div className="sr67-lab-description">
             <div className="sr68-lab-title"><strong title={name}><i aria-hidden="true" style={{color}}>{symbol}</i>{name}</strong><small>{lvl(current)}</small></div>
             <div className="sr67-lab-effects">
-              <small>{get('current',locale)}: <b>{effectLabel(p,entry,current,locale)}</b></small>
-              <small>{get('nextTime',locale)}: <b>{preview?clock(preview.durationMs):'—'}</b></small>
+              <small data-lab-effect="current">{get('current',locale)}<b>{effectLabel(p,entry,current,locale)}</b></small>
+              {showTarget&&<><span className="sr69-lab-arrow" aria-hidden="true">→</span>
+              <small data-lab-effect="target">{get(running?'runningEffect':pending?'reservedEffect':'nextEffect',locale)}<b>{effectLabel(p,entry,targetLevel,locale)}</b></small></>}
             </div>
           </div>
           <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':'sr54-lab-primary')}
             disabled={running?!askConfirm:!quote} onClick={running?stop:()=>choose(entry.id)}>
-            {running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):get(active?'queueOther':'start',locale)}
+            <span>{running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):get(active?'queueOther':'start',locale)}</span>
+            {!running&&!done&&preview&&<ResearchDuration millis={preview.durationMs} text={get('nextTime',locale)}/>}
           </button>
         </div>
         {running&&<div className="sr67-lab-status" aria-label={get('active',locale)}>
@@ -138,10 +149,10 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
           <div className="sr67-lab-controls">
             {shownInstant&&askConfirm&&<button type="button" className="sr54-lab-instant" disabled={!canFinish} onClick={instant}>{get('instant',locale)} · ◇ {number(shownInstant.maxGold)}</button>}
-            {!reservation&&quote&&<button type="button" className="sr67-lab-queue" onClick={()=>choose(entry.id)}>{get('queue',locale)} · {lvl(quote.level)}</button>}
+            {!reservation&&quote&&<button type="button" className="sr67-lab-queue sr69-lab-queue-action" onClick={()=>choose(entry.id)}><span>{get('queue',locale)} · {lvl(quote.level)}</span><ResearchDuration millis={quote.durationMs} text={get('nextTime',locale)}/></button>}
           </div>
           {reservation&&<div className="sr67-lab-run sr67-lab-reservation" data-lab-queue>
-            <div><strong>{get(reservation.id===entry.id?'queued':'nextBooked',locale)} · {techName(getLabTech(reservation.id),locale)} {lvl(reservation.level)}</strong><small>{get('autoStart',locale)} · {clock(reservation.durationMs)}</small></div>
+            <div><strong>{get(reservation.id===entry.id?'queued':'nextBooked',locale)} · {techName(getLabTech(reservation.id),locale)} {lvl(reservation.level)}</strong><small>{get('autoStart',locale)}{reservation.id===entry.id?' · '+clock(reservation.durationMs):''}</small></div>
             <button type="button" className="sr67-lab-queue" onClick={()=>commit(c=>cancelQueuedLabResearch(c))}>{get('cancel',locale)}</button>
           </div>}
         </div>}

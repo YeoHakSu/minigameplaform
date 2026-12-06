@@ -2,7 +2,8 @@ const locales=['ko','en','ja','zh-CN','es','fr','de','pt'];
 // Display only. The save field `stars` and core ascension APIs stay unchanged.
 export const equipmentAscensionTextRows={
  ascension:['승급 {n}단계','Rank {n}','昇級 {n}段階','晋级 {n} 阶','Rango {n}','Rang {n}','Rang {n}','Grau {n}'],
- tier:['{n}티어','Tier {n}','ティア {n}','{n} 阶','Nivel {n}','Palier {n}','Stufe {n}','Nível {n}'],
+ added:['추가','Added','追加','新增','Nuevo','Ajouté','Neu','Novo'],
+ kept:['유지','unchanged','維持','不变','sin cambios','inchangé','unverändert','inalterado'],
  next:['다음 승급','Next rank','次の昇級','下次晋级','Siguiente rango','Rang suivant','Nächster Rang','Próximo grau'],
  max:['최대 승급','Max rank','昇級上限','已达最高晋级','Rango máximo','Rang maximum','Höchster Rang','Grau máximo'],
  ascend:['승급','Rank up','昇級','晋级','Subir de rango','Monter en rang','Rang erhöhen','Subir de grau'],

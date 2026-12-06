@@ -39,3 +39,9 @@ export function gearMetric(option,locale='ko') {
  const prefix=['guard','slow'].includes(key)?'−':['boss','slayer','first'].includes(key)?'+':'';
  return {label,number:prefix+number};
 }
+
+// Tier stays an internal input to equipmentOptions; only the resulting effects are shown.
+export function gearOptionChanges(current,next){
+ const previous=new Map(current.map(option=>[option.key,option]));
+ return next.map(option=>({before:previous.get(option.key)||null,after:option}));
+}

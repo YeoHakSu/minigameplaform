@@ -42,3 +42,16 @@
 .sr67-lab-effects b{display:block}
 .sr67-lab .sr67-lab-action{min-block-size:43px}
 .sr67-lab-item[data-lab-pending] .sr67-lab-action:disabled{background:#3f3529;color:#f7db9a;border-color:#aa8758;opacity:1}
+
+.sr67-lab-effects{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:end}
+.sr67-lab-effects:not(:has([data-lab-effect=target])){grid-template-columns:minmax(0,1fr)}
+.sr67-lab-effects small{min-width:0;gap:2px}
+.sr67-lab-effects b{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.sr67-lab-effects [data-lab-effect=target] b{color:#a9e3ce}
+.sr69-lab-arrow{color:#a4bfd6;font-size:13px;line-height:1.25}
+.sr67-lab .sr67-lab-action,.sr67-lab .sr69-lab-queue-action{
+ display:grid;align-content:center;justify-items:center;gap:3px;min-width:0;min-block-size:54px;
+}
+.sr67-lab .sr67-lab-action>span,.sr67-lab .sr69-lab-queue-action>span{max-width:100%}
+.sr67-lab button .sr69-lab-duration{color:inherit;opacity:.85;font-weight:700;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr67-lab-line{min-block-size:71px}
