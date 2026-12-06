@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {labInstantQuote,finishLabResearchNow} from '../src/games/star-breaker/core/labV50.js';
+import * as lab from '../src/games/star-breaker/core/labV50.js';
 import test from 'node:test';
 import {normalizeCampaign, bonuses, upgradePrice} from '../src/games/star-breaker/core/campaignV30.js';
 import {storagePrice, productionInfo} from '../src/games/star-breaker/core/economyV36.js';
@@ -75,7 +75,7 @@ test('time discount persists; retired point-saving tech cannot be ordered and af
   const earned=settleLabResearch(speed,speedJob.endsAt);
   assert.equal(labTechLevel(earned,'time'),1);
   assert.equal(labQuote(earned,'stat:damage').paid,0);
-  assert.equal(labQuote(earned,'stat:damage').durationMs,1000*Math.ceil(normal.durationMs*.97/1000));
+  assert.equal(labQuote(earned,'stat:damage').durationMs,1000*Math.ceil(normal.durationMs*.99/1000));
 });
 
 test('storage accrual is not reset or claimable twice on timed completion', () => {
@@ -102,20 +102,14 @@ test('at-cap tracks and obsolete equipment draw time are not orderable', () => {
 
 });
 
-test('instant research charges the live quote and starts only the queued job at confirmation',()=>{
+test('there is no gold instant finish path when verified billing is unavailable',()=>{
+ assert.equal(lab.labInstantQuote,undefined);
+ assert.equal(lab.finishLabResearchNow,undefined);
  let p=scheduleLabResearch(newCampaign({growth:{coins:500}}),'stat:damage',time);
  p=scheduleLabResearch(p,'stat:damage',time+1);
- const original=readLabSchedule(p).active,queued=readLabSchedule(p).queued;
- const approved=labInstantQuote(p,time+1000);
- assert.equal(approved.maxGold,145);
- assert.equal(finishLabResearchNow(p,approved,time),p);
- const t=time+1951,result=finishLabResearchNow(p,approved,t);
- assert.equal(result.permanent.damage,1);assert.equal(result.growth.coins,359);
- assert.equal(readLabSchedule(result).active.endsAt,t+queued.durationMs);
- assert.equal(readLabSchedule(result).queued,null);
- assert.equal(finishLabResearchNow(result,approved,t+1),result);
- const natural=finishLabResearchNow(p,approved,original.endsAt);
- assert.equal(natural.growth.coins,500);assert.equal(natural.permanent.damage,1);
- assert.equal(readLabSchedule(natural).active.endsAt,original.endsAt+queued.durationMs);
- assert.equal(finishLabResearchNow(natural,approved,original.endsAt+1),natural);
+ const {active,queued}=readLabSchedule(p);
+ const result=settleLabResearch(p,active.endsAt);
+ assert.equal(result.permanent.damage,1);
+ assert.equal(result.growth.coins,500);
+ assert.equal(readLabSchedule(result).active.endsAt,active.endsAt+queued.durationMs);
 });

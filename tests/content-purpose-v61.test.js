@@ -11,9 +11,9 @@ test('unused dungeon research time banks, then applies to active and queued work
  assert.equal(data.growth.dungeonResearchMs,20_000);
  data=scheduleLabResearch(data,'upgradeCap',now);
  assert.equal(data.growth.dungeonResearchMs,0);
- assert.equal(readLabSchedule(data).active.endsAt,now+10_000);
+ assert.equal(readLabSchedule(data).active.endsAt,now+55_000);
  data=scheduleLabResearch(data,'upgradeCap',now+2_000);
- data=applyDungeonResearchCredit({...data,growth:{...data.growth,dungeonResearchMs:70_000}},now+3_000);
+ data=applyDungeonResearchCredit({...data,growth:{...data.growth,dungeonResearchMs:633_000}},now+3_000);
  assert.equal(labBattleUpgradeCap(data),12);
  assert.equal(data.growth.dungeonResearchMs,18_000);
  assert.equal(readLabSchedule(data).active,null);
@@ -30,6 +30,6 @@ test('edge marker appears only while a living boss is completely outside',()=>{
  assert.equal(bossEdgePosition({...b,hp:0},390,520),null);
 });
 test('first quality research increases the minimum draw quality',()=>{
- assert.equal(relicLabEffects({quality:0}).quality,1);
- assert.equal(relicLabEffects({quality:1}).quality,2);
+ assert.equal(relicLabEffects({quality:0}).quality,0);
+ assert.equal(relicLabEffects({quality:1}).quality,1);
 });

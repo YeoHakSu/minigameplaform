@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {
- applyDungeonResearchCredit,cancelQueuedLabResearch,finishLabResearchNow,labInstantQuote,labPreview,
+ applyDungeonResearchCredit,cancelQueuedLabResearch,labPreview,
  labQuote,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch,
 } from '../src/games/star-breaker/core/labV50.js';
 
@@ -14,30 +14,30 @@ test('one cross-tech reservation uses its own level and persists through reload 
  const {active}=readLabSchedule(first);
  const q=scheduleLabResearch(first,b,now+1000);
  const {queued}=readLabSchedule(q);
- assert.deepEqual(queued,{id:b,level:6,paid:0,durationMs:105_000});
+ assert.deepEqual(queued,{id:b,level:6,paid:0,durationMs:9_000_000});
  assert.strictEqual(labQuote(q,'stat:crit'),null);
  assert.strictEqual(scheduleLabResearch(q,a,now+2000),q);
  const reload=normalizeCampaign(JSON.parse(JSON.stringify(q)));
  const next=settleLabResearch(reload,active.endsAt);
- assert.deepEqual(readLabSchedule(next).active,{...queued,endsAt:active.endsAt+105_000});
+ assert.deepEqual(readLabSchedule(next).active,{...queued,endsAt:active.endsAt+9_000_000});
  assert.equal(next.permanent.damage,1);
  assert.equal(next.permanent.maxHp,5);
- const complete=settleLabResearch(reload,active.endsAt+200_000);
+ const complete=settleLabResearch(reload,active.endsAt+10_000_000);
  assert.equal(complete.permanent.maxHp,6);
  assert.equal(readLabSchedule(complete).active,null);
 });
 
-test('time research discounts unrelated queued tech and instant finish starts it from the real confirmation time',()=>{
+test('time research discounts unrelated queued tech when it starts at natural completion',()=>{
  const running=scheduleLabResearch(campaign({labV50:{time:9}}),'time',now);
  const normal=labQuote(campaign({labV50:{time:9}}),'storage');
- assert.equal(normal.durationMs,44_000);
- assert.equal(labPreview(running,'storage').durationMs,42_000);
+ assert.equal(normal.durationMs,69_000);
+ assert.equal(labPreview(running,'storage').durationMs,68_000);
  const q=scheduleLabResearch(running,'storage',now+1000);
- const quote=labInstantQuote(q,now+1500);
- const result=finishLabResearchNow(q,quote,now+2000);
+ const finishedAt=readLabSchedule(q).active.endsAt;
+ const result=settleLabResearch(q,finishedAt);
  assert.equal(result.labV50.time,10);
- assert.equal(result.growth.coins,q.growth.coins-labInstantQuote(q,now+2000).maxGold);
- assert.deepEqual(readLabSchedule(result).active,{id:'storage',level:1,paid:0,durationMs:42_000,endsAt:now+44_000});
+ assert.equal(result.growth.coins,q.growth.coins);
+ assert.deepEqual(readLabSchedule(result).active,{id:'storage',level:1,paid:0,durationMs:68_000,endsAt:finishedAt+68_000});
 });
 
 test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>{
@@ -56,11 +56,11 @@ test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>
 
 test('saved research time credit rolls over into an independently queued track',()=>{
  const p=scheduleLabResearch(scheduleLabResearch(campaign(),a,now),b,now);
- const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:40_000}},now);
+ const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:85_000}},now);
  assert.equal(credited.permanent.damage,1);
  assert.equal(credited.permanent.maxHp,0);
  assert.equal(readLabSchedule(credited).active.id,b);
- assert.equal(readLabSchedule(credited).active.endsAt,now+20_000);
+ assert.equal(readLabSchedule(credited).active.endsAt,now+65_000);
  assert.equal(credited.growth.dungeonResearchMs,0);
 });
 
@@ -68,5 +68,5 @@ test('unrelated stale queue level is not loaded or allowed to skip a level',()=>
  const first=scheduleLabResearch(campaign(),a,now);
  const p={...first,labV50:{...first.labV50,queued:{id:b,level:2,paid:0,durationMs:45_000}}};
  assert.equal(readLabSchedule(p).queued,null);
- assert.equal(readLabSchedule(settleLabResearch(p,now+30_000)).active,null);
+ assert.equal(readLabSchedule(settleLabResearch(p,now+75_000)).active,null);
 });

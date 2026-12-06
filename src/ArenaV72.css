@@ -28,14 +28,28 @@
 .sr72-arena-play{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:7px}
 .sr72-arena-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
 .sr72-arena-score div{min-width:0;display:grid;gap:3px}
-.sr72-arena-score b{color:#ffd890}
-.sr72-arena-score meter{width:100%;accent-color:#75dcfa}
-.sr72-orbit{width:100%;height:100%;min-height:0}
-.sr72-orbit-track{fill:#0a1629;stroke:#426485;stroke-dasharray:1.4 1.4}
-.sr72-orbit-center{fill:#1b3455;stroke:#4b6c9c;stroke-dasharray:.9 1.3}
-.sr72-first{stroke:#7aeaff;fill:#155178}
-.sr72-second{stroke:#fec778;fill:#9d5731}
-.sr72-ship-ring{fill:none;opacity:.4;stroke-dasharray:1 1}
+.sr72-arena-score [data-team]{--team-ink:#81e3f8}
+.sr72-arena-score [data-team=second]{--team-ink:#f3c382}
+.sr72-arena-score strong{color:var(--team-ink);font-size:clamp(12px,3.6vw,16px)}
+.sr72-arena-score small{font-variant-numeric:tabular-nums}
+.sr72-arena-score b{color:#ffe3ad;font-variant-numeric:tabular-nums;padding:5px 8px;border:1px solid #755e40;border-radius:7px;background:#24201e;white-space:nowrap}
+.sr72-arena-score b span{margin-inline-start:2px;font-size:.7em}
+.sr72-arena-score meter{display:block;width:100%;height:7px;margin:2px 0;appearance:none;border:none;background:none;accent-color:var(--team-ink)}
+.sr72-arena-score meter::-webkit-meter-bar{height:7px;border:0;border-radius:5px;background:#263951}
+.sr72-arena-score meter::-webkit-meter-optimum-value{border-radius:5px;background:var(--team-ink)}
+.sr72-arena-score meter::-moz-meter-bar{border-radius:5px;background:var(--team-ink)}
+.sr74-arena-field{position:relative;min-height:0;overflow:hidden;isolation:isolate;border:1px solid #334f68;border-radius:12px;background:radial-gradient(ellipse at center,#172d4366,#09142530 69%,#09142458),url('/art/orbital-control-v73.webp') center / 100% 100% no-repeat,#0b172a;box-shadow:inset 0 0 24px #050a16}
+.sr72-orbit{display:block;width:100%;height:100%;min-height:0}
+.sr72-orbit-track,.sr74-orbit-inner{fill:none;stroke:#86afce;stroke-opacity:.44;stroke-width:.28;stroke-dasharray:.9 1.15}
+.sr74-orbit-inner{stroke-opacity:.23}
+.sr72-orbit-center{fill:none;stroke:#8facc9;stroke-opacity:.58;stroke-width:.25}
+.sr72-first{stroke:#9eedfb;stroke-width:.5;stroke-opacity:.76;stroke-linecap:round;stroke-dasharray:.7 1.55}
+.sr72-second{stroke:#ffd297;stroke-width:.5;stroke-opacity:.76;stroke-linecap:round;stroke-dasharray:.7 1.55}
+.sr74-replay-ship{--team-ink:#81e3f8;transition:transform .1s linear}
+.sr74-replay-ship[data-team=second]{--team-ink:#f3c382}
+.sr74-ship-outline{fill:#0a1424;fill-opacity:.42;stroke:var(--team-ink);stroke-width:.27;stroke-opacity:.65}
+.sr74-arena-ship-art,.sr74-arena-ship-art canvas{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){.sr74-replay-ship{transition:none}}
 .sr72-arena-outcome{text-align:center;display:grid;gap:5px;padding:8px;background:#142a42;border-radius:8px}
 .sr72-arena-outcome strong{font-size:26px;color:#ffdc99}
 .sr72-arena-hint{text-align:center;color:#abc4de}

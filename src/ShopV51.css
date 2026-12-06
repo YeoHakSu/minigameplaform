@@ -101,3 +101,5 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
  .sr52-shop-list .sr52-shop-row{min-height:39px;padding:2px 5px}
  .sr52-shop-name>small{display:none}
 }
+.sr74-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sr74-shop-heading > button{min-height:32px;padding:3px 8px;border:1px solid #a796ca;border-radius:7px;background:#312d4a;color:#edddff;font:inherit;font-size:.73rem;font-weight:750}

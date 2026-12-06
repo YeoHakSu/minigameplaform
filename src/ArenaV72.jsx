@@ -1,8 +1,8 @@
-import React,{useEffect,useState,useRef} from 'react';
+import React,{memo,useEffect,useState,useRef} from 'react';
 import {cloud} from './account.js';
 import {isNativeAndroid} from './androidLifecycle.js';
 import useAndroidBack from './useAndroidBack.js';
-import {simulateArena} from './arenaSimulationV72.js';
+import {ARENA_SECONDS,simulateArena} from './arenaSimulationV72.js';
 import ShipPreview from './ShipPreviewV34.jsx';
 import {layoutArcs} from './games/star-breaker/core/slotLayouts.js';
 import {FOLLOWER_BY_ID,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
@@ -25,10 +25,18 @@ const league=n=>typeof n==='number'?(n>=1600?'마스터':n>=1400?'다이아':n>=
 const neutralOpponent={
  campaign:{growth:{followers:[],equipped:[],formation:[],ringLayouts:[]},permanent:{damage:0,attackSpeed:0,maxHp:0,regen:0}},
 };
-const limit=30;
+const limit=ARENA_SECONDS;
+const neutralCampaign=neutralOpponent.campaign;
+// Geometry belongs to the replay, not to the battle engine. The same-size canvases
+// use the actual game’s ship and mounted modules; only their center translates.
+const ReplayShip=memo(function ReplayShip({campaign}){
+ return <div className="sr74-arena-ship-art">
+  <ShipPreview campaign={campaign||neutralCampaign} formation/>
+ </div>;
+});
 
 function Replay({match,onClose,locale}){
- const result=match.result,frames=result.frames,root=useRef(null);
+ const result=match.result,frames=result.frames;
  const [location,setLocation]=useState(0),[finished,setFinished]=useState(false);
  useEffect(()=>{
   if(!frames?.length){setFinished(true);return;}
@@ -49,13 +57,26 @@ function Replay({match,onClose,locale}){
  const first=f?.first??result.first,second=f?.second??result.second;
  const hp=p=>Math.max(0,Math.min(100,100*(p?.hp??0)/Math.max(1,p?.maxHp??1)));
  const state=result.winner==='first'?'승리':result.winner==='second'?'패배':'무승부';
- return <section ref={root} className="sr72-arena-play" aria-label="대결">
-  <header className="sr72-arena-score"><div><strong>내 기체</strong><meter min="0" max="100" value={hp(first)} aria-label="내 남은 체력"/><small>{hp(first).toFixed(1)}%</small></div><b>{Math.max(0,limit-(f?.time??0)).toFixed(1)}초</b><div><strong>{match.opponent?.nickname||'연습 기체'}</strong><meter min="0" max="100" value={hp(second)} aria-label="상대 남은 체력"/><small>{hp(second).toFixed(1)}%</small></div></header>
-  <svg viewBox="-16 -16 72 72" className="sr72-orbit" role="img" aria-label="고정된 본체 방향으로 서로 공전하는 두 기체">
-   <circle cx="20" cy="20" r="20" className="sr72-orbit-track"/><circle cx="20" cy="20" r="5" className="sr72-orbit-center"/>
-   {f?.shots?.map((s,i)=><line key={i} x1={point(s.from.x)} y1={point(s.from.y)} x2={point(s.to.x)} y2={point(s.to.y)} className={s.side==='first'?'sr72-first':'sr72-second'}/>)}
-   {[['first',first],['second',second]].map(([side,p])=><g key={side} transform={`translate(${point(p?.x??(side==='first'?0:0))},${point(p?.y??(side==='first'?1:-1))})`} className={`sr72-${side}`}><circle r="4.1"/><path d="M0-4 3 2 0 .8-3 2Z"/><circle r="6.3" className="sr72-ship-ring"/></g>)}
-  </svg>
+ return <section className="sr72-arena-play" aria-label="대결">
+  <header className="sr72-arena-score">
+   <div data-team="first"><strong>내 기체</strong><meter min="0" max="100" value={hp(first)} aria-label="내 남은 체력"/><small>{hp(first).toFixed(1)}%</small></div>
+   <b aria-label="남은 시간">{Math.max(0,limit-(f?.time??0)).toFixed(1)}<span>초</span></b>
+   <div data-team="second"><strong>{match.opponent?.nickname||'연습 기체'}</strong><meter min="0" max="100" value={hp(second)} aria-label="상대 남은 체력"/><small>{hp(second).toFixed(1)}%</small></div>
+  </header>
+  <div className="sr74-arena-field">
+   <svg viewBox="-14 -14 68 68" className="sr72-orbit" role="img" aria-label="고정된 슬롯 방향으로 서로 공전하는 두 기체">
+    <circle cx="20" cy="20" r="20" className="sr72-orbit-track"/>
+    <circle cx="20" cy="20" r="9" className="sr74-orbit-inner"/>
+    <path d="M15 20h10m-5-5v10" className="sr72-orbit-center"/>
+    {f?.shots?.map((s,i)=><line key={i} x1={point(s.from.x)} y1={point(s.from.y)} x2={point(s.to.x)} y2={point(s.to.y)} className={s.side==='first'?'sr72-first':'sr72-second'}/>)}
+    {[['first',first],['second',second]].map(([side,p])=><g key={side} data-team={side} className="sr74-replay-ship" style={{transform:`translate(${point(p?.x??0)}px,${point(p?.y??(side==='first'?1:-1))}px)`}}>
+     <circle r="10.1" className="sr74-ship-outline"/>
+     <foreignObject x="-11.5" y="-11.5" width="23" height="23">
+      <ReplayShip campaign={match.replayCampaigns?.[side]}/>
+     </foreignObject>
+    </g>)}
+   </svg>
+  </div>
   {finished?<div className="sr72-arena-outcome" role="status"><strong>{state}</strong><span>{match.practice?'연습 결과 · 랭킹에 반영되지 않습니다.':`아레나 점수 ${fmt(match.rating?.rating??match.rating,locale)}`}</span><button type="button" onClick={onClose}>결과 닫기</button></div>:
   <small className="sr72-arena-hint">기체는 마주 보며 공전하고 슬롯 방향은 고정됩니다.</small>}
  </section>;
@@ -73,8 +94,8 @@ function Formation({campaign,label}){
  })}</div></section>;
 }
 
-export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile}){
- const [board,setBoard]=useState('arena'),[data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
+export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab}){
+ const [board,setBoard]=useState(()=>initialTab==='stage'?'stage':'arena'),[data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
  const request=useRef(false);
  useAndroidBack(110,()=>{
   if(match){setMatch(null);setVersion(v=>v+1);return true;}
@@ -93,11 +114,12 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
   request.current=true;setBusy(true);setNote('');
   try{await run();}catch(e){setNote(e.message);}finally{request.current=false;setBusy(false);}
  }
- const practice=()=>setMatch({id:'practice-'+Date.now(),practice:true,opponent:{nickname:'연습 기체'},result:simulateArena({campaign},neutralOpponent)});
+ const practice=()=>setMatch({id:'practice-'+Date.now(),practice:true,opponent:{nickname:'연습 기체'},result:simulateArena({campaign},neutralOpponent),replayCampaigns:{first:campaign,second:neutralCampaign}});
  const beginMatch=opponentId=>task(async()=>{
   await flushProfile?.();
   const d=await call('match',{body:{requestId:crypto.randomUUID(),...(opponentId?{opponentId}:{})}});
-  setPublicProfile(null);setMatch(d);
+  const second=d.opponent?.campaign??(d.opponent?.id===publicProfile?.id?publicProfile?.campaign:null);
+  setPublicProfile(null);setMatch({...d,replayCampaigns:{first:campaign,second}});
  });
  const showProfile=id=>task(async()=>{setCompare(false);setPublicProfile(await call('profile',{params:{id,board}}));});
  const register=e=>{e.preventDefault();task(async()=>{await flushProfile?.();await call('register',{body:{nickname:form.trim()}});setForm('');setVersion(v=>v+1);});};
@@ -105,7 +127,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
  const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?league(r.league):'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  return <main className="sr72-arena">
-  <header className="sr72-arena-header"><strong>랭킹 아레나</strong><button type="button" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
+  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong><button type="button" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation campaign={campaign} label="내 현재 배치"/>}</div>
@@ -124,6 +146,6 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    </>}
    {!session&&data&&<button type="button" onClick={onSignIn}>게임 계정 로그인</button>}
    {session&&data&&!data.me&&<form className="sr72-arena-register" onSubmit={register}><label htmlFor="arena-nickname">공개 닉네임</label><input id="arena-nickname" value={form} onChange={e=>setForm(e.target.value)} minLength={2} maxLength={18} required/><button type="submit" disabled={busy}>랭킹 참가</button><small>등록하면 닉네임·장착 배치·순위가 공개됩니다.</small></form>}
-   </section><div className="sr72-arena-actions sr72-arena-footer"><button type="button" onClick={practice} disabled={busy}>연습 대결</button>{board==='arena'&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy}>랭킹 대결 찾기</button>}</div></>}
+   </section><div className="sr72-arena-actions sr72-arena-footer">{board==='arena'&&<button type="button" onClick={practice} disabled={busy}>연습 대결</button>}{board==='arena'&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy}>랭킹 대결 찾기</button>}</div></>}
  </main>;
 }

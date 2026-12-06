@@ -66,3 +66,18 @@ dialog.sr62-order.sr72-order[open] {
   .sr72-order .sr69-auto-upgrade-mode{min-height:30px;padding-block:4px;margin:0}
   .sr72-order .sr62-order-actions button{min-height:35px;padding-block:4px}
 }
+dialog.sr62-order.sr72-order[open] {
+ max-height:min(535px, calc(84dvh - var(--sr-android-safe-top,0px) - var(--sr-android-safe-bottom,0px)));
+}
+.sr72-order .sr72-order-scroll{max-height:min(310px,48dvh)}
+[data-upgrade-stat=damage]{--sr-upgrade-tint:#ffad78}
+[data-upgrade-stat=attackSpeed]{--sr-upgrade-tint:#81d7fa}
+[data-upgrade-stat=critDamage]{--sr-upgrade-tint:#e9a2ee}
+[data-upgrade-stat=crit]{--sr-upgrade-tint:#b3aaff}
+[data-upgrade-stat=maxHp]{--sr-upgrade-tint:#88e0a7}
+[data-upgrade-stat=regen]{--sr-upgrade-tint:#7cddce}
+[data-upgrade-stat=goldRate]{--sr-upgrade-tint:#f0d079}
+.sr72-order[data-auto-on=true] button[data-upgrade-stat]{
+ color:var(--sr-upgrade-tint);border-inline-start:3px solid var(--sr-upgrade-tint);
+}
+.sr63-auto-progress[data-upgrade-stat] > span{color:var(--sr-upgrade-tint)}

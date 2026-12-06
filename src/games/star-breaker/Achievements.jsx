@@ -1,20 +1,31 @@
-import React from 'react';
-import { localized, translate } from '../../i18n.jsx';
-import { ACHIEVEMENTS, achievementReward } from './core/achievements.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { LANGUAGES, localized, translate } from '../../i18n.jsx';
+import { ACHIEVEMENTS, achievementReward, achievementRows } from './core/achievements.js';
 import './AchievementsV51.css';
 
-const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation', 'chips']);
+const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
 const Coin = () => <svg className="v64-ach-coin" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6"/><path d="M10 5.5 13.6 10 10 14.5 6.4 10 10 5.5Z" fill="currentColor"/></svg>;
 
 function achievementCategory(id) {
   const [group, key] = id.split(':');
-  if (group === 'relic' || (group === 'account' && relicMilestones.has(key))) return 'relic';
+  if (group === 'relic' || (group === 'account' && (relicMilestones.has(key) || key === 'gearOption'))) return 'relic';
   if (['fleet', 'hex', 'max'].includes(group) || id === 'first:recruit' || (group === 'account' && fleetMilestones.has(key))) return 'fleet';
-  if (id === 'first:upgrade' || (group === 'account' && (/^(research|lab)/.test(key) || key === 'storage'))) return 'research';
-  if (group === 'account' && (key === 'trials' || key.startsWith('dungeon'))) return 'dungeon';
+  if (group === 'account' && (/^(research|lab)/.test(key) || key === 'storage')) return 'research';
+  if (group === 'account' && (key === 'trials' || key === 'chips' || key.startsWith('dungeon'))) return 'dungeon';
   return 'combat';
 }
+
+
+const categories = {
+  combat: ['전투','Combat','戦闘','战斗','Combate','Combat','Kampf','Combate'],
+  dungeon: ['일일 던전','Daily dungeons','デイリー','每日地牢','Mazmorras','Donjons','Dungeons','Masmorras'],
+  fleet: ['부하·슬롯','Fleet & slots','艦隊・スロット','部下与槽位','Flota','Flotte','Flotte','Frota'],
+  relic: ['장비','Equipment','装備','装备','Equipo','Équipement','Ausrüstung','Equipamento'],
+  research: ['연구소','Research','研究所','研究所','Investigación','Recherche','Forschung','Pesquisa']
+};
+const historyLabel=['이전 업적','Past achievements','過去の実績','历史成就','Logros anteriores','Anciens succès','Frühere Erfolge','Conquistas anteriores'];
+const categoryKeys=Object.keys(categories);
 
 const art = {
   combat: <><path d="m4 3 7 7-2 2-7-7V3h2Zm16 0h2v2l-7 7-2-2 7-7Z"/><path d="m10 13 2 2-4 4 1 1-2 2-5-5 2-2 1 1 5-3Zm4 0 5 3 1-1 2 2-5 5-2-2 1-1-4-4 2-2Z"/></>,
@@ -25,36 +36,28 @@ const art = {
 };
 
 function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, onClose }) {
+  const [category,setCategory]=useState('combat');
+  const listRef=useRef(null);
+  useEffect(()=>{if(listRef.current)listRef.current.scrollTop=0;},[category]);
+  const languageIndex=Math.max(0,LANGUAGES.findIndex(([code])=>code===locale));
   const earned = new Set(ids);
   const claimedIds = new Set(claimed);
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;
-  const pending = ACHIEVEMENTS.filter(a => rank(a) === 0);
+  const rows=achievementRows(ids);
+  const pending = rows.filter(a => rank(a) === 0);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
   const totalPendingGold = pending.reduce((sum,a) => sum + achievementReward(a.id), 0);
   const format = new Intl.NumberFormat(locale);
+  const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b));
+  const oldClaimed=visible.filter(a=>a.retired&&rank(a)===2);
   const closeOnEscape = event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
     event.preventDefault();
     event.stopPropagation();
     onClose();
   };
-  return <div className="v20-overlay">
-    <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
-      <header>
-        <div>
-          <h2>🏆 업적</h2>
-          <p>{earnedCount} / {ACHIEVEMENTS.length} 달성 · 미수령 {pending.length}</p>
-        </div>
-        <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
-      </header>
-      <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
-        <span className="v64-ach-bulk-content"><span>모든 보상 받기</span>
-        {pending.length>0 && <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+format.format(totalPendingGold),locale)}</span></strong>}</span>
-      </button>
-      <div className="v46-ach-list" tabIndex={0}>
-        {[...ACHIEVEMENTS].sort((a,b) => rank(a) - rank(b)).map(a => {
+  const renderItem = a => {
           const status = rank(a) === 0 ? 'ready' : rank(a) === 2 ? 'claimed' : 'pending';
-          const category = achievementCategory(a.id);
           const reward = format.format(achievementReward(a.id));
           return <article key={a.id} data-done={earned.has(a.id)} data-category={category} data-status={status} className="v47-ach-row v51-ach-row">
             <div className="v47-ach-main">
@@ -73,7 +76,35 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
               </div>}
             </div>
           </article>;
+  };
+  return <div className="v20-overlay">
+    <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
+      <header>
+        <div>
+          <h2>🏆 업적</h2>
+          <p>{earnedCount} / {ACHIEVEMENTS.length} 달성 · 미수령 {pending.length}</p>
+        </div>
+        <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
+      </header>
+      <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
+        <span className="v64-ach-bulk-content"><span>모든 보상 받기</span>
+        {pending.length>0 && <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+format.format(totalPendingGold),locale)}</span></strong>}</span>
+      </button>
+      <nav className="v74-ach-tabs" aria-label="업적 분류">
+        {categoryKeys.map(key=>{
+          const ready=pending.filter(a=>achievementCategory(a.id)===key).length;
+          return <button key={key} type="button" aria-pressed={key===category} onClick={()=>setCategory(key)}>
+            <span>{categories[key][languageIndex]}</span>
+            {ready>0 && <b aria-label={'미수령 '+ready}>{ready}</b>}
+          </button>;
         })}
+      </nav>
+      <div ref={listRef} className="v46-ach-list" role="region" aria-label={categories[category][languageIndex]} tabIndex={0}>
+        {visible.filter(a=>!(a.retired&&rank(a)===2)).map(renderItem)}
+        {oldClaimed.length>0 && <details key={category} className="v74-ach-history">
+          <summary>{historyLabel[languageIndex]} · {oldClaimed.length}</summary>
+          {oldClaimed.map(renderItem)}
+        </details>}
       </div>
     </div>
   </div>;

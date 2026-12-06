@@ -84,7 +84,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   const footerLabel=(item,index)=>{
     const level=picker.kind==='target', value=level?item:LABELS[item];
     return <button type="button" key={item} aria-pressed={(level?order[index].target:order[index].id)===item}
-      data-over-cap={(level&&item>Math.min(maxLevel,UPGRADE_MAX[order[index].id]))||undefined}
+      data-upgrade-stat={!level?item:undefined} data-over-cap={(level&&item>Math.min(maxLevel,UPGRADE_MAX[order[index].id]))||undefined}
       onClick={()=>changeChoice(index,item)}>{level?'Lv. '+value:value}</button>;
   };
   const addStep=()=>{
@@ -93,7 +93,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
     pendingAppend.current=true;
     onChange([...order,{id:'damage',target:1}]);
   };
-  return <dialog className="v20-modal sr61-order sr62-order sr68-order sr72-order" ref={panel} aria-labelledby={title}
+  return <dialog className="v20-modal sr61-order sr62-order sr68-order sr72-order" data-auto-on={autoUpgradeEnabled} ref={panel} aria-labelledby={title}
       onCancel={event=>{event.preventDefault();if(picker)closePicker();else closeRef.current();}}>
     <h2 id={title}>강화 순서 설정</h2>
     <button type="button" className="sr69-auto-upgrade-mode" aria-label="자동 강화" aria-pressed={autoUpgradeEnabled}
@@ -104,7 +104,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
         const active=picker?.index===index, selecting=kind=>Boolean(active&&picker.kind===kind);
         return <li key={index} className="sr68-step">
           <span className="sr68-step-number">{index+1}.</span>
-          <button type="button" className="sr72-order-field" aria-label="강화 항목" aria-expanded={selecting('id')}
+          <button type="button" className="sr72-order-field" data-upgrade-stat={step.id} aria-label="강화 항목" aria-expanded={selecting('id')}
             aria-controls={selecting('id')?choiceId:undefined}
             onClick={event=>togglePicker(event,index,'id')}>{LABELS[step.id]} <i aria-hidden="true">▾</i></button>
           <button type="button" className="sr72-order-field" aria-label="목표 레벨" aria-expanded={selecting('target')}

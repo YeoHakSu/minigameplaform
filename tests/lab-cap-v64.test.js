@@ -8,12 +8,12 @@ import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
 const base=raw=>normalizeCampaign(raw);
 const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
-test('V64 every tech has 20 new-order levels and effects progress to Lv20',()=>{
- assert.ok(LAB_TECHS.every(t=>t.cap===20));
+test('all tracks cap at 20 except three-level battle speed',()=>{
+ assert.ok(LAB_TECHS.every(t=>t.cap===(t.id==='battleSpeed'?3:20)));
  const p=base({storageLevel:20,labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
  assert.equal(storageHours(p),28);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),1000);
  assert.equal(relicLabEffects(p.growth.relicLab).batch,23);assert.equal(relicLabEffects(p.growth.relicLab).capacity,30);
- assert.equal(labQuote(p,'stat:damage').durationMs,12000);
+ assert.equal(labQuote(p,'stat:damage').durationMs,60_000);
  for(const id of ['storage','upgradeCap','time','startGold','relic:batch','relic:capacity'])assert.equal(labQuote(p,id),null);
 });
 test('V64 preserves paid active and queued research beyond the new cap',()=>{
@@ -23,15 +23,44 @@ test('V64 preserves paid active and queued research beyond the new cap',()=>{
  const done=settleLabResearch(JSON.parse(JSON.stringify(p)),T+90000);
  assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.52);assert.equal(labQuote(done,id),null);
 });
-test('V64 battle speed keeps old earned/paid tiers and uses 1/10/20 for new players',()=>{
+test('battle speed preserves legacy tiers and stage grants but new players unlock one speed per research',()=>{
  for(let old=1;old<=3;old++)assert.equal(speeds(base({labV50:{battleSpeed:old}})).at(-1),2+old);
+ for(const [old, expected] of [[3,1],[10,2],[20,3]]) assert.equal(labTechLevel(base({labV50:{battleSpeed:old,legacySpeedUnlock:0}}),'battleSpeed'),expected);
  let p=base({labV50:{battleSpeed:0,active:{id:'battleSpeed',level:1,paid:0,durationMs:30000,endsAt:T},queued:{id:'battleSpeed',level:2,paid:0,durationMs:45000}}});
  assert.equal(speeds(p).at(-1),2);
  p=settleLabResearch(p,T);assert.equal(speeds(p).at(-1),3);
  p=settleLabResearch(p,T+45000);assert.equal(speeds(p).at(-1),4);
- let fresh=scheduleLabResearch(base({}),'battleSpeed',T);
- assert.equal(fresh.labV50.legacySpeedUnlock,0);
- fresh=settleLabResearch(fresh,readLabSchedule(fresh).active.endsAt);
- for(const [lv,speed] of [[1,3],[3,3],[9,3],[10,4],[19,4],[20,5]])assert.equal(speeds({...fresh,labV50:{...fresh.labV50,battleSpeed:lv}}).at(-1),speed);
- assert.deepEqual(speeds({...fresh,clear:[20,30]}),[.5,1,2,3,4,5]);
+ const fresh=base({});
+ assert.equal(fresh.labV50.speedModelV74,true);
+ for(const [lv,speed] of [[0,2],[1,3],[2,4],[3,5]])assert.equal(speeds({...fresh,labV50:{...fresh.labV50,battleSpeed:lv}}).at(-1),speed);
+ assert.deepEqual(speeds({...fresh,clear:[10,20,30]}),[.5,1,2]);
+ assert.deepEqual(speeds(base({clear:[10,30]})),[.5,1,2,3,5]);
+});
+
+test('V73 speed work above old level three migrates without moving its deadlines',()=>{
+ const id='battleSpeed', active={id,level:10,paid:0,durationMs:50_000,endsAt:T};
+ const old=base({labV50:{battleSpeed:9,legacySpeedUnlock:0,active,
+  queued:{id:'stat:damage',level:1,paid:0,durationMs:75_000}}});
+ const migrated=readLabSchedule(JSON.parse(JSON.stringify(old)));
+ assert.equal(migrated.battleSpeed,1);
+ assert.deepEqual(migrated.active,{...active,level:2});
+ const next=settleLabResearch(old,T);
+ assert.equal(speeds(next).at(-1),4);
+ assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
+});
+test('the scheduled path for 343 upgrades is one year with time reduction first',()=>{
+ let p=base({}), now=T, count=0;
+ for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TECHS.filter(t=>t.id!=='time')]){
+  for(let i=0;i<tech.cap;i++){
+   const q=labQuote(p,tech.id);
+   assert.equal(q.level,i+1);
+   p=scheduleLabResearch(p,tech.id,now);
+   now+=q.durationMs;
+   p=settleLabResearch(JSON.parse(JSON.stringify(p)),now);
+   count++;
+  }
+  assert.equal(labQuote(p,tech.id),null);
+ }
+ assert.equal(count,343);
+ assert.ok((now-T)/86_400_000>364&&(now-T)/86_400_000<366);
 });

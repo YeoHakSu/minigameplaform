@@ -1,11 +1,21 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import { RELIC_LAB } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
-import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, legacyLabSpeedTier, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
+import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, labSpeedTier, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
 const SECOND = 1000;
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+// Nominal seconds at the full 20% reduction. The 17 full research tracks
+// and three battle-speed levels together take about a year with time first.
+const discountedSeconds = [
+  MINUTE, 7.5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR,
+  3 * HOUR, 4 * HOUR, 6 * HOUR, 8 * HOUR, 12 * HOUR, 16 * HOUR,
+  22 * HOUR, 26 * HOUR, 33 * HOUR, 40 * HOUR, 53 * HOUR, 66 * HOUR, 94 * HOUR, 127.2 * HOUR,
+];
+const maxDurationMs = Math.ceil(discountedSeconds.at(-1) * 100 / 80) * SECOND;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
-export const LAB_DISCOUNT_STEP = 3;
+export const LAB_DISCOUNT_STEP = 1;
 export const LAB_START_GOLD_CAP = LAB_RESEARCH_MAX_LEVEL;
 export const LAB_START_GOLD_PER_LEVEL = 50;
 export const LAB_TECHS = [
@@ -13,7 +23,7 @@ export const LAB_TECHS = [
   { id: 'storage', name: '보상 저장 용량', cap: LAB_RESEARCH_MAX_LEVEL },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap: STAT_RESEARCH[key][0] })),
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
-  { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_RESEARCH_MAX_LEVEL },
+  { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_BATTLE_SPEED_MAX },
   ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap })),
   { id: 'relic:drawCooldown', key: 'drawCooldown', name: '장비 뽑기 시간 단축', cap: LAB_RESEARCH_MAX_LEVEL },
   { id: 'time', name: '연구 시간 단축', cap: LAB_RESEARCH_MAX_LEVEL }
@@ -25,21 +35,22 @@ function validJob(raw, withTime) {
   const tech = getLabTech(raw?.id);
   if (!tech || !Number.isInteger(raw.level) || raw.level < 1 || raw.level > Math.max(tech.cap,tech.legacyCap||0) ||
       !Number.isSafeInteger(raw.paid) || raw.paid < 0 ||
-      !Number.isSafeInteger(raw.durationMs) || raw.durationMs < SECOND || raw.durationMs > 3600 * SECOND) return null;
+      !Number.isSafeInteger(raw.durationMs) || raw.durationMs < SECOND || raw.durationMs > maxDurationMs) return null;
   const { id, level, paid, durationMs } = raw;
   if (!withTime) return { id, level, paid, durationMs };
   if (!Number.isSafeInteger(raw.endsAt) || raw.endsAt < 0) return null;
   return { id, level, paid, durationMs, endsAt: raw.endsAt };
 }
 export function readLabSchedule(campaign) {
-  const raw = campaign?.labV50;
-  const active = validJob(raw?.active, true);
-  const queued = validJob(raw?.queued, false);
+  const raw = migrateLabSpeedState(campaign?.labV50, campaign?.clear);
+  const active = validJob(raw.active, true);
+  const queued = validJob(raw.queued, false);
   return {
     time: integer(raw?.time, LAB_RESEARCH_MAX_LEVEL),
     startGold: integer(raw?.startGold, LAB_START_GOLD_CAP),
-    battleSpeed: integer(raw?.battleSpeed, LAB_RESEARCH_MAX_LEVEL),
-    legacySpeedUnlock: legacyLabSpeedTier(raw),
+    battleSpeed: raw.battleSpeed,
+    legacyStageSpeedMask: raw.legacyStageSpeedMask,
+    speedModelV74: true,
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     active,
     queued: active && queued && queued.level === (queued.id === active.id
@@ -50,7 +61,8 @@ export function labTechLevel(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return 0;
   if (id === 'upgradeCap') return normalizeUpgradeCapResearch(campaign?.labV50?.upgradeCap);
-  if (id === 'time' || id === 'startGold' || id === 'battleSpeed') return integer(campaign?.labV50?.[id], tech.cap);
+  if (id === 'battleSpeed') return labSpeedTier(campaign?.labV50);
+  if (id === 'time' || id === 'startGold') return integer(campaign?.labV50?.[id], tech.cap);
   if (id === 'storage') return integer(campaign?.storageLevel, tech.cap);
   return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], Math.max(tech.cap,tech.legacyCap||0));
 }
@@ -59,12 +71,12 @@ export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLev
 
 function quote(id, currentLevel, timeLevel) {
   const factor = 100 - LAB_DISCOUNT_STEP * Math.min(LAB_RESEARCH_MAX_LEVEL, timeLevel);
-  const baseSeconds = id === 'storage' ? 60 + 30 * currentLevel :
-    id === 'time' ? 180 + 45 * currentLevel : 30 + 15 * currentLevel;
+  const secondsAtMaxReduction = discountedSeconds[currentLevel];
+  const maxReductionFactor = 100 - LAB_DISCOUNT_STEP * LAB_RESEARCH_MAX_LEVEL;
   return {
     id, level: currentLevel + 1,
     paid: 0,
-    durationMs: SECOND * Math.max(1, Math.ceil(baseSeconds * factor / 100))
+    durationMs: SECOND * Math.max(1, Math.ceil(secondsAtMaxReduction * factor / maxReductionFactor))
   };
 }
 // Preview uses precisely the same duration curve as the next order and works while another item is active.
@@ -170,21 +182,4 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   if (queued && (queued.id !== job.id || validStep)) campaign.growth.coins += queued.paid;
   campaign.labV50 = { ...schedule, active: null, queued: null };
   return campaign;
-}
-export const LAB_INSTANT_GOLD_PER_SECOND = 5;
-export function labInstantQuote(campaign, now = Date.now()) {
- const job=readLabSchedule(campaign).active;
- if(!job||!Number.isSafeInteger(now)||job.endsAt<=now||job.level!==labTechLevel(campaign,job.id)+1)return null;
- return {id:job.id,level:job.level,endsAt:job.endsAt,maxGold:Math.ceil((job.endsAt-now)*LAB_INSTANT_GOLD_PER_SECOND/1000)};
-}
-export function finishLabResearchNow(raw,approval,now=Date.now()){
- const schedule=readLabSchedule(raw),job=schedule.active;
- if(!job||!approval||!Number.isSafeInteger(now)||!Number.isSafeInteger(approval.maxGold)||approval.maxGold<1||job.id!==approval.id||job.level!==approval.level||job.endsAt!==approval.endsAt)return raw;
- if(now>=job.endsAt)return settleLabResearch(raw,now);
- const live=labInstantQuote(raw,now),campaign=normalizeCampaign(raw);
- if(!live||live.maxGold>approval.maxGold||campaign.growth.coins<live.maxGold)return raw;
- campaign.growth.coins-=live.maxGold;campaign.labV50=schedule;
- complete(campaign,{...job,endsAt:now});
- schedule.active=schedule.queued?{...schedule.queued,endsAt:now+schedule.queued.durationMs}:null;schedule.queued=null;
- return campaign;
 }

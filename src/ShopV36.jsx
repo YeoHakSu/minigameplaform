@@ -11,7 +11,7 @@ const tones={followers:'#8cb5c3',equipment:'#b6a3d2',battle:'#d5ba88',research:'
 const art={chosenFollower:'fleetPick',relicSmall:'ticket',relic:'crate',startGold:'coin',startGoldLarge:'coin',researchTime:'core'};
 const SHOP_PAGE_SIZE=3;
 function Shop({locale='ko',p,now,onChange,askConfirm}){
- const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState(''),[page,setPage]=useState(0),[colorsOpen,setColorsOpen]=useState(false);
+ const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState(''),[page,setPage]=useState(0),[colorsOpen,setColorsOpen]=useState(false),[premiumOpen,setPremiumOpen]=useState(false);
  const latest=useRef(p);latest.current=p;
  const number=n=>n.toLocaleString(locale);
  const t=(key,values)=>shopText(key,locale,values);
@@ -36,7 +36,14 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
   },t('buy'));
  };
  return <section className="sr52-shop">
-  <strong className="sr66-shop-list-label">{t('productCount',{n:number(SHOP_ITEMS.length)})}</strong>
+  <div className="sr74-shop-heading">
+    <strong className="sr66-shop-list-label">{t('productCount',{n:number(SHOP_ITEMS.length)})}</strong>
+    <button type="button" aria-haspopup="dialog" onClick={()=>setPremiumOpen(true)}>유료 재화</button>
+  </div>
+  <FacilityQuickDialog open={premiumOpen} onClose={()=>setPremiumOpen(false)} title="유료 재화" locale={locale}>
+    <p>연구 즉시 완료에 사용하는 재화입니다.</p>
+    <p role="status">아직 결제가 연결되지 않았습니다. 현재는 충전할 수 없습니다.</p>
+  </FacilityQuickDialog>
   <div className="sr52-shop-list" aria-label={t('products')}>
    {SHOP_ITEMS.slice(page*SHOP_PAGE_SIZE,(page+1)*SHOP_PAGE_SIZE).map(product=>{
     const key=product.id,active=key===id;

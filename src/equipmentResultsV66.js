@@ -5,6 +5,12 @@ export function gearResultOptions(item) {
 }
 const languages=['ko','en','ja','zh-CN','es','fr','de','pt'];
 const copy={
+
+ drawRank:['뽑기 Lv.{n}','Draw Lv.{n}','抽選 Lv.{n}','抽取 Lv.{n}','Sorteo Nv.{n}','Tirage Niv.{n}','Ziehung Lv.{n}','Sorteio Nv.{n}'],
+ nextRank:['승급 {n}단계 해금','Rank {n} unlock','昇級 {n} 解放','解锁升阶 {n}','Desbloquea rango {n}','Débloque le rang {n}','Rang {n} freischalten','Desbloqueia nível {n}'],
+ rankMax:['최대 승급 해금','Max rank unlocked','最大ランク解放','最高升阶已解锁','Rango máximo','Rang maximum','Maximalrang frei','Nível máximo liberado'],
+ drawTotal:['누적 장비 {n}개','{n} gear drawn','累計装備 {n} 個','累计抽取 {n} 件','{n} equipos extraídos','{n} équipements tirés','{n} Ausrüstung gezogen','{n} equipamentos sorteados'],
+ owned:['선택 장비','Selected gear','選択した装備','所选装备','Equipo seleccionado','Équipement sélectionné','Gewählte Ausrüstung','Equipamento selecionado'],
  loading:['장비를 뽑고 있습니다…','Drawing gear…','装備を抽選中…','正在抽取装备…','Sorteando equipo…','Tirage en cours…','Ausrüstung wird gezogen…','Sorteando equipamento…'],
  result:['이번 뽑기 결과','Latest draw results','今回の抽選結果','本轮抽取结果','Resultados de este sorteo','Résultats de ce tirage','Aktuelle Ziehung','Resultado do sorteio'],
  pick:['카드를 눌러 효과를 비교하세요.','Tap a card to compare effects.','カードを押して効果を比較。','点按卡片比较效果。','Toca una carta para comparar efectos.','Touchez une carte pour comparer les effets.','Tippe auf eine Karte zum Vergleichen.','Toque em uma carta para comparar.'],

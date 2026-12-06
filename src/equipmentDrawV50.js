@@ -16,7 +16,7 @@ export function createEquipmentDrawLoop({
  let active=false,timer=null,generation=0;
  const arm=()=>{
   const delay=Math.max(0,Number(batchDelay())||0),next=now()+delay,token=generation;
-  onDue(next);
+  onDue(next,{delay,phase:'drawing'});
   timer=schedule(()=>{
    if(!active||token!==generation)return;
    timer=null;
@@ -24,7 +24,7 @@ export function createEquipmentDrawLoop({
    if(!active||token!==generation)return;
    if(again){arm();return;}
    // The last successful batch can be read briefly without charging again.
-   if(finishDelay>0){onDue(now()+finishDelay);timer=schedule(()=>{if(active&&token===generation)stop();},finishDelay);}
+   if(finishDelay>0){onDue(now()+finishDelay,{delay:finishDelay,phase:'result'});timer=schedule(()=>{if(active&&token===generation)stop();},finishDelay);}
    else stop();
   },delay);
  };

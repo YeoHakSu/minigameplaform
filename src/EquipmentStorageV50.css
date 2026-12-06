@@ -238,3 +238,38 @@
 .sr51-equipment .sr69-part-art {
   filter:drop-shadow(0 2px 2px #050b15ae);
 }
+
+/* One compact grid of retained equipment for the selected part. The detailed
+   effect comparison and destructive actions sit one tap away in the dialog. */
+.sr51-equipment .sr74-gear-inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(32px,auto);align-content:start;gap:3px;overflow:hidden}
+.sr51-equipment .sr74-gear-candidate{display:grid;align-content:center;gap:1px;text-align:start;padding:2px 4px;min-width:0;min-height:32px;border:1px solid color-mix(in srgb,var(--part-accent) 38%,#35485f);border-radius:5px;background:#14263b;color:#edf5fc;font-size:clamp(9px,2.7vw,12px);line-height:1.05}
+.sr51-equipment .sr74-gear-candidate[data-equipped=true]{border:1px solid var(--part-accent);box-shadow:inset 2px 0 var(--part-accent);background:#213951}
+.sr74-gear-candidate-options{display:grid;gap:1px;min-width:0}
+.sr74-gear-candidate-options>span{display:flex;align-items:baseline;justify-content:space-between;gap:2px;min-width:0}
+.sr74-gear-candidate-options>span>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr74-gear-candidate-options strong{color:var(--part-accent);font-variant-numeric:tabular-nums;font-size:1em;white-space:nowrap}
+.sr74-gear-candidate small{font-size:.84em;color:#bbcce0;white-space:nowrap}
+.sr74-gear-candidate small b{color:#d4effc}
+.sr74-gear-detail-actions{justify-content:flex-end}
+.sr74-draw-rank{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:2px 6px;font-size:11px;line-height:1.15;font-variant-numeric:tabular-nums}
+.sr74-draw-rank strong{color:#ead7ff}.sr74-draw-rank small{font-size:10px;color:#bed4ec}
+.sr51-gear-controls .sr59-draw-crate>svg.sr74-draw-ring{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);overflow:visible;pointer-events:none;fill:none;transform:rotate(-90deg)}
+.sr74-draw-ring-track{stroke:#f6d7a653;stroke-width:1.15}
+.sr74-draw-ring-progress{stroke:#ffcb86;stroke-width:1.6;stroke-dasharray:100 100;stroke-dashoffset:100;animation:sr74-draw-lap var(--draw-lap) linear forwards}
+.sr74-draw-ring-light{stroke:#fff1cc;stroke-width:2.1;stroke-linecap:round;stroke-dasharray:7 100;stroke-dashoffset:0;filter:drop-shadow(0 0 2px #f9b35a);animation:sr74-draw-light var(--draw-lap) linear forwards}
+@keyframes sr74-draw-lap{to{stroke-dashoffset:0}}
+@keyframes sr74-draw-light{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.sr74-draw-ring-progress,.sr74-draw-ring-light{animation:none;stroke-dashoffset:0}.sr74-draw-ring-light{visibility:hidden}}
+@media(max-height:620px){.sr51-equipment .sr74-gear-inventory{grid-auto-rows:minmax(29px,auto);gap:2px}.sr51-equipment .sr74-gear-candidate{min-height:29px;padding:1px 4px}}
+@media(max-height:460px) and (orientation:landscape){.sr51-equipment .sr74-gear-inventory{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.sr51-equipment .sr74-gear-inventory:has(.sr74-gear-candidate:nth-child(9)){
+ flex:1 1 auto;
+ max-height:clamp(156px,39dvh,290px);
+ grid-template-rows:repeat(5,minmax(29px,1fr));
+}
+@media(max-height:460px) and (orientation:landscape){
+ .sr51-equipment .sr51-gear-slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .sr51-equipment .sr74-gear-inventory:has(.sr74-gear-candidate:nth-child(9)){grid-template-rows:repeat(2,minmax(29px,1fr));max-height:100px}
+ .sr51-equipment .sr51-gear-bottom{display:flex;align-items:center;justify-content:center;gap:8px}
+ .sr51-equipment .sr51-gear-bottom>.sr55-gear-controls{margin-inline:0}
+}

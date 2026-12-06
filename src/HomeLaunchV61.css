@@ -206,3 +206,57 @@
     --sr73-launch-gap: calc(8px + var(--sr-android-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 }
+
+/* Keep a wider central action, with two separate boss switches at its left. */
+.sr33-home .sr70-battle-launch{
+ grid-template-columns:minmax(0,1.07fr) minmax(0,1.75fr) minmax(0,.94fr);
+ gap:5px;
+}
+.sr74-home-boss-controls{
+ display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;min-width:0;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button{
+ display:flex;align-items:center;justify-content:space-between;gap:3px;
+ min-width:0;min-height:36px;padding:3px 4px;text-align:start;
+ border:1px solid #50657d;border-radius:7px;background:#23364b;color:#dce9fa;
+ font:inherit;font-size:clamp(9px,2.75vw,13px);font-weight:750;line-height:1.1;
+ touch-action:manipulation;
+}
+.sr74-home-boss-controls > button span{min-width:0;text-wrap:balance;overflow-wrap:anywhere}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button b,
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order > b{
+ flex:none;min-width:0;display:inline-block;padding:2px 3px;border:1px solid #69778c;border-radius:4px;
+ color:#ccd8e7;font-size:9px;font-weight:850;line-height:1;letter-spacing:.03em;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button[aria-pressed=true],
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order[data-auto-upgrade=on]{
+ border-color:#73cbae;color:#e2fff4;background:#1c463f;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button[aria-pressed=true] b,
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order[data-auto-upgrade=on] b{
+ border-color:#82c6aa;color:#b9ffe4;
+}
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order > svg{width:18px;height:18px}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home .sr70-battle-launch .sr74-home-boss-controls > button{min-height:26px}
+}
+
+/* The shorter handset dock must not cover the bottom hexagon. */
+@media (orientation:portrait) and (max-height:700px){
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub {
+  max-width:min(100%,max(190px,calc((100dvh - 183px - var(--sr67-footer-height, 150px) - var(--sr-android-safe-top, env(safe-area-inset-top,0px))) * .9714)));
+ }
+}
+.sr74-home-boss-controls > button span{word-break:keep-all;overflow-wrap:normal}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home:has(.sr61-launch-footer) .sr32-command:not(.sr36-facility-active){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto 1fr;align-items:start;column-gap:12px;
+ }
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > header{grid-column:1;grid-row:1;min-width:0}
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr61-home-quick{grid-column:1;grid-row:2}
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub{
+  grid-column:2;grid-row:1/span 2;
+  max-width:min(100%,max(144px,calc((100dvh - 46px - var(--sr67-footer-height,125px) - var(--sr-android-safe-top,env(safe-area-inset-top,0px))) * .9714)));
+ }
+}

@@ -21,7 +21,7 @@ test('wallet keeps local exact amounts through 9,999 and floors compact amounts 
 test('starting-gold research uses timed lab without currency cost, queues, saves, and caps at Lv.20',()=>{
  const start=normalizeCampaign({currency:1000,growth:{coins:3000}});
  const quote=labQuote(start,'startGold');
- assert.deepEqual({paid:quote.paid,time:quote.durationMs,level:quote.level},{paid:0,time:30_000,level:1});
+ assert.deepEqual({paid:quote.paid,time:quote.durationMs,level:quote.level},{paid:0,time:75_000,level:1});
  const underway=scheduleLabResearch(start,'startGold',100_000);
  const schedule=readLabSchedule(underway);
  assert.equal(labStartingGold(underway),0);

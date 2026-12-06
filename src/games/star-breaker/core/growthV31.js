@@ -35,6 +35,15 @@ export const PART_OPTIONS=[['boss','보스 사냥',12,'보스 추가 피해'],['
 export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,[max,max*100]]));
 const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
 export const EQUIPMENT_ASCENSION_MAX=3;
+export const EQUIPMENT_DRAW_THRESHOLDS=Object.freeze([100,300,700]);
+export function equipmentDrawProgress(raw){
+ const total=Math.min(Number.MAX_SAFE_INTEGER,nat(raw?.partDraws)+nat(raw?.partExtra));
+ const rank=EQUIPMENT_DRAW_THRESHOLDS.filter(threshold=>total>=threshold).length;
+ return {total,rank,next:EQUIPMENT_DRAW_THRESHOLDS[rank]??null};
+}
+// Rank won by drawing does not exempt that item from the configured quality
+// cutoff. Explicitly upgrading it does, including all pre-V74 ranked gear.
+const protectsPart=item=>Boolean(item.stars&&!item.drawRank);
 export const EQUIPMENT_ASCENSION_COST=[100,200,400];
 export const EQUIPMENT_TIER_MULTIPLIERS=[0,1,1.5];
 // Stable per-item option lets players see the guaranteed payoff before spending.
@@ -47,7 +56,7 @@ function secondaryOption(item){
 }
 export function equipmentOptions(item){
  if(!item||!optionKeys.includes(item.key)||typeof item.id!=='string')return [];
- const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX),quality=Math.max(1,cap(item.quality,100));
+ const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX),quality=cap(item.quality,100);
  const option=(key,tier)=>({key,tier,value:OPTION_RANGES[key][0]*quality*EQUIPMENT_TIER_MULTIPLIERS[tier]/100});
  return [option(item.key,stars>=1?2:1),...(stars>=2?[option(secondaryOption(item),stars>=3?2:1)]:[])];
 }
@@ -61,6 +70,7 @@ export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
  const preview=equipmentAscensionPreview(item);
  if(!preview||preview.stars!==expectedStars||p.coins<preview.cost)return p;
  item.stars=preview.stars;
+ delete item.drawRank;
  if(preview.stars>=2){
   item.secondaryKey=preview.options[1].key;
   p.partDiscoveries=[...new Set([...p.partDiscoveries,item.secondaryKey])];
@@ -71,15 +81,15 @@ export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
 
 export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',20,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',20,1],['sale','유물 판매 보상 증가',100,2]];
 export const normalizeRelicLab=raw=>({...Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)])),drawCooldown:cap(raw?.drawCooldown,20)});
-export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:1+l.quality,extra:l.extra*.005,batch:3+l.batch,duration:Math.min(3000-50*l.drawCooldown,3000-30*l.duration),capacity:10+l.capacity,sale:1+l.sale*.02};}
+export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:Math.min(20,l.quality),extra:l.extra*.005,batch:3+l.batch,duration:Math.min(3000-50*l.drawCooldown,3000-30*l.duration),capacity:10+l.capacity,sale:1+l.sale*.02};}
 export function normalizeParts(raw){
  const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
  let refund=0,serial=nat(p.partSerial);
  const parts=Array.from({length:8},()=>[]),equipped=Array(8).fill(null);
  if(p.partsV48){
   const seen=new Set();
-  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:Math.max(1,cap(item.quality,100)),stars,...(stars>=2?{secondaryKey:secondaryOption(item)}:{})});}
-   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(b.stars>0)-Number(a.stars>0)||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
+  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:cap(item.quality,100),stars,...(stars&&item.drawRank===true?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption(item)}:{})});}
+   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(protectsPart(b))-Number(protectsPart(a))||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
@@ -94,7 +104,7 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
  if(previous===key||!items.some(item=>item.id===key))return p;
  const removed=items.find(item=>item.id===previous);
  p.partEquipped[slot]=key;
- if(drawing&&p.partAutoSale&&removed&&!removed.stars&&removed.quality<p.partSaleQuality){
+ if(drawing&&p.partAutoSale&&removed&&!protectsPart(removed)&&removed.quality<p.partSaleQuality){
   p.partInventory[slot]=items.filter(item=>item.id!==previous);
   recyclePart(p);
  }
@@ -103,7 +113,7 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
 function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
 export function lowQualityEquipmentIds(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);
- return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&!item.stars&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
+ return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&!protectsPart(item)&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
 }
 export function sellLowQualityEquipment(raw,expectedIds,now=Date.now()){
  const p=normalizeGrowth(raw,now),ids=lowQualityEquipmentIds(p,now),expected=new Set(expectedIds);
@@ -120,15 +130,29 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,Math.floor(p.relicTickets/GACHA_COST),nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
  if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
- const draw=()=>{const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*10)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3),id='r48-'+(++p.partSerial),item={id,key,quality,stars:0};summary.received++;p.partDiscoveries=[...new Set([...p.partDiscoveries,key])];p.partBestQuality=Math.max(p.partBestQuality,quality);summary.last={slot,key,quality,value:quality*OPTION_RANGES[key][1]/100};summary.items.push({id,slot,key,quality,stars:0});
+ const draw=()=>{
+  const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*optionKeys.length)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3);
+  const id='r48-'+(++p.partSerial),stars=equipmentDrawProgress(p).rank;
+  const item={id,key,quality,stars,...(stars?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption({id,key})}:{})};
+  summary.received++;
+  p.partDiscoveries=[...new Set([...p.partDiscoveries,key,...(item.secondaryKey?[item.secondaryKey]:[])])];
+  p.partBestQuality=Math.max(p.partBestQuality,quality);
+  summary.last={slot,key,quality,value:equipmentOptions(item)[0].value};
+  summary.items.push({...item,slot});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
-  const items=p.partInventory[slot];items.push(item);if(!p.partEquipped[slot])p.partEquipped[slot]=id;
-  if(items.length>lab.capacity){const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!v.stars).sort((a,b)=>a.quality-b.quality||b.id.localeCompare(a.id))[0];p.partInventory[slot]=items.filter(v=>v.id!==low.id);recyclePart(p);summary.recycled++;if(low.id===id)return;}
+  const items=p.partInventory[slot];items.push(item);
+  if(items.length>lab.capacity){
+   const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!protectsPart(v)).sort((a,b)=>a.quality-b.quality||a.stars-b.stars||b.id.localeCompare(a.id))[0];
+   // A new roll is always eligible, even in a locker full of protected gear.
+   p.partInventory[slot]=items.filter(v=>v.id!==low.id);
+   recyclePart(p);summary.recycled++;if(low.id===id)return;
+  }
+  if(!p.partEquipped[slot])p.partEquipped[slot]=id;
   summary.improved++;
  };
- for(let i=0;i<n;i++){draw();if(lab.extra>0&&roll()<lab.extra){p.partExtra++;draw();}}
+ for(let i=0;i<n;i++){draw();p.partDraws++;if(lab.extra>0&&roll()<lab.extra){draw();p.partExtra++;}}
  for(const item of summary.items)item.sold=!p.partInventory[item.slot].some(v=>v.id===item.id);
- p.relicTickets-=n*GACHA_COST;p.partDraws+=n;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
+ p.relicTickets-=n*GACHA_COST;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 // ID stride and kind slots are intentionally stable for older saves and counters.
 export const DUNGEON_MAX_LEVEL=10,DUNGEON_DAILY_LIMIT=2;

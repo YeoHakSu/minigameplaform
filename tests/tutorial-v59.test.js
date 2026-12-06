@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {runSpeeds} from '../src/games/star-breaker/core/runProgress.js';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 
-test('completed speed research unlocks sequentially, without taking away uncleared-stage unlocks',()=>{
- const available=(lvl,clear=[])=>runSpeeds(new Set(),false,{clear,labV50:{battleSpeed:lvl}});
+test('completed speed research unlocks sequentially and stage grants are grandfathered only',()=>{
+ const available=(lvl,clear=[])=>runSpeeds(new Set(),false,{clear,labV50:{battleSpeed:lvl,speedModelV74:true}});
  assert.deepEqual(available(0),[.5,1,2]);
  assert.deepEqual(available(1),[.5,1,2,3]);
  assert.deepEqual(available(2),[.5,1,2,3,4]);
  assert.deepEqual(available(3),[.5,1,2,3,4,5]);
- assert.deepEqual(available(1,[30]),[.5,1,2,3,5]);
+ assert.deepEqual(available(1,[30]),[.5,1,2,3]);
 });
 test('a stage clears when all seven bosses are defeated even if the final purple boss dies first',()=>{
  globalThis.window??={addEventListener(){},removeEventListener(){}};
