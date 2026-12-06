@@ -243,13 +243,14 @@ export default class GameEngine {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
       this.audioContext = this.audioContext || new AudioContextClass();
-      if (this.audioContext.state === "suspended") this.audioContext.resume().catch(() => {});
+      if (this.musicInBackground) this.suspendAudio();
+      else if (this.audioContext.state !== "running" && this.audioContext.state !== "closed") this.audioContext.resume().catch(() => {});
       this.audioEnabled = true;
     } catch { this.audioEnabled = false; }
   }
 
   playTone(frequency, duration = 0.07, type = "sine", volume = 0.025, endFrequency = null) {
-    if (!this.audioEnabled || !this.audioContext || this.effectVolume<=0) return;
+    if (!this.audioEnabled || !this.audioContext || this.musicInBackground || this.effectVolume<=0) return;
     volume=Math.max(.0001,volume*this.effectVolume);
     try {
       const now = this.audioContext.currentTime;
@@ -279,13 +280,26 @@ export default class GameEngine {
   }
   stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
 
+  suspendAudio() {
+    const context = this.audioContext;
+    if (context && context.state !== 'closed') context.suspend().catch(() => {});
+  }
+
   setMusicInBackground(background) {
     if (this.musicInBackground === background) return;
     this.musicInBackground = background;
-    if (background) this.stopBackgroundMusic();
-    else if (this.running && !this.state.gameOver && !this.musicMuted) {
-      this.initAudio();
-      this.startBackgroundMusic();
+    if (background) {
+      this.spaceMusic?.pause();
+      this.suspendAudio();
+    } else if (this.running && !this.state.gameOver) {
+      // Resume even if the promise for a quick preceding suspend is pending.
+      // AudioContext queues transitions in order; its clock is frozen while suspended.
+      const context = this.audioContext;
+      if (context && context.state !== 'closed') context.resume().catch(() => {});
+      if (!this.musicMuted) {
+        if (this.spaceMusic) this.spaceMusic.start();
+        else this.startBackgroundMusic();
+      }
     }
   }
   setAudioVolume(kind,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(kind==='music'){this.musicVolume=v;this.spaceMusic?.setVolume(v);}else if(kind==='effects')this.effectVolume=v;}

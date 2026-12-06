@@ -1,3 +1,5 @@
+import useAndroidBack from '../../useAndroidBack.js';
+import {nativeAndroidApp, watchAppBackground} from '../../androidLifecycle.js';
 import {activeLayoutSlots} from './core/slotLayouts.js';
 import UpgradeOrderV62,{useUpgradeOrder,useAutoUpgradeEnabled} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference} from './core/bossAutoPreferenceV67.js';
@@ -52,7 +54,6 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const seenHitRef=useRef(-Infinity);
   const screenRef = useRef(null);
   const arenaRef = useRef(null);
-  const [fullscreen, setFullscreen] = useState(false);const fullWanted=useRef(Boolean(document.fullscreenElement||document.webkitFullscreenElement));const fullRequest=useRef(false),fullManual=useRef(false),fullAway=useRef(false),fullReturnAt=useRef(0),fullLost=useRef(false);
   const [clock,setClock]=useState('');
   useEffect(()=>{const update=()=>setClock(new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()));update();const timer=setInterval(update,1000);return()=>clearInterval(timer);},[locale]);
   const [speed,setSpeed]=useState(1);
@@ -83,13 +84,6 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
   const [upgradeChoice,setUpgradeChoice]=useState('damage');
   const availableShop=shop=>shop;
-  const isFull=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
-  const restoreFullscreen=async()=>{if(!fullWanted.current||isFull()||fullRequest.current||document.hidden)return;const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(!request)return;fullRequest.current=true;try{await request.call(root);setScreenHint('');}catch{}finally{fullRequest.current=false;}};
-  const toggleFullscreen=async()=>{if(fullRequest.current)return;try{if(isFull()){fullWanted.current=false;fullManual.current=true;const exit=document.exitFullscreen||document.webkitExitFullscreen;await exit.call(document);}else{fullWanted.current=true;await restoreFullscreen();}setScreenHint('');}catch{setScreenHint('전체화면 미지원 · 외부 브라우저 또는 홈 화면 앱에서 실행하세요.');}};
-  const fullExitHandler=useRef(null);
-  useEffect(()=>{const sync=()=>{const active=isFull();setFullscreen(active);if(active){fullWanted.current=true;fullLost.current=false;return;}if(fullManual.current){fullManual.current=false;return;}if(!fullWanted.current)return;if(document.hidden||fullAway.current||Date.now()-fullReturnAt.current<1000){fullLost.current=true;return;}fullExitHandler.current?.();};
-    const away=()=>{fullAway.current=true;};const returned=()=>{fullAway.current=false;fullReturnAt.current=Date.now();if(fullWanted.current&&!isFull()){fullLost.current=true;void restoreFullscreen();}};const visibility=()=>{if(document.hidden)away();else returned();};const touch=()=>{if(fullLost.current&&fullWanted.current&&!isFull())void restoreFullscreen();};
-    document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync);document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',away);window.addEventListener('focus',returned);window.addEventListener('pageshow',returned);window.addEventListener('pointerdown',touch,true);window.addEventListener('touchend',touch,true);sync();return()=>{document.removeEventListener('fullscreenchange',sync);document.removeEventListener('webkitfullscreenchange',sync);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',away);window.removeEventListener('focus',returned);window.removeEventListener('pageshow',returned);window.removeEventListener('pointerdown',touch,true);window.removeEventListener('touchend',touch,true);};},[]);
   const engineRef = useRef(null);
   useEffect(() => {
     const arena=arenaRef.current,canvas=canvasRef.current;
@@ -161,25 +155,11 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const changeAudio=(kind,value)=>{onAudio?.(kind,value);if(kind==='music'||kind==='effects')engineRef.current?.setAudioVolume(kind,value);};
   useEffect(()=>{engineRef.current?.setAudioVolume('music',audio.music);engineRef.current?.setAudioVolume('effects',audio.effects);},[audio.music,audio.effects]);
   const pauseMusicInBackground = audio.pauseMusicInBackground !== false;
-  useEffect(() => {
-    const syncMusic = () => engineRef.current?.setMusicInBackground(
-      pauseMusicInBackground && (document.hidden || !document.hasFocus())
-    );
-    const hideMusic = () => engineRef.current?.setMusicInBackground(pauseMusicInBackground);
-    document.addEventListener('visibilitychange', syncMusic);
-    window.addEventListener('focus', syncMusic);
-    window.addEventListener('blur', hideMusic);
-    window.addEventListener('pageshow', syncMusic);
-    window.addEventListener('pagehide', hideMusic);
-    syncMusic();
-    return () => {
-      document.removeEventListener('visibilitychange', syncMusic);
-      window.removeEventListener('focus', syncMusic);
-      window.removeEventListener('blur', hideMusic);
-      window.removeEventListener('pageshow', syncMusic);
-      window.removeEventListener('pagehide', hideMusic);
-    };
-  }, [pauseMusicInBackground]);
+  const appBackground=useRef(document.hidden);
+  useEffect(() => watchAppBackground({doc:document,win:window,app:nativeAndroidApp}, hidden=>{
+    appBackground.current=hidden;
+    engineRef.current?.setMusicInBackground(pauseMusicInBackground && hidden);
+  }), [pauseMusicInBackground]);
   const [autoMerge, setAutoMerge] = useState(false);
   const [mergeMode, setMergeMode] = useState(false);
   const [mergeTarget, setMergeTarget] = useState(-1);
@@ -287,11 +267,29 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   const lastBack=useRef({time:0,source:''});
   const handleBack=source=>{const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};exitRef.current();};
-  fullExitHandler.current=()=>{if(started){fullLost.current=true;handleBack('fullscreen');}};
-  useEffect(()=>{if(!started)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&menuLayerRef.current==='upgrade')return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
+  useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&menuLayerRef.current==='upgrade')return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
   const [autoReward,setAutoReward]=useState(false),[rewardSeconds,setRewardSeconds]=useState(1);const [selectedReward,setSelectedReward]=useState(null);const rewardSelectionLock=useRef(false);const chooseReward=(id,automatic=false)=>{const e=engineRef.current;if(rewardSelectionLock.current||!e?.rewardOptions?.includes(id))return;rewardSelectionLock.current=true;setSelectedReward({id,automatic});setTimeout(()=>{if(engineRef.current!==e){rewardSelectionLock.current=false;setSelectedReward(null);return;}if(e.chooseReward(id)){setRewardOptions(null);setManualPause(false);e.planning=false;setHp(Math.ceil(e.player.hp));setMaxHp(Math.ceil(e.player.maxHp));setShop(e.getShop());syncFleet(e);syncLife(e);if(!exitOpen&&!fleetGuide)e.resume();safeSave();}rewardSelectionLock.current=false;setSelectedReward(null);},150);};
   const [rewardPriority,setRewardPriority]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('star-rush-reward-priority')||'[]');return [0,1,2].map(i=>Object.hasOwn(BOSS_BUFFS,a[i])?a[i]:'');}catch{return ['','',''];}});const [priorityPicker,setPriorityPicker]=useState(null);const priorityRef=useRef(rewardPriority);priorityRef.current=rewardPriority;const changePriority=(i,id)=>{const next=rewardPriority.map((v,j)=>j===i?id:id&&v===id?'':v);setRewardPriority(next);try{localStorage.setItem('star-rush-reward-priority',JSON.stringify(next));}catch{}};const rewardChooseRef=useRef(chooseReward);rewardChooseRef.current=chooseReward;const rewardKey=rewardOptions?.join('|')||'';
   useEffect(()=>{setRewardSeconds(1);if(!started||!autoReward||!rewardKey||exitOpen||priorityPicker!==null)return;let left=1;const timer=setInterval(()=>{if(document.hidden)return;left--;setRewardSeconds(left);if(left<=0){clearInterval(timer);const opts=engineRef.current?.rewardOptions;if(opts?.length)rewardChooseRef.current(priorityRef.current.find(id=>opts.includes(id))||opts[Math.floor(Math.random()*opts.length)],true);}},1000);return()=>clearInterval(timer);},[started,autoReward,rewardKey,exitOpen,priorityPicker]);useEffect(()=>{setPriorityPicker(null);},[rewardKey]);
+  useAndroidBack(60,()=>{
+    const e=engineRef.current;
+    if(exitBusy.current||restartLock.current)return true;
+    if(exitOpen){closeExit();return true;}
+    if(restartOpen){setRestartOpen(false);return true;}
+    if(settingsOpen){setSettingsOpen(false);return true;}
+    if(betaAchievementsOpen){setBetaAchievementsOpen(false);return true;}
+    if(upgradeOrderOpen){if(trialId)setUpgradeOrderOpen(false);else closeMenu();return true;}
+    if(menuOpen){closeMenu();return true;}
+    if(priorityPicker!==null){setPriorityPicker(null);return true;}
+    if(fleetGuide){toggleGuide();return true;}
+    if(detailOpen){setDetailOpen(false);if(!manualPause)e?.resume();return true;}
+    if(discardTarget!==null){cancelDiscard();return true;}
+    if(mergeMode){cancelMerge();return true;}
+    if(!e?.running||e.state.gameOver){(trialId?(onDungeonExit||onExit):onExit)();return true;}
+    if(guideReading.current||guideAction.current||rewardOptions){requestExit();return true;}
+    openMenu();
+    return true;
+  });
   const quickBoss = () => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -348,7 +346,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
 
-    engine.musicMuted = musicMuted;engine.setMusicInBackground(pauseMusicInBackground && (document.hidden || !document.hasFocus()));engine.setAudioVolume('music',musicVolume);engine.setAudioVolume('effects',effectVolume);setFleetGuide(false);setGuidePlaying(false);
+    engine.musicMuted = musicMuted;engine.setMusicInBackground(pauseMusicInBackground && appBackground.current);engine.setAudioVolume('music',musicVolume);engine.setAudioVolume('effects',effectVolume);setFleetGuide(false);setGuidePlaying(false);
     let guidedSeen=false;try{guidedSeen=localStorage.getItem('super-rush-v59-tutorial-seen')==='1';}catch{}
     const firstGuide=guided&&stageNumber===1&&!trialId&&!guideRunStarted.current&&!resumeRef.current&&!guidedSeen;
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
@@ -415,7 +413,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   // Mobile browsers may require a direct gesture before unlocking audio.
   const unlockMusic = () => {
     const engine = engineRef.current;
-    if (engine?.running && !musicMuted && engine.audioContext?.state === "suspended") engine.initAudio();
+    if (engine?.running && !musicMuted && !engine.musicInBackground && engine.audioContext?.state !== "running") engine.initAudio();
   };
 
   const buyUpgrade = (id) => {
@@ -518,12 +516,12 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const trialProgress=trialInfo&&engineRef.current?.trialProgress;
   const trialArmor=trialInfo?engineRef.current?.enemies.find(enemy=>enemy.alive&&enemy.trialId===trialId&&enemy.trialArmor>0)?.trialArmor:0;
   return localizeTree(
-    <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen ${started ? "tower-active" : ""} ${fullscreen?"tower-fullscreen":""}`}>
+    <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       <div className="tower-shell">
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined}>
           <div className="real-time-clock v53-clock" aria-label="현재 시각">{clock}</div>
-          <div className="tower-title v43-title"><button className="tower-guide-button" onClick={toggleGuide} disabled={!started||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="게임 가이드">가이드</button><strong className="rush-wordmark">✦ SUPER RUSH {betaMode?"BETA":"✦"}</strong><div className="tower-actions"><button className="tower-pause-button" onClick={openMenu} disabled={!started||fleetGuide||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="메뉴">☰</button><button type="button" className="v49-fullscreen-toggle" onClick={toggleFullscreen} aria-label={fullscreen?'전체화면 해제':'전체화면 전환'} title={fullscreen?'전체화면 해제':'전체화면 전환'} aria-pressed={fullscreen}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{fullscreen?<path d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/>:<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>}</svg></button></div></div>
+          <div className="tower-title v43-title"><button className="tower-guide-button" onClick={toggleGuide} disabled={!started||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="게임 가이드">가이드</button><strong className="rush-wordmark">✦ SUPER RUSH {betaMode?"BETA":"✦"}</strong><div className="tower-actions"><button className="tower-pause-button" onClick={openMenu} disabled={!started||fleetGuide||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="메뉴">☰</button></div></div>
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
           <div className="compact-status">{trialInfo?<DungeonIdentityV51 info={trialInfo} size={23}/>:<span>스테이지 {stageNumber} · {Math.min(7,bossKills)}/7</span>}{!gameOver&&!trialInfo&&<><span>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</span><b>{score.toLocaleString(locale)} <small>PTS</small></b></>}{recruitUnlocked&&<span>Lv.{level}</span>}</div>
           {started&&trialProgress&&<DungeonCombatHudV64 progress={trialProgress} armor={trialArmor} locale={locale}/>}

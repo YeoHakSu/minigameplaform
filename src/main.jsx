@@ -1,9 +1,13 @@
+import {isNativeAndroid} from './androidLifecycle.js';
+import './AndroidSafeArea.css';
 
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./style.css";
 import "./RewardAlignmentV49.css";
+
+if (isNativeAndroid) document.documentElement.dataset.nativeAndroid = "";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -12,6 +16,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 );
 
 // Service workers require HTTPS (or localhost); don't interfere with Vite HMR.
-if (import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator) {
+if (!isNativeAndroid && import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.warn));
 }

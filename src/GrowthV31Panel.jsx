@@ -1,3 +1,4 @@
+import useAndroidBack from './useAndroidBack.js';
 import SlotLayouts from './SlotLayoutsV56.jsx';
 import FollowerFormation,{FollowerSlotRows} from './FollowerFormationV66.jsx';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
@@ -35,6 +36,11 @@ function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,snapshot,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[message,setMessage]=useState(''),[newDraw,setNewDraw]=useState(null),[selected,setSelected]=useState(''),[filter,setFilter]=useState('all'),[targetSlot,setTargetSlot]=useState(null),[popover,setPopover]=useState(''),[sort,setSort]=useState('level'),[relicSelected,setRelicSelected]=useState('');
  const [codexOpen,setCodexOpen]=useState(false),panelId=useId(),codexDialog=useRef(null);
+ useAndroidBack(40,()=>{
+  if(codexOpen){setCodexOpen(false);return true;}
+  if(popover){setPopover('');return true;}
+  return false;
+ });
  const hangar=tab==='followers'||tab==='slots';
  useEffect(()=>{const dialog=codexDialog.current;if(codexOpen&&dialog&&!dialog.open)dialog.showModal();},[codexOpen]);
  const nextLabel=u=>FOLLOWER_BY_ID[u.type].name+(u.stars?' ★'+u.stars:'');

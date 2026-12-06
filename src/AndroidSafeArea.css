@@ -1,0 +1,28 @@
+/* Older Android WebViews can report 0 even when the status bar overlays the game. */
+html[data-native-android] {
+  --sr-android-safe-top: max(28px, env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sr-android-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+html[data-native-android] .sr33-home:has(.sr61-launch-footer) .sr32-home-main {
+  padding-top: calc(16px + var(--sr-android-safe-top));
+}
+html[data-native-android] .sr32-command.sr36-facility-active .sr36-facility-page,
+html[data-native-android] .tower-screen {
+  padding-top: var(--sr-android-safe-top);
+}
+html[data-native-android] .tower-screen {
+  padding-bottom: var(--sr-android-safe-bottom);
+}
+html[data-native-android] .sr33-home .sr61-launch-footer {
+  padding-bottom: calc(16px + var(--sr-android-safe-bottom));
+}
+html[data-native-android] .sr32-command.sr36-facility-active .sr54-return {
+  padding-bottom: calc(6px + var(--sr-android-safe-bottom));
+}
+html[data-native-android] .sr34-entry {
+  padding-top: calc(18px + var(--sr-android-safe-top));
+  padding-bottom: calc(18px + var(--sr-android-safe-bottom));
+}
+html[data-native-android] .language-picker {
+  padding-top: calc(12px + var(--sr-android-safe-top));
+}

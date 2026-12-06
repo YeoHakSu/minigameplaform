@@ -1,3 +1,4 @@
+import useAndroidBack from './useAndroidBack.js';
 import {localized,translate} from './i18n.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {GACHA_COST,PARTS,PART_OPTIONS,normalizeGrowth,drawParts,equipPart,sellPart,lowQualityEquipmentIds,sellLowQualityEquipment,relicLabEffects,equipmentOptions,equipmentAscensionPreview,ascendEquipment} from './games/star-breaker/core/growthV31.js';
@@ -80,6 +81,13 @@ function PartsV47({locale='ko',value,onChange,now}){
  useEffect(()=>{if(pane.current)pane.current.scrollTop=0;},[slot,sort,running]);
  useEffect(()=>{const node=gearDialog.current;if(gearDecision&&node&&!node.open)node.showModal();if(!gearDecision&&node?.open)node.close();},[gearDecision]);
  const closeGear=()=>{gearDialog.current?.close();setGearDecision(null);if(gearAction.current?.isConnected&&!gearAction.current.disabled)gearAction.current.focus();else pane.current?.focus();};
+ useAndroidBack(40,()=>{
+  if(gearDecision){closeGear();return true;}
+  if(salePreview){setSalePreview(null);return true;}
+  if(resultDetails){closeResult();return true;}
+  if(details){closeDetails();return true;}
+  return false;
+ });
  const requestGear=(event,item,action)=>{gearAction.current=event.currentTarget;setGearDecision({id:item.id,slot,action,stars:item.stars+1});};
  const gearItem=gearDecision?p.partInventory[gearDecision.slot].find(it=>it.id===gearDecision.id):null;
  const gearPreview=gearDecision?.action==='ascend'?equipmentAscensionPreview(gearItem):null;
