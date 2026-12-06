@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 
 export const isNativeAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -67,4 +67,22 @@ export function watchAppBackground({doc, win, app = null}, update) {
       win.removeEventListener('blur', hide);
     }
   };
+}
+
+
+// Keep standard navigation and transient system gestures; only suppress
+// the persistent Android bars. Browser/PWA layout and full-screen APIs are untouched.
+export function activateAndroidImmersive(doc = document, app = nativeAndroidApp, bars = SystemBars) {
+  if (!app) return () => {};
+  let active = true;
+  const hide = () => void Promise.resolve().then(() => bars.hide()).then(() => {
+    if (active) doc.documentElement.dataset.androidImmersive = '';
+  }).catch(() => {
+    if (active) delete doc.documentElement.dataset.androidImmersive;
+  });
+  const remove = listenNative(app,'appStateChange', state => {
+    if (state.isActive) hide();
+  });
+  hide();
+  return () => { active = false; remove(); };
 }

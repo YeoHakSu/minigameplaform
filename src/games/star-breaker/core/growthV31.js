@@ -5,17 +5,17 @@ export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
  ['orange','폭발','#ff9c45','범위 폭발',30],
  ['yellow','도탄','#ffdf52','적 사이 반사',18],
- ['green','분열','#56e58a','파편 탄환',10],
+ ['green','제동탄','#56e58a','적중한 적의 이동속도를 잠시 낮춥니다.',10],
  ['homing','유도탄','#52e0da','적을 추적하는 탄환',5]
 ].map(([id,name,hex,role,weight])=>({id,name,hex,role,weight,effect:id}));
 export const FUSIONS=[
  ['red','orange','carpet','융단 폭격','#ff7953','폭발 범위 중첩 시 추가 피해'],
  ['red','yellow','cross','교차 사격','#ffb65a','평행 탄환이 각각 명중하면 독립적으로 도탄'],
- ['red','green','multiply','기하급수 탄막','#e5b95e','평행 탄환이 적중 시 단계적으로 분열'],
+ ['red','green','multiply','제동 탄막','#e5b95e','평행 탄환이 적중한 적을 감속'],
  ['orange','yellow','chainblast','연쇄 폭격','#ffd778','도탄할수록 폭발 반경 증가'],
- ['orange','green','cluster','집속탄','#c9e76d','폭발 후 파편 각각 폭발'],
- ['yellow','green','chainsplit','연쇄 증식탄','#b7ff76','도탄할 때마다 파편 생성'],
- ['red','homing','seekvolley','추적 탄막','#52e0da','평행 발사 후 개별 추적'],['orange','homing','seekbomb','추적 폭탄','#52e0da','유도 탄환이 적중하면 폭발'],['yellow','homing','seekchain','연쇄 추적','#52e0da','도탄도 다음 적을 추적'],['green','homing','seeksplit','군집 미사일','#52e0da','분열된 탄환이 개별 추적']
+ ['orange','green','cluster','제동 폭약','#c9e76d','직접 맞은 적을 감속시키고 주변에 폭발 피해'],
+ ['yellow','green','chainsplit','연쇄 제동탄','#b7ff76','도탄에 맞은 적도 감속'],
+ ['red','homing','seekvolley','추적 탄막','#52e0da','평행 발사 후 개별 추적'],['orange','homing','seekbomb','추적 폭탄','#52e0da','유도 탄환이 적중하면 폭발'],['yellow','homing','seekchain','연쇄 추적','#52e0da','도탄도 다음 적을 추적'],['green','homing','seeksplit','추적 제동탄','#52e0da','적을 추적하여 명중 시 감속']
 ].map(([a,b,id,name,hex,role])=>({a,b,id,name,hex,role,effect:id}));
 export const FOLLOWERS=[...BASIC,...FUSIONS],FOLLOWER_BY_ID=Object.fromEntries(FOLLOWERS.map(m=>[m.id,m]));
 // Preserve old follower IDs, experience, stars and formation when the heavy family is retired.
@@ -329,6 +329,8 @@ export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGro
  for(const [id,n0] of Object.entries(run.xp||{})){const n=nat(n0),delta=Math.max(0,n-nat(old.xp?.[id])),u=p.followers.find(v=>v.id===id);if(u)u.xp=cap(u.xp+delta,ASCEND_XP);next.xp[id]=Math.max(n,nat(old.xp?.[id]));}
  p.ledger[run.id]=next;return p;
 }
-export function abilityValues(u,power=1){const stars=cap(u.stars,1000),lv=Math.max(1,u.level||followerLevel(u.xp)),strength=Math.min(30,power*(1+stars*.85+(lv-1)*.008));return {strength,stars,count:Math.min(12,2+stars),bounces:Math.min(12,1+stars),radius:Math.min(240,75*(1+.25*stars)*Math.sqrt(strength)),heavy:Math.min(12,(2+.5*stars)*strength),chance:1,homingTurnRate:Math.min(12,1.5+.025*(lv-1)+.75*stars),depth:Math.min(4,1+stars)};}
+export const BRAKE_DURATION = 2;
+export function brakeSlow(stars=0){return Math.min(45,25+2*cap(stars,1000))/100;}
+export function abilityValues(u,power=1){const stars=cap(u.stars,1000),lv=Math.max(1,u.level||followerLevel(u.xp)),strength=Math.min(30,power*(1+stars*.85+(lv-1)*.008));return {strength,stars,brakeSlow:brakeSlow(stars),brakeDuration:BRAKE_DURATION,count:Math.min(12,2+stars),bounces:Math.min(12,1+stars),radius:Math.min(240,75*(1+.25*stars)*Math.sqrt(strength)),heavy:Math.min(12,(2+.5*stars)*strength),chance:1,homingTurnRate:Math.min(12,1.5+.025*(lv-1)+.75*stars),depth:Math.min(4,1+stars)};}
 
 export function migrateGrowthV38(raw,now=Date.now()){const p=normalizeGrowth(raw,now);if(p.simplifiedV38)return p;for(const m of BASIC){const count=p.shards[m.id];for(let i=0;i<Math.floor(count/10);i++)addFollower(p,m.id);p.coins+=(count%10)*20;p.shards[m.id]=0;}p.coins+=p.ascensionStones*500;p.ascensionStones=0;p.simplifiedV38=true;return p;}

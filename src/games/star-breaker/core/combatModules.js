@@ -3,8 +3,9 @@ import Projectile from '../entities/Projectile.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
 import {modulePower} from './campaignV30.js';
-import {FOLLOWER_BY_ID,abilityValues} from './growthV31.js';
+import {FOLLOWER_BY_ID,abilityValues,brakeSlow,BRAKE_DURATION} from './growthV31.js';
 const MAX_SHOTS=320;
+const BRAKE_MODULES=new Set(['green','multiply','cluster','chainsplit','seeksplit']);
 const living=e=>e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0));
 const nearby=(e,t,r=280,visited=new Set())=>living(e).filter(v=>v!==t&&!visited.has(v)&&Math.hypot(v.x-t.x,v.y-t.y)<=r).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y));
 export function powers(e){const a={};for(const u of e.fleet.units)if(FOLLOWER_BY_ID[u.colorId])a[u.colorId]=(a[u.colorId]||0)+modulePower(u,e.campaign);return a;}
@@ -30,23 +31,32 @@ function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FO
 
 }
 export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active){q.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,q,slot);}active=[...active,...list.slice(before)];}}}}
-export function moduleHit(e,t,p){const effects=p.sectorEffects;if(effects?.length){for(const effect of effects)applyModuleHit(e,t,{...p,...effect,sectorEffects:null});}else applyModuleHit(e,t,p);}
+export function moduleHit(e,t,p){
+ const effects=p.sectorEffects?.length?p.sectorEffects:[p];
+ // The two rings can tag the same hit. Resolve their strongest brake once, so
+ // reversing ring order cannot change either strength or the downstream chain.
+ const brake=effects.reduce((strongest,effect)=>{
+  if(!BRAKE_MODULES.has(effect.moduleId)||!effect.moduleData)return strongest;
+  const v=effect.moduleData;return Math.max(strongest,v.brakeSlow??brakeSlow(v.stars));
+ },p.brakePayload||0);
+ if(brake>0&&t.alive&&!t.isComet&&!(t.recruitShield>0)&&!e.state.gameOver){
+  t.addStatusEffect?.({id:'brake',duration:BRAKE_DURATION,value:brake});
+ }
+ for(const effect of effects)applyModuleHit(e,t,{...p,...effect,brakePayload:brake,sectorEffects:null});
+}
 function applyModuleHit(e,t,p){
  if(!p.moduleId||!p.moduleData||e.state.gameOver)return;
  const id=p.moduleId,v=p.moduleData,depth=p.moduleDepth||0,d=p.damage,m=FOLLOWER_BY_ID[id];if(!m)return;
- const visited=new Set(p.hitTargets);visited.add(t);const origin={x:t.x,y:t.y},angle=Math.atan2(p.dy,p.dx),meta={moduleId:id,followerVisualId:id,moduleData:v,moduleDepth:depth+1,volley:p.volley,speed:p.speed,homing:!!p.homing,homingTurnRate:p.homingTurnRate||0};
+ const visited=new Set(p.hitTargets);visited.add(t);const origin={x:t.x,y:t.y},angle=Math.atan2(p.dy,p.dx),meta={moduleId:id,followerVisualId:id,moduleData:v,moduleDepth:depth+1,volley:p.volley,speed:p.speed,homing:!!p.homing,homingTurnRate:p.homingTurnRate||0,...(p.brakePayload?{brakePayload:p.brakePayload}:{})};
  const blast=(r,mult,overlap=false)=>{e.fleet.pushEffect({kind:'blast',x:t.x,y:t.y,tx:t.x,ty:t.y,color:m.hex,radius:r,duration:.28});for(const n of nearby(e,t,r)){let k=mult;if(overlap){if(n.lastCarpet===p.volley)k*=1.5+.15*v.stars;n.lastCarpet=p.volley;}e.buffDamage(n,d*k,m.name);}};
- const split=(n,ratio,rad=4,nextMeta=meta)=>{const targets=nearby(e,t,400,visited);for(let i=0;i<Math.min(12,n);i++){const target=targets[i]||aim(origin,angle+(i-(n-1)/2)*.55,260);shot(e,origin,target,d*ratio,rad,m.hex,nextMeta,visited);}};
  const bounce=(ratio,rad=p.radius)=>{if(depth>=v.bounces)return;const next=nearby(e,t,330,visited)[0];if(next)shot(e,origin,next,d*ratio,rad,m.hex,meta,visited);};
  switch(id){
  case 'seekbomb':case 'orange':blast(v.radius,.65);break;
  case 'cross':case 'seekchain':case 'yellow':bounce(.75);break;
- case 'seeksplit':case 'green':if(depth===0)split(v.count,.42,Math.max(3,p.radius*.6),{...meta,moduleId:null});break;
  case 'carpet':blast(v.radius,.65,true);break;
- case 'multiply':if(depth<Math.min(3,v.depth))split(Math.min(5,v.count),.52);break;
  case 'chainblast':blast(Math.min(280,v.radius*(1+depth*.25)),.48);bounce(.85);break;
- case 'cluster':blast(v.radius*(depth===0?1:.65),.5);if(depth===0)split(v.count,.5,4);break;
- case 'chainsplit':if(depth<=v.bounces){split(v.count,.25,4,{...meta,moduleId:null});bounce(.8);}break;
+ case 'cluster':blast(v.radius,.5);break;
+ case 'chainsplit':bounce(.8);break;
  }
 }
 export function tickModules(e,dt){convertSectorShots(e);if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
@@ -56,7 +66,7 @@ function glyph(ctx,id,c,x=0,y=0,scale=1){
  if(id==='red'){for(const xx of [-8,0,8])ctx.fillRect(xx-1.7,-10,3.4,20);}
  else if(id==='orange'){ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.stroke();ctx.fillRect(-2.7,-2.7,5.4,5.4);}
  else if(id==='yellow'){ctx.beginPath();ctx.moveTo(-10,-6);ctx.lineTo(0,6);ctx.lineTo(10,-6);ctx.stroke();}
- else if(id==='green'){for(const xx of [-7,0,7]){ctx.beginPath();ctx.arc(xx,xx===0?-6:5,3,0,Math.PI*2);ctx.fill();}}
+ else if(id==='green'){for(const xx of [-5,5]){ctx.beginPath();ctx.moveTo(xx+3,-7);ctx.lineTo(xx-3,0);ctx.lineTo(xx+3,7);ctx.stroke();}}
  else if(id==='homing'){ctx.beginPath();ctx.moveTo(-8,7);ctx.quadraticCurveTo(10,9,3,-9);ctx.lineTo(-3,-4);ctx.moveTo(3,-9);ctx.lineTo(9,-4);ctx.stroke();}
  ctx.restore();
 }

@@ -207,3 +207,12 @@
  .sr51-equipment .sr51-gear-slot .sr69-part-art{width:17px;height:17px}
  .sr51-equipment .sr66-gear-result .sr69-part-art{width:13px;height:13px}
 }
+
+/* V72: ownership is paged, not runway-scrolled. Result cards keep their own pager. */
+.sr51-equipment .sr54-gear-list{overflow:hidden}
+.sr51-equipment .sr72-gear-sort{min-height:29px;padding:2px 5px;background:#253b54;color:#e4f2ff;border:1px solid #58718c;border-radius:6px;font-size:11px;font-weight:750}
+.sr51-equipment .sr51-gear-pane>.sr72-pager{flex:none;margin-block-start:auto}
+@media(max-height:580px){
+ .sr51-equipment .sr51-gear-record{gap:3px;padding:4px}
+ .sr51-equipment .sr69-gear-change{font-size:9px}
+}

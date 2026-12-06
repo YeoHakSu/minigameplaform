@@ -36,7 +36,7 @@ function DrawCrate({reveal}){
 }
 function PartsV47({locale='ko',value,onChange,now}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[liveResult,setLiveResult]=useState(null),[finalReveal,setFinalReveal]=useState(false),[resultPage,setResultPage]=useState(0),[resultSelected,setResultSelected]=useState(null),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[liveResult,setLiveResult]=useState(null),[finalReveal,setFinalReveal]=useState(false),[resultPage,setResultPage]=useState(0),[resultSelected,setResultSelected]=useState(null),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventoryPage,setInventoryPage]=useState(0),[due,setDue]=useState(null),[reveal,setReveal]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null);
  const latest=useRef(null),loop=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
@@ -132,6 +132,7 @@ function PartsV47({locale='ko',value,onChange,now}){
 
  const result=liveResult,active=p.partEquipped[slot],inventoryCount=p.partInventory.reduce((n,items)=>n+items.length,0);
  const entries=sortEquipmentEntries(p.partInventory[slot],active,sort,(a,b)=>translate(options[a.key][1],locale).localeCompare(translate(options[b.key][1],locale),locale));
+ const entryPageSize=2,entryPages=Math.max(1,Math.ceil(entries.length/entryPageSize)),shownEntryPage=Math.min(inventoryPage,entryPages-1);
  const mounted=PARTS.flatMap((part,i)=>{const item=p.partInventory[i].find(x=>x.id===p.partEquipped[i]);return item?[{part,item,i}]:[];});
  const mountedParts=new Map(mounted.map(({i,item})=>[i,item]));
  const batch=availableEquipmentDraws(p.relicTickets,lab.batch);
@@ -144,7 +145,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   const opts=legacy?gearResultOptions(item):equipmentOptions(item);
   return opts.map(opt=>{const metric=gearMetric(opt,locale);return <div key={opt.key} className="sr66-gear-effect"><b>{translate(options[opt.key][1],locale)} · {metric.label} {metric.number}</b><small>{metric.full||translate(options[opt.key][3],locale)}</small></div>;});
  };
- const selectSlot=i=>setSlot(i);
+ const selectSlot=i=>{setSlot(i);setInventoryPage(0);};
  return <div className="sr50-equipment sr51-equipment">
   <section className="sr51-gear-mounted" aria-label="장착 장비">
    <div className="sr54-gear-mounted-head"><strong>장착 부위</strong><span>{mounted.length}/8</span></div>
@@ -174,8 +175,8 @@ function PartsV47({locale='ko',value,onChange,now}){
      <button type="button" onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails(selectedLatest);}}>{resultText('inspect')}</button>
     </div>:<small className="sr66-gear-result-hint">{resultText('pick')}</small>}
    </>:<p className="sr51-gear-empty">{resultText('loading')}</p>}</>:<>
-    <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="quality">품질순</option><option value="name">능력 이름순</option></select></div>
-    <div className="sr54-gear-list" ref={pane} tabIndex={0}> {entries.length?entries.map(it=>{const next=equipmentAscensionPreview(it);return <div className="sr51-gear-record sr51-gear-item" style={partHue(PARTS[slot][0])} data-equipped={active===it.id} key={it.id}>
+    <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');setInventoryPage(0);}}>{sort==='quality'?'품질순':'능력 이름순'} ↕</button></div>
+    <div className="sr54-gear-list" ref={pane} tabIndex={0}> {entries.length?entries.slice(shownEntryPage*entryPageSize,(shownEntryPage+1)*entryPageSize).map(it=>{const next=equipmentAscensionPreview(it);return <div className="sr51-gear-record sr51-gear-item" style={partHue(PARTS[slot][0])} data-equipped={active===it.id} key={it.id}>
      <div className="sr61-gear-options"><EquipmentPartArt part={PARTS[slot][0]}/><div className="sr69-gear-item-text"><strong>{optionLabels(equipmentOptions(it))}</strong><small>{ascText('ascension',format(it.stars))}{' · '}{translate('품질',locale)+' '+fmt(it.quality,locale)}</small></div></div>
      <div className="sr61-gear-next">
       <small>{next?ascText('next')+' · '+ascText('cost',format(next.cost)):ascText('max')}</small>
@@ -184,7 +185,7 @@ function PartsV47({locale='ko',value,onChange,now}){
      <div className="sr51-gear-item-actions"><button type="button" disabled={active===it.id&&entries.length===1} onClick={()=>{const raw=latest.current.value.growth,current=normalizeGrowth(raw);saveGrowth(equipPart(current,slot,current.partEquipped[slot]===it.id?null:it.id,Date.now(),{drawing:loop.current.isRunning()}));}}>{active===it.id?(entries.length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button>
      {next&&<button className="sr61-gear-ascend" type="button" onClick={e=>requestGear(e,it,'ascend')}>{ascText('ascend')}</button>}
      <button type="button" disabled={active===it.id} onClick={e=>it.stars?requestGear(e,it,'sell'):saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),slot,it.id))}>판매</button></div>
-    </div>}):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>
+    </div>}):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>{entryPages>1&&<div className="sr72-pager"><button type="button" aria-label={resultText('prev')} disabled={!shownEntryPage} onClick={()=>setInventoryPage(shownEntryPage-1)}>‹</button><span>{shownEntryPage+1} / {entryPages}</span><button type="button" aria-label={resultText('next')} disabled={shownEntryPage+1>=entryPages} onClick={()=>setInventoryPage(shownEntryPage+1)}>›</button></div>}
    </>}
   </section>
 

@@ -15,7 +15,7 @@ test('every tenth stage has a recurring pattern, not adjacent stages',()=>{
  assert.deepEqual([10,20,30,40,50,60].map(n=>milestoneWave(n).id),['cluster','rush','armor','cluster','rush','armor']);
 });
 
-test('stage 10 enters three together, within the basic Explosion effect radius; split spawns directed shots',()=>{
+test('stage 10 enters three together, within Explosion radius; brake stops spawning extra shots',()=>{
  for(const side of [0,.25,.5,.75]){
   const g=game(10);let n=0;
   withRandom(()=>n++===0?side:0,()=>g.spawnCampaignWave(milestoneWave(10)));
@@ -34,7 +34,8 @@ test('stage 10 enters three together, within the basic Explosion effect radius; 
   moduleHit(g,first,shot);
   assert.deepEqual(damaged,[second,third]);
   moduleHit(g,first,{...shot,moduleId:'green'});
-  assert.equal(g.weaponManager.projectiles.length,2);
+  assert.equal(g.weaponManager.projectiles.length,0);
+  assert.equal(first.statusEffects.find(v=>v.id==='brake')?.value,.25);
  }
 });
 

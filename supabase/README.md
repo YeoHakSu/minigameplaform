@@ -6,3 +6,6 @@
 5. 다시 배포 후 회원가입, 이메일 인증, 로그인, 10초 자동 저장, 저장 후 종료, 이어하기 및 다른 브라우저에서 동기화를 검증합니다.
 
 설정이 없으면 비회원 게임과 로컬 도감은 사용 가능하지만 실제 로그인/계정 저장은 활성화되지 않습니다. 저장 스냅샷과 개인 점수는 클라이언트 생성 데이터이므로 공개 경쟁 랭킹에 사용하기 전에 서버 측 검증을 추가해야 합니다.
+
+## V72 ranking and arena
+Offline practice is available without an account. Real competition is deliberately disabled if cloud authentication, a server credential or the arena migration is missing. See [arena-v72.md](arena-v72.md) for provisioning and verification. Never place a service credential in any variable starting with VITE_.

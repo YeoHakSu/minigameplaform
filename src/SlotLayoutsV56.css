@@ -44,3 +44,29 @@
 .sr66-layout-compare>div:nth-child(2){border-color:#526c86}
 .sr66-layout-compare small{font-size:clamp(9px,2.3vw,11px);line-height:1.2;color:#d2e6fb}
 .sr66-layout-compare .sr56-preview-map{width:100%;max-width:120px;margin:auto}
+
+/* Child area picker is visually inset beneath the full-width parent tabs. */
+.sr72-ring-picker{
+ display:grid;gap:4px;padding:5px 7px 6px;margin-inline:8px;background:#101d2d;
+ border:1px solid #334d67;border-inline-start:3px solid #668daa;border-radius:8px;
+}
+.sr72-ring-picker>small{font-size:10px;color:#bed2e6;font-weight:750;text-align:start}
+.sr72-ring-picker .sr57-ring-options{gap:4px}
+.sr72-ring-picker .sr57-ring-options button{
+ min-height:38px;gap:1px;padding:2px 5px;background:#17263a;border-color:#37516e;font-size:12px;line-height:1.1
+}
+.sr72-ring-picker .sr57-ring-options button small{font-size:9px}
+.sr72-ring-picker .sr57-ring-options button[aria-pressed=true]{background:#24445a;border-color:#87c3df}
+.sr72-ring-picker .sr57-ring-options button small{color:#bbd3e6}
+.sr72-quick-pane .sr56-layout-cards{margin-top:7px}
+.sr72-quick-pane .sr58-layout-card{min-width:0}
+.sr56-slot-menu{gap:5px}
+.sr72-slot-actions{display:flex;gap:5px}
+.sr72-slot-actions>button{flex:1}
+.sr56-slot-menu .sr72-inventory-trigger{white-space:normal}
+@media(orientation:landscape) and (max-height:500px){
+ .sr56-slot-menu{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+ .sr56-slot-menu>.sr72-ring-picker{grid-column:1;grid-row:1;margin:0}
+ .sr56-slot-menu>.sr65-draw-panel{grid-column:2;grid-row:1}
+ .sr56-slot-menu>.sr72-slot-actions{grid-column:1/-1;grid-row:2}
+}

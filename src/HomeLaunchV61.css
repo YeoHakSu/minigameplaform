@@ -109,10 +109,7 @@
   }
 }
 
-.sr61-stage-purpose{display:block;text-align:center;font-size:.72rem;color:#dfc58b;line-height:1.35;padding:0 .25rem;grid-column:1/-1;}
 
-.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(152px + env(safe-area-inset-bottom,0px));}
-@media (orientation:landscape) and (max-height:470px){.sr33-home:has(.sr61-stage-purpose){--sr61-launch-space:calc(96px + env(safe-area-inset-bottom,0px));}}
 
 /* Stable reward/mission row: collect in one tap without expanding the layout. */
 .sr63-home-production{position:relative;min-width:0}
@@ -135,16 +132,17 @@
 }
 .sr63-production-claim:focus-visible{outline:2px solid #a9e7ff;outline-offset:2px}
 
-/* V67: safe margins without moving the main-menu map or its five destinations. */
+/* V72: tighter safe margins; the launch dock has a fixed row count. */
+:root{--sr72-home-top:10px;--sr72-home-bottom:9px}
 .sr33-home:has(.sr61-launch-footer) .sr32-home-main{
-  padding-top:calc(16px + env(safe-area-inset-top, 0px));
+  padding-top:calc(var(--sr72-home-top) + env(safe-area-inset-top, 0px));
 }
 .sr33-home:has(.sr61-launch-footer) .sr33-header-actions{margin-top:3px}
 .sr33-home:has(.sr61-launch-footer){
   padding-bottom:var(--sr67-footer-height,calc(198px + env(safe-area-inset-bottom,0px)));
 }
 .sr33-home .sr61-launch-footer{
-  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  padding-bottom:calc(var(--sr72-home-bottom) + env(safe-area-inset-bottom,0px));
 }
 
 /* V70: the stage chooser stays above the slim three-control launch dock. */
@@ -183,3 +181,8 @@
  .sr33-home .sr61-launch-inner .sr32-stage-select button{min-height:36px}
  .sr33-home .sr61-launch-inner .sr70-battle-launch>button{min-height:54px;gap:2px}
 }
+.sr33-home .sr61-home-quick:has(.sr72-quick-rank){
+ grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);
+}
+.sr33-home .sr61-home-quick:has(.sr72-quick-rank) .sr61-home-mission{padding-inline:6px}
+.sr33-home .sr72-quick-rank{border-color:#8b72b2;color:#f0e2ff;background:#28203c}

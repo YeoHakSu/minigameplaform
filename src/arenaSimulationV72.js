@@ -1,0 +1,186 @@
+import { normalizeCampaign, STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
+import { abilityValues, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
+import { layoutSlotAt, ringSlotLevel, slotMultiplier } from './games/star-breaker/core/slotLayouts.js';
+
+export const ARENA_SECONDS = 30;
+export const ARENA_ORBIT_TURNS = 2;
+export const ARENA_HP_MULTIPLIER = 1.8;
+const STEP = 1 / 60;
+const FRAME_TICKS = 6;
+const FLIGHT_TICKS = 24;
+const TAU = Math.PI * 2;
+const round = x => Math.round(x * 1e5) / 1e5;
+const bound = (x, low, high) => Math.min(high, Math.max(low, x));
+const SIDES = ['first', 'second'];
+const clampHp = (hp, max) => bound(hp, 0, max);
+const AIM_ERRORS = [0, .021, -.075, .037, -.04, .105, -.055, .094, -.013, .027, -.102, .072];
+
+export function arenaPositions(seconds) {
+  // Initial attacker is at six o'clock; the opponent starts at twelve o'clock.
+  const angle = Math.PI / 2 + TAU * ARENA_ORBIT_TURNS * seconds / ARENA_SECONDS;
+  const first = { x: round(Math.cos(angle)), y: round(Math.sin(angle)) };
+  return { angle: round(angle), first, second: { x: -first.x || 0, y: -first.y || 0 } };
+}
+
+function fighterFrom(snapshot) {
+  const { growth, permanent } = normalizeCampaign(snapshot?.campaign ?? {});
+  const gear = partTotals(growth);
+  const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key, [, step]]) => [key, (permanent[key] || 0) * step]));
+  const maxHp = round(100 * ARENA_HP_MULTIPLIER * (1 + stats.maxHp));
+  const roster = new Map(growth.followers.map(u => [u.id, u]));
+  return {
+    growth, stats, gear, maxHp, hp: maxHp,
+    shield: maxHp * bound(gear.shield || 0, 0, .45),
+    units: growth.formation.map(id => roster.get(id) ?? null),
+    slowUntil: 0, freezeUntil: 0, freezeCredit: 0,
+    nextFire: 0, shotIndex: 0, critCredit: 0, firstHit: true,
+  };
+}
+
+function useSector(fighter, angle) {
+  const modules = [];
+  let multiplier = 1;
+  for (let ring = 0; ring < 2; ring++) {
+    const slot = layoutSlotAt(fighter.growth.ringLayouts, angle, ring);
+    if (slot === undefined) continue;
+    // Keep each ring level meaningful, but compress compounded gains for PvP.
+    multiplier *= Math.sqrt(slotMultiplier(ringSlotLevel(fighter.growth, ring)));
+    const follower = fighter.units[slot];
+    if (follower) {
+      const definition = FOLLOWER_BY_ID[follower.type];
+      const abilities = abilityValues(follower);
+      const components = definition.a ? [definition.a, definition.b] : [definition.id];
+      modules.push({ id: follower.type, components, abilities, slot });
+      multiplier *= Math.min(1.65, 1 + Math.log2(Math.max(1, abilities.strength)) * .23);
+    }
+  }
+  return { modules, multiplier };
+}
+
+export function arenaSectorModules(snapshot, angle) {
+  return useSector(fighterFrom(snapshot), angle).modules.map(({ id, slot }) => ({ id, slot }));
+}
+
+function fire(fighter, side, from, opponent, target, tick) {
+  const angle = Math.atan2(opponent.y - from.y, opponent.x - from.x);
+  const { modules, multiplier } = useSector(fighter, angle);
+  const homing = modules.filter(m => m.components.includes('homing'));
+  const tracking = homing.length ? bound(.42 + Math.max(...homing.map(m => m.abilities.homingTurnRate)) * .07, .4, .9) : 0;
+  const multi = modules.filter(m => m.components.includes('red'));
+  const lanes = multi.length ? Math.min(7, Math.max(...multi.map(m => m.abilities.count))) : 1;
+  const brake = modules.filter(m => m.components.includes('green'));
+  const blast = modules.filter(m => m.components.includes('orange'));
+  const brakeTicks = brake.length ? Math.round(60 * Math.min(3, 2 + .15 * Math.max(...brake.map(m => m.abilities.stars)))) : 0;
+  const id = fighter.shotIndex++;
+  const offset = AIM_ERRORS[id % AIM_ERRORS.length] * (1 - tracking);
+  let damage = 6.65 * (1 + fighter.stats.damage) * multiplier;
+  fighter.critCredit += bound(fighter.stats.crit, 0, 1);
+  if (fighter.critCredit >= 1 - 1e-9) {
+    fighter.critCredit = Math.max(0, fighter.critCredit - 1);
+    damage *= 2 + fighter.stats.critDamage;
+  }
+
+  let total = 0;
+  // The intercept is deterministic. Side lanes or blasts can catch a small aiming error;
+  // a ricochet never loops back to the only opponent in the arena.
+  for (let lane = 0; lane < lanes; lane++) {
+    const lateral = Math.abs(offset + (lane - (lanes - 1) / 2) * .049);
+    if (lateral <= .082) total += damage * (lanes === 1 ? 1 : .65);
+    else if (blast.length && lateral <= .145) total += damage * .26;
+  }
+  const slow = Math.max(brakeTicks ? .25 : 0, bound(fighter.gear.slow || 0, 0, .4));
+  return { side, from, to: target, due: tick + FLIGHT_TICKS, damage: round(total), modules: modules.map(m => m.id),
+    slow, slowTicks: Math.max(brakeTicks, slow ? 60 : 0), freezeChance: bound(fighter.gear.freeze || 0, 0, 1) };
+}
+
+function impact(defender, attacker, shot, tick) {
+  if (!shot.damage) return 0;
+  let damage = shot.damage;
+  if (attacker.firstHit) {
+    attacker.firstHit = false;
+    damage *= 1 + bound(attacker.gear.first || 0, 0, .85);
+  }
+  damage *= 1 - bound(defender.gear.guard || 0, 0, .55);
+  const absorbed = Math.min(defender.shield, damage);
+  defender.shield -= absorbed;
+  if (shot.slowTicks) {
+    if (defender.slowUntil <= tick) defender.slowFactor = shot.slow;
+    else defender.slowFactor = Math.max(defender.slowFactor, shot.slow);
+    defender.slowUntil = Math.max(defender.slowUntil, tick + shot.slowTicks);
+  }
+  attacker.freezeCredit += shot.freezeChance;
+  if (attacker.freezeCredit >= 1 - 1e-9) {
+    attacker.freezeCredit = Math.max(0, attacker.freezeCredit - 1);
+    defender.freezeUntil = Math.max(defender.freezeUntil, tick + 18);
+  }
+  return damage - absorbed;
+}
+
+function remaining(fighter) {
+  return { hp: round(fighter.hp), maxHp: fighter.maxHp };
+}
+
+export function simulateArena(first, second) {
+  const fighters = [fighterFrom(first), fighterFrom(second)];
+  const frames = [];
+  let elapsed = 0, reason = 'timeout', winner = 'draw', pending = [], events = [];
+  const lastTick = ARENA_SECONDS / STEP;
+  const frame = time => {
+    const positions = arenaPositions(time);
+    frames.push({
+      time: round(time), angle: positions.angle,
+      first: { ...positions.first, ...remaining(fighters[0]) },
+      second: { ...positions.second, ...remaining(fighters[1]) },
+      shots: events,
+    });
+    events = [];
+  };
+  frame(0);
+  for (let tick = 0; tick <= lastTick; tick++) {
+    const time = tick * STEP;
+    const from = arenaPositions(time);
+    const aim = arenaPositions(time + FLIGHT_TICKS * STEP);
+    for (let i = 0; i < 2; i++) {
+      const fighter = fighters[i];
+      if (tick > 0 && fighter.stats.regen > 0) fighter.hp = clampHp(fighter.hp + fighter.stats.regen * 2.5 * STEP, fighter.maxHp);
+    }
+    const sum = [0, 0];
+    for (const shot of pending) {
+      if (shot.due !== tick) continue;
+      const shooter = shot.side === 'first' ? 0 : 1;
+      sum[1 - shooter] += impact(fighters[1 - shooter], fighters[shooter], shot, tick);
+    }
+    pending = pending.filter(shot => shot.due > tick);
+    for (let i = 0; i < 2; i++) {
+      const f = fighters[i], hp = clampHp(f.hp - sum[i], f.maxHp);
+      f.hp = hp <= 1e-8 ? 0 : hp;
+    }
+    const alive = fighters.map(f => f.hp > 0);
+    elapsed = time;
+    if (!alive[0] || !alive[1]) {
+      reason = alive[0] || alive[1] ? 'knockout' : 'double-knockout';
+      winner = alive[0] ? 'first' : alive[1] ? 'second' : 'draw';
+      frame(time);
+      break;
+    }
+    if (tick < lastTick) {
+      for (let i = 0; i < 2; i++) {
+        const f = fighters[i], side = SIDES[i], enemy = SIDES[1 - i];
+        // Firing is disrupted rather than bending the fixed, fair orbit.
+        const slow = tick < f.slowUntil ? f.slowFactor : 0;
+        if (tick < f.freezeUntil || f.nextFire > tick) continue;
+        f.nextFire = tick + Math.max(10, Math.round(60 / ((1 + f.stats.attackSpeed) * (1 - slow))));
+        const shot = fire(f, side, from[side], from[enemy], aim[enemy], tick);
+        pending.push(shot);
+        events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, modules: shot.modules });
+      }
+    }
+    if (tick > 0 && tick % FRAME_TICKS === 0) frame(time);
+    if (tick === lastTick) {
+      const [a, b] = fighters;
+      const delta = a.hp / a.maxHp - b.hp / b.maxHp;
+      winner = Math.abs(delta) < 1e-10 ? 'draw' : delta > 0 ? 'first' : 'second';
+    }
+  }
+  return { winner, reason, elapsed: round(elapsed), first: remaining(fighters[0]), second: remaining(fighters[1]), frames };
+}

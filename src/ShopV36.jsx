@@ -1,6 +1,7 @@
 import {localized,translate} from './i18n.jsx';
 import React,{useRef,useState} from 'react';
 import FacilityIcon from './FacilityIconV51.jsx';
+import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {SHOP_ITEMS,shopUsed,shopMaxBuy,shopBuyQuantity,shopResearchRemainingMs} from './games/star-breaker/core/economyV36.js';
 import {BASIC,GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import {shopText} from './ShopStringsV51.js';
@@ -8,13 +9,17 @@ import './ShopV51.css';
 
 const tones={followers:'#8cb5c3',equipment:'#b6a3d2',battle:'#d5ba88',research:'#a3bda9'};
 const art={chosenFollower:'fleetPick',relicSmall:'ticket',relic:'crate',startGold:'coin',startGoldLarge:'coin',researchTime:'core'};
+const SHOP_PAGE_SIZE=3;
 function Shop({locale='ko',p,now,onChange,askConfirm}){
- const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState('');
+ const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState(''),[page,setPage]=useState(0),[colorsOpen,setColorsOpen]=useState(false);
  const latest=useRef(p);latest.current=p;
  const number=n=>n.toLocaleString(locale);
  const t=(key,values)=>shopText(key,locale,values);
  const amend=(id,count)=>setUnits(v=>({...v,[id]:count}));
  const item=SHOP_ITEMS.find(i=>i.id===picked)||SHOP_ITEMS[0];
+ const pages=Math.max(1,Math.ceil(SHOP_ITEMS.length/SHOP_PAGE_SIZE));
+ const flip=delta=>{const next=Math.max(0,Math.min(pages-1,page+delta));if(next===page)return;setPage(next);setPicked(SHOP_ITEMS[next*SHOP_PAGE_SIZE].id);setMessage('');};
+ const previous=translate('이전',locale),next=translate('다음',locale);
  const formatName=product=>t(product.id,{n:number(product.amount*GACHA_COST)});
  const id=item.id,max=shopMaxBuy(p,id,now),qty=Math.min(units[id]||1,Math.max(max,1)),chosen=id==='chosenFollower';
  const name=formatName(item),expected=qty*item.price;
@@ -33,7 +38,7 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
  return <section className="sr52-shop">
   <strong className="sr66-shop-list-label">{t('productCount',{n:number(SHOP_ITEMS.length)})}</strong>
   <div className="sr52-shop-list" aria-label={t('products')}>
-   {SHOP_ITEMS.map(product=>{
+   {SHOP_ITEMS.slice(page*SHOP_PAGE_SIZE,(page+1)*SHOP_PAGE_SIZE).map(product=>{
     const key=product.id,active=key===id;
     const left=product.limit?Math.max(0,product.limit-shopUsed(p,key,now)):null;
     const paint=tones[product.category];
@@ -51,9 +56,10 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
     </button>;
    })}
   </div>
+  {pages>1&&<div className="sr72-pager"><button type="button" onClick={()=>flip(-1)} disabled={page===0} aria-label={previous}>‹</button><span>{page+1} / {pages}</span><button type="button" onClick={()=>flip(1)} disabled={page===pages-1} aria-label={next}>›</button></div>}
   <div className="sr52-shop-tray">
    <div className="sr52-shop-which"><strong>{name}</strong><small>{t('chooseQuantity')}</small></div>
-   {chosen&&<label className="sr52-shop-choice"><span>{t('pickFollower')}</span><select aria-label={t('pickFollower')} value={color} onChange={e=>setColor(e.target.value)}>{BASIC.map(m=><option key={m.id} value={m.id}>{translate(m.name,locale)}</option>)}</select></label>}
+   {chosen&&<><div className="sr52-shop-choice"><span>{t('pickFollower')}</span><button type="button" aria-haspopup="dialog" onClick={()=>setColorsOpen(true)}>{translate(BASIC.find(m=>m.id===color)?.name||'',locale)} ▾</button></div><FacilityQuickDialog open={colorsOpen} onClose={()=>setColorsOpen(false)} title={t('pickFollower')} locale={locale}><div className="sr72-shop-types">{BASIC.map(m=><button type="button" key={m.id} aria-pressed={m.id===color} onClick={()=>{setColor(m.id);setColorsOpen(false);}}>{translate(m.name,locale)}</button>)}</div></FacilityQuickDialog></>}
    <div className="sr52-shop-count">
     <div className="sr52-shop-quantity" role="group" aria-label={t('quantity',{n:number(qty)})}>
      <button className="sr52-shop-step" type="button" aria-label={t('minus')} disabled={qty<=1} onClick={()=>amend(id,qty-1)}>−</button>

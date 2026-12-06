@@ -74,3 +74,54 @@
 .sr68-codex-list li svg{flex:none;width:34px;height:36px}
 .sr68-codex-list li div{display:grid;gap:1px}.sr68-codex-list li small{font-size:11px;color:#bed4e6}
 .sr51-themed[data-facility=followers] .sr68-hangar-panel .sr66-owned-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+
+/* V72: one visible hangar surface; owned inventory is a separate in-game window. */
+.sr51-themed[data-facility=followers] .sr67-formation-stage{width:min(100%,clamp(82px,24dvh,176px))}
+.sr51-themed[data-facility=followers] .sr66-formation{padding-block:5px;gap:3px}
+.sr51-themed[data-facility=followers] .sr68-hangar-tabs{gap:6px;padding:2px 0}
+.sr51-themed[data-facility=followers] .sr68-hangar-tabs button{
+ min-height:45px;font-size:14px;font-weight:850;background:#173048;border-color:#436988;
+}
+.sr51-themed[data-facility=followers] .sr68-hangar-tabs button[aria-selected=true]{
+ color:#eefcff;background:#23617a;border-color:#a0e5f7;box-shadow:inset 0 -3px #84d4ed;
+}
+.sr72-follower-actions{display:grid;gap:4px}
+.sr72-follower-actions .sr65-draw-panel{gap:3px;padding:5px 8px}
+.sr72-follower-message{color:#ade7c2}
+.sr72-inventory-trigger{
+ min-height:38px;width:100%;border:1px solid #547692;border-radius:7px;background:#1c344a;
+ color:#eef4ff;font:750 13px/1.15 system-ui,sans-serif;padding:5px 10px
+}
+.sr72-inventory-trigger b{color:#b9e1f5;padding-inline:4px}
+.sr72-quick-pane .sr40-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.sr72-quick-pane .sr54-slots{position:static;width:100%;margin-top:3px}
+.sr72-quick-pane .sr40-detail{margin-bottom:7px}
+@media (max-height:600px){
+ .sr51-themed[data-facility=followers] .sr66-formation>header strong{font-size:14px}
+ .sr51-themed[data-facility=followers] .sr66-ring-card{padding-block:3px}
+ .sr51-themed[data-facility=followers] .sr66-ring-units button{min-height:35px;padding-block:2px}
+ .sr51-themed[data-facility=followers] .sr66-ring-units small:last-child:not(:nth-child(2)){display:none}
+ .sr51-themed[data-facility=followers] .sr68-hangar-tabs button{min-height:38px}
+ .sr51-themed[data-facility=followers] .sr67-formation-stage{width:min(100%,clamp(65px,19dvh,114px))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .sr36-facility-page[data-facility=followers]>.sr36-facility-content{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);grid-template-rows:auto minmax(0,1fr);gap:3px 8px}
+ .sr36-facility-page[data-facility=followers] .sr66-formation{grid-column:1;grid-row:1/3;align-self:start}
+ .sr36-facility-page[data-facility=followers] .sr68-hangar-tabs{grid-column:2;grid-row:1}
+ .sr36-facility-page[data-facility=followers] .sr68-hangar-panel:not([hidden]){grid-column:2;grid-row:2;align-content:start;gap:3px}
+ .sr36-facility-page[data-facility=followers] .sr68-slot-rows{grid-template-columns:1fr 1fr;gap:3px}
+ .sr36-facility-page[data-facility=followers] .sr72-follower-actions{grid-template-columns:1.5fr 1fr;align-items:start}
+}
+@media (max-height:650px){
+ .sr51-themed[data-facility=followers] .sr68-slot-rows{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .sr51-themed[data-facility=followers] .sr68-slot-rows header{gap:3px;align-items:start;flex-direction:column;font-size:10px}
+ .sr51-themed[data-facility=followers] .sr68-slot-rows header small{font-size:9px;text-align:start}
+ .sr51-themed[data-facility=followers] .sr66-ring-units small{display:none}
+ .sr51-themed[data-facility=followers] .sr66-ring-units button{place-items:center;text-align:center;padding:2px}
+ .sr51-themed[data-facility=followers] .sr66-ring-units strong{font-size:9px;line-height:1.05}
+ .sr51-themed[data-facility=followers] .sr66-ring-units i{display:flex;margin:0 auto 2px}
+ .sr72-follower-actions{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+ .sr72-follower-actions .sr65-follower-draw>small,.sr56-slot-menu>.sr65-draw-panel:has(progress)>small{display:none}
+ .sr72-follower-actions .sr65-follower-draw button,.sr56-slot-menu>.sr65-draw-panel button{min-height:36px;padding:4px;line-height:1.14}
+ .sr56-slot-menu>.sr65-draw-panel{gap:3px;padding:5px 8px}
+}

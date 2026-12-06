@@ -1,4 +1,4 @@
-import {isNativeAndroid} from './androidLifecycle.js';
+import {activateAndroidImmersive,isNativeAndroid} from './androidLifecycle.js';
 import './AndroidSafeArea.css';
 
 import React from "react";
@@ -7,7 +7,10 @@ import App from "./App.jsx";
 import "./style.css";
 import "./RewardAlignmentV49.css";
 
-if (isNativeAndroid) document.documentElement.dataset.nativeAndroid = "";
+if (isNativeAndroid) {
+  document.documentElement.dataset.nativeAndroid = "";
+  activateAndroidImmersive();
+}
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -1,0 +1,19 @@
+.sr72-quick-dialog{
+ box-sizing:border-box;inset:0;margin:auto;width:min(calc(100vw - 24px),490px);max-height:min(84dvh,690px);
+ border:1px solid #6684a0;border-radius:13px;padding:0;color:#eaf4ff;background:#121e30;overflow:hidden;
+}
+.sr72-quick-dialog::backdrop{background:#060c17bb}
+.sr72-quick-shell{display:flex;flex-direction:column;max-height:min(84dvh - 2px,688px);min-height:0}
+.sr72-quick-shell>header{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+ padding:9px 12px;background:#20364b;border-bottom:1px solid #4f6b81
+}
+.sr72-quick-shell>header h2{margin:0;font-size:18px}
+.sr72-quick-shell>header button{
+ width:44px;min-height:38px;border:1px solid #6a8199;border-radius:7px;background:#18283d;color:#edf7ff;font-size:22px;line-height:1
+}
+.sr72-quick-pane{min-height:0;overflow:auto;overscroll-behavior:contain;padding:9px 12px}
+.sr72-quick-dialog button:focus-visible{outline:2px solid #a2e4fb;outline-offset:1px}
+.sr72-pager{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:5px;text-align:center;min-width:0;color:#b8cce0;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.15}
+.sr72-pager>button{min-height:32px;padding:0;background:#233750;border:1px solid #55708a;border-radius:6px;color:#e7f1ff;font-size:20px;line-height:1}
+.sr72-pager>button:disabled{opacity:.35}

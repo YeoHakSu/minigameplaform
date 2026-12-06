@@ -95,7 +95,7 @@ export default class Enemy {
     let slow=Math.max(0,Math.min(1,relicSlow)),rooted=false;
 
     for (const effect of this.statusEffects) {
-      if (effect.id === "slow") {
+      if (effect.id === "slow" || effect.id === "brake") {
         slow=Math.max(slow,Math.min(.9,effect.value??0));
       }
 
@@ -157,6 +157,8 @@ export default class Enemy {
     );
 
     if (existing) {
+      // Do not stack or let a weaker brake extend a stronger brake.
+      if (effect.id === 'brake' && existing.value > effect.value) return;
       existing.duration = effect.duration;
       existing.value = effect.value;
       existing.stacks = Math.min(
@@ -209,6 +211,12 @@ export default class Enemy {
     ctx.stroke();
     if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?(this.trialLabel||"Trial Boss"):(this.bossLabel||"BOSS"), this.x, this.y - this.radius - 14); }
 
+    }
+    if(this.statusEffects.some(effect=>effect.id==='brake')){
+      // A subdued pair of brake marks, rather than another expanding ring.
+      ctx.save();ctx.translate(this.x,this.y);ctx.rotate(Math.atan2(this.motionY||0,this.motionX||1));ctx.strokeStyle='#a0f3b7';ctx.lineWidth=2;ctx.beginPath();
+      for(const y of [-4,4]){ctx.moveTo(-this.radius-9,y-3);ctx.lineTo(-this.radius-5,y);ctx.lineTo(-this.radius-9,y+3);}
+      ctx.stroke();ctx.restore();
     }
     if(this.milestoneVariant==='cluster'){
       ctx.save();ctx.strokeStyle='#f7a369';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3,0,Math.PI*2);ctx.stroke();ctx.restore();

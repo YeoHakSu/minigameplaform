@@ -30,3 +30,39 @@ dialog.sr62-order[open] {
 .sr67-home-battle-prefs .sr67-home-boss-auto[aria-pressed=true]{border-color:#6fc9ac;background:#1e433b;color:#d1ffef}
 .sr67-home-battle-prefs .sr67-home-boss-auto[aria-pressed=true] b{color:#a6ffe1}
 .tower-life.v56-status-grid>button.sr67-battle-order{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.03;color:#d5e7ff}
+
+dialog.sr62-order.sr72-order[open] {
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:6px;padding:clamp(9px,4vw,16px);
+  max-height:calc(100dvh - 18px - var(--sr-android-safe-top,env(safe-area-inset-top,0px)) - var(--sr-android-safe-bottom,env(safe-area-inset-bottom,0px)));
+  overflow:hidden;touch-action:pan-y;
+}
+.sr72-order .sr72-order-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 1px 3px;scrollbar-gutter:stable}
+.sr72-order .sr72-order-intro {font-size:.78rem;line-height:1.25}
+.sr72-order .sr62-order-actions {margin:0;padding-top:4px;border-top:1px solid #3b566f}
+.sr72-order .sr62-order-actions button {min-height:40px}
+.sr72-order .sr62-order-actions button:first-child{background:#2a4f6b;border-color:#6bb0d3;color:#e4f7ff}
+.sr72-order .sr68-step {grid-template-columns:2ch minmax(0,1fr) minmax(59px,4.5em) 36px}
+.sr72-order .sr72-order-field {
+  display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:38px;
+  margin:0;padding:4px 6px;background:#17273c;border-color:#506b83;color:#edf5ff;
+  text-align:start;font-size:clamp(.72rem,3.5vw,.88rem);line-height:1.15;overflow-wrap:anywhere
+}
+.sr72-order .sr72-order-field i{font-style:normal;color:#97c6e8;font-size:.7rem}
+.sr72-order .sr72-order-field[aria-expanded=true]{border-color:#8ed9ff;background:#253f58}
+.sr72-order button[data-over-cap=true]{border-color:#dca967;color:#ffca83}
+.sr72-order .sr72-order-choices {
+  grid-column:2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+  padding:5px;border:1px solid #456886;border-radius:7px;background:#102033
+}
+.sr72-order .sr72-order-choices[data-choice-kind=target]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr72-order .sr72-order-choices > button {
+  min-width:0;min-height:34px;margin:0;padding:3px;border-radius:5px;font-size:.72rem;
+  line-height:1.13;overflow-wrap:anywhere;text-wrap:balance
+}
+.sr72-order .sr72-order-choices > button[aria-pressed=true]{border-color:#6cd9ba;background:#254a49;color:#d0fff0}
+@media(max-height:510px) {
+  .sr72-order .sr72-order-intro{font-size:.7rem;line-height:1.17}
+  .sr72-order .sr69-auto-upgrade-mode{min-height:30px;padding-block:4px;margin:0}
+  .sr72-order .sr62-order-actions button{min-height:35px;padding-block:4px}
+}

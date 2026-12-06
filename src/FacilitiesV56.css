@@ -50,3 +50,24 @@ body:has(.sr32-command.sr36-facility-active){overflow:hidden;overscroll-behavior
 .sr32-command.sr36-facility-active .sr36-facility-page > .sr38-return.sr54-return{
  padding-bottom:calc(15px + env(safe-area-inset-bottom,0px));
 }
+
+/* V72: dedicated research scrolling; other key actions stay on the first screen. */
+.sr32-command.sr36-facility-active .sr36-facility-page:is([data-facility=trial],[data-facility=followers],[data-facility=stage])>.sr36-facility-content{
+ overflow:hidden;
+}
+.sr36-facility-page[data-facility=stage] .sr36-stage-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.sr36-facility-page[data-facility=stage] .sr36-stage-grid button{min-height:35px}
+.sr72-stage-gold{color:#efd29b}
+@media (max-height:565px){
+ .sr36-facility-page[data-facility=stage] .sr36-stage-grid button{min-height:27px;font-size:11px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .sr36-facility-page[data-facility=stage] .sr36-stage-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+}
+.sr32-command.sr36-facility-active .sr36-facility-page:is([data-facility=core],[data-facility=mission])>.sr36-facility-content{overflow:hidden}
+@media(orientation:landscape) and (max-height:500px){
+ .sr36-facility-page[data-facility=core] .sr36-facility-content>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sr36-facility-page[data-facility=mission] .sr48-box{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}
+ .sr36-facility-page[data-facility=mission] .sr48-box>nav,.sr36-facility-page[data-facility=mission] .sr48-box>small,.sr36-facility-page[data-facility=mission] .sr48-box>button{grid-column:1/-1}
+ .sr36-facility-page[data-facility=mission] .sr48-mission-row{padding-block:3px}
+}

@@ -2,7 +2,7 @@
 const parse = value => value.trim().split('\n').map(line => line.split('|'));
 const navigation = parse(`
 밀집 편대|Clustered formation|密集編隊|密集编队|Formación agrupada|Formation groupée|Enge Formation|Formação agrupada
-폭발·분열로 뭉친 적을 함께 공격|Use Explosion or Split to hit clustered enemies|爆発・分裂弾で密集した敵をまとめて攻撃|用爆炸弹或分裂弹同时攻击成群敌人|Usa Explosión o División contra enemigos agrupados|Utilisez Explosion ou Fragmentation contre les ennemis groupés|Nutze Explosion oder Spaltung gegen dicht stehende Gegner|Use Explosão ou Divisão contra inimigos agrupados
+폭발로 뭉친 적을 함께 공격|Use Explosion to hit clustered enemies|爆発で密集した敵をまとめて攻撃|用爆炸弹同时攻击成群敌人|Usa Explosión contra enemigos agrupados|Utilisez Explosion contre les ennemis groupés|Nutze Explosion gegen dicht stehende Gegner|Use Explosão contra inimigos agrupados
 급습 편대|Rush formation|急襲編隊|突袭编队|Formación de asalto|Formation d’assaut|Sturmformation|Formação de ataque rápido
 유도탄으로 방향을 바꾸는 빠른 적 추적|Use Homing to track fast enemies as they dodge|誘導弾で進路を変える高速の敵を追跡|用追踪弹追击快速闪避的敌人|Usa misiles guiados para seguir a enemigos rápidos que esquivan|Utilisez des tirs guidés pour suivre les ennemis rapides qui esquivent|Verfolge schnelle ausweichende Gegner mit Lenkschüssen|Use projéteis teleguiados para perseguir inimigos rápidos que desviam
 장갑 편대|Armored formation|装甲編隊|装甲编队|Formación blindada|Formation blindée|Gepanzerte Formation|Formação blindada

@@ -130,3 +130,32 @@
 .sr66-dungeon-left[data-exhausted]{color:#a0adba}
 .sr66-dungeon-open{display:grid;align-content:center;min-height:31px;padding:3px 7px;border:1px solid rgba(var(--sr51-dungeon-tint),.5);border-radius:5px;color:#f0f6ff;background:#20394f;font-size:11px;font-weight:800;line-height:1.05;text-align:center}
 .sr66-dungeon-choice:focus-visible,.sr66-dungeon-tier-picker button:focus-visible{outline:2px solid var(--sr51-dungeon-accent);outline-offset:2px}
+
+/* V72: a selected mission and five switchers fit together without page scroll. */
+.sr56-dungeons .sr50-dungeons-intro{gap:2px;font-size:12px}
+.sr56-dungeons .sr50-dungeons-intro small{font-size:10px;line-height:1.2}
+.sr56-dungeons .sr66-dungeon-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.sr56-dungeons .sr66-dungeon-choice{grid-template-columns:23px minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:1px 4px;min-height:48px;padding:4px 5px}
+.sr56-dungeons .sr66-dungeon-choice svg{width:23px;height:23px;grid-row:1/-1}
+.sr56-dungeons .sr66-dungeon-choice .sr66-dungeon-summary{grid-row:1/-1}
+.sr56-dungeons .sr66-dungeon-summary>strong{font-size:12px;line-height:1.12}
+.sr56-dungeons .sr66-dungeon-summary>small{font-size:9px}
+.sr56-dungeons .sr66-dungeon-left{grid-column:3;grid-row:1;white-space:nowrap;font-size:9px}
+.sr56-dungeons .sr66-dungeon-open{grid-column:3;grid-row:2;min-height:19px;font-size:9px;padding:2px 4px}
+@media (max-height:540px) and (orientation:portrait){
+ .sr56-dungeons .sr50-dungeons-intro{display:none}
+ .sr50-dungeon-card.sr66-dungeon-detail{gap:4px;padding:6px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .sr56-dungeons{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:6px}
+ .sr56-dungeons .sr50-dungeons-intro{display:none}
+ .sr56-dungeons .sr66-dungeon-summary>small{display:none}
+ .sr56-dungeons .sr66-dungeon-choice{min-height:46px}
+ .sr50-dungeon-card.sr66-dungeon-detail{gap:4px;padding:6px}
+}
+@media(max-height:650px){
+ .sr56-dungeons .sr50-dungeons-intro{display:none}
+ .sr56-dungeons .sr66-dungeon-choice .sr66-dungeon-summary>small{display:none}
+ .sr56-dungeons .sr66-dungeon-choice{min-height:46px}
+ .sr50-dungeon-card.sr66-dungeon-detail{gap:4px;padding:6px}
+}

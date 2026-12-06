@@ -1,4 +1,5 @@
 import useAndroidBack from './useAndroidBack.js';
+import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import SlotLayouts from './SlotLayoutsV56.jsx';
 import FollowerFormation,{FollowerSlotRows} from './FollowerFormationV66.jsx';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
@@ -35,8 +36,9 @@ function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,snapshot,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[message,setMessage]=useState(''),[newDraw,setNewDraw]=useState(null),[selected,setSelected]=useState(''),[filter,setFilter]=useState('all'),[targetSlot,setTargetSlot]=useState(null),[popover,setPopover]=useState(''),[sort,setSort]=useState('level'),[relicSelected,setRelicSelected]=useState('');
- const [codexOpen,setCodexOpen]=useState(false),panelId=useId(),codexDialog=useRef(null);
- useAndroidBack(40,()=>{
+ const [codexOpen,setCodexOpen]=useState(false),[inventoryOpen,setInventoryOpen]=useState(false),panelId=useId(),codexDialog=useRef(null);
+ useAndroidBack(50,()=>{
+  if(inventoryOpen&&popover){setPopover('');return true;}
   if(codexOpen){setCodexOpen(false);return true;}
   if(popover){setPopover('');return true;}
   return false;
@@ -65,13 +67,14 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   const growth=mutate(current);if(growth!==current)state.onChange({...state.value,growth});
  };
  const removeFromSlot=(slot,id)=>askConfirm(t('unequip'),t('remove',{unit:label(id),slot:slot+1}),()=>formationChange(slot,id,g=>equipFollower(g,id,Date.now())),t('unequip'));
- const chooseSlot=i=>{const id=p.formation[i];setPopover('');if(!id){setTargetSlot(i);setSelected('');return;}if(targetSlot===i&&selected===id&&!disabled){removeFromSlot(i,id);return;}setTargetSlot(i);setSelected(id);};
+ const closeInventory=()=>{setInventoryOpen(false);setPopover('');};
+ const chooseSlot=i=>{const id=p.formation[i];setPopover('');if(!id){setTargetSlot(i);setSelected('');setInventoryOpen(true);return;}if(targetSlot===i&&selected===id&&!disabled){closeInventory();removeFromSlot(i,id);return;}setTargetSlot(i);setSelected(id);setInventoryOpen(true);};
  const chooseOwned=id=>{if(!disabled&&targetSlot===null&&selected===id&&!p.equipped.includes(id)){setPopover(id);return;}setTargetSlot(null);setSelected(id);setPopover('');};
  const assign=(slot,id)=>{
   if(disabled||!canSetFollowerSlot(p,id,slot)||p.equipped.includes(id))return;
   const old=p.formation[slot];setPopover('');
   const apply=()=>formationChange(slot,old,g=>canSetFollowerSlot(g,id,slot)&&!g.equipped.includes(id)?setFollowerSlot(g,id,slot,Date.now()):g);
-  if(old)askConfirm(t('replace'),t('swap',{slot:slot+1,old:label(old),unit:label(id)}),apply,t('replace'));else apply();
+  if(old){closeInventory();askConfirm(t('replace'),t('swap',{slot:slot+1,old:label(old),unit:label(id)}),apply,t('replace'));}else{apply();closeInventory();}
  };
 
  const count=n=>n.toLocaleString(locale);
@@ -103,6 +106,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   if(!unit||!plan?.ready||!askConfirm)return;
   const detail=ascensionLabel('같은 종류의 미장착·미승천 부하 {need}기를 영구 소모하고 ★ 1을 올립니다.',plan)
    +(plan.legacy?' '+ascensionLabel('재료 중 {legacy}기는 기존 성장 보너스를 보유하고 있습니다.',plan):'');
+  closeInventory();
   askConfirm(translate('부하 승천',locale),detail,()=>{
    const current=latest.current;
    if(current.disabled)return;
@@ -115,11 +119,11 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
 
  return <>
  {hangar&&<>
-  <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} selected={targetSlot} onSelect={slot=>{if(tab==='slots')onFollowerTab?.('followers');chooseSlot(slot);}} onOpenCodex={()=>{setPopover('');setCodexOpen(true);}}/>
+  <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} selected={targetSlot} onSelect={slot=>{if(tab==='slots')onFollowerTab?.('followers');chooseSlot(slot);}} onOpenCodex={()=>{closeInventory();setCodexOpen(true);}}/>
   <div className="sr68-hangar-tabs" role="tablist" aria-label={translate('부하 격납고',locale)}>
    {['followers','slots'].map(key=><button key={key} type="button" role="tab" id={panelId+'-'+key} aria-controls={panelId+'-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1}
     onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'followers':e.key==='End'?'slots':key==='slots'?'followers':'slots';onFollowerTab?.(next);document.getElementById(panelId+'-'+next)?.focus();}}
-    onClick={()=>{setPopover('');onFollowerTab?.(key);}}>{key==='followers'?t('followersTab'):translate('부하 슬롯',locale)}</button>)}
+    onClick={()=>{closeInventory();onFollowerTab?.(key);}}>{key==='followers'?t('followersTab'):translate('부하 슬롯',locale)}</button>)}
   </div>
   {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={()=>setCodexOpen(false)} onClose={()=>setCodexOpen(false)}
    onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
@@ -130,7 +134,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>
    </dialog>}
  </>}
- {hangar&&<div role="tabpanel" hidden={tab!=='followers'} className="sr68-hangar-panel" id={panelId+'-panel-followers'} aria-labelledby={panelId+'-followers'}>{tab==='followers'&&<><FollowerSlotRows growth={p} locale={locale} selected={targetSlot} onSelect={chooseSlot}/>{u&&(()=>{const m=FOLLOWER_BY_ID[u.type],v=abilityValues(u),plan=ascensionProgress(p,u.id);return <div className="sr40-detail" style={{'--unit-color':m.hex}}><div className="sr40-detail-head"><FollowerIcon type={u.type} xp={u.xp} stars={u.stars}/><div><strong>{nextLabel(u)}</strong><small>{m.role}</small></div><button aria-label="상세 닫기" onClick={()=>{setSelected('');setTargetSlot(null);setPopover('');}}>×</button></div>{u.xp>0&&<small>{translate('기존 성장 보너스',locale)} +{Math.round(legacyFollowerPower(u.xp)*1000)/10}%</small>}<div className="sr40-metrics"><span>위력 <b>{Math.round(v.strength*100)}%</b></span><span>영역 변환 <b>100%</b></span>{(m.id==='homing'||m.a==='homing'||m.b==='homing')&&<span>유도 <b>{v.homingTurnRate.toFixed(2)} rad/s</b></span>}</div><div className="sr40-actions"><small>{u.stars>=1000?'최대 승천':ascensionLabel('같은 종류 재료 {have}/{need}기',plan)}</small>{btn('승천',()=>ascend(u.id),disabled||!plan.ready)}</div></div>})()}<FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/><div className="sr40-section-title"><strong>보유 부하</strong><small>{t('hint')}</small><select aria-label="정렬" value={sort} onChange={e=>setSort(e.target.value)}><option value="level">승천순</option><option value="type">능력순</option></select></div>{(p.ascensionStones||Object.values(p.xpTickets).some(Boolean))&&<small>기존 경험치권과 승천 코어는 기록에 보존되며 더 이상 사용되지 않습니다.</small>}{message&&<p role="status">{message}</p>}<nav className="sr40-filters">{[['all','전체']].map(([id,n])=><button key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{n}</button>)}</nav><div className="sr40-grid">{ordered.map(v=><div key={v.id} className="sr54-owned" ref={popover===v.id?anchor:null}>{tile(v,selected===v.id,()=>chooseOwned(v.id),null)}{popover===v.id&&!p.equipped.includes(v.id)&&<div className="sr54-slots" role="group" aria-label={t('pick')}><strong>{t('pick')}</strong><div>{activeSlots.map(i=><button key={i} type="button" data-occupied={!!p.formation[i]} aria-label={t('slot',{slot:i+1,unit:label(p.formation[i])})} title={canSetFollowerSlot(p,v.id,i)?label(p.formation[i]):t('duplicate')} disabled={!canSetFollowerSlot(p,v.id,i)} onClick={()=>assign(i,v.id)}>{i+1}</button>)}</div></div>}</div>)}</div>{!ordered.length&&<p>표시할 부하가 없습니다.</p>}</>}</div>}
+ {hangar&&<div role="tabpanel" hidden={tab!=='followers'} className="sr68-hangar-panel" id={panelId+'-panel-followers'} aria-labelledby={panelId+'-followers'}>{tab==='followers'&&<><FollowerSlotRows growth={p} locale={locale} selected={targetSlot} onSelect={chooseSlot}/><div className="sr72-follower-actions"><FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/><button className="sr72-inventory-trigger" type="button" onClick={()=>{setTargetSlot(null);setInventoryOpen(true);}}>보유 부하 <b>{count(p.followers.length)}</b> <span aria-hidden="true">›</span></button></div>{message&&<small role="status" className="sr72-follower-message">{message}</small>}<FacilityQuickDialog open={inventoryOpen} onClose={closeInventory} title={translate("보유 부하",locale)} locale={locale}>{u&&(()=>{const m=FOLLOWER_BY_ID[u.type],v=abilityValues(u),plan=ascensionProgress(p,u.id);return <div className="sr40-detail" style={{'--unit-color':m.hex}}><div className="sr40-detail-head"><FollowerIcon type={u.type} xp={u.xp} stars={u.stars}/><div><strong>{nextLabel(u)}</strong><small>{m.role}</small></div><button aria-label="상세 닫기" onClick={()=>{setSelected('');setTargetSlot(null);setPopover('');}}>×</button></div>{u.xp>0&&<small>{translate('기존 성장 보너스',locale)} +{Math.round(legacyFollowerPower(u.xp)*1000)/10}%</small>}<div className="sr40-metrics"><span>위력 <b>{Math.round(v.strength*100)}%</b></span><span>영역 변환 <b>100%</b></span>{(m.id==='homing'||m.a==='homing'||m.b==='homing')&&<span>유도 <b>{v.homingTurnRate.toFixed(2)} rad/s</b></span>}{(m.id==='green'||m.a==='green'||m.b==='green')&&Number.isFinite(v.brakeSlow)&&<span>{t('brakeDetail',{percent:Math.round(v.brakeSlow*100),seconds:v.brakeDuration})}</span>}</div><div className="sr40-actions"><small>{u.stars>=1000?'최대 승천':ascensionLabel('같은 종류 재료 {have}/{need}기',plan)}</small>{btn('승천',()=>ascend(u.id),disabled||!plan.ready)}{p.equipped.includes(u.id)&&btn(t('unequip'),()=>{const i=p.formation.indexOf(u.id);if(i<0)return;closeInventory();removeFromSlot(i,u.id);},disabled)}</div></div>})()}<div className="sr40-section-title"><small>{t('hint')}</small><button type="button" onClick={()=>setSort(sort==='level'?'type':'level')}>{sort==='level'?'승천순':'능력순'} ↕</button></div>{(p.ascensionStones||Object.values(p.xpTickets).some(Boolean))&&<small>기존 경험치권과 승천 코어는 기록에 보존되며 더 이상 사용되지 않습니다.</small>}{message&&<p role="status">{message}</p>}<nav className="sr40-filters">{[['all','전체']].map(([id,n])=><button key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{n}</button>)}</nav><div className="sr40-grid">{ordered.map(v=><div key={v.id} className="sr54-owned" ref={popover===v.id?anchor:null}>{tile(v,selected===v.id,()=>chooseOwned(v.id),null)}{popover===v.id&&!p.equipped.includes(v.id)&&<div className="sr54-slots" role="group" aria-label={t('pick')}><strong>{t('pick')}</strong><div>{activeSlots.map(i=><button key={i} type="button" data-occupied={!!p.formation[i]} aria-label={t('slot',{slot:i+1,unit:label(p.formation[i])})} title={canSetFollowerSlot(p,v.id,i)?label(p.formation[i]):t('duplicate')} disabled={!canSetFollowerSlot(p,v.id,i)} onClick={()=>assign(i,v.id)}>{i+1}</button>)}</div></div>}</div>)}</div>{!ordered.length&&<p>표시할 부하가 없습니다.</p>}</FacilityQuickDialog></>}</div>}
  {hangar&&<div role="tabpanel" hidden={tab!=='slots'} className="sr68-hangar-panel" id={panelId+'-panel-slots'} aria-labelledby={panelId+'-slots'}><SlotLayouts current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
   innerShards={p.slot1Shards||0} outerShards={p.slot2Shards||0} outerUnlocked={p.slotOuterUnlocked} unlockTier={SLOT2_DUNGEON_TIER}
   result={drawnSlot} disabled={disabled} onDraw={layer=>{

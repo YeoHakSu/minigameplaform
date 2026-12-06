@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react';
+import React,{useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
@@ -80,18 +80,14 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
 }
 const DailyDungeonDetail=localized(DungeonDetail);
 function DailyDungeons(props){
- const [chosen,setChosen]=useState(0),details=useRef(null);
- function open(index){
-   setChosen(index);
-   requestAnimationFrame(()=>details.current?.scrollIntoView({block:'nearest'}));
- }
+ const [chosen,setChosen]=useState(0);
  return <section className="sr50-dungeons sr56-dungeons" aria-label="일일 던전">
   <div className="sr50-dungeons-intro">
    <strong>일일 던전 · KST 자정 초기화</strong>
    <small>실패 횟수 미차감 · 던전별 2회 · 클리어한 난이도 소탕</small>
    <small>{dungeonCombatText('unpaused',props.locale)}</small>
   </div>
-  <section ref={details} className="sr66-dungeon-detail-region">
+  <section className="sr66-dungeon-detail-region">
     <DailyDungeonDetail key={chosen} {...props} index={chosen}/>
   </section>
   <div className="sr66-dungeon-choices">
@@ -99,7 +95,7 @@ function DailyDungeons(props){
       const {highest,remain}=dungeonTierOptions(props.value.growth,index,props.now);
       const mission=combatDungeonMission(dungeonInfo(dungeonId(highest,index)));
       return <button type="button" key={d.legacyKind} className="sr66-dungeon-choice" aria-pressed={chosen===index}
-        data-dungeon-kind={d.legacyKind} onClick={()=>open(index)}>
+        data-dungeon-kind={d.legacyKind} onClick={()=>setChosen(index)}>
         <DungeonEmblem kind={d.legacyKind} size={29}/>
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
