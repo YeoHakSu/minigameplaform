@@ -32,7 +32,7 @@ dialog.sr62-order[open] {
 .tower-life.v56-status-grid>button.sr67-battle-order{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.03;color:#d5e7ff}
 
 dialog.sr62-order.sr72-order[open] {
-  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  display:grid;isolation:isolate;grid-template-rows:auto auto auto minmax(0,1fr) auto;
   gap:6px;padding:clamp(9px,4vw,16px);
   max-height:calc(100dvh - 18px - var(--sr-android-safe-top,env(safe-area-inset-top,0px)) - var(--sr-android-safe-bottom,env(safe-area-inset-bottom,0px)));
   overflow:hidden;touch-action:pan-y;
@@ -50,17 +50,18 @@ dialog.sr62-order.sr72-order[open] {
 }
 .sr72-order .sr72-order-field i{font-style:normal;color:#97c6e8;font-size:.7rem}
 .sr72-order .sr72-order-field[aria-expanded=true]{border-color:#8ed9ff;background:#253f58}
-.sr72-order button[data-over-cap=true]{border-color:#dca967;color:#ffca83}
+.sr72-order .sr72-order-field[data-over-cap=true]{border-color:#6d7a8e;color:#b4beca}
 .sr72-order .sr72-order-choices {
-  grid-column:2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
-  padding:5px;border:1px solid #456886;border-radius:7px;background:#102033
+  position:absolute;z-index:2;display:grid;width:min(258px,100%);align-content:start;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;overflow:auto;overscroll-behavior:contain;
+  padding:5px;border:1px solid #678aa9;border-radius:9px;background:#102033;box-shadow:0 8px 22px #020710a6
 }
-.sr72-order .sr72-order-choices[data-choice-kind=target]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr72-order .sr72-order-choices[data-choice-kind=target]{width:min(232px,100%);grid-template-columns:repeat(4,minmax(0,1fr))}
 .sr72-order .sr72-order-choices > button {
   min-width:0;min-height:34px;margin:0;padding:3px;border-radius:5px;font-size:.72rem;
   line-height:1.13;overflow-wrap:anywhere;text-wrap:balance
 }
-.sr72-order .sr72-order-choices > button[aria-pressed=true]{border-color:#6cd9ba;background:#254a49;color:#d0fff0}
+.sr72-order .sr72-order-choices > button[aria-pressed=true]:not(:disabled){border-color:#6cd9ba;background:#254a49;color:#d0fff0}
 @media(max-height:510px) {
   .sr72-order .sr72-order-intro{font-size:.7rem;line-height:1.17}
   .sr72-order .sr69-auto-upgrade-mode{min-height:30px;padding-block:4px;margin:0}
@@ -81,3 +82,5 @@ dialog.sr62-order.sr72-order[open] {
  color:var(--sr-upgrade-tint);border-inline-start:3px solid var(--sr-upgrade-tint);
 }
 .sr63-auto-progress[data-upgrade-stat] > span{color:var(--sr-upgrade-tint)}
+
+.sr72-order .sr72-order-choices > button:disabled{opacity:1;cursor:not-allowed;color:#99a5b5;border-color:#465365;background:#283141}

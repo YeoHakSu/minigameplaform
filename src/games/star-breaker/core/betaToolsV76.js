@@ -1,0 +1,21 @@
+// The public build is currently a beta. Set VITE_BETA_TOOLS=0 in a release build.
+export const BETA_TOOLS_ENABLED = import.meta.env?.VITE_BETA_TOOLS !== '0';
+export const BETA_PROFILE_KEY='super-rush-v76-beta-profile';
+export const BETA_WALLET_LIMIT=1000000000;
+export const BETA_GROWTH_FIELDS=['coins','relicTickets','followerEggShards','slot1Shards','slot2Shards'];
+const amount=(value,max)=>Math.min(max,Math.max(0,Number.isFinite(Number(value))?Math.floor(Number(value)):0));
+export function betaWallet(campaign) {
+ const fields=Object.fromEntries(BETA_GROWTH_FIELDS.map(id=>[id,amount(campaign?.growth?.[id],BETA_WALLET_LIMIT)]));
+ return {...fields,researchPoints:amount(campaign?.betaV76?.researchPoints,BETA_WALLET_LIMIT),
+  crystals:amount(campaign?.betaV76?.crystals,BETA_WALLET_LIMIT),startingGold:amount(campaign?.betaV76?.startingGold,10000)};
+}
+export function patchBetaWallet(campaign,input) {
+ if(!BETA_TOOLS_ENABLED||!campaign?.betaV76)return campaign;
+ const merged={...betaWallet(campaign),...input},growth={...campaign.growth};
+ for(const id of BETA_GROWTH_FIELDS)growth[id]=amount(merged[id],BETA_WALLET_LIMIT);
+ return {...campaign,growth,betaV76:{researchPoints:amount(merged.researchPoints,BETA_WALLET_LIMIT),crystals:amount(merged.crystals,BETA_WALLET_LIMIT),startingGold:amount(merged.startingGold,10000)}};
+}
+export function resetBetaDungeonAttempts(campaign) {
+ if(!BETA_TOOLS_ENABLED||!campaign?.betaV76)return campaign;
+ return {...campaign,growth:{...campaign.growth,used:[0,0,0,0,0]}};
+}

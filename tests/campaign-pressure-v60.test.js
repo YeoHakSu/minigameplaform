@@ -7,13 +7,19 @@ import {stageScale} from '../src/games/star-breaker/core/campaignV30.js';
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const engine=config=>new GameEngine({width:360,height:780,getContext:()=>({})},config);
 
-test('fresh campaign opens at 1,000 combat gold, research adds on top, and dungeon and resume values stay intact',()=>{
+test('fresh campaign opens at 0 combat gold, research adds on top, and dungeon and resume values stay intact',()=>{
  const campaign={labV50:{startGold:3},growth:{coins:12_345}};
- assert.equal(engine({campaignStage:1}).gold,1000);
+ assert.equal(engine({campaignStage:1}).gold,0);
  const run=engine({campaign,campaignStage:1});
- assert.equal(run.gold,1150);
+ assert.equal(run.gold,150);
  assert.equal(run.campaign.growth.coins,12345);
  assert.equal(engine({campaign,campaignTrial:1}).gold,190);
+ assert.equal(engine({campaign,betaStartingGold:2400}).gold,150);
+ const betaCampaign={...campaign,betaV76:{}};
+ assert.equal(engine({campaign:betaCampaign,betaStartingGold:2400}).gold,2550);
+ assert.equal(engine({campaign:betaCampaign,betaStartingGold:40000}).gold,10150);
+ assert.equal(engine({campaign:betaCampaign,betaStartingGold:-2}).gold,150);
+ assert.equal(engine({campaign:betaCampaign,campaignTrial:1,betaStartingGold:2400}).gold,190);
  run.gold=27;
  const resumed=engine({campaign,campaignStage:1});
  resumed.restore(run.snapshot());

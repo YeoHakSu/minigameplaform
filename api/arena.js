@@ -189,7 +189,7 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         if(!nickname) throw bad('Use a nickname of 2–18 letters or numbers.','BAD_NICKNAME');
         const row=unwrap(await client.from('star_rush_saves').select('profile').eq('user_id',user).maybeSingle());
         const profile=row?.profile;
-        if(!profile?.campaign) throw new ArenaError(409,'NO_SAVE','Save your game to your account first.');
+        if(!profile?.campaign||profile.campaign.betaV76) throw new ArenaError(409,'NO_SAVE','Save your game to your account first.');
         const data=await call('sr_arena_v72_register',{p_user:user,p_nickname:nickname,p_campaign:snapshotFor(profile),
           p_stage_count:stageCountFor(profile),p_season:season.id});
         return res.status(200).json(publicRow(data));
@@ -205,7 +205,7 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         const pair=await call('sr_arena_v72_pair',p);
         const simulate=runMatch??(await import('../src/arenaSimulationV72.js')).simulateArena;
         // SQL only accepts settlement from the service role; client outcome, frames and rating are ignored.
-        const result=pair.settled ? pair.result : simulate({campaign:pair.first.campaign},{campaign:pair.second.campaign});
+        const result=pair.settled ? pair.result : simulate({campaign:pair.first.campaign},{campaign:pair.second.campaign},{normalizeResearch:true});
         if (!['first','second','draw'].includes(result?.winner) || !Number.isFinite(result.elapsed) || result.elapsed<0 || result.elapsed>30.001)
           throw new ArenaError(502,'SIMULATION_ERROR','The arena match could not finish.');
         const settled=pair.settled ? pair : await call('sr_arena_v72_settle',{

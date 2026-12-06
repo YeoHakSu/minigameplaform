@@ -3,6 +3,9 @@ import { RELIC_LAB } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, labSpeedTier, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
+import { BETA_TOOLS_ENABLED } from './betaToolsV76.js';
+import { instantResearchCrystalCost, starCrystalBalance } from './premiumV76.js';
+
 const SECOND = 1000;
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -182,4 +185,22 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   if (queued && (queued.id !== job.id || validStep)) campaign.growth.coins += queued.paid;
   campaign.labV50 = { ...schedule, active: null, queued: null };
   return campaign;
+}
+
+// Beta simulation only. The job and quoted maximum cost are bound to the
+// confirmation; elapsed time can lower the price, never raise it.
+export function finishLabWithStarCrystals(raw, approval, now = Date.now()) {
+  if (!BETA_TOOLS_ENABLED || !Number.isSafeInteger(now) || now < 0) return raw;
+  const settled = settleLabResearch(raw, now);
+  const schedule = readLabSchedule(settled), job = schedule.active;
+  if (!job || !approval || job.id !== approval.id || job.level !== approval.level ||
+      job.endsAt !== approval.endsAt || job.level !== labTechLevel(settled, job.id) + 1) return settled;
+  const cost = instantResearchCrystalCost(job.endsAt - now);
+  const balance = starCrystalBalance(settled);
+  if (!cost || !Number.isSafeInteger(approval.cost) || cost > approval.cost || cost > balance) return settled;
+  const campaign = normalizeCampaign(settled);
+  campaign.betaV76 = { ...campaign.betaV76, crystals: balance - cost };
+  schedule.active = { ...job, endsAt: now };
+  campaign.labV50 = schedule;
+  return applyDungeonResearchCredit(campaign, now);
 }

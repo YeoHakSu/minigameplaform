@@ -6,8 +6,10 @@ import { BATTLE_UPGRADE_BASE_CAP } from './games/star-breaker/core/upgradeCapV61
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
   LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
-  scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch
+  scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
+import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
+import { instantResearchCrystalCost, starCrystalBalance } from './games/star-breaker/core/premiumV76.js';
 import './ResearchV50.css';
 
 const strings = {
@@ -134,6 +136,20 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     },get('cancel',locale));
   };
   const number=n=>n.toLocaleString(locale);
+  const cost=active?instantResearchCrystalCost(active.endsAt-now):0;
+  const balance=starCrystalBalance(p);
+  const betaWalletActive=BETA_TOOLS_ENABLED&&Boolean(p.betaV76);
+  const canFinish=betaWalletActive&&Boolean(askConfirm)&&cost>0&&balance>=cost;
+  const crystalName=locale==='ko'?'스타 크리스탈':'Star Crystals';
+  const finish=()=>{
+    if(!active||!canFinish)return;
+    const approval={...active,cost};
+    const body=locale==='ko'
+      ? `스타 크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
+      : `Use ${number(cost)} Star Crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
+    askConfirm(locale==='ko'?'연구를 즉시 완료할까요?':'Finish research now?',body,
+      ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale));
+  };
   const lvl=n=>'Lv.'+number(n);
   return <section className="sr67-lab" aria-label={get('list',locale)}>
     {p.growth.dungeonResearchMs>0&&<small className="sr67-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
@@ -180,8 +196,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           </div>
           <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
           <div className="sr67-lab-controls">
-            <button type="button" className="sr54-lab-instant" disabled>
-              {get('instant',locale)} <small>{get('premiumUnavailable',locale)}</small>
+            <button type="button" className="sr54-lab-instant" disabled={!canFinish} onClick={finish}>
+              {get('instant',locale)} <small>{betaWalletActive?`${crystalName} ${number(cost)} / ${number(balance)}`:get('premiumUnavailable',locale)}</small>
             </button>
             {!reservation&&quote&&<button type="button" className="sr67-lab-queue sr69-lab-queue-action" onClick={()=>choose(entry.id)}><span>{get('queue',locale)} · {lvl(quote.level)}</span><ResearchDuration millis={quote.durationMs} text={get('nextTime',locale)} locale={locale}/></button>}
           </div>

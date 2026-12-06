@@ -18,7 +18,7 @@ export function combatDungeonMission(info){
    {color:'blue',at:1.7,side:1,turn:0},
    {color:'yellow',at:2.55,side:0,turn:1}
   ],bossHp:18+step*4};
-  case 2:return {mode:'survive',limit:25,goal:25,normal:{initial:3,interval:Math.max(.28,.53-step*.023),hp:2+Math.floor(step/3),speed:124+step*5,damage:16+step*2.4,radius:19}};
+  case 2:return {mode:'survive',limit:25,goal:25,normal:{initial:3,interval:Math.max(.28,.67-step*.023),hp:2+Math.floor(step/3),speed:124+step*5,damage:16+step*2.4,radius:19}};
   case 3:return {mode:'kills',limit:30,goal:18+step*2,normal:{initial:5,interval:Math.max(.19,.34-step*.013),hp:1+(step>=7?1:0),speed:145+step*5,damage:3+Math.floor(step/4),radius:17}};
   case 4:return {mode:'armor',limit:30,goal:1,bosses:[{color:'yellow',at:0}],bossHp:32+step*8,armor:5+step};
   default:return null;

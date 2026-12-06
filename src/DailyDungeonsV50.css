@@ -157,3 +157,6 @@
  .sr66-dungeon-detail > .sr50-dungeon-actions button{min-height:35px}
  .sr56-dungeons .sr66-dungeon-choices{gap:4px}
 }
+.sr76-dungeon-reset{justify-self:start;border:1px solid #536781;border-radius:.5rem;padding:.42rem .7rem;background:#15283d;color:#cde3ff;font-weight:700;min-height:2.35rem}
+.sr76-dungeon-count{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 6px}
+.sr76-dungeon-count .sr76-dungeon-reset{min-height:32px;font-size:11px;line-height:1.12}

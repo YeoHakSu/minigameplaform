@@ -103,3 +103,17 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
 }
 .sr74-shop-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .sr74-shop-heading > button{min-height:32px;padding:3px 8px;border:1px solid #a796ca;border-radius:7px;background:#312d4a;color:#edddff;font:inherit;font-size:.73rem;font-weight:750}
+
+.sr52-shop-tray .sr52-shop-footer{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.sr52-shop-tray .sr52-shop-buy{grid-column:2;width:auto;min-width:min(42vw,156px);min-height:46px;padding:7px 13px;font-size:15px;justify-self:end}
+.sr76-crystal-store{display:grid;gap:8px}
+.sr76-crystal-store p,.sr76-crystal-store ul{margin:0}
+.sr76-crystal-store>small{color:#c6d3e5}
+.sr76-crystal-store>strong{color:#e5d8ff}
+.sr76-crystal-packs{list-style:none;padding:0;display:grid;gap:6px}
+.sr76-crystal-packs li{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #685784;border-radius:9px;background:#242842}
+.sr76-crystal-packs li>span{font-weight:850;font-variant-numeric:tabular-nums}
+.sr76-crystal-packs li i{color:#c3a6ff;font-style:normal}
+.sr76-crystal-packs li small{color:#ddd3f0;font-weight:600}
+.sr76-crystal-packs button{min-height:34px;padding:3px 8px;border-radius:6px;border:1px solid #72658a;background:#352b48;color:#e5d8f6;font-weight:800;white-space:nowrap;cursor:not-allowed}
+@media(orientation:landscape) and (max-height:500px){.sr52-shop-tray .sr52-shop-buy{min-width:0;min-height:38px}}

@@ -58,3 +58,15 @@
 .sr72-auto-upgrade-group[data-auto-on=true] > button + button{border-color:#64d2ad70}
 .sr72-auto-upgrade-group > button:focus-visible{outline-offset:-2px}
 .sr72-auto-upgrade-group .sr72-auto-upgrade-settings > small{font-size:.57rem}
+
+/* Keep all edges of the tutorial highlight in view, clear of the gesture area. */
+.tower-screen .fleet-controls.fleet-controls-collapsed,.tower-screen .fleet-controls {
+  padding-block-end:clamp(10px,1.6dvh,17px);
+  padding-inline:clamp(5px,1.35vw,10px);
+}
+.tower-screen .fleet-controls [data-onboarding-focus=true] {
+  outline-offset:0;border-radius:5px;
+}
+.tower-screen .v48-compact-button,.tower-screen .v39-buy {
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import {readLabSchedule,finishLabWithStarCrystals,labTechLevel,scheduleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {instantResearchCrystalCost,STAR_CRYSTAL_PACKS,starCrystalBalance} from '../src/games/star-breaker/core/premiumV76.js';
+
+const hour=3_600_000, now=24*hour;
+const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{damage:13}});
+const quote=p=>{const active=readLabSchedule(p).active;return {...active,cost:instantResearchCrystalCost(active.endsAt-now)};};
+test('star crystal price proposal and piecewise ceiling',()=>{
+ assert.deepEqual(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>[krw,crystals]),[[1500,100],[4900,350],[9900,750],[19900,1600],[49900,4200]]);
+ for(const [remaining,expected] of [[-1,0],[0,0],[1,1],[hour,4],[24*hour,96],[24*hour+1,97],[7*24*hour,384],[10*24*hour,528]])assert.equal(instantResearchCrystalCost(remaining),expected);
+});
+test('beta crystals debit the recalculated cost and start the queued job without ordinary gold spending',()=>{
+ const running=scheduleLabResearch(makeWallet(500),'stat:damage',now);
+ const reserved=scheduleLabResearch(running,'time',now);
+ const approval=quote(reserved),confirmedAt=now+hour;
+ const cost=instantResearchCrystalCost(approval.endsAt-confirmedAt);
+ assert.ok(cost<approval.cost);
+ const next=finishLabWithStarCrystals(reserved,approval,confirmedAt);
+ assert.equal(starCrystalBalance(reserved),500);
+ assert.equal(starCrystalBalance(next),500-cost);
+ assert.equal(next.growth.coins,reserved.growth.coins);
+ assert.equal(labTechLevel(next,'stat:damage'),14);
+ assert.equal(readLabSchedule(next).active.id,'time');
+ assert.equal(readLabSchedule(next).active.endsAt,confirmedAt+readLabSchedule(reserved).queued.durationMs);
+ assert.equal(readLabSchedule(next).queued,null);
+ assert.equal(finishLabWithStarCrystals(next,approval,confirmedAt),next);
+});
+test('a changed job, higher quote, insufficient balance, and natural finish cannot deduct crystals',()=>{
+ const running=scheduleLabResearch(makeWallet(1),'stat:damage',now);
+ const approval=quote(running);
+ assert.ok(approval.cost>1);
+ assert.equal(finishLabWithStarCrystals(running,approval,now),running);
+ const funded=scheduleLabResearch(makeWallet(500),'stat:damage',now);
+ assert.equal(finishLabWithStarCrystals(funded,{...approval,endsAt:approval.endsAt-1},now),funded);
+ assert.equal(finishLabWithStarCrystals(funded,{...approval,cost:approval.cost-1},now),funded);
+ const finished=finishLabWithStarCrystals(funded,approval,approval.endsAt);
+ assert.equal(labTechLevel(finished,'stat:damage'),14);
+ assert.equal(starCrystalBalance(finished),500);
+});

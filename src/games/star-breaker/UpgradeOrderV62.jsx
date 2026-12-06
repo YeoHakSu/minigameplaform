@@ -42,8 +42,8 @@ export function useUpgradeOrder(){
 
 function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   const title=useId(),warning=useId(),choiceId=useId(),panel=useRef(null),returnFocus=useRef(null),closeRef=useRef(onClose);
-  const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),pendingAppend=useRef(false);
-  const [picker,setPicker]=useState(null);
+  const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),actions=useRef(null),pendingAppend=useRef(false),focusedPicker=useRef(null);
+  const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
   const [autoUpgradeEnabled,saveAutoUpgradeEnabled]=useAutoUpgradeEnabled();
   closeRef.current=onClose;
   useEffect(()=>{
@@ -58,10 +58,51 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   },[order.length]);
   useLayoutEffect(()=>{
     if(!picker||!choices.current)return;
-    const target=choices.current.querySelector('[aria-pressed=true]');
-    target?.focus({preventScroll:true});
-    if(target)target.scrollIntoView({block:'nearest',inline:'nearest'});
+    const field=trigger.current, popup=choices.current, modal=panel.current, list=scroller.current;
+    const place=()=>{
+      const anchor=field.getBoundingClientRect(), bounds=modal.getBoundingClientRect();
+      const visible=list.getBoundingClientRect();
+      if(anchor.bottom<=visible.top||anchor.top>=visible.bottom){setPicker(null);return;}
+      const inset=8,gap=5,width=Math.min(bounds.width-2*inset,picker.kind==='target'?232:258);
+      const usableBottom=Math.min(bounds.bottom-inset,actions.current.getBoundingClientRect().top);
+      const below=usableBottom-anchor.bottom-gap,above=anchor.top-bounds.top-inset-gap;
+      const wanted=Math.min(popup.scrollHeight+2,picker.kind==='target'?218:180);
+      const opensUp=below<wanted&&above>below;
+      const height=Math.min(wanted,Math.max(0,opensUp?above:below));
+      const left=Math.max(inset,Math.min(bounds.width-inset-width,anchor.left+anchor.width/2-bounds.left-width/2));
+      const top=opensUp?anchor.top-bounds.top-gap-height:anchor.bottom-bounds.top+gap;
+      setPickerPosition(old=>old?.left===left&&old.top===top&&old.width===width&&old.maxHeight===height
+        ?old:{left,top,width,maxHeight:height});
+    };
+    const dismiss=event=>{
+      if(!popup.contains(event.target)&&!field.contains(event.target))setPicker(null);
+    };
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(place):null;
+    observer?.observe(modal);
+    list.addEventListener('scroll',place,{passive:true});
+    window.addEventListener('resize',place);
+    window.visualViewport?.addEventListener('resize',place);
+    document.addEventListener('pointerdown',dismiss,true);
+    place();
+    return ()=>{
+      observer?.disconnect();
+      list.removeEventListener('scroll',place);
+      window.removeEventListener('resize',place);
+      window.visualViewport?.removeEventListener('resize',place);
+      document.removeEventListener('pointerdown',dismiss,true);
+    };
   },[picker]);
+  useLayoutEffect(()=>{
+    if(!picker||!pickerPosition||!choices.current||focusedPicker.current===picker)return;
+    focusedPicker.current=picker;
+    const popup=choices.current;
+    const target=popup.querySelector('button[aria-pressed=true]:not(:disabled)')||popup.querySelector('button:not(:disabled)');
+    // Scroll only the overlay, not the page or the list of steps behind it.
+    if(target&&popup.scrollTop===0&&target.offsetTop+target.offsetHeight>popup.clientHeight){
+      popup.scrollTop=target.offsetTop+target.offsetHeight-popup.clientHeight;
+    }
+    target?.focus({preventScroll:true});
+  },[picker,pickerPosition]);
   const closePicker=(restoreFocus=true)=>{
     setPicker(null);
     if(restoreFocus)trigger.current?.focus({preventScroll:true});
@@ -73,18 +114,24 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   const togglePicker=(event,index,kind)=>{
     if(picker?.index===index&&picker.kind===kind){closePicker();return;}
     trigger.current=event.currentTarget;
+    setPickerPosition(null);
     setPicker({index,kind});
   };
-  const changeChoice=(index,id)=>{
+  const capFor=id=>Math.min(maxLevel,UPGRADE_MAX[id]);
+  const changeChoice=(index,item)=>{
     const key=picker.kind;
-    onChange(order.map((step,i)=>i===index?{...step,[key]:id}:step));
+    if(key==='target'&&item>capFor(order[index].id))return;
+    onChange(order.map((step,i)=>i!==index?step:key==='id'
+      ?{...step,id:item,target:item===step.id?step.target:Math.min(step.target,capFor(item))}
+      :{...step,target:item}));
     closePicker();
   };
-  const exceedsLimit=step=>step.target>Math.min(maxLevel,UPGRADE_MAX[step.id]);
+  const exceedsLimit=step=>step.target>capFor(step.id);
   const footerLabel=(item,index)=>{
     const level=picker.kind==='target', value=level?item:LABELS[item];
+    const locked=level&&item>capFor(order[index].id);
     return <button type="button" key={item} aria-pressed={(level?order[index].target:order[index].id)===item}
-      data-upgrade-stat={!level?item:undefined} data-over-cap={(level&&item>Math.min(maxLevel,UPGRADE_MAX[order[index].id]))||undefined}
+      data-upgrade-stat={!level?item:undefined} data-over-cap={locked||undefined} disabled={locked}
       onClick={()=>changeChoice(index,item)}>{level?'Lv. '+value:value}</button>;
   };
   const addStep=()=>{
@@ -101,7 +148,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
     <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.</p>
     <div className="sr72-order-scroll" ref={scroller}>
       <ol role="list">{order.map((step,index)=>{
-        const active=picker?.index===index, selecting=kind=>Boolean(active&&picker.kind===kind);
+        const selecting=kind=>picker?.index===index&&picker.kind===kind;
         return <li key={index} className="sr68-step">
           <span className="sr68-step-number">{index+1}.</span>
           <button type="button" className="sr72-order-field" data-upgrade-stat={step.id} aria-label="강화 항목" aria-expanded={selecting('id')}
@@ -112,14 +159,16 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
             aria-describedby={exceedsLimit(step)?warning:undefined}
             onClick={event=>togglePicker(event,index,'target')}>{'Lv. '+step.target} <i aria-hidden="true">▾</i></button>
           <button className="sr68-step-remove" type="button" aria-label="단계 삭제" onClick={()=>{closePicker(false);onChange(order.filter((_,i)=>i!==index));}}>×</button>
-          {active&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group" aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}>
-            {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):DEFAULT_UPGRADE_ORDER).map(item=>footerLabel(item,index))}
-          </div>}
         </li>;
       })}</ol>
       {order.some(exceedsLimit)&&<p id={warning} className="sr68-limit-note">현재 상한 초과: 전투에서 건너뜁니다.</p>}
     </div>
-    <div className="sr62-order-actions">
+    {picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
+      aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}
+      style={pickerPosition??{visibility:'hidden'}}>
+      {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):DEFAULT_UPGRADE_ORDER).map(item=>footerLabel(item,picker.index))}
+    </div>}
+    <div className="sr62-order-actions" ref={actions}>
       <button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>
       <button type="button" autoFocus onClick={onClose}>닫기</button>
     </div>

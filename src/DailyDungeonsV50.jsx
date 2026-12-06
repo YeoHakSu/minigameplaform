@@ -23,7 +23,7 @@ const dungeonUi={
 const ui=(locale,index)=>(dungeonUi[locale]||dungeonUi.en)[index];
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
 
-function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale}){
+function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale,askConfirm,onBetaDungeonReset}){
   const [selectedStage,setSelectedStage]=useState(null);
   const [notice,setNotice]=useState(null);
   const dungeon=DUNGEONS[index];
@@ -55,7 +55,10 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   return <article className="sr50-dungeon-card sr66-dungeon-detail" data-dungeon-kind={dungeon.legacyKind} aria-labelledby="sr66-dungeon-title">
       <header>
         <div className="sr51-dungeon-card-name"><DungeonEmblem kind={dungeon.legacyKind} size={33}/><strong id="sr66-dungeon-title">{dungeon.name}</strong></div>
-        <b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
+        <div className="sr76-dungeon-count"><b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
+          {onBetaDungeonReset&&<button className="sr76-dungeon-reset" type="button" disabled={disabled}
+             onClick={()=>askConfirm?.('베타 도전권 초기화','별도 베타 저장에서만 던전 5곳의 도전권을 각각 2회로 되돌립니다. 일반 저장과 기존 클리어 기록은 변경되지 않습니다.',onBetaDungeonReset,'2회로 초기화')}>베타 도전권 초기화</button>}
+        </div>
       </header>
       <div className="sr66-dungeon-tier-picker">
         <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)} disabled={tier<=1}><span aria-hidden="true">‹</span></button>

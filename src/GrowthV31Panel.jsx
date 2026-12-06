@@ -34,7 +34,7 @@ function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
   {drawn&&<div role="status" className="sr57-slot-result"><span className="sr65-slot-result-info"><FollowerIcon type={drawn}/><strong>{t(FOLLOWER_BY_ID[drawn].name)}</strong></span><b>{t('획득 완료')}</b></div>}
  </section>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,snapshot,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,onBetaDungeonReset,snapshot,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[message,setMessage]=useState(''),[newDraw,setNewDraw]=useState(null),[selected,setSelected]=useState(''),[filter,setFilter]=useState('all'),[targetSlot,setTargetSlot]=useState(null),[popover,setPopover]=useState(''),[sort,setSort]=useState('level'),[relicSelected,setRelicSelected]=useState('');
  const [codexOpen,setCodexOpen]=useState(false),[inventoryOpen,setInventoryOpen]=useState(false),panelId=useId(),codexDialog=useRef(null);
  useAndroidBack(50,()=>{
@@ -154,7 +154,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  }}/></div>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
  {tab==='relics'&&<PartsV47 value={value} onChange={onChange} now={now}/>} 
- {tab==='trial'&&<DailyDungeonsV50 value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
+ {tab==='trial'&&<DailyDungeonsV50 askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
 
 
  </>;

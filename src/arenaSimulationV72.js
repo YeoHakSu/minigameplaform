@@ -22,10 +22,10 @@ export function arenaPositions(seconds) {
   return { angle: round(angle), first, second: { x: -first.x || 0, y: -first.y || 0 } };
 }
 
-function fighterFrom(snapshot) {
+function fighterFrom(snapshot, normalizeResearch=false) {
   const { growth, permanent } = normalizeCampaign(snapshot?.campaign ?? {});
   const gear = partTotals(growth);
-  const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key, [, step]]) => [key, (permanent[key] || 0) * step]));
+  const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key, [, step]]) => [key, (normalizeResearch ? 0 : (permanent[key] || 0) * step)]));
   const maxHp = round(100 * ARENA_HP_MULTIPLIER * (1 + stats.maxHp));
   const roster = new Map(growth.followers.map(u => [u.id, u]));
   return {
@@ -120,8 +120,8 @@ function remaining(fighter) {
   return { hp: round(fighter.hp), maxHp: fighter.maxHp };
 }
 
-export function simulateArena(first, second) {
-  const fighters = [fighterFrom(first), fighterFrom(second)];
+export function simulateArena(first, second, {normalizeResearch=false}={}) {
+  const fighters = [fighterFrom(first,normalizeResearch), fighterFrom(second,normalizeResearch)];
   const frames = [];
   let elapsed = 0, reason = 'timeout', winner = 'draw', pending = [], events = [];
   const lastTick = ARENA_SECONDS / STEP;

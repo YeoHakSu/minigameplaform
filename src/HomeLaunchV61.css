@@ -260,3 +260,21 @@
   max-width:min(100%,max(144px,calc((100dvh - 46px - var(--sr67-footer-height,125px) - var(--sr-android-safe-top,env(safe-area-inset-top,0px))) * .9714)));
  }
 }
+
+/* Center the ship and all six destinations in the portrait space above the dock. */
+@media (orientation: portrait){
+ .sr33-home:has(.sr61-launch-footer) .sr32-home-main{
+  min-height:calc(100dvh - var(--sr67-footer-height,198px) - var(--sr73-launch-gap));
+  display:flex;flex-direction:column;padding-bottom:0;
+ }
+ .sr33-home:has(.sr61-launch-footer) .sr32-command:not(.sr36-facility-active){
+  flex:1;display:grid;grid-template-rows:auto auto minmax(min-content,1fr);
+ }
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub{
+  align-self:safe center;margin-block:0;
+ }
+}
+/* The top and bottom nodes have asymmetric label footprints; optically center them. */
+@media (orientation:portrait) and (min-height:600px){
+ .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub{top:10px}
+}

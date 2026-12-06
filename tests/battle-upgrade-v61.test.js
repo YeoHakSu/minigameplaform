@@ -15,6 +15,7 @@ const engine = config => {
 test('Manual upgrades cap every item at 10 before research and preserve gold at the cap',()=>{
   const e = engine();
   assert.ok(e.getShop().every(item=>item.max===10));
+  e.gold=1000; // Fund the cap check explicitly; fresh campaign balance is zero.
   for(let level=0;level<10;level++) assert.equal(e.buyUpgrade('damage'),true);
   const gold = e.gold;
   assert.equal(e.buyUpgrade('damage'),false);
@@ -25,6 +26,7 @@ test('Manual upgrades cap every item at 10 before research and preserve gold at 
 test('The first completed research level raises all battle upgrade caps to 11',()=>{
   const e = engine({campaign:{labV50:{upgradeCap:1}}});
   assert.ok(e.getShop().every(item=>item.max===11));
+  e.gold=1000;
   for(let level=0;level<11;level++) assert.equal(e.buyUpgrade('damage'),true);
   assert.equal(e.buyUpgrade('damage'),false);
   assert.equal(e.shopLevels.damage,11);
