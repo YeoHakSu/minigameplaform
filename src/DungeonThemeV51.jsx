@@ -24,7 +24,7 @@ const failureMessages={
   destroyed:'기체가 파괴되었습니다.',
   incomplete:'던전 목표를 완료하지 못했습니다.',
 };
-function DungeonOutcome({info,won,failure,rewarded}){
+function DungeonOutcome({info,won,failure,failureDetail,rewarded}){
   return <section className="sr51-dungeon-outcome" data-dungeon-kind={info.kind}
     data-dungeon-outcome={won?'clear':'fail'} aria-labelledby="sr51-dungeon-outcome-heading">
     <DungeonIdentityV51 info={info} size={38}/>
@@ -37,7 +37,7 @@ function DungeonOutcome({info,won,failure,rewarded}){
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
     {won&&rewarded&&<small>{{0:'장비에서 사용',1:'남은 시간은 다음 연구에 자동 적용',2:'격납고 → 부하 슬롯에서 사용',3:'상점·장비 승천에서 사용',4:'다음 일반 전투 시작 시 자동 적용'}[info.kind]}</small>}
     {!won&&<>
-      <p>{failureMessages[failure]||failureMessages.incomplete}</p>
+      <p>{failureDetail||failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>
     </>}
   </section>;

@@ -40,7 +40,7 @@ test('ordered recruitment never skips and protection uses active real time',()=>
 
 
 import {upgradeCooldown,upgradeCost,slotCapacity,coreSize,shapeSpawnMultiplier} from '../src/games/star-breaker/core/betaConfig.js';
-test('V43 upgrades reach attack speed cap only at level 20',()=>{assert.equal(1/upgradeCooldown(0),1);assert.equal(1/upgradeCooldown(20),10);for(let i=0;i<20;i++)assert.ok(upgradeCooldown(i)>upgradeCooldown(i+1));assert.ok(upgradeCost('damage',2,10)<Math.ceil(2*1.45**10));});
+test('V63 halves battle attack speed gain per upgrade but preserves the base attack rate',()=>{assert.equal(1/upgradeCooldown(0),1);assert.equal(1/upgradeCooldown(20),5.5);assert.ok(Math.abs(1/upgradeCooldown(10)-3.25)<1e-9);for(let i=0;i<20;i++)assert.ok(upgradeCooldown(i)>upgradeCooldown(i+1));assert.equal(upgradeCooldown(21),upgradeCooldown(20));assert.ok(upgradeCost('damage',2,10)<Math.ceil(2*1.45**10));});
 
 test('Legacy balance helpers remain readable; V30 speeds are all available',()=>{assert.deepEqual([0,2,4,6,7,9,11,13,15,17].map(n=>slotCapacity(n)),[0,0,0,0,1,2,3,4,5,6]);assert.equal(slotCapacity(0,true),6);assert.equal(shapeSpawnMultiplier(false),1);assert.equal(shapeSpawnMultiplier(true),10);assert.deepEqual(runSpeeds(new Set(),true),[.5,1,2,3,4,5]);assert.deepEqual(runSpeeds(new Set(),false),[.5,1,2,3,4,5]);assert.equal(coreSize(0),1);assert.equal(coreSize(99),1);assert.equal(coreSize(100),1.1);assert.equal(coreSize(300),1.3);});
 

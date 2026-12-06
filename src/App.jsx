@@ -1,4 +1,4 @@
-import {takeBattleSupplies,applyTestWallet,TEST_WALLET,migrateCampaignV38} from './games/star-breaker/core/economyV36.js';
+import {takeBattleSupplies,applyTestWallet,TEST_WALLET,migrateCampaignV38,productionInfo,claimProduction} from './games/star-breaker/core/economyV36.js';
 import EntryV34 from './EntryV34.jsx';
 import {applyBattleProgress,dungeonAllowed} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
@@ -22,6 +22,7 @@ import {
   Swords, Maximize, Minimize
 } from "lucide-react";
 import StarBreaker from "./games/star-breaker/StarBreaker.jsx";
+import DungeonChallengeV63 from './DungeonChallengeV63.jsx';
 
 export default function App() {
   const [activeGame, setActiveGame] = useState(null);
@@ -83,6 +84,7 @@ export default function App() {
   const claimAchievement=id=>{commitProfile(claimAchievementRewards(profileRef.current,id));};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
   const updateProfile=patch=>{const old=profileRef.current;let next={...old,achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:applyDungeonResearchCredit(finishCampaign(old.campaign,patch.campaignRun))};const run=patch.campaignRun, dungeonRewarded=Boolean(run?.trialId&&!old.campaign?.growth?.dungeonRuns?.[run.id]&&next.campaign?.growth?.dungeonRuns?.[run.id]);if(!patch.campaignRun&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);return {dungeonRewarded};};
+  const collectBaseProduction=()=>{const current=profileRef.current,now=Date.now(),amount=productionInfo(current.campaign,now).amount;if(!amount.gold&&!amount.relic)return null;commitProfile({...current,campaign:claimProduction(current.campaign,now)});return amount;};
   const prepareSupplies=()=>{const current=profileRef.current,r=takeBattleSupplies(current.campaign);setBattleBoost(r.boost);if(r.boost.gold)commitProfile({...current,campaign:r.campaign});};
   const launch=(data=null,beta=false,fullscreenRequested=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||data.campaignRun?.id||1);setTrialId(data.campaignTrial||0);}setResumeData(data);setActiveGame('star-breaker');};
   const newGame=()=>{if(normalSaved)setNewConfirm(true);else{if(saved?.betaUsed)localWrite('star-rush-legacy-beta-save',saved);beginNew();}};
@@ -117,6 +119,12 @@ export default function App() {
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if(firstBattlePending)return null;
   if(!entryAccepted)return <LocaleContext.Provider value={locale}><EntryV34 campaign={profile.campaign} snapshot={normalSaved} ready={authReady} onStart={enterGame}/></LocaleContext.Provider>;
+  if(activeGame==='star-breaker'&&trialId){
+    return <LocaleContext.Provider value={locale}><DungeonChallengeV63 key={trialId} trialId={trialId} locale={locale}
+      onResult={run=>run.won&&dungeonAllowed(profileRef.current.campaign?.growth,trialId)?updateProfile({campaignRun:{...run,stage:1,trialId,kills:0,bosses:0}}):{dungeonRewarded:false}}
+      onExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}}
+    /></LocaleContext.Provider>;
+  }
   if (activeGame === "star-breaker") {
     return <LocaleContext.Provider value={locale}><StarBreaker key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun?null:session?.user?.id||null} onSave={betaMode||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||freshTutorialRun||trialId?undefined:clearGame} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} onExit={() => {setReturnToDungeons(false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} /></LocaleContext.Provider>;
   }
@@ -125,14 +133,14 @@ export default function App() {
     <div className="app sr33-home">
       <main className="main sr32-home-main">
         {fullscreenHint && <p className="install-help" role="status">{fullscreenHint}</p>}
-        <CampaignV30Panel onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} fullscreen={fullscreen} fullscreenHint={fullscreenHint} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} fullscreen={fullscreen} fullscreenHint={fullscreenHint} onFullscreen={toggleFullscreen} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         <details className="sr32-home-tools"><summary>계정 · 설치 · 기타 설정</summary>
 
           {!session&&<p className="v20-login-hint">현재 브라우저에 저장됩니다. 브라우저 데이터를 삭제하면 저장 내용이 사라질 수 있습니다. 계정에 저장하려면 로그인해 주세요. <button onClick={openLogin}>로그인</button></p>}
           {session&&<p className="v20-login-hint">{saveStatus||'로그인 상태 · 자동 저장 활성화'}</p>}
           {!installed && <><button className="install-button" onClick={installGame}>홈 화면에 게임 추가</button>{installHelp && <p className="install-help" role="status">{installHelp}</p>}</>}
           <div className="free-info">
-            현재 버전 <strong>V62 · 무료 플레이</strong>
+            현재 버전 <strong>V63 · 무료 플레이</strong>
           </div>
         </details>
 

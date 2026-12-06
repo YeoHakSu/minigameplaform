@@ -6,16 +6,19 @@ import {
   dungeonTierOptions,dungeonAllowed,rewardDungeon,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem} from './DungeonThemeV51.jsx';
+import {challengeFor} from './games/star-breaker/core/dungeonChallengeV63.js';
+import {challengeCopy} from './dungeonChallengeCopyV63.js';
 
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
 
-function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
+function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false,locale}){
   const [selectedStage,setSelectedStage]=useState('');
   const [notice,setNotice]=useState('');
   const dungeon=DUNGEONS[index];
   const {highest,cleared,prior,remain}=dungeonTierOptions(value.growth,index,now);
   const chosen=prior.includes(selectedStage)?selectedStage:'';
   const info=dungeonInfo(dungeonId(chosen||highest,index));
+  const challenge=challengeFor(info.kind,info.difficulty);
   const allowed=!disabled&&dungeonAllowed(value.growth,info.id,now);
   const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
   function sweep(count){
@@ -43,7 +46,7 @@ function DungeonCard({index,value,onChange,onTrial,now,btn,disabled=false}){
         </select>}
         <div className="sr56-dungeon-reward">
         <strong><DungeonEmblem kind={info.kind} reward size={21}/><span>{info.reward}</span><b>{info.kind===1?info.amount+'초':info.kind===4?'+'+info.amount:'×'+info.amount}</b></strong>
-        <small>{info.goal?info.time+'초 내 적 '+info.goal+'기 처치':dungeon.desc+' · '+info.time+'초'}</small>
+        <small>{challengeCopy(challenge.title,locale)} · {challenge.limit}s</small>
         </div>
       </div>
       <div className="sr50-dungeon-actions">

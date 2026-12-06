@@ -1,6 +1,6 @@
 import {activeLayoutSlots} from './core/slotLayouts.js';
 import UpgradeOrderV62,{useUpgradeOrder} from './UpgradeOrderV62.jsx';
-import {orderedUpgradeItems} from './core/upgradeOrderV61.js';
+import {orderedUpgradeItems,upgradePlanDecision} from './core/upgradeOrderV61.js';
 import {DungeonIdentityV51,DungeonOutcomeV51} from '../../DungeonThemeV51.jsx';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
@@ -106,7 +106,10 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const [shop, setShop] = useState([]);
   const [upgradeOrderOpen,setUpgradeOrderOpen]=useState(false);
   const [upgradeOrder,saveUpgradeOrder]=useUpgradeOrder();
-  const sortedShop=orderedUpgradeItems(availableShop(shop),upgradeOrder);
+  const sortedShop=orderedUpgradeItems(availableShop(shop),upgradeOrder.map(step=>step.id));
+  const [autoUpgradeOn,setAutoUpgradeOn]=useState(false),[autoProgress,setAutoProgress]=useState(null);
+  const autoRunning=useRef(false),autoTick=useRef(null),nextAutoTick=useRef(0),lastAutoSummary=useRef('');
+  const stopAutoUpgrade=()=>{autoRunning.current=false;setAutoUpgradeOn(false);};
   const [fleet, setFleet] = useState([]);
   const [storage,setStorage]=useState(Array(4).fill(null)),[storageSelected,setStorageSelected]=useState(-1);
   const [rainbow,setRainbow]=useState(0),[dragGhost,setDragGhost]=useState(null),[tutorial,setTutorial]=useState('');
@@ -333,6 +336,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,campaignStage:stageNumber,campaignTrial:trialId,campaign:runProfile.campaign,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
 
     engineRef.current = engine;engine.locale=locale;
+    stopAutoUpgrade();setAutoProgress(null);lastAutoSummary.current='';
     setSpeed(engine.setSpeed(1));setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setControlsCollapsed(false);
     seenHitRef.current=-Infinity;
     engine.fleet.autoMergeEnabled=autoMerge;
@@ -400,6 +404,28 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     setMaxHp(Math.ceil(engine.player.maxHp));if(guideAction.current==='buy')finishGuide();return true;
   };
 
+  const canAutoUpgrade=(engine)=>Boolean(engine?.running&&!engine.state.gameOver&&!engine.state.paused&&
+    !engine.planning&&!engine.rewardOptions&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&
+    !guideReading.current&&!guideAction.current&&(!guided||guideSkipped.current)&&!document.hidden);
+  const toggleAutoUpgrade=()=>{
+    if(autoRunning.current){stopAutoUpgrade();setAutoProgress(null);return;}
+    if(!canAutoUpgrade(engineRef.current))return;
+    if(!upgradeOrder.length){showLock('자동 강화 플랜을 먼저 설정해 주세요.',true);return;}
+    autoRunning.current=true;nextAutoTick.current=0;lastAutoSummary.current='';setAutoProgress(null);setAutoUpgradeOn(true);
+  };
+  autoTick.current=engine=>{
+    const now=performance.now();
+    if(!autoRunning.current||!canAutoUpgrade(engine)||now<nextAutoTick.current)return;
+    nextAutoTick.current=now+200;
+    const decision=upgradePlanDecision(upgradeOrder,engine.getShop(),engine.gold);
+    if(decision.kind==='buy')engine.buyUpgrade(decision.item.id);
+    else if(decision.kind==='done')stopAutoUpgrade();
+    const {kind,index,step,item,skipped}=decision;
+    const summary={kind,index,step,level:step?engine.shopLevels[step.id]:null,cost:kind==='wait'?item.cost:null,skipped};
+    const signature=JSON.stringify(summary);
+    if(signature!==lastAutoSummary.current){lastAutoSummary.current=signature;setAutoProgress(summary);}
+  };
+
   useEffect(() => {
     if (!started || !engineRef.current) return;
 
@@ -413,6 +439,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
       // Stage-entry tutorials only; no forced button actions or trial tutorial.
       if(!shieldSeen.current&&(engine.shieldEncountered||engine.enemies.some(v=>v.alive&&v.trialArmor>0))){shieldSeen.current=true;engine.shieldHintSeen=true;showTutorial('🛡 보호막 적! 공격 1회마다 보호막 1 감소. 보호막을 없애야 체력이 줄어듭니다.',4500,false);}
       if(!openGuideRef.current&&!engine.state.gameOver&&!engine.state.paused&&introStage.current!==2&&introStage.current!==4&&!guideAction.current&&!tutorialCurrent.current&&tutorialQueue.current.length){const next=tutorialQueue.current.shift();showTutorial(next.msg,next.duration,next.interactive);}
+      autoTick.current?.(engine);
       for(const enemy of engine.enemies)if(enemy.isBoss){enemy.bossLabel=regularBossLabel(locale);if(enemy.trialId)enemy.trialLabel=trialBossLabel(locale);}setTime(Math.floor(engine.state.elapsedTime));syncLife(engine);setBossKills(engine.bossKills);if(engine.bossKills>bossSeen.current){const label=engine.campaignWon?'클리어!':null;if(label)setUnlockToast(label);bossSeen.current=engine.bossKills;}
       setScore(engine.state.score);
       setKills(engine.state.kills);
@@ -428,6 +455,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
       // V43 no persistent collection UI or collection profile writes.
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=30000){lastSave.current=Date.now();safeSave();}
       if (engine.state.gameOver) {
+        stopAutoUpgrade();
         setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setFleetGuide(false);setGuidePlaying(false);cancelDiscard();cancelMerge();setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
         if(!resultRecorded.current){resultRecorded.current=true;const best=profileBest.current,shards=0;const trialFailure=engine.trialStatus[engine.campaignTrial]==='failed'?'timeout':engine.player.hp<=0?'destroyed':'incomplete';const resultSummary={trialFailure,won:engine.campaignWon,stage:engine.campaignStage,trialId:engine.campaignTrial,shards,score:engine.state.score,kills:engine.state.kills,level:engine.state.level,time:Math.floor(engine.state.elapsedTime),bossKills:engine.bossKills,gold:engine.totalGold,bonusGold:engine.bonusGold,damageStats:{...engine.damageStats},hex:engine.fleet.units.filter(u=>u.shape==='hexagon').length,beta:engine.betaUsed,record:!engine.betaUsed&&engine.state.score>best};if(!engine.betaUsed)profileBest.current=Math.max(best,engine.state.score);const receipt=!engine.betaUsed&&onProfile?.({best:profileBest.current,finishedRun:{id:engine.runId,shards},campaignRun:{id:engine.runId,stage:engine.campaignStage,trialId:engine.campaignTrial,won:engine.campaignWon,kills:engine.state.kills,bosses:engine.bossKills,seconds:engine.state.elapsedTime,modules:[...engine.moduleSeen],combos:[...engine.comboSeen],growthRun:engine.growthRun}});setResult({...resultSummary,dungeonRewarded:Boolean(receipt?.dungeonRewarded)});onClear?.();}
             setStatus(engine.campaignWon?"CLEAR":"GAME OVER");
@@ -511,7 +539,12 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
           <div className="v55-gold-focus" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,padding:'5px 10px',margin:'2px 8px',borderRadius:9,background:'rgba(255,193,64,.10)',border:'1px solid rgba(255,193,64,.45)',color:'#ffdc73',fontVariantNumeric:'tabular-nums'}}><span style={{fontSize:11,fontWeight:700}}>◆ GOLD</span><strong style={{fontSize:23,lineHeight:1.15,color:'#ffe18a',textShadow:'0 0 9px rgba(255,193,64,.35)'}}>{goldParts.map(({ type, value }, index) => (
               <span key={index} style={hideGoldFraction && (type === 'decimal' || type === 'fraction') ? {visibility:'hidden'} : undefined}>{value}</span>
             ))}</strong><small style={{fontSize:11,color:'#e5c87b'}}>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:2})}/s</small></div><div className="fleet-control-tabs v40-tabs v42-tabs"><span style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3,minWidth:0}}><span>⚡ 강화 {shop.reduce((n,v)=>n+(v.level||0),0)}{recruitUnlocked&&<> · 장착 {fleet.length} / 활성 슬롯 {activeLayoutSlots(engineRef.current?.campaign?.growth?.ringLayouts).length}</>}</span></span><small className="v54-unlock" style={{color:'#b5cbe3'}}>강화 상한 Lv.{Math.max(10,...shop.map(item=>item.max))}</small>
+            {started&&(!guided||guideSkipped.current)&&<button type="button" className="sr63-auto-upgrade" aria-pressed={autoUpgradeOn} disabled={!autoUpgradeOn&&!canAutoUpgrade(engineRef.current)} onClick={toggleAutoUpgrade}><span>자동 강화</span> <strong>{autoUpgradeOn?'ON':'OFF'}</strong></button>}
           </div>
+          {started&&autoProgress&&<div className="sr63-auto-progress" role="status" aria-live="polite">
+            {autoProgress.kind==='done'?<strong>플랜 완료</strong>:<span>{autoProgress.index+1}. {SHORT_UPGRADE_NAMES[autoProgress.step.id]} Lv.{autoProgress.level} / {autoProgress.step.target}{autoProgress.kind==='wait'&&<> · <b>골드 대기</b> ◆ {autoProgress.cost.toLocaleString(locale)}</>}</span>}
+            {autoProgress.skipped.length>0&&<small><b>도달 불가</b> · {autoProgress.skipped.map(step=><span key={step.index}>{step.index+1}. {SHORT_UPGRADE_NAMES[step.id]} Lv.{step.target} </span>)}</small>}
+          </div>}
           {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-onboarding-focus={tutorial===ONBOARDING[1]||undefined} style={{paddingBottom:12}} role="group" aria-label="빠른 강화"><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}
 .v48-compact-orb[data-guide=true]::after{content:'';position:absolute;inset:-4px;border:2px solid #ffdf82;border-right-color:transparent;border-bottom-color:#ffbd5260;border-radius:50%;box-shadow:0 0 7px #ffce65a0;pointer-events:none;animation:upgrade-guide-orbit 1.1s linear infinite;z-index:2}
@@ -533,7 +566,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>화면 아무 곳이나 터치하여 계속하기</small></button>}
       {menuOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&!exitOpen&&started&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>메뉴</h2><button onClick={closeMenu}>▶ 게임 계속하기</button><button onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button><button onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>{betaMode&&<button onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}<button onClick={requestExit}>게임 종료</button></div></div>}
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
-      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={()=>setUpgradeOrderOpen(false)} locale={locale}/>}
+      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={()=>setUpgradeOrderOpen(false)} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
       {settingsOpen&&<SettingsPanel locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats stats={engineRef.current?.battleStats} onClose={toggleGuide} onResume={engineRef.current?.state.paused?toggleGuidePlay:undefined} locale={locale}/>}
       {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {t.hp.toLocaleString(locale)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}

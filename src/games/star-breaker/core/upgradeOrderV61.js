@@ -1,5 +1,11 @@
 export const DEFAULT_UPGRADE_ORDER = Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
 export const UPGRADE_ORDER_STORAGE_KEY = 'super-rush-v61-upgrade-order';
+export const UPGRADE_PLAN_STORAGE_KEY = 'super-rush-v63-upgrade-plan';
+export const MAX_UPGRADE_PLAN_STEPS = 20;
+export const DEFAULT_UPGRADE_PLAN = Object.freeze([
+  Object.freeze({id:'damage',target:7}),Object.freeze({id:'attackSpeed',target:3}),
+  Object.freeze({id:'goldRate',target:2})
+]);
 
 export function normalizeUpgradeOrder(raw) {
   const known = new Set(DEFAULT_UPGRADE_ORDER);
@@ -17,4 +23,34 @@ export function orderedUpgradeItems(items, raw) {
 }
 export function nextPriorityUpgrade(items, raw, gold) {
   return orderedUpgradeItems(items, raw).find(item => !item.locked && !item.capped && gold >= item.cost);
+}
+
+export function normalizeUpgradePlan(raw) {
+  return (Array.isArray(raw) ? raw : []).filter(step=>DEFAULT_UPGRADE_ORDER.includes(step?.id)&&
+    Number.isInteger(step.target)&&step.target>=1&&step.target<=20).slice(0,MAX_UPGRADE_PLAN_STEPS)
+    .map(({id,target})=>({id,target}));
+}
+
+export function readUpgradePlan(storage) {
+  try {
+    const saved=storage.getItem(UPGRADE_PLAN_STORAGE_KEY);
+    if(saved!==null){const value=JSON.parse(saved);if(Array.isArray(value))return normalizeUpgradePlan(value);}
+    const old=JSON.parse(storage.getItem(UPGRADE_ORDER_STORAGE_KEY));
+    if(Array.isArray(old)&&old.length)return normalizeUpgradeOrder(old).map(id=>({id,target:1}));
+  } catch {}
+  return normalizeUpgradePlan(DEFAULT_UPGRADE_PLAN);
+}
+
+export function upgradePlanDecision(plan,items,gold) {
+  const byId=new Map(items.map(item=>[item.id,item])),skipped=[];
+  for(const [index,step] of plan.entries()){
+    const item=byId.get(step.id);
+    if(item?.level>=step.target)continue;
+    if(!item||item.locked||item.capped||step.target>item.max){
+      skipped.push({index,...step,max:item?.max});
+      continue;
+    }
+    return {kind:gold>=item.cost?'buy':'wait',item,step,index,skipped};
+  }
+  return {kind:'done',skipped};
 }
