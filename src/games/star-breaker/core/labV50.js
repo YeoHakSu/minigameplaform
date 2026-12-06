@@ -42,7 +42,8 @@ export function readLabSchedule(campaign) {
     legacySpeedUnlock: legacyLabSpeedTier(raw),
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     active,
-    queued: active && queued?.id === active.id && queued.level === active.level + 1 ? queued : null
+    queued: active && queued && queued.level === (queued.id === active.id
+      ? active.level : labTechLevel(campaign, queued.id)) + 1 ? queued : null
   };
 }
 export function labTechLevel(campaign, id) {
@@ -56,33 +57,31 @@ export function labTechLevel(campaign, id) {
 export const labBattleUpgradeCap = campaign => BATTLE_UPGRADE_BASE_CAP + labTechLevel(campaign, 'upgradeCap');
 export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLevel(campaign, 'startGold');
 
-function quote(campaign, id, currentLevel, future = false) {
-  const lab = readLabSchedule(campaign);
-  const factor = (value, tech) => 100 - LAB_DISCOUNT_STEP * Math.min(LAB_RESEARCH_MAX_LEVEL, value + Number(future && id === tech));
+function quote(id, currentLevel, timeLevel) {
+  const factor = 100 - LAB_DISCOUNT_STEP * Math.min(LAB_RESEARCH_MAX_LEVEL, timeLevel);
   const baseSeconds = id === 'storage' ? 60 + 30 * currentLevel :
     id === 'time' ? 180 + 45 * currentLevel : 30 + 15 * currentLevel;
   return {
     id, level: currentLevel + 1,
     paid: 0,
-    durationMs: SECOND * Math.max(1, Math.ceil(baseSeconds * factor(lab.time, 'time') / 100))
+    durationMs: SECOND * Math.max(1, Math.ceil(baseSeconds * factor / 100))
   };
 }
 // Preview uses precisely the same duration curve as the next order and works while another item is active.
 export function labPreview(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return null;
-  const { active, queued } = readLabSchedule(campaign);
+  const { active, queued, time } = readLabSchedule(campaign);
   if (queued?.id === id) return queued;
   const running = active?.id === id;
   const level = Math.max(labTechLevel(campaign, id), running ? active.level : 0);
-  return level < tech.cap ? quote(campaign, id, level, running) : null;
+  // The timer reduction is already earned when a reserved job starts.
+  const nextTimeLevel = active?.id === 'time' && active.level === time + 1 ? active.level : time;
+  return level < tech.cap ? quote(id, level, nextTimeLevel) : null;
 }
 
 export function labQuote(campaign, id) {
-  const tech = getLabTech(id);
-  if (!tech) return null;
-  const { active, queued } = readLabSchedule(campaign);
-  if (active && (active.id !== id || queued)) return null;
+  if (readLabSchedule(campaign).queued) return null;
   return labPreview(campaign, id);
 }
 
@@ -166,7 +165,9 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   const campaign = normalizeCampaign(settled);
   // Only old, still-pending point payments use the existing point-to-gold refund rule.
   const validStep = job.level === labTechLevel(settled, job.id) + 1;
-  if (validStep) campaign.growth.coins += job.paid + (schedule.queued?.paid || 0);
+  if (validStep) campaign.growth.coins += job.paid;
+  const queued = schedule.queued;
+  if (queued && (queued.id !== job.id || validStep)) campaign.growth.coins += queued.paid;
   campaign.labV50 = { ...schedule, active: null, queued: null };
   return campaign;
 }

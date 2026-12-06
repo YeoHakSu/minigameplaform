@@ -194,8 +194,8 @@ function PartsV47({locale='ko',value,onChange,now}){
    {resultDetails&&<div className="sr51-gear-modal">
     <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {resultText('inspect')}</strong><button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
     <div className="sr66-gear-comparison">
-     <section><strong>{resultText('current')}</strong>{detailCurrent?<>{resultOptions(detailCurrent)}<small>{translate('품질',locale)} {fmt(detailCurrent.quality,locale)}</small></>:<small>{gearText(emptyMountedLabel,locale)}</small>}</section>
-     <section><strong>{resultText('rolled')}</strong>{resultOptions(resultDetails,true)}<small>{translate('품질',locale)} {fmt(resultDetails.quality,locale)}{rollSold(resultDetails)?' · '+resultText('sold'):''}</small></section>
+     <section><strong>{resultText('current')}</strong>{detailCurrent?<>{resultOptions(detailCurrent)}<small>{ascText('ascension',format(detailCurrent.stars))} · {translate('품질',locale)} {fmt(detailCurrent.quality,locale)}</small></>:<small>{gearText(emptyMountedLabel,locale)}</small>}</section>
+     <section><strong>{resultText('rolled')}</strong>{resultOptions(resultDetails,true)}<small>{ascText('ascension',format(resultDetails.stars??0))} · {translate('품질',locale)} {fmt(resultDetails.quality,locale)}{rollSold(resultDetails)?' · '+resultText('sold'):''}</small></section>
     </div>
 
    </div>}
@@ -210,7 +210,7 @@ function PartsV47({locale='ko',value,onChange,now}){
   </dialog>
   <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr61-gear-decision-title" ref={gearDialog} onCancel={e=>{e.preventDefault();closeGear();}} onClick={e=>{if(e.target===e.currentTarget)closeGear();}}>
    {gearDecision&&<div className="sr51-gear-modal">
-    <strong id="sr61-gear-decision-title">{gearDecision.action==='ascend'?ascText('next'):ascText('confirmSell')}</strong>
+    <strong id="sr61-gear-decision-title">{gearDecision.action==='ascend'?ascText('confirmAscend'):ascText('confirmSell')}</strong>
     {gearItem&&<small>{ascText('current')}{': '}{optionLabels(equipmentOptions(gearItem))}</small>}
     {gearPreview&&<><strong>{ascText('ascension',format(gearPreview.stars))}{': '}{optionLabels(gearPreview.options)}</strong><small>{ascText('cost',format(gearPreview.cost))}</small>{p.coins<gearPreview.cost&&<small role="status">{ascText('noGold')}</small>}</>}
     <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeGear}>취소</button><button type="button" disabled={!gearItem||(gearDecision.action==='ascend'&&(!gearPreview||p.coins<gearPreview.cost))} onClick={confirmGear}>{gearDecision.action==='ascend'?ascText('ascend'):'판매'}</button></div>

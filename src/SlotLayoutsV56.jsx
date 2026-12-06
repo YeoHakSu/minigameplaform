@@ -33,7 +33,7 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false}){
  </svg>;
 }
 function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,innerShards,outerShards,outerUnlocked,gold,result,onEquip,onUpgrade,onDraw,onExchange,onDismantle,disabled,drawCost=GACHA_COST,unlockTier=4}){
- const [layer,setLayer]=useState(0),[copiesPicked,setCopiesPicked]=useState({}),[exchangeOpen,setExchangeOpen]=useState(false),[exchangeCount,setExchangeCount]=useState(1);
+ const [layer,setLayer]=useState(null),[copiesPicked,setCopiesPicked]=useState({}),[exchangeOpen,setExchangeOpen]=useState(false),[exchangeCount,setExchangeCount]=useState(1);
  const inventory=(layer?outerStock:stock)||{}, itemLevels=(layer?outerLevels:levels)||{}, locked=layer===1&&!outerUnlocked;
  const owned=SLOT_LAYOUTS.filter(item=>inventory[item.id]>0).sort((a,b)=>slotCoverage(b)-slotCoverage(a));
  const drawn=result?.layer===layer&&getSlotLayout(result.id), balance=layer?outerShards:innerShards;
@@ -42,6 +42,7 @@ function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,
   <div className="sr57-ring-options" role="group" aria-label={t('장착할 영역')}>
    {ringKeys.map((label,i)=><button key={label} type="button" data-ring-index={i} aria-pressed={i===layer} onClick={()=>{setLayer(i);setExchangeOpen(false);}}><strong>{t(label)}</strong>{i&&!outerUnlocked?<small>{t('2번 영역 잠김')}</small>:<small>{t(getSlotLayout(current[i])?.name||'빈 슬롯')} · Lv.{(i?outerLevels:levels)?.[slotCopyKey(current[i],copies[i])]||0}</small>}</button>)}
   </div>
+  {layer!==null&&<>
   <div className="sr56-slot-intro sr65-draw-panel" data-shard-ring={layer}>
    <div><strong>{t(layer?'2번 슬롯 조각':'1번 슬롯 조각')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
    {locked?<small>{t('부하 훈련소 {tier}단계 첫 클리어 시 기본 슬롯과 함께 해금').replace('{tier}',unlockTier)}</small>:<>
@@ -88,6 +89,7 @@ function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,
     </article>;
    })}
   </div></>}
+  </>}
  </section>;
 }
 export default localized(SlotLayouts);

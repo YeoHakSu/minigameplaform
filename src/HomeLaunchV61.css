@@ -160,3 +160,14 @@
 @media (orientation:landscape) and (max-height:470px){
  .sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{grid-column:2;grid-row:1}
 }
+
+.sr33-home .sr61-launch-inner .sr61-start{display:flex;justify-content:center;align-items:center;gap:12px}
+.sr68-start-stage{
+ font-size:.73em;color:#1e374d;font-weight:800;letter-spacing:.05em;white-space:nowrap;
+}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home .sr61-launch-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .sr33-home .sr61-launch-inner > .sr61-start{grid-column:2;grid-row:1}
+ .sr33-home .sr61-launch-inner > .sr67-home-battle-prefs{grid-column:2;grid-row:2}
+ .sr33-home .sr61-launch-inner > .sr61-stage-purpose{grid-column:1;grid-row:2}
+}

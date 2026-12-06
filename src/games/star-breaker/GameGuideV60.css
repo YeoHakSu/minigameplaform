@@ -8,8 +8,6 @@
 .sr60-guide-scroll h3{margin:.8em 0 .35em}
 .sr60-guide-scroll ul{padding-inline-start:1.25em}
 .sr60-guide-scroll .sr60-guide-codex{display:grid;gap:6px;list-style:none;margin:0;padding:0}
-.sr60-guide-codex li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1px solid #425e76;background:#172739}
-.sr60-guide-codex li[data-discovered=true]{border-color:#719a90;background:#1a3639}
+.sr60-guide-codex li{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1px solid #425e76;background:#172739}
 .sr60-guide-codex li div{display:grid;gap:2px}
-.sr60-guide-codex small,.sr60-guide-discovery{font-size:12px;color:#c9dcea}
-.sr60-guide-codex [data-discovered=true] .sr60-guide-discovery{color:#a9e9d4}
+.sr60-guide-codex small{font-size:12px;color:#c9dcea}

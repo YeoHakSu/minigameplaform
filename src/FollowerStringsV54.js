@@ -1,5 +1,6 @@
 const languages=['ko','en','ja','zh','es','fr','de','pt'];
 const rows={
+ followersTab:['부하','Followers','味方機','随从','Seguidores','Alliés','Verbündete','Seguidores'],
  formationTitle:['전투 슬롯 배치','Battle formation','戦闘スロット配置','战斗槽位布局','Formación de combate','Formation de combat','Kampfformation','Formação de combate'],
  openSlots:['슬롯 교체','Change layouts','スロット変更','更换布局','Cambiar diseño','Changer la disposition','Anordnung ändern','Trocar disposição'],
  equipped:['장착','Equipped','装備中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'],

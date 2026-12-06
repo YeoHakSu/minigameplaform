@@ -8,21 +8,16 @@ dialog.sr62-order[open] {
   touch-action: pan-y;
 }
 .sr62-order::backdrop { background: #030813d4; }
-.sr62-order p { text-align: start; }
-.sr62-order ol { margin: 0; padding-inline-start: 1.8em; }
-.sr62-order li { box-sizing: border-box; position: relative; min-height: 46px; padding: 12px 96px 10px 4px; border-bottom: 1px solid #415267; color: #e9eff8; text-align: start; line-height: 1.2; }
-.sr62-order li button { position: absolute; top: 2px; right: 0; width: 40px; height: 40px; margin: 0; padding: 0; touch-action: manipulation; }
-.sr62-order li button:first-of-type { right: 46px; }
-.sr62-order li button:disabled { opacity: .3; }
-.sr62-order-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sr68-order p { text-align:start; }
+.sr68-order ol { display:grid;gap:4px;list-style:none;margin:0;padding:0; }
+.sr68-order .sr68-step { display:grid;grid-template-columns:2ch minmax(0,1fr) 4.9em 36px;align-items:center;gap:5px;color:#e9eff8; }
+.sr68-step-number { color:#b4c7db;font-size:.78rem;font-variant-numeric:tabular-nums;text-align:start; }
+.sr68-step select { min-width:0;width:100%;height:38px;box-sizing:border-box;padding:3px 5px;border:1px solid #506b83;border-radius:7px;background:#17273c;color:#edf5ff;font-size:clamp(.74rem,3.5vw,.92rem); }
+.sr68-step select[data-over-cap=true] { border-color:#dca967;color:#ffca83; }
+.sr68-order .sr68-step-remove { width:36px;height:38px;min-height:0;margin:0;padding:0;border:1px solid #50647c;border-radius:7px;background:#1d2c40;color:#dce7f4;font-size:1rem;line-height:1;touch-action:manipulation; }
+.sr68-order .sr68-limit-note { margin:5px 0 0;color:#ffca83;font-size:.76rem; }
+.sr62-order-actions { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px; }
 .sr62-order-actions button { min-height: 42px; }
-.sr63-order li { padding: 8px 0 8px 3px; }
-.sr63-step-fields { display:grid;grid-template-columns:minmax(0,1fr) 5em;gap:6px; }
-.sr63-step-fields select { min-width:0;min-height:38px;padding:4px 5px;border:1px solid #506b83;border-radius:7px;background:#17273c;color:#edf5ff;font-size:.92rem; }
-.sr63-step-actions { display:flex;justify-content:flex-end;gap:5px;margin-top:3px; }
-.sr63-order .sr63-step-actions button { position:static;margin:0;width:42px;height:38px;line-height:1; }
-.sr63-step-warning { display:block;color:#ffca83;margin-top:4px; }
-.sr63-order .sr62-order-actions { grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px; }
 .fleet-controls .fleet-control-tabs.v40-tabs:has(.sr63-auto-upgrade) { grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center;gap:5px; }
 .fleet-control-tabs .sr63-auto-upgrade { min-height:30px;white-space:nowrap;padding:4px 7px;border:1px solid #647994;border-radius:7px;background:#253244;color:#dde7f0;font-size:.74rem;touch-action:manipulation; }
 .fleet-control-tabs .sr63-auto-upgrade[aria-pressed=true] { border-color:#72d9bc;background:#183e35;color:#bbffe6; }

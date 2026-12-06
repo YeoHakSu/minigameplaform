@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ascendEquipment,drawParts,equipPart,equipmentAscensionPreview,equipmentOptions,lowQualityEquipmentIds,normalizeGrowth,partTotals,relicEffects,sellLowQualityEquipment} from '../src/games/star-breaker/core/growthV31.js';
-import {equipmentAscensionTextRows} from '../src/equipmentAscensionTextV61.js';
+import {equipmentAscensionText,equipmentAscensionTextRows} from '../src/equipmentAscensionTextV61.js';
 
 const now=Date.UTC(2026,11,6);
 const create=({coins=700,stars=0,quality=80,extra=[],relicTickets=0}={})=>normalizeGrowth({
@@ -70,4 +70,12 @@ test('gear ascension controls and payoff copy are supplied for eight locales',()
   assert.equal(row.length,8);
   assert.ok(row.every(v=>typeof v==='string'&&v.trim()));
  }
+});
+
+test('equipment uses rank terminology without changing follower ascension nomenclature',()=>{
+ assert.equal(equipmentAscensionText('ascension','ko','2'),'승급 2단계');
+ assert.equal(equipmentAscensionText('ascend','ko'),'승급');
+ assert.equal(equipmentAscensionText('confirmAscend','ko'),'장비 승급');
+ assert.equal(equipmentAscensionText('ascension','en','2'),'Rank 2');
+ assert.ok(Object.values(equipmentAscensionTextRows).every(([ko])=>!ko.includes('승천')));
 });

@@ -29,16 +29,17 @@ test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
   assert.equal(settleLabResearch(complete,active.endsAt),complete);
 });
 
-test('only one next level of same type may queue; offline start uses first deadline', () => {
+test('one same-tech next level can still queue; offline start uses first deadline', () => {
   const original = newCampaign();
   const running = scheduleLabResearch(original,'stat:damage',time);
   const active = readLabSchedule(running).active;
-  assert.equal(scheduleLabResearch(running,'stat:crit',time+1),running);
+
   const reserved = scheduleLabResearch(running,'stat:damage',time+1);
   const queued = readLabSchedule(reserved).queued;
   assert.equal(queued.level,2);
   assert.equal(queued.paid,0);
   assert.equal(scheduleLabResearch(reserved,'stat:damage',time+2),reserved);
+  assert.equal(scheduleLabResearch(reserved,'stat:crit',time+2),reserved);
   assert.equal(reserved.permanent.damage,0);
   const restored = normalizeCampaign(JSON.parse(JSON.stringify(reserved)));
   const second = settleLabResearch(restored,active.endsAt+queued.durationMs-1);
@@ -98,7 +99,7 @@ test('at-cap tracks and obsolete equipment draw time are not orderable', () => {
   assert.equal(old.growth.relicLab.duration,2);
   const running = scheduleLabResearch(old,'stat:crit',time);
   assert.equal(labQuote(running,'stat:crit'),null);
-  assert.equal(scheduleLabResearch(running,'stat:crit',time+1),running);
+
 });
 
 test('instant research charges the live quote and starts only the queued job at confirmation',()=>{

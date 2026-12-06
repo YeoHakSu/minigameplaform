@@ -13,16 +13,16 @@ function wedge(inner,outer,lo,hi){
 }
 const clock=cell=>cell%12||12;
 
-export default function FollowerFormation({campaign,growth,snapshot,locale,selected,onSelect,onOpenSlots}){
+export default function FollowerFormation({campaign,growth,snapshot,locale,selected,onSelect,onOpenCodex}){
  const id=useId();
- const t=(key,args)=>followerText(key,locale,args), tr=key=>translate(key,locale);
+ const t=(key,args)=>followerText(key,locale,args);
  const rings=[0,1].map(layer=>layoutArcs(growth.ringLayouts,layer));
  const bands=formationPreviewBands(campaign,snapshot);
  const owned=new Map(growth.followers.map(unit=>[unit.id,unit]));
  const unitAt=slot=>FOLLOWER_BY_ID[owned.get(growth.formation[slot])?.type];
  return <>
   <section className="sr40-formation sr66-formation" data-follower-formation>
-   <header><strong>{t('formationTitle')}</strong>{onOpenSlots&&<button className="sr66-slot-link" type="button" onClick={onOpenSlots}>{t('openSlots')} <span aria-hidden="true">›</span></button>}</header>
+   <header><strong>{t('formationTitle')}</strong>{onOpenCodex&&<button className="sr66-slot-link" type="button" onClick={onOpenCodex}>{translate('부하 도감',locale)} <span aria-hidden="true">›</span></button>}</header>
    <div className="sr67-formation-stage">
    <ShipPreview campaign={campaign} snapshot={snapshot} formation className="sr67-formation-ship"/>
    <svg viewBox="0 0 300 300" className="sr66-formation-map" aria-hidden="true">
@@ -45,6 +45,15 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
    </div>
    <div className="sr66-map-legend">{['equipped','empty','inactive'].map(state=><span key={state} data-legend={state}>{t(state==='empty'?'available':state)}</span>)}</div>
   </section>
+ </>;
+}
+
+export function FollowerSlotRows({growth,locale,selected,onSelect}){
+ const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
+ const rings=[0,1].map(layer=>layoutArcs(growth.ringLayouts,layer));
+ const owned=new Map(growth.followers.map(unit=>[unit.id,unit]));
+ const unitAt=slot=>FOLLOWER_BY_ID[owned.get(growth.formation[slot])?.type];
+ return <div className="sr68-slot-rows">
   {rings.map((arcs,layer)=>{
    const layout=getSlotLayout(growth.ringLayouts[layer]);
    return <section className="sr66-ring-card" key={layer}>
@@ -59,5 +68,5 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
     })}</div>}
    </section>;
   })}
- </>;
+ </div>;
 }

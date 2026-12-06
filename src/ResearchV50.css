@@ -30,3 +30,15 @@
 .sr67-lab-controls>button{flex:1;min-width:0}
 .sr67-lab-reservation{padding-top:4px;border-top:1px solid #496378}
 .sr67-lab-reservation>button{flex:0 0 35%}
+
+/* Every collapsed project keeps the same information grid, regardless of action or description. */
+.sr67-lab-item[data-lab-pending]{border-color:#c49e63}
+.sr67-lab-line{grid-template-columns:minmax(0,1fr) minmax(78px,32%);min-block-size:62px}
+.sr68-lab-title{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:start;min-block-size:2.4em;font-size:14px;line-height:1.2}
+.sr68-lab-title>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sr68-lab-title>small{align-self:start;padding-top:2px;white-space:nowrap}
+.sr67-lab-effects{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+.sr67-lab-effects small{display:grid;align-content:end;line-height:1.15}
+.sr67-lab-effects b{display:block}
+.sr67-lab .sr67-lab-action{min-block-size:43px}
+.sr67-lab-item[data-lab-pending] .sr67-lab-action:disabled{background:#3f3529;color:#f7db9a;border-color:#aa8758;opacity:1}
