@@ -1,4 +1,6 @@
 import {useMenuMusicV74} from './useMenuMusicV74.js';
+import { Browser } from '@capacitor/browser';
+import {finishAndroidGoogleSignIn,startGoogleSignIn} from './googleAuthV75.js';
 import ArenaV72 from './ArenaV72.jsx';
 import useAndroidBack from './useAndroidBack.js';
 import {dispatchAndroidBack, listenNative, nativeAndroidApp} from './androidLifecycle.js';
@@ -14,7 +16,7 @@ import SettingsPanel from './SettingsPanel.jsx';
 import {localizeTree,LocaleContext,LANGUAGES,LanguagePicker} from "./i18n.jsx";
 import GameGuide from "./games/star-breaker/GameGuide.jsx";
 import React, { useEffect, useRef, useState } from "react";
-import { cloud, localRead, localWrite, localRemove } from "./account.js";
+import { cloud, supabaseProjectUrl, localRead, localWrite, localRemove } from "./account.js";
 import { COLORS, SHAPES } from "./games/star-breaker/core/Fleet.js";
 import {
   Gamepad2,
@@ -56,6 +58,31 @@ export default function App() {
   const openLogin=()=>{setSettingsOpen(false);setAuthMode('login');setAuthMessage('');setLoginOpen(true);};
   const closeLogin=()=>{setLoginOpen(false);setSettingsOpen(true);};
   const submitAuth=async e=>{e.preventDefault();if(!cloud||authBusy)return;setAuthBusy(true);setAuthMessage('');try{const response=authMode==='signup'?await cloud.auth.signUp({email,password}):await cloud.auth.signInWithPassword({email,password});if(response.error)throw response.error;if(response.data.session){closeLogin();setPassword('');}else setAuthMessage('가입 확인 메일을 확인한 후 로그인해 주세요.');}catch(err){setAuthMessage(err.message||'로그인에 실패했습니다.');}finally{setAuthBusy(false);}};
+  const submitGoogle=async()=>{
+    if(!cloud||authBusy)return;
+    setAuthBusy(true);setAuthMessage('');
+    try{
+      await startGoogleSignIn({client:cloud,projectUrl:supabaseProjectUrl,native:Boolean(nativeAndroidApp),browser:Browser,storage:localStorage});
+      if(nativeAndroidApp)setAuthMessage('브라우저에서 구글 계정을 선택해 주세요.');
+    }catch{setAuthMessage('구글 로그인을 시작할 수 없습니다. 다시 시도해 주세요.');}
+    finally{setAuthBusy(false);}
+  };
+  useEffect(()=>{
+    if(!cloud||!nativeAndroidApp)return;
+    let mounted=true;
+    const finish=async value=>{
+      if(!mounted||!value)return;
+      try{
+        const ok=await finishAndroidGoogleSignIn({client:cloud,value,storage:localStorage});
+        if(!mounted||ok===null)return;
+        if(ok){setLoginOpen(false);setSettingsOpen(true);setPassword('');setAuthMessage('');}
+        else{setLoginOpen(true);setAuthMessage('구글 로그인이 완료되지 않았습니다. 다시 시도해 주세요.');}
+      }catch{if(mounted){setLoginOpen(true);setAuthMessage('구글 로그인이 완료되지 않았습니다. 다시 시도해 주세요.');}}
+    };
+    const dispose=listenNative(nativeAndroidApp,'appUrlOpen',({url})=>void finish(url));
+    void nativeAndroidApp.getLaunchUrl().then(result=>finish(result?.url)).catch(()=>{});
+    return ()=>{mounted=false;dispose();};
+  },[]);
   // Persist account growth only; never persist a resumable combat snapshot.
   const saveGame=async snapshot=>{if(snapshot.campaignTrial||!snapshot.growthRun)return;const old=profileRef.current,campaign=normalizeCampaign(old.campaign);campaign.growth=applyBattleProgress(campaign.growth,snapshot.growthRun);const next={...old,campaign};profileRef.current=next;setProfile(next);const id=userRef.current;if(!id){localRemove('star-rush-guest-save');if(!localWrite('star-rush-guest-profile',next))throw Error('성장 기록 저장 실패');}else await persist(id,null,next);return next;};
   const clearGame=()=>{const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
@@ -164,12 +191,12 @@ export default function App() {
 
       {appExitOpen&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm"><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&!loginOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} home={{signedIn:Boolean(session),authReady,saveStatus,installed,installHelp,onInstall:installGame,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V74 · 무료 플레이'}} resetDisabled={!authReady} onReset={()=>{setSettingsOpen(false);askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화");}}/>}
+      {settingsOpen&&!loginOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} home={{signedIn:Boolean(session),authReady,saveStatus,installed,installHelp,onInstall:installGame,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V75 · 무료 플레이'}} resetDisabled={!authReady} onReset={()=>{setSettingsOpen(false);askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화");}}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements profile={profile} ids={profile.achievements||[]} claimed={profile.achievementClaimed||[]} onClaim={claimAchievement} onClose={()=>setShowAchievements(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} growth={profile.campaign?.growth} locale={locale}/>}
       {tutorialChoice&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>튜토리얼</h2><p>첫 전투에서 본체를 직접 강화해 보세요.</p><button onClick={()=>{localWrite('star-rush-tutorial-choice','yes');setGuided(true);setTutorialChoice(false);launch();}}>튜토리얼 시작</button><button onClick={()=>{localWrite('star-rush-tutorial-choice','skip');setGuided(false);setTutorialChoice(false);launch();}}>건너뛰기</button></div></div>}{newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>{setNewConfirm(false);clearGame();beginNew();}}>새로하기</button><button onClick={()=>setNewConfirm(false)}>취소</button></div></div>}
-      {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label={authMode==='signup'?'회원가입':'로그인'}><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>로그인하면 게임 진행 상황을 저장하고 이어할 수 있습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={closeLogin}>닫기</button></div></div>}
+      {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label={authMode==='signup'?'회원가입':'로그인'}><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>계정에 게임 진행 상황을 저장하고 이어할 수 있습니다. 게스트 기록은 이 기기에 별도로 남습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<><button type="button" className="sr75-google-signin" disabled={authBusy} onClick={submitGoogle}>Google로 로그인</button><form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form></>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={closeLogin}>닫기</button></div></div>}
     </div>,locale
   )}</LocaleContext.Provider>;
 }
