@@ -125,3 +125,19 @@
  .sr72-follower-actions .sr65-follower-draw button,.sr56-slot-menu>.sr65-draw-panel button{min-height:36px;padding:4px;line-height:1.14}
  .sr56-slot-menu>.sr65-draw-panel{gap:3px;padding:5px 8px}
 }
+
+/* V73: approved room art is behind the live ship, SVG slot hit targets and text. */
+.sr51-themed[data-facility=followers] .sr66-formation {
+  background:
+    linear-gradient(180deg,#08182975 0%,#08182900 24%,#08182900 75%,#081829cf 100%),
+    #081829 url('/art/orbital-control-v73.webp') center 71% / cover no-repeat;
+  border-color:#34556a;
+}
+.sr51-themed[data-facility=followers] .sr66-formation>header button {
+  background:#101f30eb;
+  border-color:#678097;
+}
+.sr51-themed[data-facility=followers] .sr67-formation-stage canvas {
+  /* Existing craft renderer and size stay untouched. */
+  filter:drop-shadow(0 2px 7px #0008);
+}

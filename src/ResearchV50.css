@@ -34,7 +34,7 @@
 .sr68-lab-title>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .sr67-lab-effects small{display:grid;align-content:end;line-height:1.15}
 .sr67-lab-effects b{display:block}
-.sr67-lab-item[data-lab-pending] .sr67-lab-action:disabled{background:#3f3529;color:#f7db9a;border-color:#aa8758;opacity:1}
+.sr67-lab-item[data-lab-pending] .sr67-lab-action{background:#3f3529;color:#f7db9a;border-color:#aa8758;opacity:1}
 
 .sr67-lab-effects{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:end}
 .sr67-lab-effects:not(:has([data-lab-effect=target])){grid-template-columns:minmax(0,1fr)}
@@ -56,18 +56,27 @@
 }
 .sr67-lab .sr70-lab-start:enabled{
  min-block-size:62px;padding:5px 5px 7px;font-size:clamp(13px,3.6vw,15px);font-weight:900;
- letter-spacing:.01em;text-shadow:0 1px #e8fcff4d;color:#102735;
- background:linear-gradient(180deg,#d3f5f4 0%,#a9e7e9 45%,#78b9cf 100%);
- border:1px solid #c1f8fc;
- box-shadow:inset 0 1px #fff9,inset 0 -3px #478da6,0 1px 4px #70d8ea45;
+ letter-spacing:.01em;text-shadow:none;color:#f1f7fc;
+ background:linear-gradient(180deg,#446078,#30495f);
+ border:1px solid #637b90;
+ box-shadow:inset 0 1px #ffffff23,inset 0 -2px #26394d,0 1px 2px #0005;
  transition:filter 120ms ease,box-shadow 120ms ease,transform 100ms ease;
 }
-.sr67-lab .sr70-lab-start .sr69-lab-duration{color:#14394a;font-size:10px;opacity:1}
-@media (hover:hover){.sr67-lab .sr70-lab-start:enabled:hover{filter:brightness(1.08);box-shadow:inset 0 1px #fff9,inset 0 -3px #478da6,0 0 8px #79e0eb65}}
-.sr67-lab .sr70-lab-start:enabled:active{transform:translateY(1px);filter:brightness(1.13);box-shadow:inset 0 2px 4px #3b8aa777,0 0 6px #79e0eb68}
+.sr67-lab .sr70-lab-start .sr69-lab-duration{color:#d6e4ee;font-size:10px;opacity:1}
+@media (hover:hover){.sr67-lab .sr70-lab-start:enabled:hover{filter:brightness(1.07)}}
+.sr67-lab .sr70-lab-start:enabled:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #13243788}
 .sr67-lab .sr70-lab-start:focus-visible{outline:2px solid #e9f8ff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sr67-lab .sr70-lab-start:enabled{transition:none}}
 @media(max-width:350px){
  .sr67-lab-effects small{font-size:10px}
  .sr67-lab-effects b{font-size:11px}
 }
+
+/* Let the research title sit directly on the facility background. */
+.sr32-command .sr36-facility-page[data-facility=research]>.sr36-facility-header{
+ background:transparent;border-color:transparent;box-shadow:none;
+}
+.sr32-command .sr36-facility-page[data-facility=research]>.sr36-facility-header::before,
+.sr32-command .sr36-facility-page[data-facility=research]>.sr36-facility-header::after{display:none}
+.sr67-lab-item[data-lab-completed]{border-color:#638f81}
+.sr73-lab-completed .sr67-lab-run strong{color:#b6e1cf}

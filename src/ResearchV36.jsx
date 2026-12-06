@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
@@ -35,6 +35,10 @@ const strings = {
   queueOther: ['다음 연구로 예약','Queue next research','次の研究に予約','预约为下一项研究','Poner en cola','Programmer ensuite','Als Nächstes vormerken','Reservar próxima pesquisa'],
   nextBooked: ['다음 연구 예약됨','Next research queued','次の研究を予約済み','下一项研究已预约','Próxima investigación en cola','Prochaine recherche planifiée','Nächste Forschung vorgemerkt','Próxima pesquisa na fila'],
   booked: ['예약됨','Queued','予約済み','已预约','En cola','En attente','Vorgemerkt','Na fila'],
+  completed: ['연구 완료','Research complete','研究完了','研究完成','Investigación completada','Recherche terminée','Forschung abgeschlossen','Pesquisa concluída'],
+  dismiss: ['접기','Collapse','折りたたむ','收起','Contraer','Réduire','Einklappen','Recolher'],
+  cancelTitle: ['예약을 취소할까요?','Cancel queued research?','予約を取り消しますか？','取消研究预约？','¿Cancelar la investigación en cola?','Annuler la recherche en attente ?','Vorgemerkte Forschung stornieren?','Cancelar a pesquisa na fila?'],
+  cancelBody: ['현재 연구는 계속 진행됩니다.','The current research will keep running.','進行中の研究は続きます。','当前研究将继续。','La investigación actual continuará.','La recherche en cours continuera.','Die laufende Forschung wird fortgesetzt.','A pesquisa atual vai continuar.'],
   cancel: ['예약 취소','Cancel queue','予約取消','取消预约','Cancelar reserva','Annuler la réservation','Vormerkung stornieren','Cancelar reserva'],
   time: ['연구 시간 단축', 'Shorter research time', '研究時間短縮', '缩短研究时间', 'Menos tiempo de investigación', 'Temps de recherche réduit', 'Kürzere Forschungszeit', 'Menor tempo de pesquisa'],
   start: ['연구 시작', 'Start research', '研究を開始', '开始研究', 'Iniciar', 'Lancer', 'Starten', 'Iniciar'],
@@ -80,6 +84,7 @@ function ResearchDuration({millis, text}) {
 }
 function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
   const state=useRef(p);
+  const [completedId,setCompletedId]=useState(null);
   state.current=p;
   if (tab!=='upgrade') return null;
   const apply = update => {
@@ -97,7 +102,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     const current=state.current,approval=labInstantQuote(current,Date.now());
     if(!shownInstant||!approval||approval.id!==shownInstant.id||approval.level!==shownInstant.level||approval.endsAt!==shownInstant.endsAt||approval.maxGold>shownInstant.maxGold||current.growth.coins<approval.maxGold)return;
     askConfirm(get('instant',locale),get('cap',locale).replace('{gold}',approval.maxGold.toLocaleString(locale)),()=>{
-      commit(value=>finishLabResearchNow(value,approval,Date.now()));
+      let completed=false;
+      commit(value=>{
+        const next=finishLabResearchNow(value,approval,Date.now());
+        completed=labTechLevel(next,approval.id)>labTechLevel(value,approval.id);
+        return next;
+      });
+      if(completed)setCompletedId(approval.id);
     },get('instant',locale));
   };
   const stop=()=>{
@@ -107,6 +118,18 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     askConfirm(get('stopTitle',locale),get('stopBody',locale)+(paid?' '+get('refundLegacy',locale):''),()=>{
       commit(value=>stopLabResearch(value,active,Date.now()));
     },get('stop',locale));
+  };
+  const cancelReservation=()=>{
+    if(!askConfirm||!queued||!active)return;
+    const matches=value=>{
+      const {active:current,queued:next}=readLabSchedule(value);
+      return current?.id===active.id&&current.level===active.level&&current.endsAt===active.endsAt&&
+        next?.id===queued.id&&next.level===queued.level;
+    };
+    if(!matches(state.current))return;
+    askConfirm(get('cancelTitle',locale),get('cancelBody',locale)+(queued.paid?' '+get('refundLegacy',locale):''),()=>{
+      commit(value=>matches(value)?cancelQueuedLabResearch(value):value);
+    },get('cancel',locale));
   };
   const number=n=>n.toLocaleString(locale);
   const lvl=n=>'Lv.'+number(n);
@@ -125,7 +148,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       const showTarget=targetLevel>current;
       const [symbol,color]=names[entry.key||entry.id]||['◆','#80dfff'];
       const name=techName(entry,locale);
-      return <article className="sr67-lab-item" key={entry.id} data-lab-tech={entry.id} data-lab-active={running||undefined} data-lab-pending={pending||undefined}>
+      return <article className="sr67-lab-item" key={entry.id} data-lab-tech={entry.id} data-lab-active={running||undefined} data-lab-pending={pending||undefined} data-lab-completed={!running&&completedId===entry.id||undefined}>
         <div className="sr67-lab-line">
           <div className="sr67-lab-description">
             <div className="sr68-lab-title"><strong title={name}><i aria-hidden="true" style={{color}}>{symbol}</i>{name}</strong></div>
@@ -136,12 +159,18 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             </div>
           </div>
           <b className="sr70-lab-level">{lvl(current)}</b>
-          <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':'sr54-lab-primary')+(!active&&!done?' sr70-lab-start':'')}
-            disabled={running?!askConfirm:!quote} onClick={running?stop:()=>choose(entry.id)}>
+          <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':pending?'sr67-lab-booked':active?'sr67-lab-queue':'sr54-lab-primary')+(!active&&!done?' sr70-lab-start':'')}
+            disabled={running||pending?!askConfirm:!quote} onClick={running?stop:pending?cancelReservation:()=>choose(entry.id)}>
             <span>{running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):get(active?'queueOther':'start',locale)}</span>
             {!running&&!done&&preview&&<ResearchDuration millis={preview.durationMs} text={get('nextTime',locale)}/>}
           </button>
         </div>
+        {!running&&completedId===entry.id&&<div className="sr67-lab-status sr73-lab-completed" role="status">
+          <div className="sr67-lab-run">
+            <div><strong>{get('completed',locale)} · {lvl(current)}</strong><small>{get('current',locale)} <b>{effectLabel(p,entry,current,locale)}</b></small></div>
+            <button type="button" className="sr67-lab-queue" onClick={()=>setCompletedId(null)}>{get('dismiss',locale)}</button>
+          </div>
+        </div>}
         {running&&<div className="sr67-lab-status" aria-label={get('active',locale)}>
           <div className="sr67-lab-run">
             <strong>{get('active',locale)} · {lvl(active.level)}</strong>
@@ -154,7 +183,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           </div>
           {reservation&&<div className="sr67-lab-run sr67-lab-reservation" data-lab-queue>
             <div><strong>{get(reservation.id===entry.id?'queued':'nextBooked',locale)} · {techName(getLabTech(reservation.id),locale)} {lvl(reservation.level)}</strong><small>{get('autoStart',locale)}{reservation.id===entry.id?' · '+clock(reservation.durationMs):''}</small></div>
-            <button type="button" className="sr67-lab-queue" onClick={()=>commit(c=>cancelQueuedLabResearch(c))}>{get('cancel',locale)}</button>
+            <button type="button" className="sr67-lab-queue" disabled={!askConfirm} onClick={cancelReservation}>{get('cancel',locale)}</button>
           </div>}
         </div>}
       </article>;

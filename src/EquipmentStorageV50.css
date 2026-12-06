@@ -216,3 +216,25 @@
  .sr51-equipment .sr51-gear-record{gap:3px;padding:4px}
  .sr51-equipment .sr69-gear-change{font-size:9px}
 }
+
+/* Match the hangar atmosphere without moving or replacing any equipment UI. */
+.sr51-equipment .sr51-gear-mounted {
+  background:
+    linear-gradient(180deg,#09182dde 0%,#0a2036ad 60%,#0d2030ce 100%),
+    #0a1a2e url('/art/orbital-control-v73.webp') center 74% / cover no-repeat;
+  border-color:#375063;
+}
+.sr51-equipment .sr51-gear-slot:not([aria-pressed=true]) {
+  border-color:#3a5369;
+  background:#14263bc9;
+}
+.sr51-equipment .sr51-gear-slot[aria-pressed=true] {
+  background:#234257;
+  border-color:var(--part-accent,#79b9d4);
+}
+.sr51-equipment .sr51-gear-pane,.sr51-equipment .sr51-gear-bottom {
+  background-color:#0e2033;
+}
+.sr51-equipment .sr69-part-art {
+  filter:drop-shadow(0 2px 2px #050b15ae);
+}

@@ -186,3 +186,23 @@
 }
 .sr33-home .sr61-home-quick:has(.sr72-quick-rank) .sr61-home-mission{padding-inline:6px}
 .sr33-home .sr72-quick-rank{border-color:#8b72b2;color:#f0e2ff;background:#28203c}
+
+/* Float the complete launch group, leaving actual command background below it. */
+.sr33-home:has(.sr61-launch-footer) {
+  --sr73-launch-gap: calc(12px + var(--sr-android-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding-bottom: calc(var(--sr67-footer-height, 198px) + var(--sr73-launch-gap));
+}
+.sr33-home:has(.sr61-launch-footer) .sr61-launch-footer {
+  bottom: var(--sr73-launch-gap);
+  left: max(4px, env(safe-area-inset-left, 0px));
+  right: max(4px, env(safe-area-inset-right, 0px));
+  padding-inline: 6px;
+  padding-bottom: var(--sr72-home-bottom);
+  border: 1px solid #435b76;
+  border-radius: 12px;
+}
+@media (orientation: landscape) and (max-height: 470px) {
+  .sr33-home:has(.sr61-launch-footer) {
+    --sr73-launch-gap: calc(8px + var(--sr-android-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+}

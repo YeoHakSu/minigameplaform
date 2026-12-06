@@ -13,9 +13,6 @@ html[data-native-android] .tower-screen {
 html[data-native-android] .tower-screen {
   padding-bottom: var(--sr-android-safe-bottom);
 }
-html[data-native-android] .sr33-home .sr61-launch-footer {
-  padding-bottom: calc(var(--sr72-home-bottom,9px) + var(--sr-android-safe-bottom));
-}
 html[data-native-android] .sr32-command.sr36-facility-active .sr54-return {
   padding-bottom: calc(6px + var(--sr-android-safe-bottom));
 }
