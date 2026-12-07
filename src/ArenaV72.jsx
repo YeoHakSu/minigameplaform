@@ -1,12 +1,13 @@
-import React,{memo,useEffect,useState,useRef} from 'react';
+import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
 import {cloud} from './account.js';
 import {isNativeAndroid} from './androidLifecycle.js';
 import useAndroidBack from './useAndroidBack.js';
-import {ARENA_SECONDS,simulateArena} from './arenaSimulationV72.js';
+import {ARENA_ORBIT_TURNS,ARENA_SECONDS,simulateArena} from './arenaSimulationV72.js';
 import ShipPreview from './ShipPreviewV34.jsx';
-import {layoutArcs} from './games/star-breaker/core/slotLayouts.js';
+import {layoutArcs,layoutSlotAt} from './games/star-breaker/core/slotLayouts.js';
 import {followerText} from './FollowerStringsV54.js';
-import {FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
+import {abilityValues,FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
+import {ARENA_REPLAY_IMPACT_TAIL,buildArenaReplayFx,sampleArenaReplayFx} from './arenaReplayFxV85.js';
 import './ArenaV72.css';
 
 const origin=isNativeAndroid?'https://minigameplaform.vercel.app':'';
@@ -36,27 +37,71 @@ const ReplayShip=memo(function ReplayShip({campaign}){
  </div>;
 });
 
+function practiceTimeline(match){
+ const loadouts=Object.fromEntries(['first','second'].map(side=>{
+  const growth=normalizeGrowth(match.replayCampaigns?.[side]?.growth);
+  return [side,{growth,followers:new Map(growth.followers.map(f=>[f.id,f]))}];
+ }));
+ return buildArenaReplayFx(match.result.frames,{
+  orbitPeriod:ARENA_SECONDS/ARENA_ORBIT_TURNS,
+  resolveLaneCount:shot=>{
+   const {growth,followers}=loadouts[shot.side],angle=Math.atan2(-shot.from.y,-shot.from.x);
+   const mods=[0,1].map(ring=>followers.get(growth.formation[layoutSlotAt(growth.ringLayouts,angle,ring)]));
+   let count=1;
+   for(const u of mods){
+    const type=FOLLOWER_BY_ID[u?.type];
+    if(type && shot.modules?.includes(type.id) && [type.id,type.a,type.b].includes('red')) count=Math.max(count,abilityValues(u).count);
+   }
+   return count;
+  },
+ });
+}
+
+function PracticeEffects({missiles,flashes,locale}){
+ return <g className="sr85-practice-fx" aria-hidden="true">
+  {missiles.map(({key,side,angle,x,y,t})=><g key={key} className="sr85-practice-missile" data-team={side}
+    transform={`translate(${point(x)} ${point(y)}) rotate(${angle*180/Math.PI})`}>
+   <line className="sr85-missile-trail" x1={-(1.95+Math.min(4,t*18))} x2="-1.3"/>
+   <line className="sr85-missile-trail-ember" x1={-(1.55+Math.min(2.7,t*12))} x2="-1.1"/>
+   <path className="sr85-missile-body" d="M1.36 0L.57 .46H-1.15L-1.63 .74V-.74L-1.15-.46H.57Z"/>
+   <path className="sr85-missile-core" d="M-1.05 0H.82"/>
+  </g>)}
+  {flashes.map(({id,side,pos,damage,t})=><g key={id} className="sr85-practice-impact" data-team={side}
+    opacity={1-t} transform={`translate(${point(pos.x)} ${point(pos.y)})`}>
+   <circle className="sr85-impact-pulse" r={1.4+t*3.55}/>
+   {t<.55&&<path className="sr85-impact-spark" d="M-2.6 0H2.6M0-2.6V2.6M-1.25-1.25l2.5 2.5M1.25-1.25l-2.5 2.5"/>}
+   <text className="sr85-impact-damage" x="2.6" y={-2.1-t*2.05}>−{damage.toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1})}</text>
+  </g>)}
+ </g>;
+}
+
 function Replay({match,onClose,locale}){
  const result=match.result,frames=result.frames;
- const [location,setLocation]=useState(0),[finished,setFinished]=useState(false);
+ const [location,setLocation]=useState(0),[finished,setFinished]=useState(false),[motion,setMotion]=useState(0);
+ const timeline=useMemo(()=>match.practice?practiceTimeline(match):null,[match]);
  useEffect(()=>{
   if(!frames?.length){setFinished(true);return;}
-  let id,start=null,isDone=false,index=0;
+  let id,start=null,isDone=false,index=0,paintAt=-1,settled=false;
   const play=at=>{
    if(start===null)start=at;
    const time=(at-start)/1000;
    const end=result.elapsed??limit;
    while(index+1<frames.length && frames[index+1].time<=time)index++;
    setLocation(index);
-   if(time>=end){setLocation(frames.length-1);setFinished(true);isDone=true;return;}
+   if(match.practice&&(time-paintAt>=1/45||time>=end)){
+    setMotion(Math.min(time,end+ARENA_REPLAY_IMPACT_TAIL));paintAt=time;
+   }
+   if(time>=end&&!settled){setLocation(frames.length-1);setFinished(true);settled=true;}
+   if(time>=end+(match.practice?ARENA_REPLAY_IMPACT_TAIL:0)){isDone=true;return;}
    id=requestAnimationFrame(play);
   };
   id=requestAnimationFrame(play);
   return()=>{if(!isDone)cancelAnimationFrame(id);};
- },[frames,result.elapsed]);
+ },[frames,result.elapsed,match.practice]);
  const f=frames?.[location];
  const first=f?.first??result.first,second=f?.second??result.second;
  const hp=p=>Math.max(0,Math.min(100,100*(p?.hp??0)/Math.max(1,p?.maxHp??1)));
+ const effects=timeline?sampleArenaReplayFx(timeline,motion):null;
  const state=result.winner==='first'?'승리':result.winner==='second'?'패배':'무승부';
  return <section className="sr72-arena-play" aria-label="대결">
   <header className="sr72-arena-score">
@@ -69,13 +114,14 @@ function Replay({match,onClose,locale}){
     <circle cx="20" cy="20" r="20" className="sr72-orbit-track"/>
     <circle cx="20" cy="20" r="9" className="sr74-orbit-inner"/>
     <path d="M15 20h10m-5-5v10" className="sr72-orbit-center"/>
-    {f?.shots?.map((s,i)=><line key={i} x1={point(s.from.x)} y1={point(s.from.y)} x2={point(s.to.x)} y2={point(s.to.y)} className={s.side==='first'?'sr72-first':'sr72-second'}/>)}
+    {!match.practice&&f?.shots?.map((s,i)=><line key={i} x1={point(s.from.x)} y1={point(s.from.y)} x2={point(s.to.x)} y2={point(s.to.y)} className={s.side==='first'?'sr72-first':'sr72-second'}/>)}
     {[['first',first],['second',second]].map(([side,p])=><g key={side} data-team={side} className="sr74-replay-ship" style={{transform:`translate(${point(p?.x??0)}px,${point(p?.y??(side==='first'?1:-1))}px)`}}>
      <circle r="10.1" className="sr74-ship-outline"/>
      <foreignObject x="-11.5" y="-11.5" width="23" height="23">
       <ReplayShip campaign={match.replayCampaigns?.[side]}/>
      </foreignObject>
     </g>)}
+    {effects&&<PracticeEffects flashes={effects.flashes} missiles={finished?[]:effects.missiles} locale={locale}/>}
    </svg>
   </div>
   {finished?<div className="sr72-arena-outcome" role="status"><strong>{state}</strong><span>{match.practice?'연습 결과 · 랭킹에 반영되지 않습니다.':`아레나 점수 ${fmt(match.rating?.rating??match.rating,locale)}`}</span><button type="button" onClick={onClose}>결과 닫기</button></div>:

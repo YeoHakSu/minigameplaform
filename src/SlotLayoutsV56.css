@@ -78,3 +78,38 @@
 .sr83-owned-layouts .sr66-layout-compare .sr56-preview-map{max-width:76px}
 .sr83-owned-layouts .sr58-slot-copies button{min-width:32px;min-height:32px}
 .sr83-owned-layouts .sr58-layout-card>button{min-height:34px}
+
+.sr85-ring-options{gap:4px}
+.sr85-ring-options button{min-height:36px;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 5px;font-size:.69rem;white-space:nowrap}
+.sr85-ring-options button small{font-size:.62rem}
+.sr85-slot-menu{grid-template-columns:minmax(0,1fr);align-content:start}
+.sr85-slot-menu>.sr72-slot-actions{grid-column:auto;grid-row:auto}
+.sr85-slot-menu>.sr85-slot-draw{padding:6px 8px}
+.sr85-slot-menu>.sr85-slot-draw>.sr85-slot-draw-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}
+.sr85-slot-draw-controls>button{min-height:40px;padding:4px 7px;font-size:.76rem;line-height:1.15}
+.sr85-slot-draw-controls>.sr85-draw-shortfall{grid-column:1/-1;grid-row:2;text-align:center}
+.sr85-slot-draw[data-shard-ring="1"] [data-slot-draw]{background:#29477c;border-color:#839fe4;color:#eff5ff}
+.sr85-slot-draw[data-shard-ring="1"] b{color:#bcd2ff}
+.sr85-slot-copy-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-block:4px}
+.sr85-slot-copy{display:grid;place-items:center;min-width:0;min-height:44px;aspect-ratio:1;padding:2px;background:#17273a;border:1px solid color-mix(in srgb,var(--layout-ink) 50%,#30445b);border-radius:6px;color:white}
+.sr85-slot-copy[data-equipped=true]{box-shadow:inset 0 0 0 2px #eaf4ff}
+.sr85-slot-copy>.sr56-preview-map{width:100%;pointer-events:none}
+@media(min-width:480px),(orientation:landscape){.sr85-slot-copy-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.sr85-slot-detail{padding:8px;gap:5px}
+.sr85-slot-detail>button{min-height:40px}
+.sr85-slot-menu>.sr79-bulk-result{display:block;padding:5px 7px;font-size:.73rem}
+
+.sr36-facility-page[data-facility=followers]>.sr36-facility-content:has(.sr85-with-area){
+ grid-template-rows:auto auto minmax(min-content,1fr);align-content:stretch;
+}
+.sr36-facility-page[data-facility=followers] .sr68-hangar-panel:not([hidden]):has(>.sr85-slot-menu){align-content:stretch}
+.sr85-slot-menu{grid-template-rows:auto auto auto minmax(0,1fr) auto;align-content:stretch}
+.sr85-slot-menu>.sr85-slot-draw{
+ position:sticky;bottom:0;z-index:1;grid-row:5;
+ box-shadow:0 -4px 13px #0a15235e;
+}
+@media(orientation:landscape) and (max-height:500px){
+ .sr36-facility-page[data-facility=followers]>.sr36-facility-content:has(.sr85-with-area){
+  grid-template-rows:auto minmax(min-content,1fr);
+ }
+}

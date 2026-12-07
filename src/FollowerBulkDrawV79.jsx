@@ -1,5 +1,4 @@
 import React from 'react';
-import {translate} from './i18n.jsx';
 import {FOLLOWER_DRAW_COUNTS} from './games/star-breaker/core/growthV31.js';
 import './FollowerBulkDrawV79.css';
 
@@ -15,14 +14,12 @@ const localeCopy={
 };
 const label=(locale,index,value)=> (localeCopy[locale]||localeCopy.en)[index].replace('{n}',value?.toLocaleString(locale));
 export function FollowerBulkControls({locale,balance,price,count,onCount,disabled}){
- const total=count*price;
+ const total=count*price,next=FOLLOWER_DRAW_COUNTS[(FOLLOWER_DRAW_COUNTS.indexOf(count)+1)%FOLLOWER_DRAW_COUNTS.length];
  return <>
-  <div className="sr79-draw-counts" role="group" aria-label={label(locale,0)}>
-   {FOLLOWER_DRAW_COUNTS.map(n=><button key={n} type="button" aria-pressed={count===n} data-draw-count={n}
-    disabled={disabled||balance<n*price} onClick={()=>onCount(n)}>{label(locale,1,n)}</button>)}
-  </div>
-  <progress aria-label={label(locale,0)} max={total} value={Math.min(total,balance)}/>
-  <small>{balance>=total?translate('지금 뽑을 수 있습니다.',locale):label(locale,2,total-balance)} · {translate('일일 던전 보상',locale)}</small>
+  <button className="sr85-cycle-count" type="button" data-draw-count={count}
+   aria-label={label(locale,0)+': '+label(locale,1,count)} disabled={disabled}
+   onClick={()=>onCount(next)}>{label(locale,1,count)} <span aria-hidden="true">↻</span></button>
+  {balance<total&&<small className="sr85-draw-shortfall">{label(locale,2,total-balance)}</small>}
  </>;
 }
 export function FollowerBulkResult({ids,locale,renderItem}){

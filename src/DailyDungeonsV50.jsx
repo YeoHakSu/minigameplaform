@@ -38,18 +38,11 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   const unlocking=info.kind===2&&!value.growth.slotOuterUnlocked;
   const allowed=!disabled&&dungeonAllowed(value.growth,info.id,now);
   const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
-  function sweep(count){
-    if(!canSweep||remain<count)return;
-    let growth=value.growth, done=0;
-    const actual={amount:0,bonusCoins:0,slot1Amount:0,slot2Amount:0};
-    for(let i=0;i<count;i++){
-      const r=rewardDungeon(growth,info.id,sweepId(),now,true);
-      if(!r.awarded)break;
-      growth=r.growth;done++;
-      for(const k of Object.keys(actual))actual[k]+=r.reward?.[k]??0;
-    }
-    if(done)onChange(applyDungeonResearchCredit({...value,growth},now));
-    setNotice({id:info.id,count:done,actual});
+  function sweep(){
+    if(!canSweep||remain<1)return;
+    const r=rewardDungeon(value.growth,info.id,sweepId(),now,true);
+    if(r.awarded)onChange(applyDungeonResearchCredit({...value,growth:r.growth},now));
+    setNotice({id:info.id,count:r.awarded?1:0,actual:r.reward});
   }
   const clearedSweeps=notice?.id===info.id?notice:null;
   return <article className="sr50-dungeon-card sr66-dungeon-detail" data-dungeon-kind={dungeon.legacyKind} aria-labelledby="sr66-dungeon-title">
@@ -70,11 +63,8 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <small className="sr65-dungeon-mission">{dungeonCombatText(mission.mode,locale,{goal:mission.goal})} · {dungeonCombatText('limit',locale,{seconds:mission.limit})}</small>
       </div>
       <div className="sr50-dungeon-actions sr77-dungeon-actions">
+        <button type="button" className="sr85-dungeon-sweep" onClick={sweep} disabled={!canSweep}>소탕</button>
         <button type="button" className="sr77-dungeon-start" onClick={()=>onTrial(info.id)} disabled={!allowed}>도전 시작</button>
-        <div className="sr77-dungeon-sweeps">
-          <button type="button" onClick={()=>sweep(1)} disabled={!canSweep}>1회 소탕</button>
-          <button type="button" onClick={()=>sweep(2)} disabled={!canSweep||remain<2}>2회 소탕</button>
-        </div>
       </div>
       <div className="sr56-dungeon-notice" role="status">
         {clearedSweeps?

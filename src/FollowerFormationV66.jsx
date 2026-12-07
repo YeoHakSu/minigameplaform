@@ -13,7 +13,7 @@ function wedge(inner,outer,lo,hi){
 }
 const clock=cell=>cell%12||12;
 
-export default function FollowerFormation({campaign,growth,snapshot,locale,selected,onSelect,onOpenCodex}){
+export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex}){
  const id=useId();
  const t=(key,args)=>followerText(key,locale,args);
  const rings=[0,1].map(layer=>layoutArcs(growth.ringLayouts,layer));
@@ -30,13 +30,17 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
     {rings.map((arcs,layer)=>{
      const {inner,outer}=bands[layer],mid=outer-6;
      const byCell=new Map(arcs.flatMap(arc=>Array.from({length:arc.length},(_,n)=>[(arc.start+n)%12,arc])));
-     return <g key={layer} data-formation-ring={layer}>
+     return <g key={layer} data-formation-ring={layer} data-viewed-area={viewedArea===layer||undefined}>
       {Array.from({length:12},(_,cell)=>{
        const arc=byCell.get(cell),slot=arc?.slot,unit=unitAt(slot),color=slotLayoutColor(slot),lo=START+cell*STEP+.008,hi=lo+STEP-.016;
        return <path key={cell} data-sector-state={!arc?'inactive':unit?'equipped':'empty'} data-sector-cell={cell} data-sector-slot={arc?slot+1:undefined}
         d={wedge(inner,outer,lo,hi)} fill={!arc?'#152537':unit?'transparent':'url(#'+id+'-empty-'+slot+')'} fillOpacity={!arc?.46:1}
         stroke={!arc?'#263f57':color} strokeWidth={arc&&selected===slot?2.1:unit?.4:.8} onClick={arc?()=>onSelect(slot):undefined}/>;
       })}
+      {viewedArea===layer&&<g className="sr85-viewed-ring" aria-hidden="true">
+       <circle cx="150" cy="150" r={Math.max(0,inner-2)}/>
+       <circle cx="150" cy="150" r={outer+2}/>
+      </g>}
       {arcs.map(({angle,slot})=><text key={slot} data-formation-slot={slot+1} data-sector-color={slotLayoutColor(slot)} pointerEvents="none" transform={'translate('+point(mid,angle)+')'} dy=".35em" textAnchor="middle" fill='#f2f7fc' className="sr66-map-number">{slot+1}</text>)}
      </g>;
     })}

@@ -53,3 +53,18 @@
 .sr72-arena-outcome{text-align:center;display:grid;gap:5px;padding:8px;background:#142a42;border-radius:8px}
 .sr72-arena-outcome strong{font-size:26px;color:#ffdc99}
 .sr72-arena-hint{text-align:center;color:#abc4de}
+
+/* Practice replay: short projectile trails and collision feedback, no HUD changes. */
+.sr85-practice-fx{pointer-events:none}
+.sr85-practice-fx [data-team=first]{--fx-ink:#68e7ff;--fx-hot:#e8fbff}
+.sr85-practice-fx [data-team=second]{--fx-ink:#ffc071;--fx-hot:#fff1d7}
+.sr85-practice-missile{filter:drop-shadow(0 0 .7px var(--fx-ink))}
+.sr85-missile-trail,.sr85-missile-trail-ember,.sr85-missile-core{stroke:var(--fx-ink);stroke-linecap:round}
+.sr85-missile-trail{stroke-width:.4;opacity:.38}
+.sr85-missile-trail-ember{stroke-width:.34;opacity:.76}
+.sr85-missile-body{fill:var(--fx-ink);stroke:#101a2a;stroke-width:.15;stroke-linejoin:round}
+.sr85-missile-core{stroke:var(--fx-hot);stroke-width:.27}
+.sr85-impact-pulse,.sr85-impact-spark{fill:none;stroke:var(--fx-ink);stroke-width:.38;stroke-linecap:round}
+.sr85-impact-spark{stroke:var(--fx-hot)}
+.sr85-impact-damage{fill:var(--fx-hot);stroke:#061022;stroke-width:.45;stroke-linejoin:round;paint-order:stroke;font-weight:800;font-size:2.7px;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.sr85-missile-trail,.sr85-impact-spark{display:none}.sr85-practice-missile{filter:none}}
