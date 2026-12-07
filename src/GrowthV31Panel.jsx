@@ -1,3 +1,4 @@
+import {FollowerBulkControls,FollowerBulkResult} from './FollowerBulkDrawV79.jsx';
 import useAndroidBack from './useAndroidBack.js';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import SlotLayouts from './SlotLayoutsV56.jsx';
@@ -12,7 +13,7 @@ import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,ascensionProgress,legacyFollowerPower,normalizeGrowth,equipSlotLayout,upgradeFollowerSlot,GACHA_COST,drawRingLayout,drawFollowerEgg,exchangeSlotShards,dismantleRingLayout,equipFollower,canSetFollowerSlot,setFollowerSlot,ascendFollower,abilityValues} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,ascensionProgress,legacyFollowerPower,normalizeGrowth,equipSlotLayout,upgradeFollowerSlot,GACHA_COST,drawRingLayouts,drawFollowerEggs,exchangeSlotShards,dismantleRingLayout,equipFollower,canSetFollowerSlot,setFollowerSlot,ascendFollower,abilityValues} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
@@ -25,13 +26,13 @@ function StageRecruitInfo(){
  return <div style={box}><small>일반 스테이지는 전투력을 시험하는 곳입니다. 부하 재료는 일일 던전에서 얻습니다.</small></div>;
 }
 function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
- const t=key=>translate(key,locale),drawCost=GACHA_COST;
+ const [batch,setBatch]=useState(1);
+ const t=key=>translate(key,locale),drawCost=GACHA_COST*batch;
  return <section className="sr56-slot-intro sr65-draw-panel sr65-follower-draw" aria-label={t('부하 뽑기')}>
   <div><strong>{t('부하 호출 칩')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
-  <progress aria-label={t('부하 호출 칩')} max={drawCost} value={Math.min(drawCost,balance)}/>
-  <small>{balance>=drawCost?t('지금 뽑을 수 있습니다.'):t('1회 뽑기까지 {count}개').replace('{count}',(drawCost-balance).toLocaleString(locale))} · {t('일일 던전 보상')}</small>
-  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={onDraw}>{t('부하 호출 · 칩 {count}개').replace('{count}',drawCost)}</button>
-  {drawn&&<div role="status" className="sr57-slot-result"><span className="sr65-slot-result-info"><FollowerIcon type={drawn}/><strong>{t(FOLLOWER_BY_ID[drawn].name)}</strong></span><b>{t('획득 완료')}</b></div>}
+  <FollowerBulkControls locale={locale} balance={balance} price={GACHA_COST} count={batch} onCount={setBatch} disabled={disabled}/>
+  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={()=>onDraw(batch)}>{t('부하 호출 · 칩 {count}개').replace('{count}',drawCost.toLocaleString(locale))}</button>
+  <FollowerBulkResult ids={drawn} locale={locale} renderItem={id=><strong>{t(FOLLOWER_BY_ID[id].name)}</strong>}/>
  </section>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
@@ -78,14 +79,12 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  };
 
  const count=n=>n.toLocaleString(locale);
- const drawEgg=()=>{
+ const drawEgg=batch=>{
   const current=latest.current;if(current.disabled)return;
-  const result=drawFollowerEgg(current.value.growth,Math.random,Date.now());
-  if(!result.id)return;
-  const unit=result.growth.followers.find(f=>f.id===result.id);
-  const type=unit?.type||result.received;
+  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now());
+  if(!result.items.length)return;
   current.onChange({...current.value,growth:result.growth});
-  if(FOLLOWER_BY_ID[type])setNewDraw(type);
+  setNewDraw(result.items.map(item=>item.received));
  };
  const dismantle=(id,ring,copy,quantity,level)=>{
   if(!askConfirm||disabled)return;
@@ -137,10 +136,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  {hangar&&<div role="tabpanel" hidden={tab!=='followers'} className="sr68-hangar-panel" id={panelId+'-panel-followers'} aria-labelledby={panelId+'-followers'}>{tab==='followers'&&<><FollowerSlotRows growth={p} locale={locale} selected={targetSlot} onSelect={chooseSlot}/><div className="sr72-follower-actions"><FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/><button className="sr72-inventory-trigger" type="button" onClick={()=>{setTargetSlot(null);setInventoryOpen(true);}}>보유 부하 <b>{count(p.followers.length)}</b> <span aria-hidden="true">›</span></button></div>{message&&<small role="status" className="sr72-follower-message">{message}</small>}<FacilityQuickDialog open={inventoryOpen} onClose={closeInventory} title={translate("보유 부하",locale)} locale={locale}>{u&&(()=>{const m=FOLLOWER_BY_ID[u.type],v=abilityValues(u),plan=ascensionProgress(p,u.id);return <div className="sr40-detail" style={{'--unit-color':m.hex}}><div className="sr40-detail-head"><FollowerIcon type={u.type} xp={u.xp} stars={u.stars}/><div><strong>{nextLabel(u)}</strong><small>{m.role}</small></div><button aria-label="상세 닫기" onClick={()=>{setSelected('');setTargetSlot(null);setPopover('');}}>×</button></div>{u.xp>0&&<small>{translate('기존 성장 보너스',locale)} +{Math.round(legacyFollowerPower(u.xp)*1000)/10}%</small>}<div className="sr40-metrics"><span>위력 <b>{Math.round(v.strength*100)}%</b></span><span>영역 변환 <b>100%</b></span>{(m.id==='homing'||m.a==='homing'||m.b==='homing')&&<span>유도 <b>{v.homingTurnRate.toFixed(2)} rad/s</b></span>}{(m.id==='green'||m.a==='green'||m.b==='green')&&Number.isFinite(v.brakeSlow)&&<span>{t('brakeDetail',{percent:Math.round(v.brakeSlow*100),seconds:v.brakeDuration})}</span>}</div><div className="sr40-actions"><small>{u.stars>=1000?'최대 승천':ascensionLabel('같은 종류 재료 {have}/{need}기',plan)}</small>{btn('승천',()=>ascend(u.id),disabled||!plan.ready)}{p.equipped.includes(u.id)&&btn(t('unequip'),()=>{const i=p.formation.indexOf(u.id);if(i<0)return;closeInventory();removeFromSlot(i,u.id);},disabled)}</div></div>})()}<div className="sr40-section-title"><small>{t('hint')}</small><button type="button" onClick={()=>setSort(sort==='level'?'type':'level')}>{sort==='level'?'승천순':'능력순'} ↕</button></div>{(p.ascensionStones||Object.values(p.xpTickets).some(Boolean))&&<small>기존 경험치권과 승천 코어는 기록에 보존되며 더 이상 사용되지 않습니다.</small>}{message&&<p role="status">{message}</p>}<nav className="sr40-filters">{[['all','전체']].map(([id,n])=><button key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{n}</button>)}</nav><div className="sr40-grid">{ordered.map(v=><div key={v.id} className="sr54-owned" ref={popover===v.id?anchor:null}>{tile(v,selected===v.id,()=>chooseOwned(v.id),null)}{popover===v.id&&!p.equipped.includes(v.id)&&<div className="sr54-slots" role="group" aria-label={t('pick')}><strong>{t('pick')}</strong><div>{activeSlots.map(i=><button key={i} type="button" data-occupied={!!p.formation[i]} aria-label={t('slot',{slot:i+1,unit:label(p.formation[i])})} title={canSetFollowerSlot(p,v.id,i)?label(p.formation[i]):t('duplicate')} disabled={!canSetFollowerSlot(p,v.id,i)} onClick={()=>assign(i,v.id)}>{i+1}</button>)}</div></div>}</div>)}</div>{!ordered.length&&<p>표시할 부하가 없습니다.</p>}</FacilityQuickDialog></>}</div>}
  {hangar&&<div role="tabpanel" hidden={tab!=='slots'} className="sr68-hangar-panel" id={panelId+'-panel-slots'} aria-labelledby={panelId+'-slots'}><SlotLayouts current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
   innerShards={p.slot1Shards||0} outerShards={p.slot2Shards||0}
-  result={drawnSlot} disabled={disabled} onDraw={layer=>{
+  result={drawnSlot} disabled={disabled} onDraw={(layer,batch)=>{
    const current=latest.current;if(current.disabled)return;
-   const result=drawRingLayout(current.value.growth,Math.random,Date.now(),layer);
-   if(result.id){current.onChange({...current.value,growth:result.growth});setDrawnSlot({id:result.id,layer});}
+   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),layer);
+   if(result.ids.length){current.onChange({...current.value,growth:result.growth});setDrawnSlot(previous=>({...previous,[layer]:result.ids}));}
  }} onExchange={(direction,count)=>{
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:exchangeSlotShards(current.value.growth,direction,count,Date.now())});
  }} onDismantle={dismantle} onUpgrade={(id,copy,level,layer)=>{

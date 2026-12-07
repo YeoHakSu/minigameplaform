@@ -3,7 +3,13 @@ import SpaceMusic from './games/star-breaker/core/SpaceMusic.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
 const chords=[[45,52,55,60],[41,48,52,55],[48,55,59,64],[43,50,57,62]];
+// A separate mix gain keeps the existing player volume and the combat score unchanged.
+export const menuMusicGain=volume=>.42*Math.min(1,Math.max(0,Number(volume)||0));
 class MenuMusic extends SpaceMusic {
+ setVolume(volume){
+  this.volume=volume;
+  this.master.gain.setTargetAtTime(menuMusicGain(volume),this.ctx.currentTime,.08);
+ }
  schedule(){
   if(!this.running||this.ctx.state!=='running')return;
   const now=this.ctx.currentTime;

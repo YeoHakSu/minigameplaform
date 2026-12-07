@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {betaWallet,patchBetaWallet,resetBetaDungeonAttempts} from '../src/games/star-breaker/core/betaToolsV76.js';
-import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {growthDay,dungeonTierOptions} from '../src/games/star-breaker/core/growthV31.js';
-import {LAB_TECHS,labTechLevel,maxBetaLabResearch,readLabSchedule,scheduleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {normalizeCampaign,bonuses} from '../src/games/star-breaker/core/campaignV30.js';
+import {growthDay,dungeonTierOptions,relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
+import {LAB_TECHS,labTechLevel,maxBetaLabResearch,readLabSchedule,resetBetaLabResearch,scheduleLabResearch,labBattleUpgradeCap,labStartingGold} from '../src/games/star-breaker/core/labV50.js';
+import {labSpeedTier} from '../src/games/star-breaker/core/upgradeCapV61.js';
+import {storageHours} from '../src/games/star-breaker/core/economyV36.js';
 import {simulateArena} from '../src/arenaSimulationV72.js';
 test('beta wallet clamps each amount without changing regular accounts',()=>{
  const regular=normalizeCampaign({growth:{coins:15}});
@@ -52,4 +54,43 @@ test('beta max research applies every individual cap and clears both jobs withou
  assert.equal(next.growth.dungeonResearchMs,71);
  assert.equal(next.production.gold,now-8*3600000);
  assert.equal(readLabSchedule(beta).active?.id,'storage');
+});
+
+test('beta reset drops actual legacy effects and pending research without spending, refunding or claiming anything',()=>{
+ const now=Date.now(),job={id:'storage',level:21,paid:8,durationMs:60_000,endsAt:now+60_000};
+ const gear=Array.from({length:13},(_,n)=>({id:'retained-'+n,key:'freeze',quality:90-n,stars:0}));
+ const profile=normalizeCampaign({
+  clear:[10,20,30],xp:123,growth:{
+   coins:25,relicTickets:111,equipmentGachaV65:true,slot1Shards:31,slot2Shards:32,slotGachaV65:true,followerEggShards:33,
+   relicLab:{designV77:true,capacity:29,duration:10,earnedV76:{capacity:20,drawCooldown:20,quality:20,sale:60}},
+   partsV48:true,partInventory:[gear],partEquipped:[gear[0].id],partDrawPromotion:2,
+   dungeonResearchMs:14_000,dungeonStartGoldQueue:[40],followers:[{type:'homing',id:'beta-unit'}]},
+  storageLevel:20,labEffectsV77:{stats:{damage:18,maxHp:23,attackSpeed:4},storage:20},
+  permanent:{damage:10,maxHp:10},production:{gold:now-10_000,relic:now-5_000},
+  labV50:{speedResearchV77:true,legacyStageSpeedMask:7,battleSpeed:3,speedResearch:20,upgradeCap:20,startGold:20,time:20,active:job,queued:{id:'storage',level:22,paid:5,durationMs:60_000}}
+ });
+ assert.equal(resetBetaLabResearch(profile),profile);
+ const beta={...profile,betaV76:{crystals:108,startingGold:200}};
+ const next=normalizeCampaign(resetBetaLabResearch(beta));
+ for (const tech of LAB_TECHS) assert.equal(labTechLevel(next,tech.id),0,tech.id);
+ assert.deepEqual(bonuses(next),bonuses(normalizeCampaign()));
+ assert.equal(labBattleUpgradeCap(next),10);
+ assert.equal(labStartingGold(next),0);
+ assert.equal(labSpeedTier(next.labV50),0);
+ assert.equal(next.labV50.legacyStageSpeedMask,0);
+ assert.equal(storageHours(next),8);
+ assert.deepEqual(relicLabEffects(next.growth.relicLab),relicLabEffects());
+ assert.deepEqual(betaWallet(next),betaWallet(beta));
+ assert.deepEqual(next.production,beta.production);
+ assert.deepEqual(next.growth.partInventory[0],gear);
+ assert.deepEqual(next.growth.partEquipped,beta.growth.partEquipped);
+ assert.deepEqual(next.growth.followers,beta.growth.followers);
+ assert.deepEqual(next.growth.dungeonStartGoldQueue,[40]);
+ assert.equal(next.growth.dungeonResearchMs,14_000);
+ assert.deepEqual(next.clear,beta.clear);
+ assert.equal(next.xp,beta.xp);
+ assert.equal(readLabSchedule(next).active,null);
+ assert.equal(readLabSchedule(next).queued,null);
+ assert.equal(readLabSchedule(beta).active?.paid,8);
+ assert.equal(readLabSchedule(beta).queued?.paid,5);
 });

@@ -16,4 +16,6 @@
 .sr76-beta-fields label{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .sr76-beta-fields input,.sr76-beta-fields .sr78-promotion-select{width:9ch;min-height:2.5rem;border:1px solid #587494;border-radius:.45rem;background:#102236;color:#ecf7ff;text-align:right;padding:.35rem}
 .sr76-beta-modal button{min-height:2.75rem}
+.sr79-beta-research-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.v20-modal .sr79-beta-research-reset{background:#562d3b;border:1px solid #ad687b;color:#ffe5ec}
 .sr76-beta-marker{color:#ffd395;font-weight:800;letter-spacing:.05em}

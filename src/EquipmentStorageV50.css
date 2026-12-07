@@ -286,3 +286,11 @@
 .sr78-gear-summary-rows li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 8px;border-left:2px solid var(--effect-accent);border-radius:4px;background:#172740;font-size:12px}
 .sr78-gear-summary-rows strong{color:var(--effect-accent);font-variant-numeric:tabular-nums}
 .sr78-gear-summary-rows small{grid-column:1/-1;color:#becfe1}
+
+/* V79: secondary effect and its quality are distinct; preserve compact grid. */
+.sr66-gear-result-number+.sr66-gear-result-quality{opacity:.87}
+.sr79-gear-second{min-width:0;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;line-height:1.05;width:100%;border-top:1px solid #9bb5d02b;padding-top:2px}
+.sr51-equipment .sr66-gear-result[data-options="2"]{gap:1px}
+.sr51-equipment .sr66-gear-result[data-options="2"] .sr66-gear-result-number{font-size:clamp(10px,3vw,15px);line-height:1.05}
+.sr79-gear-view{background:#243b57;color:#e8f2ff;border:1px solid #6787ab;border-radius:6px;padding:4px 6px;font-size:9px;font-weight:750;min-height:25px}
+.sr79-promotion .sr54-equipment-confirm-actions>button:last-child{background:#623447;border-color:#d68fa2;color:#fff0f5}

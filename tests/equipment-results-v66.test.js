@@ -19,8 +19,8 @@ test('draw retains individual duplicate rolls in order and identifies versions a
 test('freeze shows actual root duration and tier-correct on-hit chance, not quality',()=>{
  const rolled=gearResultOptions({slot:0,key:'freeze',quality:96})[0];
  const tier2=gearResultOptions({id:'x',key:'freeze',quality:96,stars:1})[0];
- assert.deepEqual(rolled,{key:'freeze',tier:1,value:2.88});
- assert.deepEqual(tier2,{key:'freeze',tier:2,value:4.32});
+ assert.deepEqual(rolled,{key:'freeze',tier:1,quality:96,value:2.88});
+ assert.deepEqual(tier2,{key:'freeze',tier:2,quality:96,value:4.32});
  assert.equal(gearMetric(rolled).number,'2.88%');
  assert.match(gearMetric(rolled).full,/−100%.*1초.*0.3초/);
 });

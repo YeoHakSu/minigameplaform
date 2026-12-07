@@ -49,7 +49,11 @@ export function equipmentDrawProgress(raw){
 }
 export function promoteEquipmentDraw(raw,expectedRank,now=Date.now()){
  const p=normalizeGrowth(raw,now),progress=equipmentDrawProgress(p);
- if(expectedRank===progress.rank+1&&progress.canPromote)p.partDrawPromotion=expectedRank;
+ if(expectedRank===progress.rank+1&&progress.canPromote){
+  p.partDrawPromotion=expectedRank;
+  p.partInventory=Array.from({length:8},()=>[]);
+  p.partEquipped=Array(8).fill(null);
+ }
  return p;
 }
 // Preserve the sale protection on pre-existing manually promoted items.
@@ -66,8 +70,12 @@ function secondaryOption(item){
 export function equipmentOptions(item){
  if(!item||!optionKeys.includes(item.key)||typeof item.id!=='string')return [];
  const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX),quality=cap(item.quality,100);
- const option=(key,tier)=>({key,tier,value:OPTION_RANGES[key][0]*quality*EQUIPMENT_TIER_MULTIPLIERS[tier]/100});
- return [option(item.key,stars>=1?2:1),...(stars>=2?[option(secondaryOption(item),stars>=3?2:1)]:[])];
+ const option=(key,tier,quality)=>({key,tier,quality,value:OPTION_RANGES[key][0]*quality*EQUIPMENT_TIER_MULTIPLIERS[tier]/100});
+ return [option(item.key,stars>=1?2:1,quality),...(stars>=2?[option(secondaryOption(item),stars>=3?2:1,cap(item.secondaryQuality??quality,100))]:[])];
+}
+export function equipmentAverageQuality(item){
+ const primary=cap(item?.quality,100);
+ return cap(item?.stars,EQUIPMENT_ASCENSION_MAX)>=2?(primary+cap(item.secondaryQuality??primary,100))/2:primary;
 }
 export function equipmentEquippedSummary(raw){
  const totals=partTotals(raw);
@@ -104,13 +112,15 @@ export function relicLabEffects(raw){
  };
 }
 export function normalizeParts(raw){
- const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
+ const p=raw||{},lab=normalizeRelicLab(p.relicLab);
+ // Reducing research capacity must not delete gear already owned.
+ const historicalSafeCapacity=10+RELIC_LAB.find(([key])=>key==='capacity')[2];
  let refund=0,serial=nat(p.partSerial);
  const parts=Array.from({length:8},()=>[]),equipped=Array(8).fill(null);
  if(p.partsV48){
   const seen=new Set();
-  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:cap(item.quality,100),stars,...(stars&&item.drawRank===true?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption(item)}:{})});}
-   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(protectsPart(b))-Number(protectsPart(a))||b.quality-a.quality);parts[i]=parts[i].slice(0,limit);equipped[i]=active?.id||null;
+  for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:cap(item.quality,100),stars,...(stars&&item.drawRank===true?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption(item),...(item.secondaryQuality==null?{}:{secondaryQuality:cap(item.secondaryQuality,100)})}:{})});}
+   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(protectsPart(b))-Number(protectsPart(a))||b.quality-a.quality);parts[i]=parts[i].slice(0,historicalSafeCapacity);equipped[i]=active?.id||null;
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
@@ -152,18 +162,19 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,Math.floor(p.relicTickets/GACHA_COST),nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
  if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
+ const rollQuality=()=>lab.quality+Math.floor((101-lab.quality)*roll()**3);
  const draw=()=>{
-  const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*optionKeys.length)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3);
+  const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*optionKeys.length)],quality=rollQuality();
   const id='r48-'+(++p.partSerial),stars=p.partDrawPromotion;
-  const item={id,key,quality,stars,...(stars?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption({id,key})}:{})};
+  const item={id,key,quality,stars,...(stars?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption({id,key}),secondaryQuality:rollQuality()}:{})};
   summary.received++;
   p.partDiscoveries=[...new Set([...p.partDiscoveries,key,...(item.secondaryKey?[item.secondaryKey]:[])])];
   p.partBestQuality=Math.max(p.partBestQuality,quality);
   summary.last={slot,key,quality,value:equipmentOptions(item)[0].value};
   summary.items.push({...item,slot});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
-  const items=p.partInventory[slot];items.push(item);
-  if(items.length>lab.capacity){
+  const items=p.partInventory[slot],capacity=Math.max(lab.capacity,items.length);items.push(item);
+  if(items.length>capacity){
    const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!protectsPart(v)).sort((a,b)=>a.quality-b.quality||a.stars-b.stars||b.id.localeCompare(a.id))[0];
    // A new roll is always eligible, even in a locker full of protected gear.
    p.partInventory[slot]=items.filter(v=>v.id!==low.id);
@@ -275,21 +286,35 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),ring=0){
  levels[key]=level+1;p.coins-=cost;
  return p;
 }
-export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
+export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,5,10]);
+export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0){
  const p=normalizeGrowth(raw,now),fields=slotFields(ring);
- if(!fields||p[fields[2]]<GACHA_COST)return {growth:p,id:null};
- const id=rollSlotLayout(random);
- if(p[fields[0]][id]>=999999)return {growth:p,id:null};
- p[fields[2]]-=GACHA_COST;p[fields[0]][id]++;
- return {growth:p,id};
+ if(!fields||!FOLLOWER_DRAW_COUNTS.includes(count)||p[fields[2]]<GACHA_COST*count)return {growth:p,ids:[]};
+ const ids=Array.from({length:count},()=>rollSlotLayout(random)),added={};
+ for(const id of ids){
+  added[id]=(added[id]||0)+1;
+  if(p[fields[0]][id]+added[id]>999999)return {growth:p,ids:[]};
+ }
+ p[fields[2]]-=GACHA_COST*count;
+ for(const [id,n] of Object.entries(added))p[fields[0]][id]+=n;
+ return {growth:p,ids};
+}
+export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
+ const {growth,ids}=drawRingLayouts(raw,1,random,now,ring);return {growth,id:ids[0]??null};
 }
 export function drawFollowerSlot(raw,now=Date.now(),random=Math.random){return drawRingLayout(raw,random,now,0);}
+export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now()){
+ const p=normalizeGrowth(raw,now),items=[];
+ if(!FOLLOWER_DRAW_COUNTS.includes(count)||p.followerEggShards<GACHA_COST*count)return {growth:p,items};
+ for(let i=0;i<count;i++){
+  const received=BASIC[Math.min(BASIC.length-1,Math.max(0,Math.floor((Number(random())||0)*BASIC.length)))].id;
+  addFollower(p,received);items.push({id:p.followers.at(-1).id,received});
+ }
+ p.followerEggShards-=GACHA_COST*count;p.followerRecruited+=count;
+ return {growth:p,items};
+}
 export function drawFollowerEgg(raw,random=Math.random,now=Date.now()){
- const p=normalizeGrowth(raw,now);
- if(p.followerEggShards<GACHA_COST)return {growth:p,id:null};
- const type=BASIC[Math.min(BASIC.length-1,Math.max(0,Math.floor((Number(random())||0)*BASIC.length)))].id;
- const id=addFollower(p,type);p.followerEggShards-=GACHA_COST;p.followerRecruited++;
- return {growth:p,id,received:type};
+ const {growth,items}=drawFollowerEggs(raw,1,random,now);return {growth,...(items[0]||{id:null})};
 }
 export function exchangeSlotShards(raw,direction,count=1,now=Date.now()){
  const p=normalizeGrowth(raw,now);

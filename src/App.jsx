@@ -11,7 +11,7 @@ import EntryV34 from './EntryV34.jsx';
 import {applyBattleProgress,dungeonAllowed} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
 import {STAGE_COUNT,unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
-import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch} from './games/star-breaker/core/labV50.js';
+import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch,resetBetaLabResearch} from './games/star-breaker/core/labV50.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards,claimAchievementRewards,syncAccountAchievements} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -66,6 +66,13 @@ export default function App() {
     const campaign=normalizeCampaign(source.campaign);
     const {researchPoints:retiredPoints,...betaWalletSave}=campaign.betaV76||{};
     saveBeta({...source,campaign:transform({...campaign,betaV76:{crystals:0,startingGold:0,...betaWalletSave}})});
+  };
+  const confirmBetaResearch=(title,message,label,update)=>{
+    const key=betaKey();if(!betaRef.current)return;
+    askGameConfirm(title,message,()=>{
+      const current=betaRef.current;
+      if(current&&key===betaKey())saveBeta({...current,campaign:update(current.campaign)});
+    },label);
   };
   const leaveBeta=()=>{betaRef.current=null;profileRef.current=regularRef.current;setBetaProfile(null);setReturnToDungeons(false);};
   const persist=(id,snapshot,stats)=>{if(!id||stats.campaign?.betaV76)return Promise.resolve();const localOk=localWrite('star-rush-account-'+id,{snapshot,profile:stats,updatedAt:Date.now()});const payload={user_id:id,snapshot,profile:stats,updated_at:new Date().toISOString()};queue.current=queue.current.catch(()=>{}).then(async()=>{if(userRef.current!==id)return;const {error}=await cloud.from('star_rush_saves').upsert(payload,{onConflict:'user_id'});if(error){const failure=new Error(error.message);failure.localSaved=localOk;throw failure;}});return queue.current;};
@@ -194,7 +201,7 @@ export default function App() {
 
       {appExitOpen&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm"><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&!loginOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,enter:()=>enterBeta(),leave:leaveBeta,maxResearch:()=>{const key=betaKey();if(!betaRef.current)return;askGameConfirm('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.',()=>{const current=betaRef.current;if(current&&key===betaKey())saveBeta({...current,campaign:maxBetaLabResearch(current.campaign)});},'만렙 적용');},apply:values=>{const current=betaRef.current;if(current)saveBeta({...current,campaign:patchBetaWallet(current.campaign,values)});}}:null} home={{signedIn:Boolean(session),authReady,saveStatus:betaProfile?'베타 저장 사용 중 · 이 기기에만 저장됩니다.':saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V78 · 무료 플레이'}} resetDisabled={!authReady} onReset={betaProfile?undefined:()=>{setSettingsOpen(false);askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화");}}/>}
+      {settingsOpen&&!loginOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,enter:()=>enterBeta(),leave:leaveBeta,maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),resetResearch:()=>confirmBetaResearch('모든 연구 초기화','베타 저장의 모든 연구가 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),apply:values=>{const current=betaRef.current;if(current)saveBeta({...current,campaign:patchBetaWallet(current.campaign,values)});}}:null} home={{signedIn:Boolean(session),authReady,saveStatus:betaProfile?'베타 저장 사용 중 · 이 기기에만 저장됩니다.':saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V79 · 무료 플레이'}} resetDisabled={!authReady} onReset={betaProfile?undefined:()=>{setSettingsOpen(false);askGameConfirm("게임 초기화","모든 저장 기록과 성장 상태가 삭제됩니다. 복구할 수 없습니다.",resetFromStart,"초기화");}}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements profile={profile} ids={profile.achievements||[]} claimed={profile.achievementClaimed||[]} onClaim={claimAchievement} onClose={()=>setShowAchievements(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} growth={profile.campaign?.growth} locale={locale}/>}

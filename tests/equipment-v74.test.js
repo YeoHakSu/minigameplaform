@@ -36,7 +36,10 @@ test('all draw results count toward unlocking promotion; the current tier change
   assert.equal(promoteEquipmentDraw(after,rank+1,now).partDrawPromotion,rank-1);
   const promoted=promoteEquipmentDraw(after,rank,now);
   assert.equal(promoted.partDrawPromotion,rank);
-  assert.equal(promoted.partInventory[0][0].stars,0);
+  assert.ok(promoted.partInventory.every(items=>items.length===0));
+  assert.ok(promoted.partEquipped.every(id=>id===null));
+  assert.equal(promoted.relicTickets,after.relicTickets);
+  assert.equal(promoted.partDraws,after.partDraws);
   const later=drawParts(promoted,1,now+3000,()=>0);
   assert.deepEqual(later.lastPartDraw.items.map(r=>r.stars),[rank,rank]);
  }

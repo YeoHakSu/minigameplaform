@@ -1,3 +1,4 @@
+import {FollowerBulkControls,FollowerBulkResult} from './FollowerBulkDrawV79.jsx';
 import React,{useState} from 'react';
 import {localized,translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
@@ -34,10 +35,10 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false}){
  </svg>;
 }
 function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,innerShards,outerShards,gold,result,onEquip,onUpgrade,onDraw,onExchange,onDismantle,disabled,drawCost=GACHA_COST}){
- const [layer,setLayer]=useState(0),[inventoryOpen,setInventoryOpen]=useState(false),[copiesPicked,setCopiesPicked]=useState({}),[exchangeOpen,setExchangeOpen]=useState(false),[exchangeCount,setExchangeCount]=useState(1);
+ const [layer,setLayer]=useState(0),[ringBatches,setRingBatches]=useState([1,1]),[inventoryOpen,setInventoryOpen]=useState(false),[copiesPicked,setCopiesPicked]=useState({}),[exchangeOpen,setExchangeOpen]=useState(false),[exchangeCount,setExchangeCount]=useState(1);
  const inventory=(layer?outerStock:stock)||{}, itemLevels=(layer?outerLevels:levels)||{};
  const owned=SLOT_LAYOUTS.filter(item=>inventory[item.id]>0).sort((a,b)=>slotCoverage(b)-slotCoverage(a));
- const drawn=result?.layer===layer&&getSlotLayout(result.id), balance=layer?outerShards:innerShards;
+ const drawn=result?.[layer], balance=layer?outerShards:innerShards,batch=ringBatches[layer],totalCost=batch*drawCost;
  const t=(key)=>translate(key,locale), quantity=Number(exchangeCount), valid=Number.isSafeInteger(quantity)&&quantity>=1;
  return <section className="sr56-slot-menu" aria-label={t('부하 슬롯')}>
   <div className="sr72-ring-picker"><small>{t('장착할 영역')}</small><div className="sr57-ring-options" role="group" aria-label={t('장착할 영역')}>
@@ -45,11 +46,10 @@ function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,
   </div></div>
   {layer!==null&&<>
   <div className="sr56-slot-intro sr65-draw-panel" data-shard-ring={layer}>
-   <div><strong>{t(layer?'2번 슬롯 조각':'1번 슬롯 조각')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
-    <progress aria-label={t(layer?'2번 슬롯 조각':'1번 슬롯 조각')} max={drawCost} value={Math.min(drawCost,balance)}/>
-    <small>{balance>=drawCost?t('지금 뽑을 수 있습니다.'):t('1회 뽑기까지 {count}개').replace('{count}',(drawCost-balance).toLocaleString(locale))} · {t('일일 던전 보상')}</small>
-    <button type="button" data-slot-draw disabled={disabled||balance<drawCost} onClick={()=>onDraw(layer)}>{t('부하 슬롯 뽑기 · 조각 {count}개').replace('{count}',drawCost)}</button>
-    {drawn&&<div role="status" className="sr57-slot-result"><strong>{t(drawn.name)}</strong><b style={{color:slotGrade(drawn).color}}>{t(slotGrade(drawn).name)}</b></div>}
+   <div><strong>{t(layer?'2번 슬롯 조각':'1번 슬롯 조각')}</strong><b>{balance.toLocaleString(locale)} / {totalCost.toLocaleString(locale)}</b></div>
+    <FollowerBulkControls locale={locale} balance={balance} price={drawCost} count={batch} onCount={n=>setRingBatches(values=>values.map((v,i)=>i===layer?n:v))} disabled={disabled}/>
+    <button type="button" data-slot-draw disabled={disabled||balance<totalCost} onClick={()=>onDraw(layer,batch)}>{t('부하 슬롯 뽑기 · 조각 {count}개').replace('{count}',totalCost.toLocaleString(locale))}</button>
+    <FollowerBulkResult ids={drawn} locale={locale} renderItem={id=>{const item=getSlotLayout(id),grade=slotGrade(item);return <><strong style={{color:grade.color}}>{t(item.name)}</strong><small>{t(grade.name)}</small></>;}}/>
   </div>
   <div className="sr72-slot-actions"><button className="sr72-inventory-trigger" type="button" aria-haspopup="dialog" onClick={()=>setExchangeOpen(true)}>{t('영역 조각 교환')} ›</button><button className="sr72-inventory-trigger" type="button" aria-haspopup="dialog" onClick={()=>setInventoryOpen(true)}>{t('보유 슬롯')} <b>{owned.reduce((n,e)=>n+(inventory[e.id]||0),0).toLocaleString(locale)}</b> ›</button></div>
    <FacilityQuickDialog open={exchangeOpen} onClose={()=>setExchangeOpen(false)} title={t('영역 조각 교환')} locale={locale}><div className="sr65-slot-exchange"><label>{t('받을 조각 수')} <input type="number" min="1" step="1" inputMode="numeric" value={exchangeCount} onChange={e=>setExchangeCount(e.target.value)}/></label><div>

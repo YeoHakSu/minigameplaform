@@ -1,5 +1,5 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
-import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX } from './growthV31.js';
+import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
@@ -195,6 +195,27 @@ export function maxBetaLabResearch(raw, now=Date.now()) {
       campaign.growth.relicLab[key]=cap;
     }
   }
+  return campaign;
+}
+// Reset only the isolated beta save. Do not settle, charge, or refund pending
+// jobs: already-applied time credits stay spent and unused credits stay banked.
+export function resetBetaLabResearch(raw) {
+  if (!BETA_TOOLS_ENABLED || !raw?.betaV76) return raw;
+  const campaign=normalizeCampaign(raw);
+  campaign.labV50={
+    time:0,startGold:0,upgradeCap:0,battleSpeed:0,speedResearch:0,
+    legacyStageSpeedMask:0,speedModelV74:true,speedResearchV77:true,
+    active:null,queued:null
+  };
+  for (const [key] of STATS) campaign.permanent[key]=0;
+  campaign.storageLevel=0;
+  campaign.labEffectsV77={
+    stats:Object.fromEntries(Object.keys(campaign.labEffectsV77.stats).map(key=>[key,0])),
+    storage:0
+  };
+  campaign.growth.relicLab=normalizeRelicLab();
+  campaign.research=Object.fromEntries(Object.keys(campaign.research).map(key=>[key,0]));
+  campaign.job=null;
   return campaign;
 }
 export function scheduleLabResearch(raw, id, now = Date.now()) {

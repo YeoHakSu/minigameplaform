@@ -1,4 +1,4 @@
-import {GACHA_COST} from './games/star-breaker/core/growthV31.js';
+import {GACHA_COST,equipmentAverageQuality} from './games/star-breaker/core/growthV31.js';
 
 // A batch is charged only when its delay has fully elapsed. The timer and
 // running flag are intentionally session-only, not part of a save.
@@ -60,6 +60,6 @@ export const availableEquipmentDraws=(fragments,batch)=>Math.max(0,Math.min(batc
 export function sortEquipmentEntries(items,equipped,sort='quality',byName=()=>0){
  return [...items].sort((a,b)=>
   Number(b.id===equipped)-Number(a.id===equipped)||
-  (sort==='name'?byName(a,b):0)||b.quality-a.quality
+  (sort==='name'?byName(a,b)||b.quality-a.quality:equipmentAverageQuality(b)-equipmentAverageQuality(a))
  );
 }

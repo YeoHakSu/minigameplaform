@@ -6,7 +6,7 @@ const labels={
  en:['Gold balance','Star Crystals','Gear key fragments','Follower call chips','Slot 1 fragments','Slot 2 fragments','Extra starting battle gold']
 };
 const ids=['coins','crystals','relicTickets','followerEggShards','slot1Shards','slot2Shards','startingGold'];
-export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch}){
+export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch,onResetResearch}){
  const [changes,setChanges]=useState({}),[saved,setSaved]=useState(false);
  const values={...betaWallet(campaign),...changes};
  const edit=(id,value)=>{setSaved(false);setChanges(previous=>({...previous,[id]:value}));};
@@ -23,7 +23,10 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch}){
     </select>
   </label></div>
   <button type="submit">{locale==='ko'?'재화 적용':'Apply balances'}</button>
-  {onMaxResearch&&<button type="button" onClick={onMaxResearch} disabled={researchMaxed}>{researchMaxed?(locale==='ko'?'모든 연구 만렙 적용됨':'All research maxed'):(locale==='ko'?'모든 연구 만렙으로 설정':'Max out all research')}</button>}
+  {(onMaxResearch||onResetResearch)&&<div className="sr79-beta-research-actions">
+   {onMaxResearch&&<button type="button" onClick={onMaxResearch} disabled={researchMaxed}>{researchMaxed?(locale==='ko'?'모든 연구 만렙 적용됨':'All research maxed'):(locale==='ko'?'모든 연구 만렙으로 설정':'Max out all research')}</button>}
+   {onResetResearch&&<button type="button" className="sr79-beta-research-reset" onClick={onResetResearch}>{locale==='ko'?'모든 연구 초기화':'Reset all research'}</button>}
+  </div>}
   {saved&&<small role="status">{locale==='ko'?'이 기기의 베타 저장에만 적용했습니다.':'Applied to this device’s beta save only.'}</small>}
  </form>;
 }
