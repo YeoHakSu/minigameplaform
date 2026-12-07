@@ -33,8 +33,6 @@ const navigation = parse(`
 장비 뽑기권 {0} · 계정 레벨은 전투력에 영향을 주지 않습니다.|Equipment Tickets: {0} · Account level does not affect combat power.|装備抽選券 {0} · アカウントレベルは戦闘力に影響しません。|装备抽取券 {0} · 账号等级不影响战力。|Boletos de equipo: {0} · El nivel de cuenta no influye en el poder de combate.|Tickets d’équipement : {0} · Le niveau du compte ne change pas la puissance de combat.|Ausrüstungstickets: {0} · Die Kontostufe ändert die Kampfkraft nicht.|Bilhetes de equipamento: {0} · O nível da conta não afeta o poder de combate.
 장비 뽑기권|Equipment Tickets|装備抽選券|装备抽取券|Boletos de equipo|Tickets d’équipement|Ausrüstungstickets|Bilhetes de equipamento
 유물 뽑기권|Equipment Tickets|装備抽選券|装备抽取券|Boletos de equipo|Tickets d’équipement|Ausrüstungstickets|Bilhetes de equipamento
-연구 포인트|Research Points|研究ポイント|研究点数|Puntos de investigación|Points de recherche|Forschungspunkte|Pontos de pesquisa
-보유 연구 포인트|Available Research Points|所持研究ポイント|可用研究点数|Puntos de investigación disponibles|Points de recherche disponibles|Verfügbare Forschungspunkte|Pontos de pesquisa disponíveis
 기지 생산|Base production|基地生産|基地生产|Producción de la base|Production de la base|Basisproduktion|Produção da base
 1분당 1장 · 24시간 보관|1 ticket per minute · 24-hour storage|毎分1枚 · 最大24時間貯蓄|每分钟1张 · 最多储存24小时|1 boleto por minuto · 24 h de almacenamiento|1 ticket par minute · stockage de 24 h|1 Ticket pro Minute · 24 Std. Lagerung|1 bilhete por minuto · armazenamento de 24 h
 {0}시간 {1}분 / {2}시간|{0} h {1} min / {2} h|{0}時間{1}分 / {2}時間|{0}小时{1}分钟 / {2}小时|{0} h {1} min / {2} h|{0} h {1} min / {2} h|{0} Std. {1} Min. / {2} Std.|{0} h {1} min / {2} h

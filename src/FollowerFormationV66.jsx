@@ -56,7 +56,7 @@ export function FollowerSlotRows({growth,locale,selected,onSelect}){
   {rings.map((arcs,layer)=>{
    const layout=getSlotLayout(growth.ringLayouts[layer]);
    return <section className="sr66-ring-card" key={layer}>
-    <header><strong>{tr(layer?'바깥쪽 2번 영역':'안쪽 1번 영역')}</strong><small>{layout?tr(layout.name)+' · '+t('cells',{n:slotCoverage(layout)}):tr('2번 영역 잠김')}</small></header>
+    <header><strong>{tr(layer?'바깥쪽 2번 영역':'안쪽 1번 영역')}</strong><small>{layout?tr(layout.name)+' · '+t('cells',{n:slotCoverage(layout)}):tr('빈 슬롯')}</small></header>
     {arcs.length>0&&<div className="sr66-ring-units">{arcs.map(({slot,start,length})=>{
      const unit=unitAt(slot);return <button type="button" key={slot} aria-pressed={selected===slot} data-layout-slot-button={slot+1}
       data-sector-state={unit?'equipped':'empty'} style={{'--sector':slotLayoutColor(slot)}} onClick={()=>onSelect(slot)}>

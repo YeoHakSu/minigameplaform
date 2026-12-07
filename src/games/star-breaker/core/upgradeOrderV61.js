@@ -1,5 +1,6 @@
 import {BATTLE_UPGRADE_BASE_CAP,LAB_UPGRADE_CAP_MAX_LEVEL} from './upgradeCapV61.js';
 export const DEFAULT_UPGRADE_ORDER = Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
+export const ALL_UPGRADES = 'all';
 export const UPGRADE_ORDER_STORAGE_KEY = 'super-rush-v61-upgrade-order';
 export const UPGRADE_PLAN_STORAGE_KEY = 'super-rush-v63-upgrade-plan';
 export const MAX_UPGRADE_PLAN_STEPS = 20;
@@ -28,7 +29,7 @@ export function nextPriorityUpgrade(items, raw, gold) {
 }
 
 export function normalizeUpgradePlan(raw) {
-  return (Array.isArray(raw) ? raw : []).filter(step=>DEFAULT_UPGRADE_ORDER.includes(step?.id)&&
+  return (Array.isArray(raw) ? raw : []).filter(step=>(step?.id===ALL_UPGRADES||DEFAULT_UPGRADE_ORDER.includes(step?.id))&&
     Number.isInteger(step.target)&&step.target>=1&&step.target<=MAX_UPGRADE_TARGET).slice(0,MAX_UPGRADE_PLAN_STEPS)
     .map(({id,target})=>({id,target}));
 }
@@ -46,6 +47,22 @@ export function readUpgradePlan(storage) {
 export function upgradePlanDecision(plan,items,gold) {
   const byId=new Map(items.map(item=>[item.id,item])),skipped=[];
   for(const [index,step] of plan.entries()){
+    if(step.id===ALL_UPGRADES){
+      const eligible=[];
+      for(const id of DEFAULT_UPGRADE_ORDER){
+        const item=byId.get(id);
+        if(item?.level>=step.target)continue;
+        if(!item||item.locked||item.capped||step.target>item.max){
+          skipped.push({index,id,target:step.target,max:item?.max});
+          continue;
+        }
+        eligible.push(item);
+      }
+      if(!eligible.length)continue;
+      const lowest=(best,item)=>!best||item.level<best.level?item:best;
+      const affordable=eligible.filter(item=>gold>=item.cost).reduce(lowest,null);
+      return {kind:affordable?'buy':'wait',item:affordable??eligible.reduce(lowest,null),step,index,skipped};
+    }
     const item=byId.get(step.id);
     if(item?.level>=step.target)continue;
     if(!item||item.locked||item.capped||step.target>item.max){

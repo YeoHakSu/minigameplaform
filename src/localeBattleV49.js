@@ -73,8 +73,6 @@ const battleCatalog = `
 스테이지 {0} 클리어|Stage {0} cleared|ステージ{0}クリア|已通关第{0}关|Fase {0} superada|Niveau {0} terminé|Stufe {0} abgeschlossen|Fase {0} concluída
 클리어|Cleared|クリア|已通关|Superado|Terminé|Abgeschlossen|Concluído
 클리어!|Cleared!|クリア！|已通关！|¡Superado!|Terminé !|Abgeschlossen!|Concluído!
-골드 및 연구 포인트 기본 보상 각 {0}개 획득|Base reward: {0} gold and {0} research points earned|基本報酬：ゴールドと研究ポイントを各{0}獲得|获得基础奖励：金币与研究点数各{0}|Recompensa base: {0} de oro y {0} puntos de investigación|Récompense de base : {0} or et {0} points de recherche|Grundbelohnung: je {0} Gold und Forschungspunkte erhalten|Recompensa base: {0} de ouro e {0} pontos de pesquisa
-골드 및 연구 포인트 기본 보상 각 {0}개|Base reward: {0} gold and {0} research points|基本報酬：ゴールドと研究ポイントを各{0}|基础奖励：金币与研究点数各{0}|Recompensa base: {0} de oro y {0} puntos de investigación|Récompense de base : {0} or et {0} points de recherche|Grundbelohnung: je {0} Gold und Forschungspunkte|Recompensa base: {0} de ouro e {0} pontos de pesquisa
 다음 스테이지 ▶|Next stage ▶|次のステージ ▶|下一关 ▶|Siguiente fase ▶|Niveau suivant ▶|Nächste Stufe ▶|Próxima fase ▶
 던전 메뉴로|Dungeon menu|ダンジョンメニューへ|返回地下城菜单|Menú de mazmorras|Menu des donjons|Dungeonmenü|Menu da masmorra
 추가 골드|Bonus gold|追加ゴールド|额外金币|Oro adicional|Or bonus|Bonusgold|Ouro extra

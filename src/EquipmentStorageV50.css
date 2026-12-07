@@ -268,3 +268,21 @@
  .sr51-equipment .sr51-gear-bottom{display:flex;align-items:center;justify-content:center;gap:8px}
  .sr51-equipment .sr51-gear-bottom>.sr55-gear-controls{margin-inline:0}
 }
+
+/* V78: part icons retain their identity; effect color is independent. */
+.sr51-equipment .sr66-gear-result{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--effect-accent,#bdcee3) 11%,#142339),#111d2f 66%);
+ border-color:color-mix(in srgb,var(--effect-accent,#bdcee3) 64%,#31445f);
+}
+.sr51-equipment .sr66-gear-result .sr66-gear-result-number{color:var(--effect-accent,#bdcee3)}
+.sr51-equipment .sr77-gear-owned-card[data-equipped=true]{border-color:#f3f7ff;outline:1px solid #f3f7ff;outline-offset:-3px}
+.sr77-gear-owned-card[data-equipped=true] .sr77-gear-equipped{color:#f3f7ff}
+.sr51-equipment .sr51-gear-slot .sr78-slot-options{display:flex;flex-direction:column;gap:2px;text-align:center;font-size:clamp(8px,2.29vw,10px);word-break:keep-all}
+.sr78-slot-options b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr78-gear-summary-toggle,.sr78-draw-promote{background:#243b57;color:#e8f2ff;border:1px solid #6787ab;border-radius:6px;padding:4px 7px;font:inherit;font-size:10px;font-weight:750}
+.sr78-draw-promote{border-color:#ba93e1;color:#ffecff;background:#49345d}
+.sr78-draw-promote:disabled{opacity:.6}
+.sr78-gear-summary-rows{padding:0;list-style:none;margin:0;display:grid;gap:5px;overflow:auto;max-height:min(57dvh,420px)}
+.sr78-gear-summary-rows li{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:6px 8px;border-left:2px solid var(--effect-accent);border-radius:4px;background:#172740;font-size:12px}
+.sr78-gear-summary-rows strong{color:var(--effect-accent);font-variant-numeric:tabular-nums}
+.sr78-gear-summary-rows small{grid-column:1/-1;color:#becfe1}

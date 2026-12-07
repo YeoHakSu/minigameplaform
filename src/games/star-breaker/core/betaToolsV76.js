@@ -6,14 +6,17 @@ export const BETA_GROWTH_FIELDS=['coins','relicTickets','followerEggShards','slo
 const amount=(value,max)=>Math.min(max,Math.max(0,Number.isFinite(Number(value))?Math.floor(Number(value)):0));
 export function betaWallet(campaign) {
  const fields=Object.fromEntries(BETA_GROWTH_FIELDS.map(id=>[id,amount(campaign?.growth?.[id],BETA_WALLET_LIMIT)]));
- return {...fields,researchPoints:amount(campaign?.betaV76?.researchPoints,BETA_WALLET_LIMIT),
+ return {...fields,partDrawPromotion:amount(campaign?.growth?.partDrawPromotion,3),
   crystals:amount(campaign?.betaV76?.crystals,BETA_WALLET_LIMIT),startingGold:amount(campaign?.betaV76?.startingGold,10000)};
 }
 export function patchBetaWallet(campaign,input) {
  if(!BETA_TOOLS_ENABLED||!campaign?.betaV76)return campaign;
  const merged={...betaWallet(campaign),...input},growth={...campaign.growth};
  for(const id of BETA_GROWTH_FIELDS)growth[id]=amount(merged[id],BETA_WALLET_LIMIT);
- return {...campaign,growth,betaV76:{researchPoints:amount(merged.researchPoints,BETA_WALLET_LIMIT),crystals:amount(merged.crystals,BETA_WALLET_LIMIT),startingGold:amount(merged.startingGold,10000)}};
+ growth.partDrawPromotion=amount(merged.partDrawPromotion,3);
+ const betaV76={...campaign.betaV76,crystals:amount(merged.crystals,BETA_WALLET_LIMIT),startingGold:amount(merged.startingGold,10000)};
+ delete betaV76.researchPoints; // Ignore the retired beta-only test balance without touching legacy paid lab jobs.
+ return {...campaign,growth,betaV76};
 }
 export function resetBetaDungeonAttempts(campaign) {
  if(!BETA_TOOLS_ENABLED||!campaign?.betaV76)return campaign;

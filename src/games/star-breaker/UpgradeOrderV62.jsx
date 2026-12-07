@@ -1,12 +1,27 @@
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import { localized } from '../../i18n.jsx';
 import useAndroidBack from '../../useAndroidBack.js';
-import {DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,normalizeUpgradePlan,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
+import {ALL_UPGRADES,DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,normalizeUpgradePlan,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
 import {UPGRADE_MAX} from './core/betaConfig.js';
 import {AUTO_UPGRADE_PREFERENCE_KEY,readAutoUpgradePreference,writeAutoUpgradePreference} from './core/autoUpgradePreferenceV69.js';
 import './UpgradeOrderV61.css';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
+
+const ALL_UPGRADE_LABEL={
+  ko:'모든 강화',en:'All upgrades',ja:'すべての強化','zh-CN':'全部强化',
+  es:'Todas las mejoras',fr:'Toutes les améliorations',de:'Alle Upgrades',pt:'Todas as melhorias',
+};
+const ALL_UPGRADE_HINT={
+  ko:'모든 강화는 살 수 있는 항목 중 레벨이 낮은 것부터 올립니다.',
+  en:'All upgrades starts with the lowest-level upgrade you can afford.',
+  ja:'すべての強化は、購入できる中で一番レベルが低いものから強化します。',
+  'zh-CN':'全部强化优先升级当前买得起且等级最低的项目。',
+  es:'Todas las mejoras empieza por la mejora de menor nivel que puedas pagar.',
+  fr:'Toutes les améliorations commence par celle au niveau le plus bas que vous pouvez acheter.',
+  de:'Alle Upgrades beginnt mit dem günstig genug verfügbaren Upgrade der niedrigsten Stufe.',
+  pt:'Todas as melhorias começa pela melhoria de menor nível que puder pagar.',
+};
 
 const PLAN_CHANGED='super-rush-upgrade-plan-changed';
 const MODE_CHANGED='super-rush-auto-upgrade-changed';
@@ -40,7 +55,7 @@ export function useUpgradeOrder(){
   return [order,save];
 }
 
-function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
+function UpgradeOrderV62({order,onChange,onClose,maxLevel=10,locale='ko'}){
   const title=useId(),warning=useId(),choiceId=useId(),panel=useRef(null),returnFocus=useRef(null),closeRef=useRef(onClose);
   const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),actions=useRef(null),pendingAppend=useRef(false),focusedPicker=useRef(null);
   const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
@@ -117,7 +132,8 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
     setPickerPosition(null);
     setPicker({index,kind});
   };
-  const capFor=id=>Math.min(maxLevel,UPGRADE_MAX[id]);
+  const labelFor=id=>id===ALL_UPGRADES?(ALL_UPGRADE_LABEL[locale]??ALL_UPGRADE_LABEL.en):LABELS[id];
+  const capFor=id=>id===ALL_UPGRADES?maxLevel:Math.min(maxLevel,UPGRADE_MAX[id]);
   const changeChoice=(index,item)=>{
     const key=picker.kind;
     if(key==='target'&&item>capFor(order[index].id))return;
@@ -128,7 +144,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
   };
   const exceedsLimit=step=>step.target>capFor(step.id);
   const footerLabel=(item,index)=>{
-    const level=picker.kind==='target', value=level?item:LABELS[item];
+    const level=picker.kind==='target', value=level?item:labelFor(item);
     const locked=level&&item>capFor(order[index].id);
     return <button type="button" key={item} aria-pressed={(level?order[index].target:order[index].id)===item}
       data-upgrade-stat={!level?item:undefined} data-over-cap={locked||undefined} disabled={locked}
@@ -145,7 +161,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
     <h2 id={title}>강화 순서 설정</h2>
     <button type="button" className="sr69-auto-upgrade-mode" aria-label="자동 강화" aria-pressed={autoUpgradeEnabled}
       onClick={()=>saveAutoUpgradeEnabled(!autoUpgradeEnabled)}><span>자동 강화</span> <strong>{autoUpgradeEnabled?'ON':'OFF'}</strong></button>
-    <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.</p>
+    <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
     <div className="sr72-order-scroll" ref={scroller}>
       <ol role="list">{order.map((step,index)=>{
         const selecting=kind=>picker?.index===index&&picker.kind===kind;
@@ -153,7 +169,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
           <span className="sr68-step-number">{index+1}.</span>
           <button type="button" className="sr72-order-field" data-upgrade-stat={step.id} aria-label="강화 항목" aria-expanded={selecting('id')}
             aria-controls={selecting('id')?choiceId:undefined}
-            onClick={event=>togglePicker(event,index,'id')}>{LABELS[step.id]} <i aria-hidden="true">▾</i></button>
+            onClick={event=>togglePicker(event,index,'id')}>{labelFor(step.id)} <i aria-hidden="true">▾</i></button>
           <button type="button" className="sr72-order-field" aria-label="목표 레벨" aria-expanded={selecting('target')}
             aria-controls={selecting('target')?choiceId:undefined} data-over-cap={exceedsLimit(step)||undefined}
             aria-describedby={exceedsLimit(step)?warning:undefined}
@@ -166,7 +182,7 @@ function UpgradeOrderV62({order,onChange,onClose,maxLevel=10}){
     {picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
       aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}
       style={pickerPosition??{visibility:'hidden'}}>
-      {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):DEFAULT_UPGRADE_ORDER).map(item=>footerLabel(item,picker.index))}
+      {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):[ALL_UPGRADES,...DEFAULT_UPGRADE_ORDER]).map(item=>footerLabel(item,picker.index))}
     </div>}
     <div className="sr62-order-actions" ref={actions}>
       <button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>

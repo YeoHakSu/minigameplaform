@@ -36,15 +36,24 @@ export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,
 const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
 export const EQUIPMENT_ASCENSION_MAX=3;
 export const EQUIPMENT_DRAW_THRESHOLDS=Object.freeze([100,300,700]);
+const DRAW_PROMOTION_LEVELS=[20,40,60];
 export function equipmentDrawProgress(raw){
  const total=Math.min(Number.MAX_SAFE_INTEGER,nat(raw?.partDraws)+nat(raw?.partExtra));
- const rank=EQUIPMENT_DRAW_THRESHOLDS.filter(threshold=>total>=threshold).length;
- return {total,rank,next:EQUIPMENT_DRAW_THRESHOLDS[rank]??null};
+ const earned=EQUIPMENT_DRAW_THRESHOLDS.filter(threshold=>total>=threshold).length;
+ const rank=cap(raw?.partDrawPromotion,EQUIPMENT_ASCENSION_MAX);
+ const min=EQUIPMENT_DRAW_THRESHOLDS[earned-1]??0, max=EQUIPMENT_DRAW_THRESHOLDS[earned];
+ const from=DRAW_PROMOTION_LEVELS[earned-1]??1, to=DRAW_PROMOTION_LEVELS[earned];
+ const level=to?Math.floor(from+(to-from)*(total-min)/(max-min)):DRAW_PROMOTION_LEVELS.at(-1);
+ const next=EQUIPMENT_DRAW_THRESHOLDS[rank]??null;
+ return {total,rank,earned,level,next,nextLevel:DRAW_PROMOTION_LEVELS[rank]??null,canPromote:rank<earned};
 }
-// Rank won by drawing does not exempt that item from the configured quality
-// cutoff. Explicitly upgrading it does, including all pre-V74 ranked gear.
+export function promoteEquipmentDraw(raw,expectedRank,now=Date.now()){
+ const p=normalizeGrowth(raw,now),progress=equipmentDrawProgress(p);
+ if(expectedRank===progress.rank+1&&progress.canPromote)p.partDrawPromotion=expectedRank;
+ return p;
+}
+// Preserve the sale protection on pre-existing manually promoted items.
 const protectsPart=item=>Boolean(item.stars&&!item.drawRank);
-export const EQUIPMENT_ASCENSION_COST=[100,200,400];
 export const EQUIPMENT_TIER_MULTIPLIERS=[0,1,1.5];
 // Stable per-item option lets players see the guaranteed payoff before spending.
 function secondaryOption(item){
@@ -60,23 +69,12 @@ export function equipmentOptions(item){
  const option=(key,tier)=>({key,tier,value:OPTION_RANGES[key][0]*quality*EQUIPMENT_TIER_MULTIPLIERS[tier]/100});
  return [option(item.key,stars>=1?2:1),...(stars>=2?[option(secondaryOption(item),stars>=3?2:1)]:[])];
 }
-export function equipmentAscensionPreview(item){
- if(!item||!optionKeys.includes(item.key)||typeof item.id!=='string')return null;
- const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);
- return stars>=EQUIPMENT_ASCENSION_MAX?null:{stars:stars+1,cost:EQUIPMENT_ASCENSION_COST[stars],options:equipmentOptions({...item,stars:stars+1})};
-}
-export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
- const p=normalizeGrowth(raw,now),item=Number.isInteger(slot)?p.partInventory[slot]?.find(x=>x.id===id):null;
- const preview=equipmentAscensionPreview(item);
- if(!preview||preview.stars!==expectedStars||p.coins<preview.cost)return p;
- item.stars=preview.stars;
- delete item.drawRank;
- if(preview.stars>=2){
-  item.secondaryKey=preview.options[1].key;
-  p.partDiscoveries=[...new Set([...p.partDiscoveries,item.secondaryKey])];
- }
- p.coins=Math.round((p.coins-preview.cost)*100)/100;
- return p;
+export function equipmentEquippedSummary(raw){
+ const totals=partTotals(raw);
+ const capped=new Set(['execute','freeze','guard','luck','revive','slow']);
+ return PART_OPTIONS.filter(([key])=>totals[key]>0).map(([key])=>({
+   key,value:(capped.has(key)?Math.min(1,totals[key]):totals[key])*100,
+ }));
 }
 
 // Registry ceilings also retain historical values for old-research save migration.
@@ -116,7 +114,8 @@ export function normalizeParts(raw){
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
- return {partsV47:true,partsV48:true,partInventory:parts,partEquipped:equipped,partSerial:serial,partDiscoveries:[...new Set((Array.isArray(p.partDiscoveries)?p.partDiscoveries:[]).filter(k=>optionKeys.includes(k)))],partBestQuality:cap(p.partBestQuality,100),partExtra:nat(p.partExtra),partSalesGold:Math.max(0,Number(p.partSalesGold)||0),fusionsDone:nat(p.fusionsDone),ascensionsDone:nat(p.ascensionsDone),relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,equipmentGachaV65:true,relicTickets:nat(p.relicTickets)*(p.equipmentGachaV65===true?1:GACHA_COST)+refund*GACHA_COST};
+ const previousDrawRank=parts.flat().reduce((highest,item)=>item.drawRank?Math.max(highest,item.stars):highest,0);
+ return {partsV47:true,partsV48:true,partDrawPromotion:cap(p.partDrawPromotion??previousDrawRank,EQUIPMENT_ASCENSION_MAX),partInventory:parts,partEquipped:equipped,partSerial:serial,partDiscoveries:[...new Set((Array.isArray(p.partDiscoveries)?p.partDiscoveries:[]).filter(k=>optionKeys.includes(k)))],partBestQuality:cap(p.partBestQuality,100),partExtra:nat(p.partExtra),partSalesGold:Math.max(0,Number(p.partSalesGold)||0),fusionsDone:nat(p.fusionsDone),ascensionsDone:nat(p.ascensionsDone),relicLab:lab,partAutoSale:!!p.partAutoSale,partSaleQuality:cap(p.partSaleQuality??50,100),partDrawUntil:Math.max(0,Number(p.partDrawUntil)||0),partDraws:nat(p.partDraws),partRecycled:nat(p.partRecycled),partMigrationRefund:nat(p.partMigrationRefund)+refund,equipmentGachaV65:true,relicTickets:nat(p.relicTickets)*(p.equipmentGachaV65===true?1:GACHA_COST)+refund*GACHA_COST};
 }
 export function partTotals(raw){const p=raw?.partsV48?raw:normalizeParts(raw),out=Object.fromEntries(optionKeys.map(k=>[k,0]));for(let i=0;i<8;i++){const item=p.partInventory?.[i]?.find(v=>v.id===p.partEquipped?.[i]);for(const {key,value} of equipmentOptions(item))out[key]+=value/100;}return out;}
 export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
@@ -155,7 +154,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
  const draw=()=>{
   const slot=Math.floor(roll()*8),key=optionKeys[Math.floor(roll()*optionKeys.length)],quality=lab.quality+Math.floor((101-lab.quality)*roll()**3);
-  const id='r48-'+(++p.partSerial),stars=equipmentDrawProgress(p).rank;
+  const id='r48-'+(++p.partSerial),stars=p.partDrawPromotion;
   const item={id,key,quality,stars,...(stars?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption({id,key})}:{})};
   summary.received++;
   p.partDiscoveries=[...new Set([...p.partDiscoveries,key,...(item.secondaryKey?[item.secondaryKey]:[])])];
@@ -260,7 +259,7 @@ export function setFollowerSlot(raw,id,slot,now=Date.now()){
 const slotFields=ring=>ring===1?['outerSlotInventory','outerSlotLevels','slot2Shards']:ring===0?['slotInventory','slotLevels','slot1Shards']:null;
 export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
  const p=normalizeGrowth(raw,now),fields=slotFields(layer);
- if(!fields||layer===1&&!p.slotOuterUnlocked||!getSlotLayout(id))return p;
+ if(!fields||!getSlotLayout(id))return p;
  const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:0);
  if(!Number.isInteger(next)||next<0||next>=p[fields[0]][id])return p;
  p.ringLayouts[layer]=id;p.ringCopies[layer]=next;
@@ -270,7 +269,7 @@ export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
 }
 export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),ring=0){
  const p=normalizeGrowth(raw,now),item=getSlotLayout(id),fields=slotFields(ring);
- if(!fields||ring===1&&!p.slotOuterUnlocked||!item||!Number.isInteger(copy)||copy<0||copy>=p[fields[0]][id])return p;
+ if(!fields||!item||!Number.isInteger(copy)||copy<0||copy>=p[fields[0]][id])return p;
  const levels=p[fields[1]],key=slotCopyKey(id,copy),level=levels[key]||0,cost=slotUpgradeCost(item,level);
  if(level!==expected||level>=10||p.coins<cost)return p;
  levels[key]=level+1;p.coins-=cost;
@@ -278,7 +277,7 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),ring=0){
 }
 export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
  const p=normalizeGrowth(raw,now),fields=slotFields(ring);
- if(!fields||ring===1&&!p.slotOuterUnlocked||p[fields[2]]<GACHA_COST)return {growth:p,id:null};
+ if(!fields||p[fields[2]]<GACHA_COST)return {growth:p,id:null};
  const id=rollSlotLayout(random);
  if(p[fields[0]][id]>=999999)return {growth:p,id:null};
  p[fields[2]]-=GACHA_COST;p[fields[0]][id]++;
@@ -294,14 +293,14 @@ export function drawFollowerEgg(raw,random=Math.random,now=Date.now()){
 }
 export function exchangeSlotShards(raw,direction,count=1,now=Date.now()){
  const p=normalizeGrowth(raw,now);
- if(!p.slotOuterUnlocked||!Number.isSafeInteger(count)||count<1)return p;
+ if(!Number.isSafeInteger(count)||count<1)return p;
  if(direction==='toOuter'&&count<=Math.floor(p.slot1Shards/3)&&p.slot2Shards<=Number.MAX_SAFE_INTEGER-count){p.slot1Shards-=count*3;p.slot2Shards+=count;}
  if(direction==='toInner'&&count<=p.slot2Shards&&p.slot1Shards<=Number.MAX_SAFE_INTEGER-count){p.slot2Shards-=count;p.slot1Shards+=count;}
  return p;
 }
 export function dismantleRingLayout(raw,id,ring=0,now=Date.now(),copy=null){
  const p=normalizeGrowth(raw,now),fields=slotFields(ring);
- if(!fields||ring===1&&!p.slotOuterUnlocked||!getSlotLayout(id))return p;
+ if(!fields||!getSlotLayout(id))return p;
  const inv=p[fields[0]],lv=p[fields[1]],equipped=p.ringLayouts[ring]===id?p.ringCopies[ring]:-1,total=inv[id];
  const index=copy??(equipped===total-1?total-2:total-1);
  if(!Number.isInteger(index)||index<0||index>=total||index===equipped)return p;
@@ -358,7 +357,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
- if(outerUnlocked){p.slotOuterUnlocked=true;p.ringLayouts[1]='starter';p.ringCopies[1]=p.outerSlotInventory.starter;p.outerSlotInventory.starter++;}
+ if(outerUnlocked){p.slotOuterUnlocked=true;if(!p.ringLayouts[1]){p.ringLayouts[1]='starter';p.ringCopies[1]=p.outerSlotInventory.starter;}p.outerSlotInventory.starter++;}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);

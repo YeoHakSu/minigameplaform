@@ -79,7 +79,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       <div className="sr56-dungeon-notice" role="status">
         {clearedSweeps?
           (clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>):
-          <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역과 기본 슬롯 해금':dungeonRewardUsage[info.kind]}</small>}
+          <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역 기본 슬롯 지급':dungeonRewardUsage[info.kind]}</small>}
       </div>
   </article>;
 }

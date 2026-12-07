@@ -19,7 +19,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
   if(betaOpen&&beta)return <div className="v20-overlay" onClick={e=>{if(e.target===e.currentTarget)back();}}>
     <div className="v20-modal sr76-beta-modal" role="dialog" aria-modal="true" aria-label={betaTitle} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();back();}}}>
       <h2>{betaTitle}</h2><p>{b?'일반 저장과 분리됩니다. 실제 결제 및 온라인 랭킹에 반영되지 않습니다.':'Separate from your regular save. Does not affect purchases or online rankings.'}</p>
-      {beta.active?<><BetaWalletV76 campaign={beta.campaign} locale={locale} onApply={beta.apply}/><button type="button" onClick={()=>{beta.leave();back();}}>{b?'베타 종료 · 일반 저장으로':'Exit beta · regular save'}</button></>:
+      {beta.active?<><BetaWalletV76 campaign={beta.campaign} locale={locale} onApply={beta.apply} onMaxResearch={beta.maxResearch}/><button type="button" onClick={()=>{beta.leave();back();}}>{b?'베타 종료 · 일반 저장으로':'Exit beta · regular save'}</button></>:
         <button type="button" onClick={beta.enter}>{b?'별도 베타 저장 열기':'Open separate beta save'}</button>}
       <button type="button" onClick={back}>{b?'설정으로 돌아가기':'Back to settings'}</button>
     </div></div>;

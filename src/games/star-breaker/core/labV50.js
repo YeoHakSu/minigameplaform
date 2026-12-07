@@ -172,6 +172,31 @@ export function settleLabResearch(raw, now = Date.now()) {
   }
   return campaign;
 }
+// An isolated beta-save shortcut. It never spends balances, benefits or
+// unused dungeon credits, and never leaves jobs queued against maxed tracks.
+export function maxBetaLabResearch(raw, now=Date.now()) {
+  if (!BETA_TOOLS_ENABLED || !raw?.betaV76) return raw;
+  const campaign=normalizeCampaign(settleLabResearch(raw,now));
+  const schedule=readLabSchedule(campaign);
+  campaign.labV50={...schedule,active:null,queued:null};
+  campaign.production=productionInfo(campaign,now).marks;
+  for (const tech of LAB_TECHS) {
+    const {id,key,cap}=tech;
+    if (id==='battleSpeed') {
+      campaign.labV50.speedResearch=cap;
+      campaign.labV50.battleSpeed=speedTierForResearch(cap);
+    } else if (id==='time'||id==='startGold'||id==='upgradeCap') {
+      campaign.labV50[id]=cap;
+    } else if (id==='storage') {
+      campaign.storageLevel=cap;
+    } else if (id.startsWith('stat:')) {
+      campaign.permanent[key]=cap;
+    } else {
+      campaign.growth.relicLab[key]=cap;
+    }
+  }
+  return campaign;
+}
 export function scheduleLabResearch(raw, id, now = Date.now()) {
   const settled = settleLabResearch(raw, now);
   const campaign = normalizeCampaign(settled);

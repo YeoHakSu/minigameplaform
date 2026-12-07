@@ -60,9 +60,52 @@
  border-color:#c3f4ff;background:#87d8f5;color:#0c2236;font-weight:850;
  box-shadow:inset 0 0 0 1px #dcf8ff;
 }
-.sr36-stage-grid .sr68-selected-mark,.sr36-stage-grid .sr68-cleared-mark{
+.sr36-stage-grid .sr68-cleared-mark{
  position:absolute;inset-block-start:2px;inset-inline-start:5px;
- font-size:.63rem;font-weight:850;line-height:1;
+ font-size:.65rem;font-weight:850;line-height:1;
 }
-.sr36-stage-grid .sr68-cleared-mark{inset-block-start:auto;inset-block-end:4px;color:#87d6bb;font-size:.51rem;}
+.sr36-stage-grid .sr68-cleared-mark{color:#a1ebcc;}
 .sr36-stage-grid button[aria-pressed="true"] .sr68-cleared-mark{color:#205c53}
+
+/* Fifty tiles on a page; shrink tile height only when vertical room is tight. */
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content {
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.sr36-stage-grid .sr78-stage-lock-mark {
+ position:absolute;
+ inset-block-end:2px;
+ inset-inline-end:3px;
+ color:#b1bccc;
+ pointer-events:none;
+}
+.sr36-stage-grid button:disabled {opacity:.65}
+.sr78-stage-legend-clear {color:#a1ebcc}
+.sr64-stage-legend small {display:inline-flex;align-items:center;gap:3px}
+.sr64-stage-legend .sr78-stage-beta {font-size:clamp(9px,2.8vw,12px)}
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr38-return.sr54-return.sr78-stage-footer {
+ display:grid;
+ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+ gap:6px;
+}
+.sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return.sr78-stage-footer>button {
+ min-width:0;
+ padding-inline:4px;
+ font-size:clamp(10px,3.4vw,14px);
+}
+.sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return.sr78-stage-footer>.sr78-stage-start {
+ background:linear-gradient(180deg,#186f84,#144960);
+ border:1px solid #64d9de;
+ border-radius:8px;
+ color:#edffff;
+ font-weight:800;
+}
+.sr78-stage-start:disabled {opacity:.55}
+.sr78-stage-controls {display:grid;gap:8px}
+@media (orientation:landscape) and (max-height:500px){
+ .sr78-stage-controls {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-header {min-height:38px;padding-block:3px}
+ .sr36-facility-page[data-facility=stage]>.sr68-stage-selection {min-height:28px}
+ .sr78-stage-controls .sr36-stage-jump button {min-height:32px}
+ .sr78-stage-controls .sr36-stage-jump input {padding-block:5px}
+}

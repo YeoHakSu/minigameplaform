@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GACHA_COST,drawParts,equipmentDrawProgress,equipmentOptions,lowQualityEquipmentIds,normalizeGrowth,relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
+import {GACHA_COST,drawParts,equipmentDrawProgress,equipmentOptions,lowQualityEquipmentIds,normalizeGrowth,relicLabEffects,promoteEquipmentDraw} from '../src/games/star-breaker/core/growthV31.js';
 import {createEquipmentDrawLoop} from '../src/equipmentDrawV50.js';
 
 const now=100000;
@@ -17,18 +17,28 @@ test('new draw quality is 0% at Lv.0, rises one point per level and caps at 20%'
  }
 });
 
-test('draw progress includes ordinary, extra and sold gear; thresholds affect subsequent rolls only',()=>{
- for(const [threshold,rank] of [[100,1],[300,2],[700,3]]){
-  const source=profile({partSerial:5,partDraws:threshold-2,partExtra:1,relicLab:{extra:100},partAutoSale:true,partSaleQuality:100,
+test('all draw results count toward unlocking promotion; the current tier changes only through explicit promotion',()=>{
+ for(const [threshold,rank,level] of [[100,1,20],[300,2,40],[700,3,60]]){
+  const source=profile({partDrawPromotion:rank-1,partSerial:5,partDraws:threshold-2,partExtra:1,relicLab:{extra:100},partAutoSale:true,partSaleQuality:100,
     partInventory:[[{id:'old',key:'boss',quality:51,stars:0}]],partEquipped:['old']});
-  assert.deepEqual(equipmentDrawProgress(source),{total:threshold-1,rank:rank-1,next:threshold});
+  assert.equal(equipmentDrawProgress(source).canPromote,false);
+  assert.equal(promoteEquipmentDraw(source,rank,now).partDrawPromotion,rank-1);
   const after=drawParts(source,1,now,()=>0);
   assert.equal(after.lastPartDraw.received,2);
-  assert.deepEqual(after.lastPartDraw.items.map(r=>[r.stars,r.sold]),[[rank-1,true],[rank,true]]);
+  assert.deepEqual(after.lastPartDraw.items.map(r=>[r.stars,r.sold]),[[rank-1,true],[rank-1,true]]);
   assert.equal(after.partInventory[0][0].stars,0);
-  assert.equal(equipmentDrawProgress(normalizeGrowth(after,now+1)).rank,rank);
-  assert.equal(equipmentDrawProgress(after).total,threshold+1);
+  const unlocked=equipmentDrawProgress(normalizeGrowth(after,now+1));
+  assert.equal(unlocked.rank,rank-1);
+  assert.equal(unlocked.level,level);
+  assert.equal(unlocked.canPromote,true);
+  assert.equal(unlocked.total,threshold+1);
   assert.equal(after.relicTickets,source.relicTickets-GACHA_COST);
+  assert.equal(promoteEquipmentDraw(after,rank+1,now).partDrawPromotion,rank-1);
+  const promoted=promoteEquipmentDraw(after,rank,now);
+  assert.equal(promoted.partDrawPromotion,rank);
+  assert.equal(promoted.partInventory[0][0].stars,0);
+  const later=drawParts(promoted,1,now+3000,()=>0);
+  assert.deepEqual(later.lastPartDraw.items.map(r=>r.stars),[rank,rank]);
  }
 });
 
@@ -40,7 +50,7 @@ test('full locker of manually ranked items protects existing gear even if the sl
  assert.deepEqual(p.partInventory[0].map(v=>v.id).sort(),existing.map(v=>v.id).sort());
  assert.equal(p.partEquipped[0],null);
  assert.equal(p.lastPartDraw.items[0].sold,true);
- const promoted=drawParts(profile({partDraws:100}),2,now,()=>.001);
+ const promoted=drawParts(promoteEquipmentDraw(profile({partDraws:100}),1,now),2,now,()=>.001);
  assert.equal(promoted.partInventory[0].length,2);
  assert.deepEqual(lowQualityEquipmentIds({...promoted,partAutoSale:true,partSaleQuality:10},now),['r48-2']);
 });

@@ -59,7 +59,7 @@ function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress
         <DungeonEmblem kind={info.kind} reward size={28}/>
         <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward}/></div>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
-    {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역과 기본 슬롯 해금</strong>}
+    {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역 기본 슬롯 획득</strong>}
     {won&&rewarded&&<small>{dungeonRewardUsage[info.kind]}</small>}
     {!won&&<>
       <p>{failureDetail||failureMessages[failure]||failureMessages.incomplete}</p>

@@ -76,7 +76,7 @@ export function normalizeSlotState(raw={}){
   inventory[inner]=Math.max(1,inventory[inner]);
   outerCopy=0;
  }
- const outer=unlocked?(priorOuter??'starter'):null;
+ const outer=priorOuter??(unlocked?'starter':null);
  if(outer){outerInventory[outer]=Math.max(1,outerInventory[outer]);outerCopy=Math.min(outerCopy,outerInventory[outer]-1);}
  const shards=v=>Number.isSafeInteger(v)&&v>0?v:0;
  return {slotGachaV65:true,ringLayouts:[inner,outer],ringCopies:[innerCopy,outer?outerCopy:0],slotInventory:inventory,outerSlotInventory:outerInventory,slotLevels:levels,outerSlotLevels:outerLevels,

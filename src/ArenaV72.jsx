@@ -94,7 +94,7 @@ function Formation({campaign,label}){
  })}</div></section>;
 }
 
-export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab}){
+export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false}){
  const [board,setBoard]=useState(()=>initialTab==='stage'?'stage':'arena'),[data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
  const request=useRef(false);
  useAndroidBack(110,()=>{
@@ -104,11 +104,12 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
   return true;
  });
  useEffect(()=>{
+  if(practiceOnly){setData(null);setNote('베타 저장은 연습 대결만 가능합니다. 온라인 랭킹에는 반영되지 않습니다.');return;}
   const controller=new AbortController();
   setData(null);setNote('');
   call('leaderboard',{params:{board},signal:controller.signal}).then(d=>{if(!controller.signal.aborted)setData(d);}).catch(e=>{if(!controller.signal.aborted)setNote(e.message);});
   return()=>controller.abort();
- },[board,session?.user?.id,version]);
+ },[board,session?.user?.id,version,practiceOnly]);
  async function task(run){
   if(request.current)return;
   request.current=true;setBusy(true);setNote('');
@@ -133,7 +134,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation campaign={campaign} label="내 현재 배치"/>}</div>
     <div className="sr72-arena-actions"><button onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
    </section>:
-   <><nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>
+   <>{!practiceOnly&&<nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>}
    <section className="sr72-arena-body">
    {board==='arena'?<p>시즌 점수로 브론즈부터 마스터까지 · 최대 30초, 남은 체력 비율로 판정</p>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
    {board==='stage'&&!data?.me&&<p>내 기기 기록 · {new Set((campaign?.clear??[]).filter(n=>Number.isInteger(n)&&n>0)).size}개 클리어</p>}

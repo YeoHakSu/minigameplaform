@@ -161,3 +161,10 @@
 @media(orientation:landscape) and (max-height:470px){
  .sr33-home .sr32-facility[data-facility-tile=arena]{width:21%}
 }
+
+.sr33-home .sr32-facility svg.sr78-hub-draw-ring,.sr32-facility svg.sr78-hub-draw-ring{position:absolute;left:50%;top:0;transform:translateX(-50%);pointer-events:none;overflow:visible}
+.sr78-hub-draw-ring polygon{fill:none;stroke:#f5ccff;stroke-width:3;stroke-dasharray:18 82;stroke-linecap:round;filter:drop-shadow(0 0 4px #e0a0ff);animation:sr78-hub-draw-loop 1.3s linear infinite}
+@keyframes sr78-hub-draw-loop{to{stroke-dashoffset:-100}}
+.sr32-facility .sr78-hub-draw-label{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);white-space:nowrap;font-size:9px;line-height:1;color:#f4e6ff;text-shadow:0 1px 4px #150b2d}
+.sr32-facility[data-draw-state=complete] .sr78-hub-draw-label{color:#a8ffde}
+@media(prefers-reduced-motion:reduce){.sr78-hub-draw-ring polygon{animation:none;stroke-dasharray:none}}

@@ -84,3 +84,4 @@ dialog.sr62-order.sr72-order[open] {
 .sr63-auto-progress[data-upgrade-stat] > span{color:var(--sr-upgrade-tint)}
 
 .sr72-order .sr72-order-choices > button:disabled{opacity:1;cursor:not-allowed;color:#99a5b5;border-color:#465365;background:#283141}
+[data-upgrade-stat=all]{--sr-upgrade-tint:#9af5d1}

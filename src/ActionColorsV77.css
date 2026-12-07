@@ -48,3 +48,21 @@ button.sr77-main-menu-return:focus-visible {outline:2px solid #a7c7ff;outline-of
 }
 .sr66-dungeon-detail > .sr77-dungeon-actions button:disabled {opacity:.52;cursor:default}
 .sr66-dungeon-detail > .sr77-dungeon-actions button:focus-visible {outline:2px solid #9ddfff;outline-offset:1px}
+
+/* Targeting stays distinct from the blue summon and mint upgrade settings. */
+:root {--sr78-boss-priority:#c4a1ff}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr74-home-boss-priority[aria-pressed] > b,
+.sr72-battle-controls.v56-status-grid > button.v43-toggle:not(.v58-auto-summon)[aria-pressed] > b {
+  color:var(--sr78-boss-priority);
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr74-home-boss-priority[aria-pressed=true],
+.sr72-battle-controls.v56-status-grid > button.v43-toggle:not(.v58-auto-summon)[aria-pressed=true] {
+  background:#382453;border-color:var(--sr78-boss-priority);color:#f4eaff;box-shadow:0 0 8px #c4a1ff40;
+}
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order[data-auto-upgrade=off] b,
+.sr72-battle-controls .sr72-auto-upgrade-group button.sr72-auto-upgrade-settings > small {
+  color:#a0dfc9;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr74-home-boss-priority[aria-pressed=true] > b {
+  border-color:#a684d8;
+}

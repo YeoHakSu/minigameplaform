@@ -5,7 +5,7 @@ import {GACHA_COST,SLOT2_DUNGEON_TIER,normalizeGrowth,rewardDungeon,dungeonInfo,
 import {takeBattleSupplies} from '../src/games/star-breaker/core/economyV36.js';
 const now=Date.UTC(2026,11,6,12),save=(raw={})=>normalizeGrowth(raw,now);
 
-test('new profile has only ring 1, and v64 migration never loses paid equipped parts or doubles fragments',()=>{
+test('new profile starts with only a ring-1 item, and v64 migration never loses paid equipped parts or doubles fragments',()=>{
  const fresh=save();
  assert.equal(fresh.slotOuterUnlocked,false);assert.deepEqual(fresh.ringLayouts,['starter',null]);
  assert.deepEqual(activeLayoutSlots(fresh.ringLayouts),[0]);
@@ -19,10 +19,15 @@ test('new profile has only ring 1, and v64 migration never loses paid equipped p
  assert.equal(ringSlotLevel(migrated,0),5);assert.equal(ringSlotLevel(migrated,1),4);
  assert.equal(migrated.slotLevels['full:1'],8);assert.deepEqual(save(migrated),migrated);
 });
-test('tier four first clear opens ring 2, grants starter and both fragments; no premature draws or exchanges',()=>{
+test('outer-ring draw and equip require inventory or fragments only; tier four still grants a starter',()=>{
  const p=save({clears:[0,0,SLOT2_DUNGEON_TIER-1],slot2Shards:90,slotTickets:2});
- assert.equal(drawRingLayout(p,()=>0,now,1).id,null);
- assert.equal(exchangeSlotShards(p,'toOuter',1,now).slot1Shards,100);
+ const early=drawRingLayout(p,()=>.9,now,1);assert.ok(early.id);assert.equal(early.growth.slot2Shards,40);
+ assert.equal(drawRingLayout(early.growth,()=>0,now,1).id,null);
+ const equipped=equipSlotLayout(early.growth,1,early.id,now);
+ assert.equal(save(equipped).ringLayouts[1],early.id);
+ const firstClear=rewardDungeon(equipped,18,'first-after-equip',now);
+ assert.equal(firstClear.growth.ringLayouts[1],early.id);
+ assert.equal(exchangeSlotShards(p,'toOuter',1,now).slot1Shards,97);
  assert.equal(rewardDungeon(p,18,'cannot-sweep',now,true).awarded,false);
  const result=rewardDungeon(p,18,'first4',now);
  assert.equal(result.reward.outerUnlocked,true);assert.equal(result.growth.ringLayouts[1],'starter');

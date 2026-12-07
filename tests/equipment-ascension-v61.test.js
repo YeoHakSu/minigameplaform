@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ascendEquipment,drawParts,equipPart,equipmentAscensionPreview,equipmentOptions,lowQualityEquipmentIds,normalizeGrowth,partTotals,relicEffects,sellLowQualityEquipment} from '../src/games/star-breaker/core/growthV31.js';
+import {drawParts,equipPart,equipmentOptions,lowQualityEquipmentIds,normalizeGrowth,partTotals,relicEffects,sellLowQualityEquipment} from '../src/games/star-breaker/core/growthV31.js';
 import {equipmentAscensionText,equipmentAscensionTextRows} from '../src/equipmentAscensionTextV61.js';
 
 const now=Date.UTC(2026,11,6);
@@ -8,49 +8,24 @@ const create=({coins=700,stars=0,quality=80,extra=[],relicTickets=0}={})=>normal
  partsV48:true,coins,relicTickets,partInventory:[[{id:'r48-1',key:'boss',quality,stars},...extra]],partEquipped:['r48-1'],partSerial:100,
 },now);
 const main=p=>p.partInventory[0].find(x=>x.id==='r48-1');
-const advance=(p,stars)=>ascendEquipment(p,0,'r48-1',stars,now);
-
-test('0 → 3 equipment ascension preserves equipped identity and explicitly previews each tier and option',()=>{
- let p=create();
- assert.equal(relicEffects(p).boss,.096);
- assert.deepEqual(equipmentOptions(main(p)).map(x=>x.tier),[1]);
- for(const [stars,tiers,cost,remaining] of [[1,[2],100,600],[2,[2,1],200,400],[3,[2,2],400,0]]){
-  const before=p,preview=equipmentAscensionPreview(main(before));
-  assert.equal(preview.cost,cost);
-  assert.deepEqual(preview.options.map(x=>x.tier),tiers);
-  p=advance(before,stars);
-  assert.equal(p.coins,remaining);
+test('pre-V78 individually promoted gear keeps its identity, quality and effects in existing saves',()=>{
+ for(const [stars,tiers] of [[0,[1]],[1,[2]],[2,[2,1]],[3,[2,2]]]){
+  const p=create({stars}),saved=normalizeGrowth(JSON.parse(JSON.stringify(p)),now+1);
   assert.equal(main(p).quality,80);
   assert.equal(main(p).stars,stars);
   assert.equal(p.partEquipped[0],'r48-1');
-  assert.deepEqual(equipmentOptions(main(p)),preview.options);
-  assert.notEqual(p, before);
-  assert.equal(main(before).stars,stars-1);
-  const saved=normalizeGrowth(JSON.parse(JSON.stringify(p)),now+1);
+  assert.deepEqual(equipmentOptions(main(p)).map(x=>x.tier),tiers);
   assert.deepEqual(main(saved),main(p));
   assert.deepEqual(partTotals(saved),partTotals(p));
-  for(const option of preview.options)assert.equal(relicEffects(saved)[option.key],option.value/100);
+  for(const option of equipmentOptions(main(p)))assert.equal(relicEffects(saved)[option.key],option.value/100);
+  if(stars>=2)assert.notEqual(main(p).key,main(p).secondaryKey);
  }
- assert.notEqual(main(p).key,main(p).secondaryKey);
- assert.equal(equipmentAscensionPreview(main(p)),null);
- assert.deepEqual(advance(p,4),p);
-});
-
-test('wrong target, stale next step and insufficient gold never spend or upgrade',()=>{
- const p=create({coins:99.99});
- assert.deepEqual(advance(p,1),p);
- const paid=create();
- for(const [slot,id,stars] of [[0,'missing',1],[1,'r48-1',1],[0,'r48-1',2],[-1,'r48-1',1]]){
-  assert.deepEqual(ascendEquipment(paid,slot,id,stars,now),paid);
- }
- const once=advance(paid,1);
- assert.deepEqual(advance(once,1),once);
 });
 
 test('ascended gear survives auto-sell and overflow, while original eligible equipment is sold',()=>{
  const high=Array.from({length:8},(_,i)=>({id:'high-'+i,key:'slayer',quality:90}));
  const extra=[{id:'old-unascended',key:'boss',quality:50},...high];
- let p=advance(create({quality:25,extra,relicTickets:3}),1);
+ let p=create({quality:25,stars:1,extra,relicTickets:3});
  p={...p,partAutoSale:true,partSaleQuality:80};
  assert.deepEqual(lowQualityEquipmentIds(p,now),['old-unascended']);
  const sold=sellLowQualityEquipment(p,['old-unascended'],now);
