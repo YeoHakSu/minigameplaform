@@ -68,7 +68,7 @@
 .sr36-stage-grid button[aria-pressed="true"] .sr68-cleared-mark{color:#205c53}
 
 /* Fifty tiles on a page; shrink tile height only when vertical room is tight. */
-.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content {
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content:has(.sr83-stage-chapters) {
  overflow-y:auto;
  overscroll-behavior:contain;
 }
@@ -108,4 +108,38 @@
  .sr36-facility-page[data-facility=stage]>.sr68-stage-selection {min-height:28px}
  .sr78-stage-controls .sr36-stage-jump button {min-height:32px}
  .sr78-stage-controls .sr36-stage-jump input {padding-block:5px}
+}
+
+.sr78-stage-controls .sr83-stage-pages {
+ display:grid;grid-template-columns:48px minmax(0,1fr) 48px;text-align:center;
+}
+.sr78-stage-controls .sr83-stage-pages button {
+ display:grid;place-items:center;min-width:48px;min-height:48px;padding:0;
+ border-color:#6291b0;background:#244d6c;
+}
+.sr78-stage-controls .sr83-stage-pages button:disabled{opacity:.46}
+.sr78-stage-controls .sr83-stage-pages strong{font-variant-numeric:tabular-nums;font-size:.88rem}
+.sr83-stage-selected-chapter{display:block;color:#c1e6f7;font-size:.72rem}
+.sr83-stage-chapters{display:grid;gap:5px}
+.sr83-stage-chapter {
+ --chapter:#9cdbff;
+ border-inline-start:2px solid var(--chapter);padding-inline-start:5px;min-width:0;
+ background:linear-gradient(90deg,#4167872c,transparent 70%);
+}
+.sr83-stage-chapter[data-theme="1"]{--chapter:#cff09d}
+.sr83-stage-chapter[data-theme="2"]{--chapter:#ffd48f}
+.sr83-stage-chapter[data-theme="3"]{--chapter:#d5b8ff}
+.sr83-stage-chapter[data-theme="4"]{--chapter:#ffb6d3}
+.sr83-stage-chapter h3{font-size:.68rem;line-height:1.15;margin:0 0 2px;color:var(--chapter);font-weight:800}
+@media (max-height:620px){
+ .sr83-stage-chapters{gap:3px}
+ .sr78-stage-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px}
+ .sr78-stage-controls .sr83-stage-pages strong{font-size:.63rem}
+ .sr78-stage-controls .sr83-stage-pages{gap:2px}
+}
+@media (max-height:500px){
+ .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content:has(.sr83-stage-chapters){gap:5px}
+ .sr83-stage-chapters{gap:2px}
+ .sr83-stage-chapter h3{font-size:.62rem;line-height:1;margin-bottom:1px}
+ .sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid button{min-height:31px;height:31px}
 }

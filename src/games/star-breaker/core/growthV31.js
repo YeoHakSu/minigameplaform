@@ -207,6 +207,9 @@ export const CAPTURE_LEVELS=[1,11,31,61];
 export const SHAPES=['triangle','square','pentagon','hexagon'],SHAPE_LABELS=['삼각형','사각형','오각형','육각형'];
 const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n));
 export const SHOP_PRICE=300,TIME_INTERVAL=1800000,TIME_REWARD=10,TIME_CAP=48,SHARD_COST=10;
+export const MAX_FOLLOWER_RANK=2;
+// Previous promotions remain stored and retain their original combat effect.
+export const followerRank=stars=>cap(stars,MAX_FOLLOWER_RANK);
 export const ascensionCost=stars=>100*(cap(stars,1000)+1);
 export const legacyFollowerPower=xp=>(followerLevel(xp)-1)*.008;
 export const xpAt=lv=>Math.max(0,25*(lv-1)*lv),ASCEND_XP=xpAt(100);
@@ -346,12 +349,12 @@ export function ascensionProgress(p,id){
  if(!target)return null;
  const need=ascensionCost(target.stars),eligible=ascensionCandidates(p,target);
  const ids=eligible.sort((a,b)=>a.xp-b.xp||a.id.localeCompare(b.id,'en')).slice(0,need).map(u=>u.id);
- return {need,available:eligible.length,ids,legacy:eligible.slice(0,need).filter(u=>u.xp>0).length,ready:target.stars<1000&&eligible.length>=need};
+ return {need,available:eligible.length,ids,legacy:eligible.slice(0,need).filter(u=>u.xp>0).length,ready:target.stars<MAX_FOLLOWER_RANK&&eligible.length>=need};
 }
 export function hasAscensionReady(p){
  const total=new Map(),assigned=new Set([...p.formation,...p.equipped]);
  for(const u of p.followers)if(!u.stars&&!assigned.has(u.id))total.set(u.type,(total.get(u.type)||0)+1);
- return p.followers.some(u=>u.stars<1000&&(total.get(u.type)||0)-Number(!u.stars&&!assigned.has(u.id))>=ascensionCost(u.stars));
+ return p.followers.some(u=>u.stars<MAX_FOLLOWER_RANK&&(total.get(u.type)||0)-Number(!u.stars&&!assigned.has(u.id))>=ascensionCost(u.stars));
 }
 export function ascendFollower(raw,id,now=Date.now(),expectedIds){
  const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id),progress=ascensionProgress(p,id);

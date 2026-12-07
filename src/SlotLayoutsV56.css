@@ -70,3 +70,11 @@
  .sr56-slot-menu>.sr65-draw-panel{grid-column:2;grid-row:1}
  .sr56-slot-menu>.sr72-slot-actions{grid-column:1/-1;grid-row:2}
 }
+
+.sr72-quick-pane .sr83-owned-layouts{gap:5px;margin-top:5px}
+.sr72-quick-pane .sr83-owned-layouts .sr58-layout-card{gap:2px;padding:4px 5px 5px}
+.sr83-owned-layouts .sr66-layout-compare{gap:3px}
+.sr83-owned-layouts .sr66-layout-compare>div{padding:2px 0}
+.sr83-owned-layouts .sr66-layout-compare .sr56-preview-map{max-width:76px}
+.sr83-owned-layouts .sr58-slot-copies button{min-width:32px;min-height:32px}
+.sr83-owned-layouts .sr58-layout-card>button{min-height:34px}

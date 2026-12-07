@@ -2,10 +2,9 @@
 export const BETA_START_GOLD=1_000_000, BETA_START_SHARDS=0;
 // Temporary public-beta rule; does not enable other test-mode behavior.
 export const PUBLIC_BETA_ALL_SPEEDS=true;
-export const BETA_STARTING_GOLD_CAP=10_000;
 export function normalizeBetaStartingGold(value){
   const n=Number(value);
-  return Number.isFinite(n)?Math.max(0,Math.min(BETA_STARTING_GOLD_CAP,Math.floor(n))):0;
+  return Number.isFinite(n)?Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(n))):0;
 }
 export const AUTO_UPGRADE_INTERVAL=.15/.8;
 export const RECRUIT_BOSS_KILLS=7, AUTO_UPGRADE_BOSS_KILLS=0;

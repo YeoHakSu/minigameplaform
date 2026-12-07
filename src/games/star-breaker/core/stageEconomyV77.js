@@ -28,7 +28,8 @@ export function campaignContactDamage(stage){
  const s=validStage(stage),next=damageAnchors.findIndex(([end])=>s<=end);
  if(next<=0)return {normal:8,boss:25};
  const [start,normal,boss]=damageAnchors[next-1],[end,n,b]=damageAnchors[next],t=(s-start)/(end-start);
- return {normal:normal+(n-normal)*t,boss:boss+(b-boss)*t};
+ const normalDamage=normal+(n-normal)*t,bossDamage=boss+(b-boss)*t;
+ return s<=50?{normal:normalDamage,boss:bossDamage}:{normal:16+(normalDamage-16)*.78,boss:50+(bossDamage-50)*.78};
 }
 const normalGoldAt=(profile,points)=>Math.floor(profile.normalBudget*Math.min(profile.normalPoints,points)/profile.normalPoints);
 const bossGoldAt=(profile,kills)=>Math.floor((profile.target-profile.normalBudget)*Math.min(6,kills)/6);

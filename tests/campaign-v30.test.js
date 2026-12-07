@@ -43,7 +43,26 @@ test('V51 main menu retains V46 clipped two-tone follower presentation',()=>{for
 import {parallelSpacing} from '../src/games/star-breaker/core/combatModules.js';
 import {predictBossIntercept,fitBossOrbit} from '../src/games/star-breaker/entities/Enemy.js';
 test('V58 fresh test save grants only basic followers and no new fusion cores',()=>{const p=migrateCampaignV38();assert.equal(p.growth.followers.length,5);assert.equal(new Set(p.growth.followers.map(v=>v.type)).size,5);assert.deepEqual(p.growth.areaInventory,{expand:0,double:0,triple:0});assert.equal(p.growth.ascensionStones,0);assert.equal(p.growth.fusionCores,0);assert.equal(migrateCampaignV38(p).growth.followers.length,5);});
-test('V44 stacked multishot produces four separate lanes and keeps both effects',()=>{const e=makeEngine();e.fleet.units=[{slot:0,colorId:'red',level:1},{slot:3,colorId:'red',level:1},{slot:5,colorId:'red',level:1}];const p=new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:520});p.sectorPending=true;p.sectorLayer=0;e.weaponManager.projectiles=[p];convertSectorShots(e);for(const q of e.weaponManager.projectiles)q.y=e.player.y-sectorRadius(e,1)-10;convertSectorShots(e);const qs=e.weaponManager.projectiles;assert.equal(qs.length,4);assert.equal(new Set(qs.map(q=>q.x.toFixed(5))).size,4);assert.ok(qs.every(q=>q.sectorEffects.length===2));assert.ok(parallelSpacing(2)<18&&parallelSpacing(3)<parallelSpacing(2));assert.ok(parallelSpacing(6)*5>parallelSpacing(2));});
+test('V83 multishot adds two extra lanes to a twin volley and keeps both effects',()=>{for(const stars of [0,1]){const e=makeEngine();e.fleet.units=[{slot:0,colorId:'red',level:1},{slot:3,colorId:'red',level:1,stars},{slot:5,colorId:'red',level:1,stars}];const p=new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:520});p.sectorPending=true;p.sectorLayer=0;e.weaponManager.projectiles=[p];convertSectorShots(e);for(const q of e.weaponManager.projectiles)q.y=e.player.y-sectorRadius(e,1)-10;convertSectorShots(e);const qs=e.weaponManager.projectiles;assert.equal(qs.length,3+stars);assert.equal(new Set(qs.map(q=>q.x.toFixed(5))).size,3+stars);assert.ok(qs.every(q=>q.sectorEffects.length===2));assert.ok(parallelSpacing(2)<18&&parallelSpacing(3)<parallelSpacing(2));assert.ok(parallelSpacing(6)*5>parallelSpacing(2));}});
+test('V83 restores additive multishot families across a mid-volley snapshot',()=>{
+ const loadout=[{slot:0,colorId:'red',level:1},{slot:3,colorId:'red',level:1,stars:1},{slot:5,colorId:'red',level:1,stars:1}];
+ const makeShot=e=>Object.assign(new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:520}),{sectorPending:true,sectorLayer:0});
+ const e=makeEngine();e.fleet.units=loadout;e.weaponManager.projectiles=[makeShot(e),makeShot(e)];
+ convertSectorShots(e);
+ assert.equal(e.weaponManager.projectiles.length,4);
+ const restored=makeEngine();restored.restore(JSON.parse(JSON.stringify(e.snapshot())));restored.fleet.units=loadout;
+ restored.weaponManager.projectiles.push(makeShot(restored));
+ convertSectorShots(restored);
+ assert.equal(restored.weaponManager.projectiles.length,6);
+ for(const q of restored.weaponManager.projectiles)q.y=restored.player.y-sectorRadius(restored,1)-10;
+ convertSectorShots(restored);
+ const groups=new Map();
+ for(const q of restored.weaponManager.projectiles){
+  groups.set(q.parallelFamily.id,(groups.get(q.parallelFamily.id)||0)+1);
+  assert.equal(q.sectorEffects.length,2);
+ }
+ assert.deepEqual([...groups.values()],[4,4,4]);
+});
 test('V44 boss intercept follows the actual spiral without mutating target',()=>{const e=makeEngine();for(const dir of [-1,1]){const boss=new Enemy(e.player.x+440,e.player.y,'boss');boss.spiralDirection=dir;boss.spiralSpan=250;boss.speed=70;const before=[boss.x,boss.y];const aim=predictBossIntercept(boss,e.player,520,0);assert.deepEqual([boss.x,boss.y],before);const time=Math.hypot(aim.x-e.player.x,aim.y-e.player.y)/520;let left=time;while(left>0){const dt=Math.min(left,1/120);boss.update(dt,e.player);left-=dt;}assert.ok(Math.hypot(boss.x-aim.x,boss.y-aim.y)<2);}});
 test('V44 red-yellow fusion independently bounces only the hitting shot',()=>{const e=makeEngine();e.fleet.units=[{slot:0,colorId:'cross',level:1}];const p=new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:520});p.sectorPending=true;e.weaponManager.projectiles=[p];convertSectorShots(e);const [a,b]=e.weaponManager.projectiles;const t={x:a.x,y:a.y,alive:true},n={x:a.x+100,y:a.y,alive:true};e.enemies=[t,n];moduleHit(e,t,a);assert.equal(e.weaponManager.projectiles.length,3);assert.equal(b.dx,a.dx);assert.equal(b.dy,a.dy);assert.equal(e.weaponManager.projectiles[2].dx,1);});
 

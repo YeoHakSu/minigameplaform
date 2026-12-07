@@ -14,7 +14,7 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch,onR
  const researchMaxed=Boolean(onMaxResearch&&LAB_TECHS.every(tech=>labTechLevel(campaign,tech.id)>=tech.cap)&&!readLabSchedule(campaign).active);
  return <form className="sr76-beta-wallet" onSubmit={event=>{event.preventDefault();onApply(changes);setChanges({});setSaved(true);}}>
   <div className="sr76-beta-fields">{ids.map((id,index)=><label key={id}><span>{names[index]}</span>
-   <input type="number" inputMode="numeric" min="0" max={id==='startingGold'?10000:BETA_WALLET_LIMIT} step="1" required
+   <input type="number" inputMode="numeric" min="0" max={id==='startingGold'?undefined:BETA_WALLET_LIMIT} step="1" required
     value={values[id]} onChange={event=>edit(id,event.target.value)}/>
   </label>)}
   <label><span>{locale==='ko'?'장비 뽑기 승급 단계':'Equipment draw promotion'}</span>

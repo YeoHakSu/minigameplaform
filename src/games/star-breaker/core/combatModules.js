@@ -5,7 +5,7 @@ import {leadTarget} from './projectileAim.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
 import {modulePower} from './campaignV30.js';
-import {FOLLOWER_BY_ID,abilityValues,brakeSlow,BRAKE_DURATION} from './growthV31.js';
+import {FOLLOWER_BY_ID,abilityValues,followerRank,brakeSlow,BRAKE_DURATION} from './growthV31.js';
 const MAX_SHOTS=320;
 const BRAKE_MODULES=new Set(['green','multiply','cluster','chainsplit','seeksplit']);
 const living=e=>e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0));
@@ -22,10 +22,54 @@ export function sectorRadius(e,layer=0){return sectorBands(e)[layer].inner;}
 export function sectorSlots(engine,angle,layer){const slot=engine.campaign?.growth?.ringLayouts?layoutSlotAt(engine.campaign.growth.ringLayouts,angle,layer):sectorForAngle(angle,layer);return slot===undefined?[]:[slot];}
 // The smallest configured enemy diameter is 18; two lanes leave no gap.
 export function parallelSpacing(n,radius=5){return Math.max(2*radius+2,16.56*Math.sqrt(2/Math.max(2,n)));}
+// Plain family metadata survives snapshots. Restore rejoins each volley’s
+// object identity so subsequent sectors count it once across all live lanes.
+export function restoreParallelFamilies(e){
+ const groups=new Map();
+ let last=0;
+ for(const p of e.weaponManager.projectiles){
+  const family=p.parallelFamily;
+  if(!Number.isSafeInteger(family?.id)||family.id<1||!Number.isInteger(family.count)||family.count<1||family.count>23||!Array.isArray(family.layers)){
+   delete p.parallelFamily;continue;
+  }
+  if(!groups.has(family.id))groups.set(family.id,family);
+  p.parallelFamily=groups.get(family.id);
+  last=Math.max(last,family.id);
+ }
+ e.parallelFamilyCounter=last;
+}
 function parallel(e,p,count,damage,meta){
- const angle=Math.atan2(p.dy,p.dx),n=Math.min(12,Math.max(1,count)),oldCount=p.parallelCount||1,oldIndex=p.parallelIndex||0,total=oldCount*n,spacing=parallelSpacing(total,p.radius),oldOffset=p.parallelOffset||0,ox=p.x,oy=p.y,dx=p.dx,dy=p.dy;
- const lane=i=>{const index=oldIndex*n+i,offset=(index-(total-1)/2)*spacing,shift=offset-oldOffset;return {x:ox-dy*shift,y:oy+dx*shift,parallelCount:total,parallelIndex:index,parallelOffset:offset};};
- const first=lane(0);Object.assign(p,first,{damage,homingDelay:.08});for(let i=1;i<n;i++){const o=lane(i),q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,parallelCount:o.parallelCount,parallelIndex:o.parallelIndex,parallelOffset:o.parallelOffset,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);if(q){q.dx=dx;q.dy=dy;}}
+ Object.assign(p,{damage,homingDelay:.08});
+ let group=p.parallelFamily;
+ if(!group){
+  e.parallelFamilyCounter=(e.parallelFamilyCounter||0)+1;
+  group={id:e.parallelFamilyCounter,count:1,layers:[0,0,0]};
+  p.parallelFamily=group;
+ }
+ // A volley receives one multishot contribution per ring, even when its
+ // edge lanes cross neighboring sectors. A stronger sector can top it up.
+ const layer=p.sectorLayer||0,previous=group.layers[layer]||0;
+ const requested=Math.min(11,count-1);
+ if(requested<=previous)return;
+ group.layers[layer]=requested;
+ const list=e.weaponManager.projectiles,oldCount=group.count;
+ const extra=Math.max(0,Math.min(requested-previous,23-oldCount,MAX_SHOTS-list.length));
+ if(!extra)return;
+ const total=oldCount+extra,spacing=parallelSpacing(total,p.radius),inset=Math.floor(extra/2);
+ const {x,y,dx,dy}=p,angle=Math.atan2(dy,dx),oldOffset=p.parallelOffset||0;
+ const at=(q,index)=>{
+  const offset=(index-(total-1)/2)*spacing,shift=offset-(q.parallelOffset||0);
+  return {x:q.x-q.dy*shift,y:q.y+q.dx*shift,parallelCount:total,parallelIndex:index,parallelOffset:offset};
+ };
+ const original={x,y,dx,dy,parallelOffset:oldOffset};
+ const existing=oldCount===1?[p]:list.filter(q=>!q.destroyed&&q.parallelFamily===group);
+ for(const q of existing)Object.assign(q,at(q,(q.parallelIndex||0)+inset));
+ group.count=total;
+ for(let i=0;i<extra;i++){
+  const index=i<inset?i:i+oldCount,o=at(original,index);
+  const q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,parallelCount:total,parallelIndex:index,parallelOffset:o.parallelOffset,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);
+  if(q){q.dx=dx;q.dy=dy;q.parallelFamily=group;}
+ }
 }
 function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const v=abilityValues(u,modulePower(u,e.campaign)),angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,followerVisualId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*(m.id==='homing'?1:v.strength)});e.moduleSeen?.add(m.id);
  if(m.id==='homing'||m.a==='homing'||m.b==='homing'){p.homing=true;p.homingTurnRate=Math.max(p.homingTurnRate||0,v.homingTurnRate);}
@@ -93,7 +137,7 @@ function drawLegacyModule(ctx,u){
   glyph(ctx,m.a,c,-6,3,.52);glyph(ctx,m.b,d,6,3,.52);
  }else glyph(ctx,m.id,c,0,2,1);
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
- if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-7);}
+ if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-7);}
  ctx.restore();
 }
 
@@ -107,6 +151,6 @@ export function drawModule(ctx,u,e){
   ctx.strokeStyle=ink;ctx.lineWidth=2.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=ink;ctx.shadowBlur=3;ctx.stroke();ctx.shadowBlur=0;
  }
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
- if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+u.stars,0,-r-4);}
+ if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-4);}
  ctx.restore();
 }

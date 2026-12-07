@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import {campaignContactDamage,nominalUpgradeGold,stageGoldProfile,stageGoldRate} from '../src/games/star-breaker/core/stageEconomyV77.js';
 import {combatDungeonMission,trialBossStats} from '../src/games/star-breaker/core/dungeonCombatV64.js';
+import {stageScale} from '../src/games/star-breaker/core/campaignV30.js';
 
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const engine=config=>new GameEngine({width:360,height:780,getContext:()=>({})},config);
@@ -14,13 +15,27 @@ function seedRandom(seed){
  Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
  return ()=>{Math.random=restore;};
 }
+test('V83 preserves early health and contact damage but eases growth past stage 50',()=>{
+ assert.equal(stageScale(1).hp,1);
+ assert.equal(stageScale(50).hp,1.04**49);
+ assert.deepEqual(campaignContactDamage(1),{normal:8,boss:25});
+ assert.deepEqual(campaignContactDamage(50),{normal:16,boss:50});
+ const old150Hp=1.04**49*3.5**1.7, hpRatio=stageScale(150).hp/old150Hp;
+ assert.ok(hpRatio>.87&&hpRatio<.9);
+ assert.equal(campaignContactDamage(150).normal.toFixed(2),'22.24');
+ assert.equal(campaignContactDamage(150).boss.toFixed(2),'69.50');
+ for(let stage=51;stage<=500;stage++){
+  assert.ok(stageScale(stage).hp>stageScale(stage-1).hp);
+  const prev=campaignContactDamage(stage-1),next=campaignContactDamage(stage);
+  assert.ok(next.normal>prev.normal&&next.boss>prev.boss);
+ }
+});
 test('stage gold checkpoints use all seven nominal tracks and a separate continuous logarithm per hundred',()=>{
  for(const [s,rate,cost,gold] of [[1,.8,27,22],[100,.7,687,481],[200,.6,4759,2855],[300,.5,34184,17092],[400,.4,274653,109861]]){
   const plan=stageGoldProfile(s);
   assert.equal(plan.rate,rate);
   assert.equal(nominalUpgradeGold(plan.level),cost);
   assert.equal(plan.target,gold);
-  assert.equal(campaignContactDamage(s).normal,[8,20,28,36,42][[1,100,200,300,400].indexOf(s)]);
  }
  assert.equal(stageGoldRate(150).toFixed(3),'0.642');
  assert.equal(stageGoldRate(500).toFixed(3),'0.378');

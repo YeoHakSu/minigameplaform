@@ -57,7 +57,7 @@ function SlotLayouts({locale,current,copies,levels,stock,outerLevels,outerStock,
     <button type="button" data-slot-exchange="toInner" disabled={disabled||!valid||outerShards<quantity} onClick={()=>onExchange('toInner',quantity)}>{t('2번 {count}개 → 1번 {count}개').replaceAll('{count}',valid?quantity.toLocaleString(locale):'–')}</button>
    </div></div></FacilityQuickDialog>
   <FacilityQuickDialog open={inventoryOpen} onClose={()=>setInventoryOpen(false)} title={t('보유 슬롯')} locale={locale}><small>{t('12칸 · 구간당 최소 2칸 · 영역당 최대 3구간')}</small>
-  <div className="sr56-layout-cards">
+  <div className="sr56-layout-cards sr83-owned-layouts">
    {owned.map(item=>{
     const {id,name,cells}=item, quantity=inventory[id];
     const grade=slotGrade(item),selectedCopy=copiesPicked[layer+':'+id]??(current[layer]===id?copies[layer]:0);

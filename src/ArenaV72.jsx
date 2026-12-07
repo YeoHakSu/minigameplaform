@@ -5,7 +5,8 @@ import useAndroidBack from './useAndroidBack.js';
 import {ARENA_SECONDS,simulateArena} from './arenaSimulationV72.js';
 import ShipPreview from './ShipPreviewV34.jsx';
 import {layoutArcs} from './games/star-breaker/core/slotLayouts.js';
-import {FOLLOWER_BY_ID,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
+import {followerText} from './FollowerStringsV54.js';
+import {FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
 import './ArenaV72.css';
 
 const origin=isNativeAndroid?'https://minigameplaform.vercel.app':'';
@@ -82,14 +83,14 @@ function Replay({match,onClose,locale}){
  </section>;
 }
 
-function Formation({campaign,label}){
+function Formation({campaign,label,locale}){
  const p=normalizeGrowth(campaign?.growth);
  return <section className="sr72-arena-formation"><h3>{label}</h3><ShipPreview campaign={campaign||{}} formation/><div>{[0,1].map(ring=>{
   const items=layoutArcs(p.ringLayouts,ring);
   return <div key={ring} className="sr72-arena-formation-group"><b>{ring?'2번 바깥쪽':'1번 안쪽'}</b>{items.length?items.map(s=>{
    const idx=s.slot; const id=p.formation?.[idx];
    const u=p.followers.find(x=>x.id===id);const info=FOLLOWER_BY_ID[u?.type];
-   return <details key={idx}><summary style={info?{color:info.hex}:undefined}>{info?.name||'비어 있음'}</summary>{info?<small>승천 {u.stars||0} · {info.role||info.desc||info.name}</small>:<small>장착할 수 있는 빈 슬롯입니다.</small>}</details>;
+   return <details key={idx}><summary style={info?{color:info.hex}:undefined}>{info?.name||'비어 있음'}</summary>{info?<small>{followerText('promotionRank',locale,{rank:followerRank(u.stars)})} · {info.role||info.desc||info.name}</small>:<small>장착할 수 있는 빈 슬롯입니다.</small>}</details>;
   }):<small>{ring?'잠김 또는 슬롯 없음':'슬롯 없음'}</small>}</div>;
  })}</div></section>;
 }
@@ -131,7 +132,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
   <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong><button type="button" className="sr77-main-menu-return" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
-    <div className="sr72-arena-profile-grid" data-compare={compare}><Formation campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation campaign={campaign} label="내 현재 배치"/>}</div>
+    <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
     <div className="sr72-arena-actions"><button onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
    </section>:
    <>{!practiceOnly&&<nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>}

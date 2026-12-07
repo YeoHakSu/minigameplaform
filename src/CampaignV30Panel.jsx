@@ -3,8 +3,8 @@ import HomeBattlePreferencesV67 from './HomeBattlePreferencesV67.jsx';
 import {nextDungeonGold} from './games/star-breaker/core/economyV36.js';
 import {isHardCampaignStage} from './games/star-breaker/core/balance.js';
 import './StageHardV60.css';
-import {STAGES_PER_PAGE,stagePickerPage} from './games/star-breaker/core/stagePickerV78.js';
-import {LockKeyhole} from 'lucide-react';
+import {STAGES_PER_PAGE,stagePickerPage,stageChapter,stageChapterRows} from './games/star-breaker/core/stagePickerV78.js';
+import {ChevronLeft,ChevronRight,LockKeyhole} from 'lucide-react';
 import WalletV57 from './WalletV57.jsx';
 import {activeLayoutSlots} from './games/star-breaker/core/slotLayouts.js';
 import './FacilitiesV56.css';
@@ -51,7 +51,8 @@ const stage=selectedStage||p.selectedStage||unlockedStage(p),limit=stageLimit(p)
 const [selectedLabel,clearedLabel,lockedLabel]=stageSelectionCopy[locale]||stageSelectionCopy.en;
 const stageHard=isHardCampaignStage(stage),stageLabel=stageNumberLabel(stage);
  const picker=facility==='stage'?stagePickerPage(stagePage,STAGE_COUNT,limit,p.clear,stage):null;
-return <section className={'sr32-command'+(facility?' sr36-facility-active':'')}>{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>V82{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small></div><div className="sr33-header-actions"><button type="button" className="sr50-achievements-button" onClick={()=>open('achievements')} aria-label="업적"><b aria-hidden="true">★</b><small>업적</small>{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button><button onClick={onGuide} aria-label="게임 가이드"><b>?</b><small>가이드</small></button><button onClick={onSettings} aria-label="설정"><b>⚙</b><small>설정</small></button></div></div><div className="sr69-account-wallet"><div className="sr35-master">계정 Lv.{lv}</div><WalletV57 locale={locale} coins={p.growth.coins} gearTickets={p.growth.relicTickets}/></div><progress value={Math.max(0,p.xp-prev)} max={Math.max(1,goal-prev)} style={{width:'100%',height:4}}/></header><div className="sr61-home-quick">
+ const chapterLabel=chapter=>locale==='ko'?`챕터 ${chapter.id} · ${chapter.ko}`:`Chapter ${chapter.id} · ${chapter.en}`;
+return <section className={'sr32-command'+(facility?' sr36-facility-active':'')}>{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>V83{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small></div><div className="sr33-header-actions"><button type="button" className="sr50-achievements-button" onClick={()=>open('achievements')} aria-label="업적"><b aria-hidden="true">★</b><small>업적</small>{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button><button onClick={onGuide} aria-label="게임 가이드"><b>?</b><small>가이드</small></button><button onClick={onSettings} aria-label="설정"><b>⚙</b><small>설정</small></button></div></div><div className="sr69-account-wallet"><div className="sr35-master">계정 Lv.{lv}</div><WalletV57 locale={locale} coins={p.growth.coins} gearTickets={p.growth.relicTickets}/></div><progress value={Math.max(0,p.xp-prev)} max={Math.max(1,goal-prev)} style={{width:'100%',height:4}}/></header><div className="sr61-home-quick">
   <div className="sr63-home-production">
     <button type="button" className="sr63-production-claim" data-full={prod.full||undefined} disabled={disabled||(!prod.amount.gold&&!prod.amount.relic)} onClick={collectAll} aria-label="기지 생산 보상 한 번에 받기">
       <strong>기지 생산 받기</strong><span className="sr63-production-amounts"><span aria-label="골드">◇ {prod.amount.gold.toLocaleString(locale)}</span><span aria-label="장비 열쇠 조각">✧ {(prod.amount.relic*GACHA_COST).toLocaleString(locale)}</span></span>
@@ -76,17 +77,17 @@ return <section className={'sr32-command'+(facility?' sr36-facility-active':'')}
     </HomeBattlePreferencesV67>
   </div>
 </div></>}{facility&&<div className={'sr36-facility-page'+(facilityIcon[facility]?' sr51-themed':'')+(facility==='relics'?' sr51-equipment-page':'')} data-facility={facility}><header className="sr36-facility-header">{facilityIcon[facility]&&<FacilityIconV51 kind={facilityIcon[facility]} size={32}/>}<strong>{group?.name||({stage:'스테이지',core:'기체 정보',mission:'임무'}[facility])}</strong>{facility==='research'&&<button type="button" className="sr62-order-trigger" onClick={()=>setOrderOpen(true)}>강화 순서 설정</button>}{facility==='shop'&&<span className="sr52-shop-gold"><FacilityIconV51 kind="coin" size={19}/><span><small>보유 골드</small><b>{p.growth.coins.toLocaleString(locale)}</b></span></span>}</header>{facility!=='followers'&&group&&group.tabs.length>1&&<nav className="sr32-subtabs sr36-facility-tabs">{group.tabs.map(id=>tabs.find(([key])=>key===id)).map(([id,n])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{n}</button>)}</nav>}{facility==='stage'&&<div className="sr68-stage-selection" role="status" aria-live="polite">
- <span>{selectedLabel}{p.clear.includes(stage)&&<small className="sr78-stage-legend-clear"> · ✓ {clearedLabel}</small>}</span><strong>{stageLabel}{stageHard&&<small className="sr60-stage-hard">HARD</small>}</strong>
+ <span>{selectedLabel}<small className="sr83-stage-selected-chapter">{chapterLabel(stageChapter(stage))}</small>{p.clear.includes(stage)&&<small className="sr78-stage-legend-clear"> · ✓ {clearedLabel}</small>}</span><strong>{stageLabel}{stageHard&&<small className="sr60-stage-hard">HARD</small>}</strong>
  </div>}<div key={facility==='followers'?'follower-facility':tab} className="sr36-facility-content">{tab==='core'&&<div style={panel}><strong>계정 Lv.{lv}</strong><small>다음 레벨까지 {Math.max(0,goal-p.xp)} EXP</small><small>장착 부하 {p.growth.equipped.length}/{activeLayoutSlots(p.growth.ringLayouts).length} · 보유 {p.growth.followers.length} · 도감 {p.growth.discoveries.length}/{MODULES.length}</small><small>장비 열쇠 조각 {p.growth.relicTickets} · 계정 레벨은 전투력에 영향을 주지 않습니다.</small>{STATS.map(([id,n])=><small key={id}>{n} · 영구 강화 Lv.{p.permanent[id]}</small>)}</div>} {picker&&tab==='stage'&&<>
   <div className="sr78-stage-controls">
   <form className="sr36-stage-jump" onSubmit={e=>{e.preventDefault();const n=Math.max(1,Math.min(limit,Math.floor(Number(stageInput)||stage)));setStageValue(n);setStagePage(Math.floor((n-1)/STAGES_PER_PAGE));setStageInput(String(n));}} noValidate>
    <input aria-label="스테이지 번호" type="number" inputMode="numeric" min="1" max={limit} value={stageInput} onChange={e=>setStageInput(e.target.value)}/>
    <button type="submit">이동</button>
   </form>
-  <div className="sr36-stage-jump">
-   <button type="button" aria-label="이전 스테이지 목록" disabled={picker.page<=0} onClick={()=>setStagePage(picker.page-1)}>‹</button>
+  <div className="sr36-stage-jump sr83-stage-pages">
+   <button type="button" aria-label="이전 스테이지 목록" disabled={picker.page<=0} onClick={()=>setStagePage(picker.page-1)}><ChevronLeft size={26} aria-hidden="true"/></button>
    <strong>{picker.start}–{picker.end} / {STAGE_COUNT}</strong>
-   <button type="button" aria-label="다음 스테이지 목록" disabled={picker.page>=picker.maxPage} onClick={()=>setStagePage(picker.page+1)}>›</button>
+   <button type="button" aria-label="다음 스테이지 목록" disabled={picker.page>=picker.maxPage} onClick={()=>setStagePage(picker.page+1)}><ChevronRight size={26} aria-hidden="true"/></button>
   </div>
   </div>
   <div className="sr64-stage-legend">
@@ -95,7 +96,9 @@ return <section className={'sr32-command'+(facility?' sr36-facility-active':'')}
    {!TEST_ALL_STAGES&&<small><LockKeyhole aria-hidden="true" size={10}/> {lockedLabel}</small>}
    <small><i aria-hidden="true"/> HARD</small>
   </div>
-  <div className="sr36-stage-grid">{picker.tiles.map(({id:n,cleared,selected,locked})=>{
+  <div className="sr83-stage-chapters">{stageChapterRows(picker.tiles).map(chapter=><section key={chapter.id} className="sr83-stage-chapter" data-theme={chapter.theme} aria-label={chapterLabel(chapter)}>
+   <h3>{chapterLabel(chapter)}</h3>
+   <div className="sr36-stage-grid">{chapter.tiles.map(({id:n,cleared,selected,locked})=>{
    const hard=isHardCampaignStage(n);
    const label=[stageNumberLabel(n),cleared?clearedLabel:null,locked?lockedLabel:null,hard?'HARD':null].filter(Boolean).join(' · ');
    return <button key={n} type="button" disabled={locked} aria-pressed={selected} aria-label={label} data-cleared={cleared} data-hard={hard||undefined} onClick={()=>{setStageValue(n);setStageInput(String(n));}}>
@@ -103,7 +106,7 @@ return <section className={'sr32-command'+(facility?' sr36-facility-active':'')}
     {cleared&&<span className="sr68-cleared-mark" aria-hidden="true">✓</span>}
     {locked&&<LockKeyhole className="sr78-stage-lock-mark" aria-hidden="true" size={8}/>}
    </button>;
-  })}</div>
+  })}</div></section>)}</div>
   {nextDungeonGold(p)>0&&<small className="sr72-stage-gold">다음 전투 시작 골드 +{nextDungeonGold(p).toLocaleString(locale)}</small>}
   <StageRecruitReward cleared={p.clear.includes(stage)}/>
  </>}

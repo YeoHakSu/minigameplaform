@@ -141,3 +141,8 @@
   /* Existing craft renderer and size stay untouched. */
   filter:drop-shadow(0 2px 7px #0008);
 }
+
+.sr51-themed[data-facility=followers] .sr68-hangar-panel .sr72-quick-pane .sr83-owned-units{gap:4px}
+.sr72-quick-pane .sr83-owned-units .sr40-tile{min-height:44px;aspect-ratio:auto;gap:3px;padding:3px 4px;line-height:1.15}
+.sr72-quick-pane .sr83-owned-units .sr40-tile svg{width:23px;height:25px;flex:none}
+.sr72-quick-pane .sr83-owned-units .sr40-tile strong{font-size:11px;min-width:0;overflow-wrap:anywhere}

@@ -17,7 +17,7 @@ test('fresh campaign opens at 0 combat gold, research adds on top, and dungeon a
  assert.equal(engine({campaign,betaStartingGold:2400}).gold,150);
  const betaCampaign={...campaign,betaV76:{}};
  assert.equal(engine({campaign:betaCampaign,betaStartingGold:2400}).gold,2550);
- assert.equal(engine({campaign:betaCampaign,betaStartingGold:40000}).gold,10150);
+ assert.equal(engine({campaign:betaCampaign,betaStartingGold:40000}).gold,40150);
  assert.equal(engine({campaign:betaCampaign,betaStartingGold:-2}).gold,150);
  assert.equal(engine({campaign:betaCampaign,campaignTrial:1,betaStartingGold:2400}).gold,190);
  run.gold=27;

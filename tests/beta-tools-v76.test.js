@@ -13,7 +13,7 @@ test('beta wallet clamps each amount without changing regular accounts',()=>{
  assert.equal(resetBetaDungeonAttempts(regular),regular);
  const beta={...regular,betaV76:{researchPoints:42}}, next=patchBetaWallet(beta,{coins:999,relicTickets:55,slot1Shards:4,slot2Shards:7,startingGold:12000,followerEggShards:-5,crystals:'23',researchPoints:17,partDrawPromotion:90});
  const wallet=betaWallet(normalizeCampaign(next));
- assert.deepEqual(wallet,{coins:999,relicTickets:55,followerEggShards:0,slot1Shards:4,slot2Shards:7,partDrawPromotion:3,crystals:23,startingGold:10000});
+ assert.deepEqual(wallet,{coins:999,relicTickets:55,followerEggShards:0,slot1Shards:4,slot2Shards:7,partDrawPromotion:3,crystals:23,startingGold:12000});
  assert.ok(!Object.hasOwn(next.betaV76,'researchPoints'));
  assert.equal(betaWallet(patchBetaWallet(next,{partDrawPromotion:0})).partDrawPromotion,0);
  assert.equal(patchBetaWallet(next,{coins:11}).growth.partDrawPromotion,3);
