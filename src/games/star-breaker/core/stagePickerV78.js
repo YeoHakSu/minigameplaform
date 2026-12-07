@@ -1,4 +1,16 @@
-export const STAGES_PER_PAGE = 50;
+export const STAGES_PER_PAGE = 10;
+export const chapterPageForStage = stage => Math.floor((Math.max(1,stage)-1)/STAGES_PER_PAGE);
+export const chapterStageLabel = stage => `${chapterPageForStage(stage)+1}-${(Math.max(1,stage)-1)%STAGES_PER_PAGE+1}`;
+
+export function stageJumpId(value,total){
+ const input=String(value).trim();
+ if(input.length>16)return null;
+ const match=/^(\d+)[-–](\d+)$/.exec(input);
+ const local=match?Number(match[2]):null;
+ const n=match&&local>=1&&local<=STAGES_PER_PAGE?(Number(match[1])-1)*STAGES_PER_PAGE+local:
+  /^\d+$/.test(input)?Number(input):0;
+ return Number.isSafeInteger(n)&&n>=1&&n<=total?n:null;
+}
 
 export function stagePickerPage(firstPage, total, limit, savedClears, selected) {
  const maxPage = Math.max(0, Math.ceil(total / STAGES_PER_PAGE) - 1);
@@ -22,17 +34,8 @@ const sector = [
  ['성운','Nebula'],['항로','Passage'],['외곽기지','Outpost'],['잔해지대','Debris Field'],['전선','Frontier'],
 ];
 export function stageChapter(stage) {
- const id = Math.ceil(Math.max(1, stage) / 10);
+ const id = chapterPageForStage(stage)+1;
  const r = region[Math.floor((id-1)/sector.length)%region.length];
  const theme = (id-1)%sector.length, s = sector[theme];
  return {id, theme, ko:`${r[0]} ${s[0]}`, en:`${r[1]} ${s[1]}`};
-}
-export function stageChapterRows(tiles) {
- const rows = [];
- for (const tile of tiles) {
-  const chapter = stageChapter(tile.id);
-  if (rows.at(-1)?.id !== chapter.id) rows.push({...chapter, tiles:[]});
-  rows.at(-1).tiles.push(tile);
- }
- return rows;
 }

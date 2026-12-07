@@ -1,11 +1,25 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import {
- ACHIEVEMENTS,achievementRows,achievementReward,claimAchievementRewards,
+ ACHIEVEMENTS,achievementRows,achievementReward,claimAchievementRewards,achievementBonuses,pendingAchievementIds,
  earnedAchievements,syncAccountAchievements,withStartingShards
 } from '../src/games/star-breaker/core/achievements.js';
 
 const row=id=>ACHIEVEMENTS.find(a=>a.id===id);
+
+test('the five-minute survival achievement is hidden and no longer unlocks, with earned rewards preserved',()=>{
+ const id='first:survive';
+ assert.ok(!row(id));
+ assert.ok(!achievementRows([id]).some(a=>a.id===id));
+ assert.ok(!earnedAchievements({state:{elapsedTime:600}}).some(a=>a.id===id));
+ const profile={...withStartingShards({}),achievements:[id],campaign:{growth:{coins:3}}};
+ assert.deepEqual(pendingAchievementIds(profile.achievements,profile.achievementClaimed),[id]);
+ assert.equal(achievementBonuses(profile.achievements).hp,.05);
+ const claimed=claimAchievementRewards(profile,'all');
+ assert.equal(claimed.campaign.growth.coins,103);
+ assert.deepEqual(pendingAchievementIds(claimed.achievements,claimed.achievementClaimed),[]);
+ assert.equal(claimAchievementRewards(claimed,'all'),claimed);
+});
 
 test('Removed achievements never appear as new goals; earned history remains claimable exactly once',()=>{
  const legacy='fleet:elite';

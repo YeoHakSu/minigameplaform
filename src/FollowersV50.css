@@ -146,3 +146,11 @@
 .sr72-quick-pane .sr83-owned-units .sr40-tile{min-height:44px;aspect-ratio:auto;gap:3px;padding:3px 4px;line-height:1.15}
 .sr72-quick-pane .sr83-owned-units .sr40-tile svg{width:23px;height:25px;flex:none}
 .sr72-quick-pane .sr83-owned-units .sr40-tile strong{font-size:11px;min-width:0;overflow-wrap:anywhere}
+
+.sr84-equip-controls{display:grid;gap:5px}
+.sr84-equip-controls>[data-follower-equip]{min-height:40px;padding:5px 10px;border:1px solid #95cdd8;border-radius:6px;background:#235166;color:#f4fcff;font-weight:850}
+.sr84-equip-controls>[data-follower-equip]:disabled{opacity:.5}
+.sr84-equip-slots [data-equip-slot]{min-height:38px;padding:4px;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px}
+.sr84-equip-slots [data-equip-slot]>b{color:#a1d3ea}
+.sr84-equip-slots [data-equip-slot]>span{font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+.sr84-equip-slots [data-preferred=true]{outline:1px solid #9ed8e8}

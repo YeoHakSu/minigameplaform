@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, localized, translate } from '../../i18n.jsx';
-import { ACHIEVEMENTS, achievementReward, achievementRows } from './core/achievements.js';
+import { ACHIEVEMENTS, achievementReward, achievementRows, pendingAchievementIds } from './core/achievements.js';
 import './AchievementsV51.css';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
@@ -44,9 +44,9 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const claimedIds = new Set(claimed);
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;
   const rows=achievementRows(ids);
-  const pending = rows.filter(a => rank(a) === 0);
+  const pending = pendingAchievementIds(ids,claimed);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
-  const totalPendingGold = pending.reduce((sum,a) => sum + achievementReward(a.id), 0);
+  const totalPendingGold = pending.reduce((sum,id) => sum + achievementReward(id), 0);
   const format = new Intl.NumberFormat(locale);
   const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b));
   const oldClaimed=visible.filter(a=>a.retired&&rank(a)===2);
@@ -92,7 +92,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
       </button>
       <nav className="v74-ach-tabs" aria-label="업적 분류">
         {categoryKeys.map(key=>{
-          const ready=pending.filter(a=>achievementCategory(a.id)===key).length;
+          const ready=rows.filter(a=>rank(a)===0&&achievementCategory(a.id)===key).length;
           return <button key={key} type="button" aria-pressed={key===category} onClick={()=>setCategory(key)}>
             <span>{categories[key][languageIndex]}</span>
             {ready>0 && <b aria-label={'미수령 '+ready}>{ready}</b>}

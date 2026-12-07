@@ -147,6 +147,9 @@ const battleCatalog = `
 🛡 보호막 적! 공격 1회마다 보호막 1 감소. 보호막을 없애야 체력이 줄어듭니다.|🛡 Shielded enemy! Each hit removes one shield point. Break the shield to damage HP.|🛡 シールド持ちの敵！ 1回の攻撃でシールドが1減ります。シールドを破壊するとHPにダメージを与えられます。|🛡 有护盾的敌人！每次命中减少1点护盾，破盾后才能扣除生命值。|🛡 ¡Enemigo con escudo! Cada impacto quita un punto de escudo. Rómpelo para dañar sus PV.|🛡 Ennemi protégé ! Chaque coup retire un point de bouclier. Brisez-le pour atteindre les PV.|🛡 Gegner mit Schild! Jeder Treffer entfernt einen Schildpunkt. Erst danach sinken die LP.|🛡 Inimigo com escudo! Cada acerto remove um ponto de escudo. Quebre-o para reduzir os PV.
 {0} · 보호막 {1}|{0} · Shield {1}|{0} · シールド{1}|{0} · 护盾{1}|{0} · Escudo {1}|{0} · Bouclier {1}|{0} · Schild {1}|{0} · Escudo {1}
 누적 피해량 ·|Total damage ·|累計ダメージ ·|累计伤害 ·|Daño acumulado ·|Dégâts cumulés ·|Gesamtschaden ·|Dano acumulado ·
+전투 진행|Battle progress|戦闘進行|战斗进度|Progreso de batalla|Progression du combat|Kampffortschritt|Progresso da batalha
+피해량|Damage|ダメージ|伤害|Daño|Dégâts|Schaden|Dano
+누적 피해량|Total damage|累計ダメージ|累计伤害|Daño acumulado|Dégâts cumulés|Gesamtschaden|Dano acumulado
 {0}발|{0} shots|{0}発|{0}发|{0} disparos|{0} tirs|{0} Schüsse|{0} tiros
 {0} 회/초|{0} attacks/s|毎秒{0}回|{0}次/秒|{0} ataques/s|{0} attaques/s|{0} Angriffe/s|{0} ataques/s
 {0}개|{0} items|{0}個|{0}个|{0} unidades|{0} unités|{0} Stück|{0} unidades

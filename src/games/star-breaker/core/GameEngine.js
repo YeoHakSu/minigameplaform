@@ -99,7 +99,8 @@ export default class GameEngine {
   checkAchievements(){const gained=earnedAchievements(this,this.achievements);if(!gained.length)return;for(const a of gained)this.achievements.add(a.id);this.achievementStats=achievementBonuses([],{});const factor=1+this.achievementStats.hp;this.player.maxHp*=factor/this.hpAchievementFactor;this.player.hp=Math.min(this.player.maxHp,this.player.hp*factor/this.hpAchievementFactor);this.hpAchievementFactor=factor;this.config.onAchievements?.([...this.achievements],gained);}
   get relicEffects(){const r=growthRelics(this.campaign.growth),a=this.achievementStats,b=emptyBossBuffs();return {...r,damage:r.damage*(1+a.damage)*(1+b.damage),speed:r.speed+a.speed+b.speed,crit:r.crit+a.crit+b.crit,critDamage:r.critDamage+a.critDamage+b.critDamage,gold:r.gold*(1+a.gold)*(1+b.gold)};}
   get hpBuffFactor(){return 1+(this.bossBuffs.hp||0);}
-  get healRate(){return ((this.shopLevels.regen||0)*(1+this.permanent.regen));}
+  get healPerRegenLevel(){return .7+this.permanent.regen;}
+  get healRate(){return (this.shopLevels.regen||0)*this.healPerRegenLevel;}
   get canQuickBoss(){return !this.campaignTrial&&this.bossSpawnCount<7&&this.running&&!this.state.gameOver&&!this.state.paused&&!this.rewardOptions&&!this.enemies.some(v=>v.alive&&v.isBoss);}
   quickBoss(){if(!this.canQuickBoss)return false;this.spawnBoss();this.manualBossCooldown=true;return true;}
   get hpUpgradeGain(){return 20*(1+this.permanent.maxHp)*this.hpAchievementFactor*this.hpBuffFactor;}
@@ -693,7 +694,7 @@ export default class GameEngine {
       {id:"critDamage",name:"치명타 피해",icon:"✦",base:5,max:20,value:`+${this.shopLevels.critDamage*5}%`,next:`+${(this.shopLevels.critDamage+1)*5}%`},
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${this.shopLevels.crit}%`,next:`+${(this.shopLevels.crit+1)}%`},
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp), next: hpLabel(this.player.maxHp+this.hpUpgradeGain+(this.totalUpgradeLevel%100===99?100*this.hpAchievementFactor*this.hpBuffFactor:0)) },
-      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(2))} HP/s`, next: `${Number((this.healRate+1+this.permanent.regen).toFixed(2))} HP/s` },
+      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(2))} HP/s`, next: `${Number((this.healRate+this.healPerRegenLevel).toFixed(2))} HP/s` },
       {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(2))}/s`,next:`${Number((this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)).toFixed(2))}/s`},
     ];
     const researchedCap = labBattleUpgradeCap(this.campaign);

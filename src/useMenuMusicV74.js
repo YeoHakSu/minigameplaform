@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef} from 'react';
+import {useLayoutEffect,useRef} from 'react';
 import SpaceMusic from './games/star-breaker/core/SpaceMusic.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
@@ -26,39 +26,88 @@ class MenuMusic extends SpaceMusic {
   this.step++;this.next+=.75;
  }
 }
-export function useMenuMusicV74(enabled,audio){
- const holder=useRef(null), prefs=useRef(null), background=useRef(false);
- prefs.current={enabled,volume:Math.min(1,Math.max(0,Number(audio.music)||0)),pause:audio.pauseMusicInBackground!==false};
- const allowed=()=>prefs.current.enabled&&prefs.current.volume>0&&(!prefs.current.pause||!background.current);
- const apply=()=>{
-  const state=holder.current;if(!state)return;
-  if(!allowed()){
-   state.score.pause();
-   state.score.master.gain.cancelScheduledValues(state.ctx.currentTime);
-   state.score.master.gain.setValueAtTime(0,state.ctx.currentTime);
-   void state.ctx.suspend().catch(()=>{});
-   return;
-  }
-  void state.ctx.resume().then(()=>{
-   if(holder.current===state&&allowed()){state.score.setVolume(prefs.current.volume);state.score.start();}
-  }).catch(()=>{});
+// On touch devices autoplay activation is delivered on pointerup, not pointerdown.
+// A first gesture may also belong to startup/battle rather than the menu.
+export function watchMenuAudioActivation(win,unlock){
+ const activate=event=>{
+  if(!event.isTrusted||(event.type==='pointerdown'&&event.pointerType!=='mouse')||
+   (event.type==='pointerup'&&event.pointerType==='mouse'))return;
+  unlock();
  };
- useLayoutEffect(apply,[enabled,audio.music,audio.pauseMusicInBackground]);
- useEffect(()=>{
-  const unlock=()=>{
-   if(!allowed())return;
-   try{if(!holder.current){
-    const Context=window.AudioContext||window.webkitAudioContext;
-    if(!Context)return;
-    const ctx=new Context();holder.current={ctx,score:new MenuMusic(ctx,()=>({}),prefs.current.volume)};
-   }apply();}catch{}
+ const events=['pointerdown','pointerup','keydown','click'];
+ for(const event of events)win.addEventListener(event,activate,true);
+ return ()=>{for(const event of events)win.removeEventListener(event,activate,true);};
+}
+
+export function createMenuMusicController({createContext,createScore,readPreferences}){
+ let current=null, background=false, disposed=false;
+ const allowed=()=>{
+  const {enabled,volume,pause}=readPreferences();
+  return enabled&&volume>0&&(!pause||!background);
+ };
+ const silence=({score,ctx})=>{
+  score.pause();
+  score.master.gain.cancelScheduledValues(ctx.currentTime);
+  score.master.gain.setValueAtTime(0,ctx.currentTime);
+  const state=current;
+  if(!state.suspending&&ctx.state!=='suspended'&&ctx.state!=='closed'){
+   state.suspending=true;
+   void ctx.suspend().then(()=>{
+    state.suspending=false;
+    if(!disposed&&current===state&&allowed())sync();
+   }).catch(()=>{state.suspending=false;});
+  }
+ };
+ const sync=(activation=false)=>{
+  if(disposed)return;
+  if(activation&&!current){
+   const ctx=createContext();
+   if(!ctx)return;
+   try{current={ctx,score:createScore(ctx)};}
+   catch{void ctx.close().catch(()=>{});return;}
+  }
+  const state=current;
+  if(!state)return;
+  const {ctx,score}=state;
+  if(!allowed()){
+   // Keep the output silent, but let a trusted gesture unlock the engine for
+   // the later menu transition. Once unlocked, background and battle stay quiet.
+   if(!activation||state.unlocked){silence(state);return;}
+  }
+  const finish=()=>{
+   if(disposed||current!==state)return;
+   if(ctx.state==='running')state.unlocked=true;
+   if(!allowed()){silence(state);return;}
+   if(ctx.state==='running'){score.setVolume(readPreferences().volume);score.start();}
   };
-  const stopWatching=watchAppBackground({doc:document,win:window,app:nativeAndroidApp},value=>{background.current=value;apply();});
-  window.addEventListener('pointerdown',unlock,true);window.addEventListener('keydown',unlock,true);
-  return ()=>{
-   stopWatching();window.removeEventListener('pointerdown',unlock,true);window.removeEventListener('keydown',unlock,true);
-   const state=holder.current;holder.current=null;
+  if(ctx.state==='running'){finish();return;}
+  if(ctx.state!=='closed')void ctx.resume().then(finish).catch(()=>{});
+ };
+ return {
+  sync:()=>sync(),
+  unlock:()=>{try{sync(true);}catch{}},
+  setBackground(value){background=value;sync();},
+  dispose(){
+   disposed=true;
+   const state=current;current=null;
    if(state){state.score.stop();void state.ctx.close().catch(()=>{});}
-  };
+  },
+ };
+}
+
+export function useMenuMusicV74(enabled,audio){
+ const controller=useRef(null), prefs=useRef(null);
+ prefs.current={enabled,volume:Math.min(1,Math.max(0,Number(audio.music)||0)),pause:audio.pauseMusicInBackground!==false};
+ useLayoutEffect(()=>{
+  const music=createMenuMusicController({
+   createContext:()=>{const Context=window.AudioContext||window.webkitAudioContext;return Context?new Context():null;},
+   createScore:ctx=>new MenuMusic(ctx,()=>({}),prefs.current.volume),
+   readPreferences:()=>prefs.current,
+  });
+  controller.current=music;
+  const stopWatching=watchAppBackground({doc:document,win:window,app:nativeAndroidApp},music.setBackground);
+  const stopListening=watchMenuAudioActivation(window,music.unlock);
+  return ()=>{controller.current=null;stopListening();stopWatching();music.dispose();};
  },[]);
+ useLayoutEffect(()=>controller.current?.sync(),[enabled,audio.music,audio.pauseMusicInBackground]);
 }

@@ -5,8 +5,7 @@ import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {SHOP_ITEMS,shopUsed,shopMaxBuy,shopBuyQuantity,shopResearchRemainingMs} from './games/star-breaker/core/economyV36.js';
 import {BASIC,GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import {shopText} from './ShopStringsV51.js';
-import {STAR_CRYSTAL_PACKS,starCrystalBalance} from './games/star-breaker/core/premiumV76.js';
-import {BETA_TOOLS_ENABLED} from './games/star-breaker/core/betaToolsV76.js';
+import ShopPaidPreview,{paidPreviewTitle} from './ShopPaidPreviewV84.jsx';
 import './ShopV51.css';
 
 const tones={followers:'#8cb5c3',equipment:'#b6a3d2',battle:'#d5ba88',research:'#a3bda9'};
@@ -16,9 +15,6 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
  const [color,setColor]=useState('red'),[units,setUnits]=useState({}),[picked,setPicked]=useState('chosenFollower'),[message,setMessage]=useState(''),[page,setPage]=useState(0),[colorsOpen,setColorsOpen]=useState(false),[premiumOpen,setPremiumOpen]=useState(false);
  const latest=useRef(p);latest.current=p;
  const number=n=>n.toLocaleString(locale);
- const premiumTitle=locale==='ko'?'스타 크리스탈':'Star Crystals';
- const previewLabel=locale==='ko'?'한국 출시 가격안 · 결제 불가':'Proposed prices for Korea · Purchases unavailable';
- const currency=new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0});
  const t=(key,values)=>shopText(key,locale,values);
  const amend=(id,count)=>setUnits(v=>({...v,[id]:count}));
  const item=SHOP_ITEMS.find(i=>i.id===picked)||SHOP_ITEMS[0];
@@ -43,19 +39,9 @@ function Shop({locale='ko',p,now,onChange,askConfirm}){
  return <section className="sr52-shop">
   <div className="sr74-shop-heading">
     <strong className="sr66-shop-list-label">{t('productCount',{n:number(SHOP_ITEMS.length)})}</strong>
-    <button type="button" aria-haspopup="dialog" onClick={()=>setPremiumOpen(true)}>{premiumTitle}</button>
+    <button type="button" aria-haspopup="dialog" onClick={()=>setPremiumOpen(true)}>{paidPreviewTitle(locale)}</button>
   </div>
-  <FacilityQuickDialog open={premiumOpen} onClose={()=>setPremiumOpen(false)} title={premiumTitle} locale={locale}>
-    <div className="sr76-crystal-store">
-      <p>{locale==='ko'?'연구 즉시 완료에 사용하는 재화입니다.':'Use Star Crystals to finish research instantly.'}</p>
-      {BETA_TOOLS_ENABLED&&p.betaV76&&<strong>{locale==='ko'?'베타 잔액':'Beta balance'} · {number(starCrystalBalance(p))}</strong>}
-      <small>{previewLabel}</small>
-      <ul className="sr76-crystal-packs">{STAR_CRYSTAL_PACKS.map(({krw,crystals})=>
-        <li key={krw}><span><i aria-hidden="true">◆</i> {number(crystals)} <small>{premiumTitle}</small></span>
-          <button type="button" disabled aria-label={`${currency.format(krw)} · ${previewLabel}`}>{currency.format(krw)}</button>
-        </li>)}</ul>
-    </div>
-  </FacilityQuickDialog>
+  <ShopPaidPreview open={premiumOpen} onClose={()=>setPremiumOpen(false)} locale={locale} p={p}/>
   <div className="sr52-shop-list" aria-label={t('products')}>
    {SHOP_ITEMS.slice(page*SHOP_PAGE_SIZE,(page+1)*SHOP_PAGE_SIZE).map(product=>{
     const key=product.id,active=key===id;

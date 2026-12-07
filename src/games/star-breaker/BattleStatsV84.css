@@ -1,0 +1,8 @@
+.sr84-stat-modal .v52-stat-scroll>section+section{border-top:1px solid #506780;margin-top:10px;padding-top:8px}
+.sr84-stat-modal .v52-stat-scroll h3{margin:0 0 3px}
+.sr84-stat-modal dl{margin:0}
+.sr84-stat-modal dl>.v52-stat-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:baseline;gap:8px;padding:5px 0}
+.sr84-stat-modal dt{font-size:12px;color:#b7cce2;overflow-wrap:anywhere}
+.sr84-stat-modal dd{margin:0;color:#e8f3ff;font-weight:700;text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sr84-stat-modal dl>.v52-stat-row:last-child{border-bottom:0}
+.sr84-stat-modal .v52-stat-scroll .v52-stat-note{margin:4px 0 0}

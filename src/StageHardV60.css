@@ -83,24 +83,6 @@
 .sr78-stage-legend-clear {color:#a1ebcc}
 .sr64-stage-legend small {display:inline-flex;align-items:center;gap:3px}
 .sr64-stage-legend .sr78-stage-beta {font-size:clamp(9px,2.8vw,12px)}
-.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr38-return.sr54-return.sr78-stage-footer {
- display:grid;
- grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
- gap:6px;
-}
-.sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return.sr78-stage-footer>button {
- min-width:0;
- padding-inline:4px;
- font-size:clamp(10px,3.4vw,14px);
-}
-.sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return.sr78-stage-footer>.sr78-stage-start {
- background:linear-gradient(180deg,#186f84,#144960);
- border:1px solid #64d9de;
- border-radius:8px;
- color:#edffff;
- font-weight:800;
-}
-.sr78-stage-start:disabled {opacity:.55}
 .sr78-stage-controls {display:grid;gap:8px}
 @media (orientation:landscape) and (max-height:500px){
  .sr78-stage-controls {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -137,9 +119,16 @@
  .sr78-stage-controls .sr83-stage-pages strong{font-size:.63rem}
  .sr78-stage-controls .sr83-stage-pages{gap:2px}
 }
+
+.sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid{
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+}
+.sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid button{
+ min-height:52px;height:clamp(52px,9.2vh,78px);font-size:clamp(.83rem,3.9vw,1.18rem);
+}
+.sr83-stage-chapter h3{font-size:clamp(.85rem,3.5vw,1rem);margin:2px 0 7px}
+.sr78-stage-controls .sr36-stage-jump button:disabled{opacity:.52}
 @media (max-height:500px){
  .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content:has(.sr83-stage-chapters){gap:5px}
- .sr83-stage-chapters{gap:2px}
- .sr83-stage-chapter h3{font-size:.62rem;line-height:1;margin-bottom:1px}
- .sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid button{min-height:31px;height:31px}
+ .sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid button{min-height:48px;height:48px}
 }

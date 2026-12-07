@@ -74,7 +74,6 @@ export const ACHIEVEMENTS=[
 make('first:boss','첫 번째 승리','일반 보스 1기 처치','damage',.005,e=>e.bossKills>=1),
 firstRecruit,
 make('first:upgrade','성장의 시작','전투 중 합계 강화 Lv.50 달성','gold',.005,e=>e.totalUpgradeLevel>=50),
-make('first:survive','생존자','한 전투에서 5분 생존','hp',.005,e=>e.state.elapsedTime>=300),
 ...account
 ];
 
@@ -88,13 +87,20 @@ retired('fleet:mixed','다채로운 함대','speed',.01),
 retired('fleet:elite','최정예 함대','damage',.05),
 retired('fleet:veteran','베테랑 함대','hp',.03),
 ];
-const rewardRegistry=new Map([...ACHIEVEMENTS,...LEGACY_ACHIEVEMENTS].map(a=>[a.id,a]));
+// No longer displayed or awarded, but keep the bonus and any already-earned
+// claim entitlement when older profiles contain this achievement.
+const hiddenLegacy=retired('first:survive','생존자','hp',.005);
+const rewardRegistry=new Map([...ACHIEVEMENTS,...LEGACY_ACHIEVEMENTS,hiddenLegacy].map(a=>[a.id,a]));
 
 export const achievementRows=(ids=[])=>{
  const earned=new Set(ids);
  return [...ACHIEVEMENTS,...LEGACY_ACHIEVEMENTS.filter(a=>earned.has(a.id))];
 };
 export const isClaimableAchievement=id=>rewardRegistry.has(id);
+export function pendingAchievementIds(ids=[],claimed=[]){
+ const paid=new Set(claimed);
+ return [...new Set(ids)].filter(id=>!paid.has(id)&&isClaimableAchievement(id));
+}
 
 export const ACHIEVEMENT_MAX=10;
 export function achievementLevel(ids=[],levels={},id){return new Set(ids).has(id)?ACHIEVEMENT_MAX:0;}

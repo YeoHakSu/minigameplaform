@@ -9,7 +9,7 @@ const INFO_LINKS=[
   ['/privacy.html','개인정보처리방침'],['/terms.html','이용 안내'],
 ];
 
-export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetDisabled=false,home=null,beta=null}){
+export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null}){
   const [volumeOpen,setVolumeOpen]=useState(false);
   const [betaOpen,setBetaOpen]=useState(false);
   const back=()=>{setBetaOpen(false);setVolumeOpen(false);};
@@ -45,7 +45,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       {beta&&<button type="button" aria-haspopup="dialog" disabled={!home.authReady} onClick={()=>setBetaOpen(true)}>{betaTitle}</button>}
       <button type="button" aria-haspopup="dialog" onClick={()=>setVolumeOpen(true)}>음량 조절</button>
       <label>언어<select value={locale} onChange={e=>onLanguage(e.target.value)}>{LANGUAGES.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-      {onReset&&<section style={{marginTop:14,padding:12,border:'1px solid #a95a66',borderRadius:8,background:'#3b202c'}}><strong style={{display:'block',color:'#ffb3bb',marginBottom:6}}>게임 데이터 관리</strong><small style={{display:'block',color:'#e2bdc3',marginBottom:8}}>저장 기록과 성장 상태를 모두 삭제합니다.</small><button type="button" disabled={resetDisabled} onClick={onReset} style={{width:'100%',minHeight:48,background:'#742e3c',border:'1px solid #d97581',color:'#fff',fontWeight:800}}>게임 초기화</button></section>}
+      {onReset&&<section style={{marginTop:14,padding:12,border:'1px solid #a95a66',borderRadius:8,background:'#3b202c'}}><strong style={{display:'block',color:'#ffb3bb',marginBottom:6}}>게임 데이터 관리</strong><small style={{display:'block',color:'#e2bdc3',marginBottom:8}}>{resetScope||'저장 기록과 성장 상태를 모두 삭제합니다.'}</small><button type="button" disabled={resetDisabled} onClick={onReset} style={{width:'100%',minHeight:48,background:'#742e3c',border:'1px solid #d97581',color:'#fff',fontWeight:800}}>게임 초기화</button></section>}
       {home&&<section className="sr70-settings-info">
         <h3>사이트 정보</h3>
         <nav aria-label="사이트 정보">{INFO_LINKS.map(([href,label])=><a key={href} href={href+'?lang='+encodeURIComponent(locale)}>{label}</a>)}</nav>

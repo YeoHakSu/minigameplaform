@@ -278,3 +278,30 @@
 @media (orientation:portrait) and (min-height:600px){
  .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub{top:10px}
 }
+
+/* A direct toggle and a separate editor, aligned with the two boss controls. */
+.sr84-home-upgrade-controls{
+ display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;min-width:0;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button{
+ display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:36px;padding:3px 4px;
+ border:1px solid #50657d;border-radius:7px;background:#23364b;color:#dce9fa;
+ font:inherit;font-size:clamp(9px,2.55vw,13px);font-weight:750;line-height:1.1;text-align:center;
+ touch-action:manipulation;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button > span{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button > svg{width:14px;height:14px}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr84-home-auto-upgrade > b{
+ flex:none;padding:2px 3px;border:1px solid #69778c;border-radius:4px;
+ color:#b7ccce;font-size:9px;font-weight:850;line-height:1;letter-spacing:.03em;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr84-home-auto-upgrade[aria-pressed=true]{
+ border-color:var(--sr77-auto-upgrade,#34d399);color:#e2fff4;background:#124238;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr84-home-auto-upgrade[aria-pressed=true] b{
+ border-color:var(--sr77-auto-upgrade,#34d399);color:#c0ffe7;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button:disabled{opacity:.65}
+@media (orientation:landscape) and (max-height:470px){
+ .sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button{min-height:26px}
+}
