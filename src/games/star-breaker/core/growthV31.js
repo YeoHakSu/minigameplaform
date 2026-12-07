@@ -79,9 +79,32 @@ export function ascendEquipment(raw,slot,id,expectedStars,now=Date.now()){
  return p;
 }
 
-export const RELIC_LAB=[['quality','유물 최소 품질 보장',30,1],['extra','유물 추가 획득 확률',100,.5],['batch','유물 동시 뽑기 수',20,1],['duration','유물 뽑기 소요 시간 감소',50,1],['capacity','유물 부위별 보관 용량',20,1],['sale','유물 판매 보상 증가',100,2]];
-export const normalizeRelicLab=raw=>({...Object.fromEntries(RELIC_LAB.map(([k,,max])=>[k,cap(raw?.[k],max)])),drawCooldown:cap(raw?.drawCooldown,20)});
-export function relicLabEffects(raw){const l=normalizeRelicLab(raw);return {quality:Math.min(20,l.quality),extra:l.extra*.005,batch:3+l.batch,duration:Math.min(3000-50*l.drawCooldown,3000-30*l.duration),capacity:10+l.capacity,sale:1+l.sale*.02};}
+// Registry ceilings also retain historical values for old-research save migration.
+export const RELIC_LAB=[['quality','장비 최소 품질 보장',30,1],['extra','장비 추가 획득 확률',100,.5],['batch','장비 동시 뽑기 수',20,1],['duration','장비 뽑기 소요 시간 감소',50,1],['capacity','장비 부위별 보관 용량',30,1],['sale','장비 판매 보상 증가',100,2]];
+export const EQUIPMENT_BATCH_RESEARCH_MAX=10,EQUIPMENT_PAID_BATCH_MAX=10;
+export const EQUIPMENT_COOLDOWN_RESEARCH_MAX=15,EQUIPMENT_DRAW_START_MS=3000;
+export const EQUIPMENT_DRAW_STEP_MS=50,EQUIPMENT_DRAW_CURRENT_FLOOR_MS=2250,EQUIPMENT_DRAW_ABSOLUTE_FLOOR_MS=1500;
+const legacyRelicMax={quality:30,extra:100,batch:20,capacity:20,sale:100,drawCooldown:20};
+const legacyRelicSnapshot=raw=>Object.fromEntries(Object.entries(legacyRelicMax).map(([key,max])=>[key,cap(raw?.[key],max)]));
+export const normalizeRelicLab=raw=>({
+ ...Object.fromEntries(RELIC_LAB.map(([key,,max])=>[key,cap(raw?.[key],key==='batch'?EQUIPMENT_BATCH_RESEARCH_MAX:max)])),
+ drawCooldown:cap(raw?.drawCooldown,EQUIPMENT_COOLDOWN_RESEARCH_MAX),
+ designV77:true,
+ earnedV76:legacyRelicSnapshot(raw?.designV77===true?raw.earnedV76:raw)
+});
+export function relicLabEffects(raw){
+ const l=normalizeRelicLab(raw),old=l.earnedV76;
+ const previousDuration=Math.max(EQUIPMENT_DRAW_ABSOLUTE_FLOOR_MS,3000-30*l.duration);
+ return {
+  quality:Math.max(Math.round(Math.min(30,l.quality)*20/35),Math.min(20,old.quality)),
+  extra:Math.max(Math.min(30,l.extra)*.10/35,old.extra*.005),
+  batch:Math.min(EQUIPMENT_PAID_BATCH_MAX,3+Math.max(old.batch,Math.round(l.batch*(EQUIPMENT_PAID_BATCH_MAX-3)/EQUIPMENT_BATCH_RESEARCH_MAX))),
+  // Old reductions still apply if they were not faster than this release permits.
+  duration:Math.max(EQUIPMENT_DRAW_CURRENT_FLOOR_MS,Math.min(EQUIPMENT_DRAW_START_MS-EQUIPMENT_DRAW_STEP_MS*l.drawCooldown,previousDuration)),
+  capacity:10+Math.max(Math.floor(Math.min(30,l.capacity)*20/35),old.capacity),
+  sale:1+Math.max(Math.min(30,l.sale)*.40/35,old.sale*.02)
+ };
+}
 export function normalizeParts(raw){
  const p=raw||{},lab=normalizeRelicLab(p.relicLab),limit=relicLabEffects(lab).capacity;
  let refund=0,serial=nat(p.partSerial);
@@ -159,7 +182,7 @@ export const DUNGEON_MAX_LEVEL=10,DUNGEON_DAILY_LIMIT=2;
 export const DUNGEONS=[
  {name:'장비 보급고',reward:'장비 열쇠 조각',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
  {name:'연구 기지',reward:'연구 시간 단축',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
- {name:'부하 보급 기지',reward:'부하 알 조각',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
+ {name:'부하 보급 기지',reward:'부하 호출 칩',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
  {name:'부하 훈련소',reward:'부하 슬롯 조각',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:2},
  {name:'기체 부품 정비소',reward:'다음 전투 시작 골드',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
 ];

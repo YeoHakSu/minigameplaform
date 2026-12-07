@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {
-  labBattleUpgradeCap,labQuote,labTechLevel,
+  labBattleUpgradeCap,labDuration,labQuote,labTechLevel,
   readLabSchedule,scheduleLabResearch,settleLabResearch
 } from '../src/games/star-breaker/core/labV50.js';
 import {BATTLE_UPGRADE_BASE_CAP,LAB_UPGRADE_CAP_MAX_LEVEL} from '../src/games/star-breaker/core/upgradeCapV61.js';
@@ -14,7 +14,7 @@ test('battle upgrade cap research migrates old saves safely and adds one level p
  for(const invalid of [undefined,NaN,-5,'10',null]){
   const old=normalizeCampaign({labV50:{upgradeCap:invalid,battleSpeed:2}});
   assert.equal(labBattleUpgradeCap(old),10);
-  assert.equal(labTechLevel(old,'battleSpeed'),2);
+  assert.equal(labTechLevel(old,'battleSpeed'),15);
  }
  assert.equal(labBattleUpgradeCap(normalizeCampaign({labV50:{upgradeCap:3.9}})),13);
  const max=normalizeCampaign({labV50:{upgradeCap:1000}});
@@ -28,11 +28,11 @@ test('battle upgrade cap research spends time only; queued cap research survives
  assert.deepEqual(readLabSchedule(scheduled).active,{id:'upgradeCap',level:1,paid:0,durationMs:75_000,endsAt:85_000});
  assert.equal(labBattleUpgradeCap(scheduled),10);
  const queued=persistence(scheduleLabResearch(scheduled,'upgradeCap',20_000));
- assert.deepEqual(readLabSchedule(queued).queued,{id:'upgradeCap',level:2,paid:0,durationMs:563_000});
+ assert.deepEqual(readLabSchedule(queued).queued,{id:'upgradeCap',level:2,paid:0,durationMs:labDuration('upgradeCap',2)});
  const first=settleLabResearch(queued,85_000);
  assert.equal(labBattleUpgradeCap(first),11);
- assert.equal(readLabSchedule(first).active.endsAt,648_000);
- const both=settleLabResearch(queued,648_000);
+ assert.equal(readLabSchedule(first).active.endsAt,85_000+labDuration('upgradeCap',2));
+ const both=settleLabResearch(queued,85_000+labDuration('upgradeCap',2));
  assert.equal(labBattleUpgradeCap(both),12);
  assert.equal(both.growth.coins,3000);
  assert.equal(readLabSchedule(both).active,null);

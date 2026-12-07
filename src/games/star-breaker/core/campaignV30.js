@@ -1,9 +1,9 @@
 import {FOLLOWERS,FUSIONS,normalizeGrowth,applyBattleProgress,rewardDungeon,collectTime,dungeonInfo,RELIC_LAB,normalizeRelicLab} from './growthV31.js';
-import { migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
+import { LAB_RESEARCH_MAX_LEVEL, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 // Persistent progression, stage difficulty, and attack module definitions.
 export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=true;
-export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산']];
-export const STAT_RESEARCH={damage:[100,.02],attackSpeed:[100,.01],critDamage:[100,.01],crit:[50,.004],maxHp:[100,.02],regen:[100,.01],goldRate:[100,.02]};
+export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산'],['goldGain','골드 획득']];
+export const STAT_RESEARCH={damage:[100,.02],attackSpeed:[100,.01],critDamage:[100,.01],crit:[50,.004],maxHp:[100,.02],regen:[100,.01],goldRate:[100,.02],goldGain:[30,.02]};
 export const MODULES=FOLLOWERS;
 export const MODULE_BY_ID=Object.fromEntries(MODULES.map(m=>[m.id,m]));
 export const GRADES=['일반','고급','희귀','영웅','전설','신화'];
@@ -12,15 +12,30 @@ export const SYNERGIES=FUSIONS.map(v=>[v.a,v.b,v.name]);
 const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n)),uniq=a=>[...new Set(Array.isArray(a)?a:[])];
 export const stageNumber=n=>Math.max(1,cap(n,STAGE_COUNT));
 export const stageScale=n=>{const s=stageNumber(n),early=Math.min(s,50)-1,late=Math.max(0,s-50);return {hp:1.04**early*(1+late/40)**1.7,damage:1.03**early*(1+late/65)**1.25};};
+const previousStats = Object.fromEntries(STATS.filter(([k])=>k!=='goldGain').map(([k])=>[k,STAT_RESEARCH[k][0]]));
+function legacyLabEffects(profile){
+ const legacy=profile.labEffectsV77;
+ return {
+  stats:Object.fromEntries(Object.entries(previousStats).map(([key,max])=>[key,cap(legacy ? legacy.stats?.[key] : profile.permanent?.[key],max)])),
+  storage:cap(legacy ? legacy.storage : profile.storageLevel,20),
+ };
+}
+// Store earned V76 bonuses as a floor rather than nerfing a live save.
+export function statResearchBonus(profile,key,level=profile?.permanent?.[key]){
+ const row=STAT_RESEARCH[key];if(!row)return 0;
+ const legacy=key==='goldGain'?0:(profile?.labEffectsV77?.stats?.[key]??(!profile?.labEffectsV77 ? profile?.permanent?.[key] : 0));
+ return Math.max(cap(level,row[0])*20/35,cap(legacy,row[0]))*row[1];
+}
 export function normalizeCampaign(raw={}){
  const p=raw||{},clear=uniq(uniq(p.clear??p.cleared).map(stageNumber)).sort((a,b)=>a-b),slots=Array.from({length:SLOT_COUNT},(_,i)=>cap(p.slots?.[i],100)),gear=Array.from({length:7},(_,i)=>Array.from({length:6},(_,j)=>nat(p.gear?.[p.version!==31&&p.gear?.length===8&&i>=4?i+1:i]?.[j])));
+ const labEffectsV77=legacyLabEffects(p);
  const equipped=gear.map(row=>row.findLastIndex(n=>n>0));
- return {...p,version:31,growth:normalizeGrowth(p.growth),labV50:{...migrateLabSpeedState(p.labV50,clear),upgradeCap:normalizeUpgradeCapResearch(p.labV50?.upgradeCap)},selectedStage:stageNumber(p.selectedStage??(()=>{let n=1;while(n<STAGE_COUNT&&clear.includes(n))n++;return n;})()),...(p.version!==31&&p.gear?.length===8?{legacyPiercingGear:p.gear[4],legacyPiercingLevel:p.permanent?.piercing||0}:{}),...(p.version===1&&!p.legacyV29?{legacyV29:{...p}}:{}),clear,slots,gear,equipped,permanent:Object.fromEntries(STATS.map(([k])=>[k,cap(p.permanent?.[k],STAT_RESEARCH[k][0])])),storageLevel:cap(p.storageLevel,20),currency:p.researchCurrencyMigratedV59?0:nat(p.currency)+nat(p.researchData),tickets:nat(p.tickets),xp:nat(p.xp),researchData:0,research:Object.fromEntries(RESEARCH.map(([k])=>[k,cap(p.research?.[k],30)])),job:p.job&&RESEARCH.some(([k])=>k===p.job.id)&&Number.isFinite(p.job.end)?p.job:null,modules:uniq(p.modules).filter(id=>MODULE_BY_ID[id]),combos:uniq(p.combos),runs:nat(p.runs),kills:nat(p.kills),bosses:nat(p.bosses),seconds:nat(p.seconds),trials:nat(p.trials),rewarded:uniq(p.rewarded),bests:p.bests||{},day:p.day||'',daily:{...(p.daily||{})},week:p.week||'',weekly:{...(p.weekly||{})}};
+ return {...p,version:31,growth:normalizeGrowth(p.growth),labV50:{...migrateLabSpeedState(p.labV50,clear),upgradeCap:normalizeUpgradeCapResearch(p.labV50?.upgradeCap)},selectedStage:stageNumber(p.selectedStage??(()=>{let n=1;while(n<STAGE_COUNT&&clear.includes(n))n++;return n;})()),...(p.version!==31&&p.gear?.length===8?{legacyPiercingGear:p.gear[4],legacyPiercingLevel:p.permanent?.piercing||0}:{}),...(p.version===1&&!p.legacyV29?{legacyV29:{...p}}:{}),clear,slots,gear,equipped,labEffectsV77,permanent:Object.fromEntries(STATS.map(([k])=>[k,cap(p.permanent?.[k],STAT_RESEARCH[k][0])])),storageLevel:cap(p.storageLevel,LAB_RESEARCH_MAX_LEVEL),currency:p.researchCurrencyMigratedV59?0:nat(p.currency)+nat(p.researchData),tickets:nat(p.tickets),xp:nat(p.xp),researchData:0,research:Object.fromEntries(RESEARCH.map(([k])=>[k,cap(p.research?.[k],30)])),job:p.job&&RESEARCH.some(([k])=>k===p.job.id)&&Number.isFinite(p.job.end)?p.job:null,modules:uniq(p.modules).filter(id=>MODULE_BY_ID[id]),combos:uniq(p.combos),runs:nat(p.runs),kills:nat(p.kills),bosses:nat(p.bosses),seconds:nat(p.seconds),trials:nat(p.trials),rewarded:uniq(p.rewarded),bests:p.bests||{},day:p.day||'',daily:{...(p.daily||{})},week:p.week||'',weekly:{...(p.weekly||{})}};
 }
 export const masteryLevel=xp=>Math.min(1000,1+Math.floor(Math.sqrt(nat(xp)/40)));
 export function stageLimit(raw){return TEST_ALL_STAGES?STAGE_COUNT:unlockedStage(raw);}
 export function unlockedStage(raw){const p=normalizeCampaign(raw);let n=1;while(n<STAGE_COUNT&&p.clear.includes(n))n++;return n;}
-export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [k] of STATS)r[k]=p.permanent[k]*STAT_RESEARCH[k][1];r.mastery=0;r.module=0;return r;}
+export function bonuses(raw){const p=normalizeCampaign(raw),r={};for(const [k] of STATS)r[k]=statResearchBonus(p,k);r.mastery=0;r.module=0;return r;}
 export const upgradePrice=level=>15+15*nat(level);
 export const modulePower=(u,p={})=>1;
 export const activeCombos=ids=>FUSIONS.filter(m=>ids.includes(m.id)).map(m=>m.name);

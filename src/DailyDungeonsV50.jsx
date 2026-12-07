@@ -69,10 +69,12 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <DungeonRewardList info={info} className="sr65-dungeon-preview"/>
         <small className="sr65-dungeon-mission">{dungeonCombatText(mission.mode,locale,{goal:mission.goal})} · {dungeonCombatText('limit',locale,{seconds:mission.limit})}</small>
       </div>
-      <div className="sr50-dungeon-actions">
-        {btn('도전',()=>onTrial(info.id),!allowed)}
-        {btn('1회 소탕',()=>sweep(1),!canSweep)}
-        {btn('2회 소탕',()=>sweep(2),!canSweep||remain<2)}
+      <div className="sr50-dungeon-actions sr77-dungeon-actions">
+        <button type="button" className="sr77-dungeon-start" onClick={()=>onTrial(info.id)} disabled={!allowed}>도전 시작</button>
+        <div className="sr77-dungeon-sweeps">
+          <button type="button" onClick={()=>sweep(1)} disabled={!canSweep}>1회 소탕</button>
+          <button type="button" onClick={()=>sweep(2)} disabled={!canSweep||remain<2}>2회 소탕</button>
+        </div>
       </div>
       <div className="sr56-dungeon-notice" role="status">
         {clearedSweeps?

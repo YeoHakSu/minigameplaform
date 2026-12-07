@@ -52,7 +52,7 @@ test('border timer gets the authoritative researched duration once per batch, ne
   schedule:(fn,ms)=>{armed=fn;return ms;},cancel:()=>{},finishDelay:3000,
   onDue:(at,cycle)=>events.push([at,cycle]),onBatch:()=>false
  });
- loop.start();assert.deepEqual(events,[[3000,{delay:2000,phase:'drawing'}]]);
- clock=3000;armed();assert.deepEqual(events[1],[6000,{delay:3000,phase:'result'}]);
- clock=6000;armed();assert.deepEqual(events[2],[null,undefined]);
+ loop.start();assert.deepEqual(events,[[3250,{delay:2250,phase:'drawing'}]]);
+ clock=3250;armed();assert.deepEqual(events[1],[6250,{delay:3000,phase:'result'}]);
+ clock=6250;armed();assert.deepEqual(events[2],[null,undefined]);
 });

@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
-import { STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
+import { statResearchBonus } from './games/star-breaker/core/campaignV30.js';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
-import { BATTLE_UPGRADE_BASE_CAP } from './games/star-breaker/core/upgradeCapV61.js';
+import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
@@ -35,6 +35,8 @@ const strings = {
   categoryOperations: ['운영','Operations','運用','运营','Gestión','Gestion','Betrieb','Gestão'],
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
+  'stat:goldGain': ['골드 획득','Gold from kills','撃破ゴールド獲得','击杀金币收益','Oro por bajas','Or des éliminations','Gold pro Abschuss','Ouro por abates'],
+  speedGate: ['일일 던전 {n}/3종 클리어','Daily dungeons cleared {n}/3','デイリーダンジョン {n}/3種クリア','每日地下城通关 {n}/3种','Mazmorras diarias superadas {n}/3','Donjons quotidiens terminés {n}/3','Tagesverliese abgeschlossen {n}/3','Masmorras diárias concluídas {n}/3'],
   startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
   queued: ['다음 레벨 예약됨', 'Next level queued', '次のレベルを予約済み', '已预约下一级', 'Siguiente nivel en cola', 'Niveau suivant programmé', 'Nächste Stufe vorgemerkt', 'Próximo nível na fila'],
@@ -73,20 +75,23 @@ const clock = (millis, locale) => {
 const names = {
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
-  upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
+  upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], goldGain: ['◇','#f7ca86'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
 };
 function effectLabel(campaign, tech, level, locale) {
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
-  if (tech.id === 'battleSpeed') return '×' + (2+level).toLocaleString(locale);
+  if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);
   if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';
-  if (tech.id === 'storage') return translate(storageHours({ ...campaign, storageLevel: level }) + '시간', locale);
+  if (tech.id === 'storage') {
+    const mins=Math.round(storageHours({...campaign,storageLevel:level})*60);
+    return clock(mins*60000,locale);
+  }
   if (tech.id === 'relic:drawCooldown') {
     const ms=relicLabEffects({...campaign.growth.relicLab,drawCooldown:level}).duration;
     return (ms/1000).toLocaleString(locale,{style:'unit',unit:'second',minimumFractionDigits:2,maximumFractionDigits:2});
   }
   if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
-    const value = Number((level * STAT_RESEARCH[tech.key][1] * 100).toFixed(2));
+    const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(2));
     return '+' + value.toLocaleString(locale) + (['crit','critDamage'].includes(tech.key) ? '%p' : '%');
   }
   const effect = relicLabEffects({ ...campaign.growth.relicLab, [tech.key]: level });
@@ -139,7 +144,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const cost=active?instantResearchCrystalCost(active.endsAt-now):0;
   const balance=starCrystalBalance(p);
   const betaWalletActive=BETA_TOOLS_ENABLED&&Boolean(p.betaV76);
-  const canFinish=betaWalletActive&&Boolean(askConfirm)&&cost>0&&balance>=cost;
+  const canFinish=betaWalletActive&&Boolean(askConfirm)&&cost>0&&balance>=cost&&active?.level<=getLabTech(active?.id)?.cap;
   const crystalName=locale==='ko'?'스타 크리스탈':'Star Crystals';
   const finish=()=>{
     if(!active||!canFinish)return;
@@ -168,7 +173,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       const preview=labPreview(p,entry.id);
       const quote=labQuote(p,entry.id);
       // A running row previews its in-progress upgrade, not a reserved extra level.
-      const targetLevel=done?null:running?active.level:preview?.level;
+      const targetLevel=done?null:running?(active.legacySpeedGrant??active.level):preview?.level;
+      const speedGate=entry.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
       const showTarget=targetLevel>current;
       const [symbol,color]=names[entry.key||entry.id]||['◆','#80dfff'];
       const name=techName(entry,locale);
@@ -182,16 +188,16 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
               <small data-lab-effect="target">{get(running?'runningEffect':pending?'reservedEffect':'nextEffect',locale)}<b>{effectLabel(p,entry,targetLevel,locale)}</b></small></>}
             </div>
           </div>
-          <b className="sr70-lab-level">{lvl(current)}</b>
+          <b className="sr70-lab-level" data-lab-level={current} data-lab-max-level={entry.cap}>{lvl(Math.min(current,entry.cap))} / {number(entry.cap)}{done&&<small>MAX</small>}</b>
           <button type="button" className={'sr67-lab-action '+(running?'sr67-lab-stop':pending?'sr67-lab-booked':active?'sr67-lab-queue':'sr54-lab-primary')+(!active&&!done?' sr70-lab-start':'')}
             disabled={running||pending?!askConfirm:!quote} onClick={running?stop:pending?cancelReservation:()=>choose(entry.id)}>
-            <span>{running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):get(active?'queueOther':'start',locale)}</span>
+            <span>{running?get('stop',locale):pending?get('booked',locale):done?translate('연구 완료',locale):speedGate?get('speedGate',locale).replace('{n}',labSpeedDungeonProgress(p)):get(active?'queueOther':'start',locale)}</span>
             {!running&&!done&&preview&&<ResearchDuration millis={preview.durationMs} text={get('nextTime',locale)} locale={locale}/>}
           </button>
         </div>
         {running&&<div className="sr67-lab-status" aria-label={get('active',locale)}>
           <div className="sr67-lab-run">
-            <strong>{get('active',locale)} · {lvl(active.level)}</strong>
+            <strong>{get('active',locale)} · {lvl(active.legacySpeedGrant??active.level)}</strong>
             <small>{get('remaining',locale)} <b data-lab-remaining>{clock(active.endsAt-now,locale)}</b></small>
           </div>
           <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.min(active.durationMs,Math.max(0,active.durationMs-Math.max(0,active.endsAt-now)))}/>
@@ -202,7 +208,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             {!reservation&&quote&&<button type="button" className="sr67-lab-queue sr69-lab-queue-action" onClick={()=>choose(entry.id)}><span>{get('queue',locale)} · {lvl(quote.level)}</span><ResearchDuration millis={quote.durationMs} text={get('nextTime',locale)} locale={locale}/></button>}
           </div>
           {reservation&&<div className="sr67-lab-run sr67-lab-reservation" data-lab-queue>
-            <div><strong>{get(reservation.id===entry.id?'queued':'nextBooked',locale)} · {techName(getLabTech(reservation.id),locale)} {lvl(reservation.level)}</strong><small>{get('autoStart',locale)}{reservation.id===entry.id?' · '+clock(reservation.durationMs,locale):''}</small></div>
+            <div><strong>{get(reservation.id===entry.id?'queued':'nextBooked',locale)} · {techName(getLabTech(reservation.id),locale)} {lvl(reservation.legacySpeedGrant??reservation.level)}</strong><small>{get('autoStart',locale)}{reservation.id===entry.id?' · '+clock(reservation.durationMs,locale):''}</small></div>
             <button type="button" className="sr67-lab-queue" disabled={!askConfirm} onClick={cancelReservation}>{get('cancel',locale)}</button>
           </div>}
         </div>}

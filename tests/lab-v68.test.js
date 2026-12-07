@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {
  applyDungeonResearchCredit,cancelQueuedLabResearch,labPreview,
- labQuote,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch,
+ labDuration,labQuote,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch,
 } from '../src/games/star-breaker/core/labV50.js';
 
 const now=1_820_000_000_000, a='stat:damage', b='stat:maxHp';
@@ -14,15 +14,15 @@ test('one cross-tech reservation uses its own level and persists through reload 
  const {active}=readLabSchedule(first);
  const q=scheduleLabResearch(first,b,now+1000);
  const {queued}=readLabSchedule(q);
- assert.deepEqual(queued,{id:b,level:6,paid:0,durationMs:9_000_000});
+ assert.deepEqual(queued,{id:b,level:6,paid:0,durationMs:labDuration('stat:maxHp',6)});
  assert.strictEqual(labQuote(q,'stat:crit'),null);
  assert.strictEqual(scheduleLabResearch(q,a,now+2000),q);
  const reload=normalizeCampaign(JSON.parse(JSON.stringify(q)));
  const next=settleLabResearch(reload,active.endsAt);
- assert.deepEqual(readLabSchedule(next).active,{...queued,endsAt:active.endsAt+9_000_000});
+ assert.deepEqual(readLabSchedule(next).active,{...queued,endsAt:active.endsAt+queued.durationMs});
  assert.equal(next.permanent.damage,1);
  assert.equal(next.permanent.maxHp,5);
- const complete=settleLabResearch(reload,active.endsAt+10_000_000);
+ const complete=settleLabResearch(reload,active.endsAt+queued.durationMs);
  assert.equal(complete.permanent.maxHp,6);
  assert.equal(readLabSchedule(complete).active,null);
 });

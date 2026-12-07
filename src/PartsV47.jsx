@@ -24,6 +24,26 @@ const ownedLabel=['보유 {n}개','{n} owned','所持 {n}個','持有 {n} 件','
 const emptyMountedLabel=['미장착','Empty','未装着','未装备','Sin equipar','Vide','Nicht ausgerüstet','Não equipado'];
 const mountedLabel=['장착 중','Equipped','装着中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'];
 const gearText=(words,locale)=>words[Math.max(0,langs.indexOf(locale))];
+function EquipmentCard({item,slot,locale,owned=false,equipped=false,sold=false,selected,onClick,soldLabel}){
+ const opts=owned?equipmentOptions(item):gearResultOptions(item);
+ const first=opts[0];
+ const metric=first?gearMetric(first,locale):null;
+ const [partId,partName]=PARTS[slot];
+ const [second]=opts.slice(1);
+ const option=opt=>translate(options[opt.key][1],locale);
+ const title=opts.map(opt=>option(opt)+' '+gearMetric(opt,locale).number).join(' · ');
+ return <button type="button" className={'sr66-gear-result'+(owned?' sr77-gear-owned-card':'')}
+  style={partHue(partId)} data-sold={sold} data-equipped={owned?equipped:undefined} data-option={item.key}
+  aria-pressed={selected} title={title} onClick={onClick}>
+  <span className="sr66-gear-result-part"><EquipmentPartArt part={partId}/>{translate(partName,locale)}</span>
+  {first&&<><span className="sr66-gear-result-name">{option(first)}</span>
+   <strong className="sr66-gear-result-number">{metric.number}{first.key==='freeze'&&<small>{metric.label}</small>}</strong>
+   <small className="sr66-gear-result-context">{metric.extra||metric.label}</small></>}
+  {second&&<small className="sr77-gear-secondary" title={option(second)+' '+gearMetric(second,locale).number}>{option(second)} <strong>{gearMetric(second,locale).number}</strong></small>}
+  <small className="sr66-gear-result-quality">{sold?soldLabel+' · ':''}{translate('품질',locale)} {fmt(item.quality,locale)}</small>
+  {owned&&equipped&&<small className="sr77-gear-equipped">{gearText(mountedLabel,locale)}</small>}
+ </button>;
+}
 function DrawCrate({reveal,lap}){
  return <span className="sr59-draw-crate" aria-hidden="true">
    <svg viewBox="0 0 32 32" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -168,15 +188,9 @@ function PartsV47({locale='ko',value,onChange,now}){
     <div className="sr51-gear-pane-head sr66-gear-result-head"><strong>{resultText('result')}</strong><small>{format(latestItems.length)}{result.recycled>0?' · ◇ +'+format(Number((result.gold??result.recycled).toFixed(2))):''}</small></div>
     <div className="sr66-gear-result-grid">
      {latestItems.slice(shownPage*GEAR_RESULT_PAGE_SIZE,(shownPage+1)*GEAR_RESULT_PAGE_SIZE).map((it,i)=>{
-      const index=shownPage*GEAR_RESULT_PAGE_SIZE+i,opt=gearResultOptions(it)[0],metric=gearMetric(opt,locale);
-      return <button type="button" key={it.id||index} className="sr66-gear-result" style={partHue(PARTS[it.slot][0])} data-sold={rollSold(it)} data-option={it.key} aria-pressed={resultSelected===index}
-       onClick={()=>setResultSelected(index)}>
-       <span className="sr66-gear-result-part"><EquipmentPartArt part={PARTS[it.slot][0]}/>{PARTS[it.slot][1]}</span>
-       <span className="sr66-gear-result-name">{options[it.key][1]}</span>
-       <strong className="sr66-gear-result-number">{metric.number}{it.key==='freeze'&&<small>{metric.label}</small>}</strong>
-       <small className="sr66-gear-result-context">{metric.extra||metric.label}</small>
-       <small className="sr66-gear-result-quality">{rollSold(it)?resultText('sold')+' · ':''}{translate('품질',locale)} {fmt(it.quality,locale)}</small>
-      </button>;
+      const index=shownPage*GEAR_RESULT_PAGE_SIZE+i;
+      return <EquipmentCard key={it.id||index} item={it} slot={it.slot} locale={locale} sold={rollSold(it)} soldLabel={resultText('sold')}
+       selected={resultSelected===index} onClick={()=>setResultSelected(index)}/>;
      })}
     </div>
     {totalPages>1&&<div className="sr51-gear-pager sr66-gear-pagination"><button type="button" aria-label={resultText('prev')} disabled={!shownPage} onClick={()=>{setResultPage(shownPage-1);setResultSelected(null);}}>‹</button><small>{shownPage+1}/{totalPages}</small><button type="button" aria-label={resultText('next')} disabled={shownPage+1>=totalPages} onClick={()=>{setResultPage(shownPage+1);setResultSelected(null);}}>›</button></div>}
@@ -186,11 +200,12 @@ function PartsV47({locale='ko',value,onChange,now}){
     </div>:<small className="sr66-gear-result-hint">{resultText('pick')}</small>}
    </>:<p className="sr51-gear-empty">{resultText('loading')}</p>}</>:<>
     <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');setInventoryPage(0);}}>{sort==='quality'?'품질순':'능력 이름순'} ↕</button></div>
-    <div className="sr54-gear-list sr74-gear-inventory" ref={pane} tabIndex={0}> {entries.length?entries.slice(shownEntryPage*entryPageSize,(shownEntryPage+1)*entryPageSize).map(it=><button type="button" className="sr74-gear-candidate" style={partHue(PARTS[slot][0])} data-equipped={active===it.id} key={it.id}
-      onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails({...it,slot,owned:true});}}>
-      <span className="sr74-gear-candidate-options">{equipmentOptions(it).map(opt=><span key={opt.key}><span>{translate(options[opt.key][1],locale)}</span><strong>{gearMetric(opt,locale).number}</strong></span>)}</span>
-      <small>{active===it.id&&<b>{gearText(mountedLabel,locale)} · </b>}{translate('품질',locale)} {fmt(it.quality,locale)}</small>
-    </button>):<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}</div>{entryPages>1&&<div className="sr72-pager"><button type="button" aria-label={resultText('prev')} disabled={!shownEntryPage} onClick={()=>setInventoryPage(shownEntryPage-1)}>‹</button><span>{shownEntryPage+1} / {entryPages}</span><button type="button" aria-label={resultText('next')} disabled={shownEntryPage+1>=entryPages} onClick={()=>setInventoryPage(shownEntryPage+1)}>›</button></div>}
+    <div className="sr66-gear-result-grid sr77-gear-inventory" ref={pane} tabIndex={0}>
+     {entries.length?entries.slice(shownEntryPage*entryPageSize,(shownEntryPage+1)*entryPageSize).map(it=><EquipmentCard
+      key={it.id} item={it} slot={slot} locale={locale} owned equipped={active===it.id}
+      onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails({...it,slot,owned:true});}}/>)
+     :<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}
+    </div>{entryPages>1&&<div className="sr72-pager"><button type="button" aria-label={resultText('prev')} disabled={!shownEntryPage} onClick={()=>setInventoryPage(shownEntryPage-1)}>‹</button><span>{shownEntryPage+1} / {entryPages}</span><button type="button" aria-label={resultText('next')} disabled={shownEntryPage+1>=entryPages} onClick={()=>setInventoryPage(shownEntryPage+1)}>›</button></div>}
    </>}
   </section>
 

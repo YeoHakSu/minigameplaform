@@ -23,7 +23,7 @@ test('V59 migration does not restart or discard an ongoing eligible project or e
  const queued={id:'stat:damage',level:5,paid:75,durationMs:90_000};
  const old={testWalletVersion:2,permanent:{damage:3},labV50:{cost:1,active,queued}};
  const p=applyTestWallet(old);
- assert.deepEqual(readLabSchedule(p).active,active);assert.deepEqual(readLabSchedule(p).queued,queued);
+ assert.deepEqual(readLabSchedule(p).active,{...active,effectsV76:true});assert.deepEqual(readLabSchedule(p).queued,{...queued,effectsV76:true});
  const complete=settleLabResearch(p,1_000_000);
  assert.equal(complete.permanent.damage,4);assert.equal(readLabSchedule(complete).active.endsAt,1_090_000);
  assert.equal(complete.growth.coins,0);
@@ -43,9 +43,9 @@ test('legacy production grant continues in gold from its original accrual marker
  assert.equal(next.growth.coins,19);assert.equal(claimMission(next,'daily','runs',now).growth.coins,19);
 });
 
-test('time-only battle-speed research completes one level at a time and is capped at the third',()=>{
- let p=applyTestWallet({testWalletVersion:2});
- for(let i=1;i<=3;i++){
+test('time-only battle-speed research completes one level at a time and is capped at level twenty',()=>{
+ let p=applyTestWallet({testWalletVersion:2,growth:{clears:[1,1,1,0,0]}});
+ for(let i=1;i<=20;i++){
   p=scheduleLabResearch(p,'battleSpeed',1_000_000*i);
   const job=readLabSchedule(p).active;
   assert.equal(job.paid,0);assert.equal(labTechLevel(p,'battleSpeed'),i-1);

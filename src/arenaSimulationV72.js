@@ -1,4 +1,4 @@
-import { normalizeCampaign, STAT_RESEARCH } from './games/star-breaker/core/campaignV30.js';
+import { normalizeCampaign, STAT_RESEARCH, statResearchBonus } from './games/star-breaker/core/campaignV30.js';
 import { abilityValues, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
 import { layoutSlotAt, ringSlotLevel, slotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
@@ -23,9 +23,10 @@ export function arenaPositions(seconds) {
 }
 
 function fighterFrom(snapshot, normalizeResearch=false) {
-  const { growth, permanent } = normalizeCampaign(snapshot?.campaign ?? {});
+  const campaign = normalizeCampaign(snapshot?.campaign ?? {});
+  const {growth}=campaign;
   const gear = partTotals(growth);
-  const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key, [, step]]) => [key, (normalizeResearch ? 0 : (permanent[key] || 0) * step)]));
+  const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key]) => [key, (normalizeResearch ? 0 : statResearchBonus(campaign,key))]));
   const maxHp = round(100 * ARENA_HP_MULTIPLIER * (1 + stats.maxHp));
   const roster = new Map(growth.followers.map(u => [u.id, u]));
   return {

@@ -27,10 +27,10 @@ function StageRecruitInfo(){
 function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
  const t=key=>translate(key,locale),drawCost=GACHA_COST;
  return <section className="sr56-slot-intro sr65-draw-panel sr65-follower-draw" aria-label={t('부하 뽑기')}>
-  <div><strong>{t('부하 알 조각')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
-  <progress aria-label={t('부하 알 조각')} max={drawCost} value={Math.min(drawCost,balance)}/>
+  <div><strong>{t('부하 호출 칩')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
+  <progress aria-label={t('부하 호출 칩')} max={drawCost} value={Math.min(drawCost,balance)}/>
   <small>{balance>=drawCost?t('지금 뽑을 수 있습니다.'):t('1회 뽑기까지 {count}개').replace('{count}',(drawCost-balance).toLocaleString(locale))} · {t('일일 던전 보상')}</small>
-  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={onDraw}>{t('부하 뽑기 · 조각 {count}개').replace('{count}',drawCost)}</button>
+  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={onDraw}>{t('부하 호출 · 칩 {count}개').replace('{count}',drawCost)}</button>
   {drawn&&<div role="status" className="sr57-slot-result"><span className="sr65-slot-result-info"><FollowerIcon type={drawn}/><strong>{t(FOLLOWER_BY_ID[drawn].name)}</strong></span><b>{t('획득 완료')}</b></div>}
  </section>;
 }

@@ -1,8 +1,8 @@
 import React,{useState} from 'react';
 import {BETA_WALLET_LIMIT,betaWallet} from './games/star-breaker/core/betaToolsV76.js';
 const labels={
- ko:['보유 골드','연구 포인트 (테스트 잔액)','스타 크리스탈','장비 열쇠 조각','부하 알 조각','부하 슬롯 1번 조각','부하 슬롯 2번 조각','전투 시작 추가 골드'],
- en:['Gold balance','Research points (test balance)','Star Crystals','Gear key fragments','Ally egg fragments','Slot 1 fragments','Slot 2 fragments','Extra starting battle gold']
+ ko:['보유 골드','연구 포인트 (테스트 잔액)','스타 크리스탈','장비 열쇠 조각','부하 호출 칩','부하 슬롯 1번 조각','부하 슬롯 2번 조각','전투 시작 추가 골드'],
+ en:['Gold balance','Research points (test balance)','Star Crystals','Gear key fragments','Follower call chips','Slot 1 fragments','Slot 2 fragments','Extra starting battle gold']
 };
 const ids=['coins','researchPoints','crystals','relicTickets','followerEggShards','slot1Shards','slot2Shards','startingGold'];
 export default function BetaWalletV76({campaign,locale,onApply}){

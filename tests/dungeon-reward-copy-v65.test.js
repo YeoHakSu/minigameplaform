@@ -10,7 +10,7 @@ test('five reward previews match their dungeon purpose',()=>{
  assert.deepEqual(labels(1),['장비 열쇠 조각','골드']);
  assert.deepEqual(labels(2),['연구 시간 단축']);
  assert.deepEqual(labels(3),['1번 슬롯 조각','골드']);
- assert.deepEqual(labels(4),['부하 알 조각','골드']);
+ assert.deepEqual(labels(4),['부하 호출 칩','골드']);
  assert.deepEqual(labels(5),['다음 전투 시작 골드']);
 });
 test('fixed slot split preserves totals and increases zone 2 share strictly across tiers 4–10',()=>{
@@ -42,7 +42,7 @@ test('multiple starting gold sweeps show individual non-stacking boosts',()=>{
 });
 test('new dungeon reward labels and unlock notice are localized',()=>{
  for(const locale of ['en','ja','zh-CN','es','fr','de','pt']){
-  for(const key of ['부하 보급 기지','장비 열쇠 조각','부하 알 조각','1번 슬롯 조각','2번 슬롯 조각','4단계 첫 클리어: 2번 영역과 기본 슬롯 해금']){
+  for(const key of ['부하 보급 기지','장비 열쇠 조각','부하 호출 칩','1번 슬롯 조각','2번 슬롯 조각','4단계 첫 클리어: 2번 영역과 기본 슬롯 해금']){
    assert.notEqual(translate(key,locale),key,locale+' '+key);
   }
  }

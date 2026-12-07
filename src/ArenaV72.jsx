@@ -127,7 +127,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
  const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?league(r.league):'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  return <main className="sr72-arena">
-  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong><button type="button" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
+  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong><button type="button" className="sr77-main-menu-return" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation campaign={campaign} label="내 현재 배치"/>}</div>

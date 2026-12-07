@@ -6,6 +6,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./style.css";
 import "./RewardAlignmentV49.css";
+import "./ActionColorsV77.css";
 
 if (isNativeAndroid) {
   document.documentElement.dataset.nativeAndroid = "";

@@ -24,7 +24,7 @@ test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
   assert.equal(settleLabResearch(running,active.endsAt-1),running);
   const complete = settleLabResearch(running, active.endsAt);
   assert.equal(complete.permanent.damage,5);
-  assert.equal(bonuses(complete).damage,.10);
+  assert.equal(bonuses(complete).damage,.08); // earned V76 floor stays until surpassed
   assert.equal(complete.currency,running.currency);
   assert.equal(settleLabResearch(complete,active.endsAt),complete);
 });

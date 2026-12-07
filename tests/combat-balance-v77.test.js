@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
+import {campaignContactDamage,nominalUpgradeGold,stageGoldProfile,stageGoldRate} from '../src/games/star-breaker/core/stageEconomyV77.js';
+import {combatDungeonMission,trialBossStats} from '../src/games/star-breaker/core/dungeonCombatV64.js';
+
+globalThis.window??={addEventListener(){},removeEventListener(){}};
+const engine=config=>new GameEngine({width:360,height:780,getContext:()=>({})},config);
+function active(config){
+ const e=engine(config);e.running=true;e.state.start();return e;
+}
+function seedRandom(seed){
+ const restore=Math.random;
+ Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
+ return ()=>{Math.random=restore;};
+}
+test('stage gold checkpoints use all seven nominal tracks and a separate continuous logarithm per hundred',()=>{
+ for(const [s,rate,cost,gold] of [[1,.8,27,22],[100,.7,687,481],[200,.6,4759,2855],[300,.5,34184,17092],[400,.4,274653,109861]]){
+  const plan=stageGoldProfile(s);
+  assert.equal(plan.rate,rate);
+  assert.equal(nominalUpgradeGold(plan.level),cost);
+  assert.equal(plan.target,gold);
+  assert.equal(campaignContactDamage(s).normal,[8,20,28,36,42][[1,100,200,300,400].indexOf(s)]);
+ }
+ assert.equal(stageGoldRate(150).toFixed(3),'0.642');
+ assert.equal(stageGoldRate(500).toFixed(3),'0.378');
+ assert.equal(stageGoldRate(1000).toFixed(3),'0.308');
+ assert.ok(stageGoldRate(451)<stageGoldRate(450));
+ assert.ok(stageGoldRate(401)<.4);
+ assert.ok(stageGoldRate(400)<stageGoldRate(399));
+ assert.equal(engine({campaignStage:1000}).campaignStage,500);
+});
+test('campaign kill budget is earned before the last boss; old normal kills and excessive delays cannot pay it twice',()=>{
+ const e=active({campaignStage:400});
+ const kill=type=>e.awardEnemy({type,isBoss:type==='boss',getReward:()=>({score:0,xp:0})});
+ e.state.elapsedTime=250;
+ const budget=stageGoldProfile(400);
+ for(let i=0;i<budget.normalPoints+30;i++)kill('normal');
+ assert.equal(e.totalGold,budget.normalBudget);
+ const saved=e.snapshot(),resume=active({campaignStage:400});resume.restore(saved);
+ resume.awardEnemy({type:'normal',getReward:()=>({score:0,xp:0})});
+ assert.equal(resume.totalGold,budget.normalBudget);
+ for(let i=0;i<6;i++)kill('boss');
+ assert.equal(e.totalGold,budget.target);
+ assert.equal(e.campaignWon,false);
+ e.bossSpawnCount=7;kill('boss');
+ assert.equal(e.campaignWon,true);
+ assert.equal(e.totalGold,budget.target);
+});
+test('kill research boosts kill gold only, and passive production boosts only timed gold',()=>{
+ const e=active({campaignStage:100});
+ e.permanent.goldGain=.4;e.permanent.goldRate=.25;e.shopLevels.goldRate=1;
+ const type='tank';
+ e.awardEnemy({type,getReward:()=>({score:0,xp:0})});
+ assert.ok(Math.abs(e.totalGold-1.4*Math.floor(stageGoldProfile(100).normalBudget*3/stageGoldProfile(100).normalPoints))<1e-9);
+ const kills=e.totalGold;
+ e.update(.1);
+ assert.ok(Math.abs(e.totalGold-kills-.0125)<1e-9);
+});
+test('first otherwise-eligible automatic or manual shot is delayed exactly .2s; snapshot and second shot preserve cadence',()=>{
+ for(const config of [{campaignStage:1},{campaignTrial:1}]){
+  const e=active(config);let t=2.3;e.state.elapsedTime=t;
+  if(config.campaignTrial)e.manualAim=true;
+  e.autoAttack(0);
+  assert.ok(Math.abs(e.firstShotAt-2.5)<1e-8);
+  assert.equal(e.weaponManager.projectiles.length,0);
+  const saved=e.snapshot(),f=active(config);f.restore(saved);
+  if(config.campaignTrial)f.manualAim=true;
+  assert.ok(Math.abs(f.firstShotAt-2.5)<1e-8);
+  f.state.elapsedTime=t+.19;f.autoAttack(0);
+  assert.equal(f.weaponManager.projectiles.length,0);
+  f.state.elapsedTime=t+.2;f.autoAttack(0);
+  assert.equal(f.weaponManager.projectiles.length,1);
+  assert.equal(f.firstShotAt,0);
+  const cooldown=f.weaponManager.weapons.laser.cooldownRemaining;
+  f.state.elapsedTime+=cooldown;
+  f.weaponManager.updateWeapons(cooldown);
+  f.autoAttack(0);
+  assert.equal(f.weaponManager.projectiles.length,2);
+ }
+});
+test('crit preview and actual gain five points; HP research scales new purchases and heals by the gain without scaling evolution',()=>{
+ const e=active({});
+ e.permanent.maxHp=.4;e.player.maxHp=140;e.player.hp=100;e.gold=100;
+ assert.equal(e.getShop().find(x=>x.id==='maxHp').next,'168');
+ assert.equal(e.getShop().find(x=>x.id==='critDamage').next,'+5%');
+ assert.equal(e.buyUpgrade('maxHp'),true);
+ assert.equal(e.player.maxHp,168);assert.equal(e.player.hp,128);
+ assert.equal(e.buyUpgrade('critDamage'),true);
+ assert.equal(e.coreCombatStats.critDamage,2.05);
+ assert.equal(e.getShop().find(x=>x.id==='critDamage').next,'+10%');
+});
+test('starter stage clears with actual mechanics and fixed baseline gold; one passive purchase does not mint indefinitely',()=>{
+ const strategies=[
+  {target:22,sequence:['damage','regen','damage','attackSpeed','regen','maxHp','damage']},
+  {target:29.7,sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
+ ];
+ for(const {target,sequence} of strategies){
+  const restore=seedRandom(27);
+  try{
+   const game=active({campaignStage:1});
+   game.bossPriority=true;
+   let pick=0;
+   for(let i=0;i<60*720&&!game.state.gameOver;i++){
+    if(i%9===0&&game.buyUpgrade(sequence[Math.min(pick,sequence.length-1)]))pick++;
+    game.update(1/60);
+   }
+   assert.equal(game.campaignWon,true);
+   assert.ok(Math.abs(game.totalGold-target)<1e-6);
+  }finally{restore();}
+ }
+});
+test('quarter HP four-boss setup stays an independent 30s dungeon and preserves color roles',()=>{
+ for(let difficulty=1;difficulty<=10;difficulty++){
+  const one=combatDungeonMission({kind:0,difficulty}),four=combatDungeonMission({kind:1,difficulty});
+  assert.equal(one.limit,30);
+  assert.equal(four.limit,30);
+  assert.equal(four.bossHp,one.bossHp/4);
+  const stats=four.bosses.map(({color})=>trialBossStats(four,color,difficulty));
+  assert.ok(stats.every(s=>s.maxHp===one.bossHp/4));
+  assert.ok(stats[1].speed>stats[0].speed);
+ }
+});

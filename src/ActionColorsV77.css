@@ -1,0 +1,50 @@
+:root {
+  --sr77-instant-summon:#f59e42;
+  --sr77-auto-summon:#38bdf8;
+  --sr77-auto-upgrade:#34d399;
+  --sr77-return-top:#254c9a;
+  --sr77-return-bottom:#172e68;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto b,
+.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed] > b {
+  color:var(--sr77-auto-summon);
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto[aria-pressed=true],
+.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=true] {
+  background:#143a59;border-color:var(--sr77-auto-summon);color:#e5f7ff;box-shadow:0 0 8px #38bdf83a;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto[aria-pressed=true] b,
+.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=true] > b {color:#aee9ff}
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order svg,
+.sr72-auto-upgrade-group button.sr72-auto-upgrade-settings > span,
+.sr72-auto-upgrade-group button.sr72-auto-upgrade-toggle > b {color:var(--sr77-auto-upgrade)}
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order[data-auto-upgrade=on],
+.sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] {
+  border-color:var(--sr77-auto-upgrade);background:#124238;
+}
+.sr33-home .sr70-battle-launch .sr67-home-upgrade-order[data-auto-upgrade=on] b {color:#c0ffe7;border-color:var(--sr77-auto-upgrade)}
+.sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] .sr72-auto-upgrade-settings {border-color:#34d39970}
+button.sr77-main-menu-return,
+.sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return button.sr77-main-menu-return,
+.sr72-stage-result .sr72-result-alternates button.sr77-main-menu-return,
+.sr72-stage-result button.sr72-result-menu.sr77-main-menu-return,
+.sr72-arena-header button.sr77-main-menu-return,
+.v20-modal button.sr77-main-menu-return {
+  background:linear-gradient(var(--sr77-return-top),var(--sr77-return-bottom));border:1px solid #537aca;color:#f1f5ff;
+}
+button.sr77-main-menu-return:focus-visible {outline:2px solid #a7c7ff;outline-offset:2px}
+.sr66-dungeon-detail > .sr50-dungeon-actions.sr77-dungeon-actions {grid-template-columns:minmax(0,1fr);gap:4px}
+.sr66-dungeon-detail > .sr77-dungeon-actions button {
+  min-height:35px;border-radius:7px;font-weight:800;
+}
+.sr66-dungeon-detail > .sr77-dungeon-actions button.sr77-dungeon-start {
+  min-height:44px;font-size:clamp(15px,4.2vw,18px);
+  color:#f4f9ff;background:linear-gradient(180deg,rgba(var(--sr51-dungeon-tint),.42),rgba(var(--sr51-dungeon-tint),.20)),#14344d;
+  border:1px solid rgba(var(--sr51-dungeon-tint),.87);
+}
+.sr77-dungeon-sweeps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sr66-dungeon-detail > .sr77-dungeon-actions .sr77-dungeon-sweeps button {
+  color:#bdcce1;background:#14263a;border:1px solid #445b75;
+}
+.sr66-dungeon-detail > .sr77-dungeon-actions button:disabled {opacity:.52;cursor:default}
+.sr66-dungeon-detail > .sr77-dungeon-actions button:focus-visible {outline:2px solid #9ddfff;outline-offset:1px}
