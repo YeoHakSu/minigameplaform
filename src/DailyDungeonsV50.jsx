@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
-  DUNGEONS,DUNGEON_DAILY_LIMIT,dungeonId,dungeonInfo,
+  DUNGEONS,DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,
   dungeonTierOptions,dungeonAllowed,rewardDungeon,SLOT2_DUNGEON_TIER,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem,DungeonRewardList} from './DungeonThemeV51.jsx';
@@ -27,7 +27,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   const [selectedStage,setSelectedStage]=useState(null);
   const [notice,setNotice]=useState(null);
   const dungeon=DUNGEONS[index];
-  const {highest,remain}=dungeonTierOptions(value.growth,index,now);
+  const {highest,cleared,remain}=dungeonTierOptions(value.growth,index,now);
   const tier=Math.min(highest,selectedStage??highest);
   const info=dungeonInfo(dungeonId(tier,index));
   function moveTier(delta){
@@ -55,7 +55,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       </header>
       <div className="sr66-dungeon-tier-picker">
         <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)} disabled={tier<=1}><span aria-hidden="true">‹</span></button>
-        <div role="status" aria-atomic="true"><b>{tier}단계</b><small>{tier<highest?'클리어 단계':'최고 도전 단계'}</small></div>
+        <div role="status" aria-atomic="true"><b>{tier}/{DUNGEON_MAX_LEVEL}단계</b><small>{tier<=cleared?'클리어 단계':'최고 도전 단계'}</small></div>
         <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=highest}><span aria-hidden="true">›</span></button>
       </div>
       <div className="sr50-dungeon-tier sr66-dungeon-reward-box">

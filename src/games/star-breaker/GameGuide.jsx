@@ -2,16 +2,21 @@ import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerText} from '../../FollowerStringsV54.js';
 import FollowerCombinations from '../../FollowerCombinationsV67.jsx';
 import {localizeTree} from '../../i18n.jsx';
-import {equipmentAscensionText} from '../../equipmentAscensionTextV61.js';
-import {DUNGEONS} from './core/growthV31.js';
+import {DUNGEONS,DUNGEON_MAX_LEVEL,DUNGEON_DAILY_LIMIT,GACHA_COST,EQUIPMENT_DRAW_CURRENT_FLOOR_MS,dungeonInfo,dungeonId} from './core/growthV31.js';
+import {combatDungeonMission} from './core/dungeonCombatV64.js';
+import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import {followerGlyphPath,followerVisualInk} from './core/followerGlyphs.js';
 import {guideFollowerCodex} from './core/guideFollowerCodexV60.js';
 import './GameGuideV60.css';
 
 const tabs=[['start','가이드'],['collection','부하 도감'],['combinations',null]];
+const topics=[
+ ['battle','전투','Battle'],['dungeons','일일 던전','Daily dungeons'],['gear','장비','Equipment'],['lab','연구소','Research'],['fleet','부하','Followers'],
+];
+const bilingual=(locale,ko,en)=>locale==='ko'?ko:en;
 export default function GameGuide({onClose,locale='ko',growth,initialTab='start',onTogglePlay,playing,inGame}){
  const [tab,setTab]=useState(initialTab==='collection'?'collection':'start');
- const guideId=useId(),modal=useRef(null),tabElements=useRef({}),scrollArea=useRef(null),closeRef=useRef(onClose);
+ const guideId=useId(),topicRefs=useRef({}),modal=useRef(null),tabElements=useRef({}),scrollArea=useRef(null),closeRef=useRef(onClose);
  closeRef.current=onClose;
  useEffect(()=>{
   const previous=document.activeElement;
@@ -55,14 +60,32 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
      </li>;
     })}</ul>
    </>:<>
-    <p>적을 처치해 본체를 강화하세요. 한 스테이지에서 보스 7마리를 모두 잡으면 클리어합니다.</p>
-    <h3>부하 획득과 육성</h3><p>일일 던전에서 부하 호출 칩을 얻습니다. 50개를 모으면 무작위 기본 부하 1기를 뽑을 수 있고, 상점에서는 원하는 기본 부하를 고를 수 있습니다.</p>
-    <p>{followerText('promotionGuide',locale)}</p>
-    <h3>장비</h3><p>장비는 한 묶음씩 뽑으며, 기본 간격은 3초이고 연구로 2초까지 줄일 수 있습니다. 장비 1개당 열쇠 조각 50개를 사용하며, 정지하면 다음 묶음 비용은 차감되지 않습니다. 장비 능력별 등장 확률과 품질 미달 판매는 세부 설정에서 확인하세요.</p>
-    <p>{equipmentAscensionText('guide',locale)}</p>
-    <h3>연구소</h3><p>연구는 시간이 지나면 완료됩니다. 진행 중인 연구의 다음 레벨을 하나 예약할 수 있습니다. 게임을 닫아도 연구 시간은 흐릅니다.</p>
-    <h3>일일 던전</h3><ul>{DUNGEONS.map(d=><li key={d.name}><span>{d.name}</span> · <span>{d.reward}</span></li>)}</ul>
-    <p>각 2회 보상, 10단계, 실패 미차감, 클리어한 난이도 소탕. 매일 KST 자정 초기화.</p>
+    <div className="sr86-guide-lead">
+     <strong>{bilingual(locale,'첫 출격, 이렇게 시작하십시오','Your first launch')}</strong>
+     <span>{bilingual(locale,'스테이지 선택 → 전투 강화 → 보스 처치 → 일일 던전에서 성장 재료 확보','Pick a stage → Upgrade in battle → Defeat bosses → Earn growth materials in daily dungeons')}</span>
+    </div>
+    <nav className="sr86-guide-jumps" aria-label={bilingual(locale,'가이드 바로가기','Guide shortcuts')}>
+     {topics.map(([id,ko,en])=><button type="button" key={id} onClick={()=>{topicRefs.current[id]?.focus({preventScroll:true});topicRefs.current[id]?.scrollIntoView({block:'start'});}}>{bilingual(locale,ko,en)}</button>)}
+    </nav>
+    {topics.map(([id,ko,en])=><section key={id} className="sr86-guide-topic" ref={node=>{topicRefs.current[id]=node;}} tabIndex={-1} aria-label={bilingual(locale,ko,en)}>
+     <h3>{bilingual(locale,ko,en)}</h3>
+     {id==='battle'&&<><p>{bilingual(locale,'전투에서 얻은 골드로 본체를 강화하고 보스 7마리를 처치하십시오. 전투 강화는 판마다 초기화되고, 장비·연구·부하는 남습니다.','Spend battle gold on upgrades and defeat seven bosses. Battle upgrades reset each run; gear, research and followers carry over.')}</p>
+      <p>{bilingual(locale,'보스 우선은 조준 대상을 바꾸고, 보스 자동 소환은 등장 시점을 앞당깁니다. 자동 강화 순서에서는 올릴 항목과 목표 레벨을 지정할 수 있습니다.','Boss Priority changes targeting; Auto Summon brings bosses in earlier. Set upgrade order and target levels in Auto Upgrade settings.')}</p></>}
+     {id==='dungeons'&&<><p>{bilingual(locale,`5종 · 각 ${DUNGEON_MAX_LEVEL}단계 · 매일 보상 ${DUNGEON_DAILY_LIMIT}회씩. 실패는 횟수를 쓰지 않고, 소탕은 클리어한 단계에서만 가능합니다. 한국 시간 자정에 초기화됩니다.`,`Five dungeons with ${DUNGEON_MAX_LEVEL} tiers and ${DUNGEON_DAILY_LIMIT} reward claims each day. Failure does not use a claim. Sweep previously cleared tiers. Resets at midnight KST.`)}</p>
+      <p>{bilingual(locale,'난이도 기준은 단계 × 10 + 1입니다. 예를 들어 던전 10단계는 일반 101스테이지 기준이며, 던전 목표는 30초 이내에 끝납니다.','Dungeon tier × 10 + 1 sets its campaign reference. Tier 10 uses Stage 101. Missions resolve within 30 seconds.')}</p>
+      <ul className="sr86-guide-rewards">{DUNGEONS.map((d,index)=>{
+       const mission=combatDungeonMission(dungeonInfo(dungeonId(1,index)));
+       const objective=mission.mode==='kills'?bilingual(locale,'일반 적 목표 수 처치','Defeat the target number of regular enemies'):dungeonCombatText(mission.mode,locale,{goal:mission.goal});
+       return <li key={d.legacyKind}><strong>{d.name}</strong><span>{d.reward}</span><small>{objective}</small></li>;
+      })}</ul></>}
+     {id==='gear'&&<><p>{bilingual(locale,`장비 1개에 열쇠 조각 ${GACHA_COST}개가 필요합니다. 기본 뽑기 간격은 3초이며, 연구로 ${EQUIPMENT_DRAW_CURRENT_FLOOR_MS/1000}초까지 줄일 수 있습니다.`,`One item costs ${GACHA_COST} equipment key fragments. Draws take 3 seconds by default, or as little as ${EQUIPMENT_DRAW_CURRENT_FLOOR_MS/1000} seconds with research.`)}</p>
+      <p>{bilingual(locale,'기체 정비도에서 장착 부품 8곳의 효과를 보고, 회수 트레이에서 뽑힌 장비를 눌러 현재와 교체 후를 비교하십시오.','The ship refit shows effects in all eight slots. Tap gear in the recovery tray to compare current and replacement effects.')}</p>
+      <p>{bilingual(locale,'개별 장비는 승급하지 않습니다. 누적 뽑기 조건을 채워 뽑기를 승급하면 보유·장착 장비가 사라지고, 이후 뽑는 장비부터 새 승급 단계가 적용됩니다.','Individual items cannot be promoted. Promoting the draw rank clears equipped and stored equipment; subsequent draws use the new rank.')}</p></>}
+     {id==='lab'&&<p>{bilingual(locale,'공격·생존·골드·배속 연구로 전투를 개선하고, 장비 연구로 뽑기를 개선할 수 있습니다. 한 번에 한 항목을 연구하며, 같은 항목의 다음 레벨이나 다른 연구를 하나 예약할 수 있습니다. 앱을 닫아도 연구 시간은 흐릅니다.','Combat research improves offense, survival, gold or speed. Equipment research improves draws. Run one project and queue one project of your choice. Research progresses when the app is closed.')}</p>}
+     {id==='fleet'&&<><p>{bilingual(locale,`일일 던전에서 부하 호출 칩과 부하 슬롯 조각을 얻습니다. 호출 칩 ${GACHA_COST}개로 기본 부하 1기를 뽑습니다. 같은 영역에는 같은 부하 유형을 두 번 넣을 수 없지만, 서로 다른 영역에는 같은 유형을 배치할 수 있습니다.`,`Daily dungeons award follower chips and slot fragments. Spend ${GACHA_COST} chips for one basic follower. Follower types cannot repeat within one area, but can repeat across areas.`)}</p>
+      <p>{followerText('promotionGuide',locale)}</p>
+      <button type="button" className="sr86-guide-codex-link" onClick={()=>{setTab('collection');tabElements.current.collection?.focus();}}>{bilingual(locale,'부하 도감 열기','Open follower codex')}</button></>}
+    </section>)}
    </>}
    </div>
    <div className="sr60-guide-actions">

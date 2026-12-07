@@ -58,7 +58,12 @@ const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
   outerIntercept: ['장착한 가장 바깥 부하 영역 밖에서 기본탄 피해만 증가','Boosts only basic-shot damage outside the outermost equipped follower ring','装備した最外周の部下エリアより外側で、通常弾のダメージのみ増加','仅提升已装备的最外层随从区域外的基础弹伤害','Solo aumenta el daño del disparo básico fuera del anillo equipado más externo','Augmente uniquement les dégâts du tir de base au-delà du dernier anneau équipé','Erhöht nur den Basisschaden außerhalb des äußersten ausgerüsteten Begleiterrings','Aumenta somente o dano básico fora do anel equipado mais externo']
 };
-const labFirst = ['stat:maxHp','startGold','upgradeCap','time'];
+const labFirst = [
+  'stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept',
+  'stat:maxHp','stat:regen','startGold','stat:goldRate','stat:goldGain','battleSpeed','upgradeCap',
+  'relic:quality','relic:extra','relic:batch','relic:drawCooldown','relic:capacity','relic:sale',
+  'time','storage'
+];
 const categories = ['categoryAll','categoryCombat','categoryGear','categoryOperations'];
 const categoryFor = id => id.startsWith('relic:') ? 'categoryGear'
   : ['storage','time'].includes(id) ? 'categoryOperations' : 'categoryCombat';

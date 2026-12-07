@@ -31,3 +31,9 @@ test('chapter names roundtrip all campaign stage IDs and direct entry keeps lega
  assert.equal(stageJumpId(' 50–4 ',500),494);
  assert.equal(stageJumpId('494',500),494);
 });
+
+test('the 50 chapter route climbs from Earth through lunar and quantum regions',()=>{
+ const titles=[1,11,21,131,181,291,391,401,491].map(s=>stageChapter(s).ko);
+ assert.deepEqual(titles,['지구 전초기지','붉은 사막','푸른 빙하','황혼 대기권','달의 고요 바다','별 사이의 공허','우주적 황혼','양자 관측소','우주 너머의 여명']);
+ assert.equal(stageChapter(500).id,50);
+});

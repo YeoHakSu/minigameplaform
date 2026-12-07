@@ -50,7 +50,9 @@ export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const tim
 // Keep stage 1 identical apart from its starting combat gold.
 export const isHardCampaignStage=stage=>Number.isInteger(stage)&&stage>=10&&stage%10===0;
 export function campaignPressure(rawStage=1){
- const stage=Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1)));
+ return campaignReferencePressure(Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1))));
+}
+export function campaignReferencePressure(stage){
  const early=Math.min(99,stage-1)/99,late=Math.max(0,stage-100)/400;
  const hard=isHardCampaignStage(stage);
  const density=1+.70*early**1.35+1.15*late**.85;

@@ -59,7 +59,7 @@ test('kill quota requires plentiful weak ordinary enemies and stops immediately 
  const [game]=begin(4);
  const quota=game.trialProgress.goal;
  while(game.enemies.length<quota)game.spawnTrialCombat(.4);
- assert.ok(game.enemies.every(e=>e.dungeonNormal&&!e.isBoss&&e.type==='normal'&&e.hp===1));
+ assert.ok(game.enemies.every(e=>e.dungeonNormal&&!e.isBoss&&e.type==='normal'&&e.hp===game.dungeonMission.normal.hp));
  for(const enemy of game.enemies.slice(0,quota-1))game.defeatEnemy(enemy);
  assert.equal(game.trialProgress.value,quota-1);assert.equal(game.campaignWon,false);
  game.defeatEnemy(game.enemies[quota-1]);
@@ -129,4 +129,19 @@ test('engine clears feed existing single-award rewards; failures never spend a t
  assert.equal(clear.growth.relicTickets,failed.growth.relicTickets+10);
  assert.equal(dungeonAllowed(clear.growth,6,now),true);
  assert.equal(finishCampaign(clear,run,now).growth.used[0],1);
+});
+
+test('V86 references tier × 10 + 1 without truncating late dungeon scaling at campaign cap',()=>{
+ const ids=[1,2,3,4,5];
+ for(const tier of [1,10,49,50,100]){
+  const [one,four,survive,kills,armor]=ids.map(id=>combatDungeonMission(dungeonInfo((tier-1)*5+id)));
+  assert.ok([one,four,survive,kills,armor].every(x=>x.referenceStage===tier*10+1&&x.limit<=30));
+  assert.equal(four.bossHp*4,one.bossHp);
+  assert.ok(kills.goal < kills.normal.initial+Math.floor((kills.limit-5)/kills.normal.interval));
+ }
+ const one=(tier)=>combatDungeonMission(dungeonInfo((tier-1)*5+1));
+ assert.ok(one(100).bossHp>one(50).bossHp);
+ assert.ok(one(100).bossDamage>one(50).bossDamage);
+ const [game]=begin(496);
+ assert.equal(game.enemies[0].maxHp,one(100).bossHp);
 });

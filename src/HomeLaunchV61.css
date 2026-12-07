@@ -305,3 +305,49 @@
 @media (orientation:landscape) and (max-height:470px){
  .sr33-home .sr70-battle-launch .sr84-home-upgrade-controls > button{min-height:26px}
 }
+
+/* V86: an open launch area; the space between controls shows the map backdrop. */
+.sr33-home:has(.sr61-launch-footer){
+ --sr73-launch-gap:calc(22px + var(--sr-android-safe-bottom,env(safe-area-inset-bottom,0px)));
+}
+.sr33-home:has(.sr61-launch-footer) .sr61-launch-footer{
+ left:max(12px,env(safe-area-inset-left,0px));
+ right:max(12px,env(safe-area-inset-right,0px));
+ padding:0;
+ border:0;
+ border-radius:0;
+ background:transparent;
+ box-shadow:none;
+}
+.sr33-home .sr61-launch-inner{gap:10px}
+.sr33-home .sr61-launch-inner .sr32-stage-select{
+ grid-template-columns:44px minmax(0,1fr) 44px;
+ gap:8px;
+}
+.sr33-home .sr61-launch-inner .sr32-stage-select button{
+ min-height:44px;
+ /* Keep the full hit area, but draw a smaller button to leave more air. */
+ border:2px solid transparent;
+ background-clip:padding-box;
+ box-shadow:inset 0 0 0 1px #456784;
+}
+.sr33-home .sr70-battle-launch{gap:8px}
+.sr33-home .sr74-home-boss-controls,.sr33-home .sr84-home-upgrade-controls{gap:6px}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls>button,
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls>button{
+ padding-block:2px;
+ border-width:1px;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start{
+ align-self:stretch;
+ min-height:70px;
+}
+@media(orientation:landscape) and (max-height:470px){
+ .sr33-home:has(.sr61-launch-footer){
+  --sr73-launch-gap:calc(12px + var(--sr-android-safe-bottom,env(safe-area-inset-bottom,0px)));
+ }
+ .sr33-home .sr61-launch-inner{gap:6px}
+ .sr33-home .sr61-launch-inner .sr32-stage-select button{min-height:36px}
+ .sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start{min-height:56px}
+ .sr33-home .sr74-home-boss-controls,.sr33-home .sr84-home-upgrade-controls{gap:4px}
+}

@@ -6,3 +6,8 @@
 .sr84-stat-modal dd{margin:0;color:#e8f3ff;font-weight:700;text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .sr84-stat-modal dl>.v52-stat-row:last-child{border-bottom:0}
 .sr84-stat-modal .v52-stat-scroll .v52-stat-note{margin:4px 0 0}
+.v20-modal.sr84-stat-modal{display:flex;flex-direction:column;max-height:min(84dvh,720px);overflow:hidden;gap:8px}
+.sr84-stat-modal h2{flex:none;margin:0}
+.sr84-stat-modal .v52-stat-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;text-align:start;padding-inline-end:4px}
+.sr84-stat-modal .v52-stat-actions{flex:none;width:100%;padding-top:8px;border-top:1px solid #385572}
+.sr84-stat-modal .v52-stat-actions .sr86-stat-return{width:100%;min-height:46px;margin:0;border:1px solid #7dd2ee;border-radius:8px;background:linear-gradient(#255675,#1b3a56);color:#eefbff;font-weight:800}

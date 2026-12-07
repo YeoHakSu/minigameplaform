@@ -189,7 +189,7 @@ export default class GameEngine {
     if(next){
       while(next[this.trialBossesSpawned]?.at<=this.state.elapsedTime){
         const entry=next[this.trialBossesSpawned++],color=entry.color;
-        const stats=trialBossStats(mission,color,this.dungeon.difficulty),start=bossSideSpawn(this.player,this.width,stats.radius,entry.side,entry.turn);
+        const stats=trialBossStats(mission,color),start=bossSideSpawn(this.player,this.width,stats.radius,entry.side,entry.turn);
         const boss=new Enemy(start.x,start.y,'boss');
         Object.assign(boss,stats,{hp:stats.maxHp,isBoss:true,trialId:this.campaignTrial,stage:this.dungeon.difficulty,
           colorId:color,color:BOSS_COLORS[color].hex,spiralDirection:start.spiralDirection,score:2500,xp:25,trialArmor:mission.armor||0});
@@ -530,7 +530,7 @@ export default class GameEngine {
     type=entry?.type??type;
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
     if(entry?.variant)enemy.milestoneVariant=entry.variant;
-    const scale=stageScale(this.dungeon?Math.min(50,1+(this.dungeon.difficulty-1)*5):this.campaignStage),pressure=campaignPressure(this.campaignTrial?1:this.campaignStage);enemy.damage=this.campaignTrial?enemy.damage*scale.damage*pressure.enemyDamage:enemy.damage/8*campaignContactDamage(this.campaignStage).normal;
+    const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignTrial?1:this.campaignStage);enemy.damage=this.campaignTrial?enemy.damage*scale.damage*pressure.enemyDamage:enemy.damage/8*campaignContactDamage(this.campaignStage).normal;
     if(enemy.colorId==='rainbow'&&!this.hasFeature('evolution')){enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;

@@ -31,7 +31,7 @@ export const RELIC_TYPES=[
 // V47 equipment: one option per part; retain the strongest roll for each part/option.
 export const PARTS=[['reactor','동력로','◉'],['barrel','포신','╋'],['drive','추진기','➤'],['armor','장갑판','⬟'],['sensor','센서','◎'],['circuit','회로','⚙'],['battery','축전기','▣'],['module','제어 모듈','◇']];
 // V48: individual relics; the historical RELIC_TYPES registry remains for old achievement IDs.
-export const PART_OPTIONS=[['boss','보스 사냥',12,'보스 추가 피해'],['slayer','섬멸',12,'일반 적 추가 피해'],['execute','처형',3,'일반 적 체력 기준'],['first','선제공격',25,'첫 명중 추가 피해'],['shield','방어막',5,'최대 체력 비례 · 30초마다'],['guard','피해 감소',5,'받는 피해 감소'],['revive','부활',5,'전투당 1회 성공'],['slow','시간 왜곡',4,'적 이동속도 감소'],['freeze','빙결',3,'명중 시 1초 · 보스 0.3초'],['luck','행운',12.5,'처치 골드 3배']];
+export const PART_OPTIONS=[['boss','보스 추가 피해',12,'보스에게 주는 피해 증가'],['slayer','일반 적 추가 피해',12,'일반 적에게 주는 피해 증가'],['execute','일반 적 즉사',3,'공격 후 남은 체력이 표시 비율 이하인 일반 적 즉사 · 보스 제외'],['first','첫 타격 추가 피해',25,'체력이 가득 찬 적에게 추가 피해'],['shield','30초마다 방어막',5,'최대 체력 비례 · 30초마다'],['guard','받는 피해 감소',5,'받는 피해 감소'],['revive','부활 확률',5,'최대 체력으로 부활 · 전투당 1회 성공'],['slow','적 이동속도 감소',4,'적 이동속도 감소'],['freeze','빙결 확률',3,'명중 시 1초 · 보스 0.3초'],['luck','처치 골드 3배 확률',12.5,'처치 골드 3배']];
 export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,[max,max*100]]));
 const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
 export const EQUIPMENT_ASCENSION_MAX=3;
@@ -188,7 +188,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  p.relicTickets-=n*GACHA_COST;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 // ID stride and kind slots are intentionally stable for older saves and counters.
-export const DUNGEON_MAX_LEVEL=10,DUNGEON_DAILY_LIMIT=2;
+export const DUNGEON_MAX_LEVEL=100,DUNGEON_DAILY_LIMIT=2;
 export const DUNGEONS=[
  {name:'장비 보급고',reward:'장비 열쇠 조각',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
  {name:'연구 기지',reward:'연구 시간 단축',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
@@ -232,7 +232,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
  for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],10)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=75&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;
@@ -374,8 +374,8 @@ export function dungeonInfo(id){
  const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:fragments;
  const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;
  const slotTotal=kind===2?fragments*(split?2:1):0;
- // Above the unlock, keep the same total but assign 40% through 70% to the outer ring.
- const slot2Amount=split?Math.round(slotTotal*(40+5*(difficulty-SLOT2_DUNGEON_TIER))/100):0;
+ // Keep early rewards unchanged; preserve some inner fragments even at the highest tiers.
+ const slot2Amount=split?Math.round(slotTotal*(Math.min(95,40+5*(difficulty-SLOT2_DUNGEON_TIER)))/100):0;
  const slot1Amount=slotTotal-slot2Amount;
  return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount};
 }

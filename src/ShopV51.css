@@ -123,3 +123,19 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
 .sr84-preview-nav button[aria-pressed=true]{border-color:#bca5e7;background:#392a53;color:#f2e9ff}
 .sr76-crystal-packs li > .sr84-preview-price{font-size:.78rem;color:#eddefc;white-space:nowrap}
 .sr84-preview-draw-name small{display:block}
+
+/* V86: the paid-preview catalog is the shop, not a nested dialog. */
+.sr84-paid-preview{align-content:start;gap:14px;padding:8px 2px}
+.sr86-paid-heading{display:flex;align-items:flex-start;flex-direction:column;gap:7px}
+.sr86-paid-heading>strong{font-size:1.05rem;color:#eee5ff}
+.sr86-paid-heading>.sr84-preview-badge{font-size:.74rem;color:#d8cade}
+.sr84-paid-preview .sr84-preview-nav{gap:7px}
+.sr84-paid-preview .sr84-preview-nav button{min-height:44px;word-break:keep-all}
+.sr84-paid-preview .sr76-crystal-packs{gap:8px}
+.sr84-paid-preview .sr76-crystal-packs li{min-height:42px}
+.sr84-paid-preview>p,.sr84-paid-preview>small{font-size:.82rem;line-height:1.45;color:#c6d3e5}
+@media(orientation:landscape) and (max-height:500px){
+ .sr84-paid-preview{gap:8px;padding-block:0}
+ .sr86-paid-heading{flex-direction:row;align-items:center}
+ .sr84-paid-preview .sr76-crystal-packs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -11,7 +11,7 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
  const total=entries.reduce((sum,[,v])=>sum+Number(v),0);
  const row=(name,value,key=name)=><div className="v52-stat-row" key={key}><dt>{name}</dt><dd>{value}</dd></div>;
  return <div className="v20-overlay"><div className="v20-modal v52-stat-modal sr84-stat-modal" role="dialog" aria-modal="true" aria-label="전투 통계">
-  <h2>▤ 전투 통계</h2>
+  <h2>전투 통계</h2>
   <div className="v52-stat-scroll">
    <section>
     <h3>전투 진행</h3>
@@ -20,7 +20,6 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
      {row('현재 스테이지',trial?num(s.chapter,0):chapterStageLabel(s.chapter))}
      {row('적 처치',num(s.kills,0))}
      {row('일반 보스 처치',num(s.bossKills,0))}
-     {row('점수',num(s.score,0))}
      {row('본체 레벨',num(s.level,0))}
     </dl>
    </section>
@@ -61,7 +60,7 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
     {s.partial&&<p className="v52-stat-note">이전 버전에서 자동 생산으로 얻은 보너스 골드는 일부 누락될 수 있습니다.</p>}
    </section>
   </div>
-  <div className="v52-stat-actions">{onResume&&<button onClick={()=>{onResume();onClose();}}>전투 재개</button>}<button onClick={onClose}>닫기</button></div>
+  <div className="v52-stat-actions"><button type="button" className="sr86-stat-return" onClick={()=>{onResume?.();onClose();}}>{onResume?'전투 재개':'닫기'}</button></div>
  </div></div>;
 }
 

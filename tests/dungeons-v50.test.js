@@ -15,9 +15,10 @@ test('existing dungeon IDs and clears are stable; old-tier choices contain clear
  assert.deepEqual(DUNGEONS.map((_,index)=>dungeonId(1,index)),[1,2,4,3,5]);
  assert.deepEqual(DUNGEONS.map((_,index)=>dungeonId(10,index)),[46,47,49,48,50]);
  assert.deepEqual(dungeonTierOptions(raw,0,now),{highest:4,cleared:3,prior:[3,2,1],remain:2});
- assert.deepEqual(dungeonTierOptions(raw,1,now),{highest:DUNGEON_MAX_LEVEL,cleared:10,prior:[9,8,7,6,5,4,3,2,1],remain:2});
+ assert.deepEqual(dungeonTierOptions(raw,1,now),{highest:11,cleared:10,prior:[10,9,8,7,6,5,4,3,2,1],remain:2});
  assert.deepEqual(dungeonTierOptions(raw,2,now),{highest:1,cleared:0,prior:[],remain:2});
- assert.equal(dungeonInfo(51),null);
+ assert.equal(dungeonInfo(51).difficulty,11);
+ assert.equal(dungeonInfo(DUNGEON_MAX_LEVEL*5+1),null);
  assert.equal(dungeonAllowed(raw,forKind(0,4),now),true);
  assert.equal(dungeonAllowed(raw,forKind(0,5),now),false);
  assert.equal(dungeonAllowed(raw,forKind(0,4),now,true),false);
@@ -71,4 +72,24 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
  assert.equal(won.growth.used[4],1);
  assert.equal(finishCampaign(won,trial,now).growth.dungeonStartGoldQueue[0],30);
+});
+
+test('V86 keeps 100 tiers independent and preserves extended rewards through normalization',()=>{
+ assert.equal(DUNGEON_MAX_LEVEL,100);
+ const raw=normalized({clears:[10,50,99,100,99]});
+ assert.deepEqual(raw.clears,[10,50,99,100,99]);
+ assert.deepEqual(DUNGEONS.map((_,i)=>dungeonId(100,i)),[496,497,499,498,500]);
+ assert.equal(dungeonAllowed(raw,forKind(4,100),now),true);
+ assert.equal(dungeonAllowed(raw,forKind(4,100),now,true),false);
+ const {growth,awarded}=rewardDungeon(raw,forKind(4,100),'last',now);
+ assert.equal(awarded,true);
+ assert.equal(normalizeGrowth(growth,now).dungeonStartGoldQueue[0],525);
+ assert.equal(dungeonTierOptions(growth,4,now).highest,100);
+ assert.equal(dungeonAllowed(growth,forKind(4,100),now,true),true);
+ assert.equal(dungeonAllowed(growth,forKind(4,101),now),false);
+ assert.equal(dungeonInfo(0),null);
+ for(let tier=1;tier<=100;tier++){
+  const d=dungeonInfo(forKind(2,tier));
+  assert.ok(d.slot1Amount>0&&d.slot2Amount>=0);
+ }
 });

@@ -24,18 +24,65 @@ export function stagePickerPage(firstPage, total, limit, savedClears, selected) 
  })};
 }
 
-// Each ten-sector route keeps its stage IDs and its existing hard-mode finale.
-const region = [
- ['황혼','Twilight'],['빙하','Frost'],['적색','Crimson'],['은하','Silver'],
- ['심연','Abyss'],['여명','Dawn'],['공허','Void'],['태양','Solar'],
- ['흑요','Obsidian'],['별빛','Starlight'],
-];
-const sector = [
- ['성운','Nebula'],['항로','Passage'],['외곽기지','Outpost'],['잔해지대','Debris Field'],['전선','Frontier'],
+// Route names are presentation only: ten stages per chapter, stable save IDs.
+const route = [
+ // Earth: terrain first, then the climb to the edge of the atmosphere.
+ [0,'지구 전초기지','Earth Outpost'],
+ [3,'붉은 사막','Red Dunes'],
+ [1,'푸른 빙하','Blue Glacier'],
+ [4,'폭풍 해안','Storm Coast'],
+ [2,'화산 분화구','Volcanic Caldera'],
+ [0,'안개 우림','Mist Rainforest'],
+ [3,'소금 평원','Salt Flats'],
+ [4,'심해 해구','Abyssal Trench'],
+ [1,'백운 산맥','Cloudcrest Mountains'],
+ [3,'지평선의 황혼','Twilight Horizon'],
+ // From Earth's sky to the Moon.
+ [0,'천둥 구름층','Thundercloud Belt'],
+ [1,'성층권','Stratosphere Observatory'],
+ [2,'오로라 장막','Aurora Veil'],
+ [3,'황혼 대기권','Twilight Atmosphere'],
+ [4,'대기권 경계','Atmospheric Edge'],
+ [0,'저궤도','Low-Orbit Station'],
+ [2,'궤도 잔해','Orbital Debris Field'],
+ [3,'달의 궤도','Lunar Transfer Orbit'],
+ [1,'달의 고요 바다','Sea of Tranquility'],
+ [4,'달의 뒷면','Lunar Far Side'],
+ // The Solar System and the dark between stars.
+ [2,'화성 먼지 평원','Martian Dust Plains'],
+ [3,'소행성 벨트','Asteroid Belt'],
+ [4,'목성의 대적점','Jupiter’s Great Red Spot'],
+ [1,'유로파 빙각','Europa’s Ice Shell'],
+ [3,'토성의 고리','Rings of Saturn'],
+ [0,'해왕성 폭풍','Neptune’s Storm Belt'],
+ [1,'카이퍼 얼음띠','Kuiper Ice Belt'],
+ [2,'태양권의 끝','Edge of the Heliosphere'],
+ [4,'오르트 구름','Oort Cloud'],
+ [0,'별 사이의 공허','Interstellar Darkway'],
+ [0,'별의 요람','Stellar Nursery'],
+ [2,'붉은 성운','Crimson Nebula'],
+ [3,'쌍성의 틈','Twin-Star Divide'],
+ [4,'펄서의 등대','Pulsar Beacon'],
+ [1,'초신성 잔해','Supernova Remnant'],
+ [3,'중력 렌즈','Gravity Lens Passage'],
+ [4,'강착원반','Accretion Disk'],
+ [2,'사건의 지평선','Event Horizon'],
+ [0,'암흑물질의 바다','Dark Matter Sea'],
+ [4,'우주적 황혼','Cosmic Twilight'],
+ // Speculative frontier: increasingly strange science.
+ [1,'양자 관측소','Quantum Observatory'],
+ [2,'중첩의 회랑','Superposition Corridor'],
+ [0,'얽힘 네트워크','Entanglement Network'],
+ [3,'시공간 균열','Spacetime Rift'],
+ [4,'역행하는 시간','Time Reversal'],
+ [0,'평행 우주','Parallel Universe Gate'],
+ [2,'진공의 맥동','Vacuum Pulse'],
+ [1,'차원의 경계','Dimensional Boundary'],
+ [4,'특이점의 심장','Heart of the Singularity'],
+ [3,'우주 너머의 여명','Dawn Beyond the Cosmos'],
 ];
 export function stageChapter(stage) {
  const id = chapterPageForStage(stage)+1;
- const r = region[Math.floor((id-1)/sector.length)%region.length];
- const theme = (id-1)%sector.length, s = sector[theme];
- return {id, theme, ko:`${r[0]} ${s[0]}`, en:`${r[1]} ${s[1]}`};
+ const [theme,ko,en] = route[id-1] || [(id-1)%5,`미지 구역 ${id}`,`Uncharted Sector ${id}`];
+ return {id, theme, ko, en};
 }

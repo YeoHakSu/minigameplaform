@@ -11,7 +11,9 @@ export const RESEARCH=[['damage','고밀도 에너지'],['attackSpeed','초전�
 export const SYNERGIES=FUSIONS.map(v=>[v.a,v.b,v.name]);
 const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n)),uniq=a=>[...new Set(Array.isArray(a)?a:[])];
 export const stageNumber=n=>Math.max(1,cap(n,STAGE_COUNT));
-export const stageScale=n=>{const s=stageNumber(n),early=Math.min(s,50)-1,late=Math.max(0,s-50);return {hp:1.04**early*(1+late/40)**1.6,damage:1.03**early*(1+late/65)**1.25};};
+export const stageScale=n=>campaignReferenceScale(stageNumber(n));
+// The same curve can benchmark dungeon tiers beyond the playable campaign.
+export const campaignReferenceScale=s=>{const early=Math.min(s,50)-1,late=Math.max(0,s-50);return {hp:1.04**early*(1+late/40)**1.6,damage:1.03**early*(1+late/65)**1.25};};
 const previousStats = Object.fromEntries(STATS.filter(([k])=>k!=='goldGain').map(([k])=>[k,STAT_RESEARCH[k][0]]));
 function legacyLabEffects(profile){
  const legacy=profile.labEffectsV77;

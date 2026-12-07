@@ -25,9 +25,13 @@ const profiles=Array.from({length:1001},(_,stage)=>{
 });
 export const stageGoldProfile = stage=>profiles[validStage(stage)];
 export function campaignContactDamage(stage){
- const s=validStage(stage),next=damageAnchors.findIndex(([end])=>s<=end);
- if(next<=0)return {normal:8,boss:25};
- const [start,normal,boss]=damageAnchors[next-1],[end,n,b]=damageAnchors[next],t=(s-start)/(end-start);
+ return campaignReferenceContactDamage(validStage(stage));
+}
+export function campaignReferenceContactDamage(s){
+ const next=damageAnchors.findIndex(([end])=>s<=end);
+ if(next===0)return {normal:8,boss:25};
+ const right=next<0?damageAnchors.length-1:next;
+ const [start,normal,boss]=damageAnchors[right-1],[end,n,b]=damageAnchors[right],t=(s-start)/(end-start);
  const normalDamage=normal+(n-normal)*t,bossDamage=boss+(b-boss)*t;
  return s<=50?{normal:normalDamage,boss:bossDamage}:{normal:16+(normalDamage-16)*.78,boss:50+(bossDamage-50)*.78};
 }

@@ -11,3 +11,14 @@
 .sr60-guide-codex li{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1px solid #425e76;background:#172739}
 .sr60-guide-codex li div{display:grid;gap:2px}
 .sr60-guide-codex small{font-size:12px;color:#c9dcea}
+.sr86-guide-lead{display:grid;gap:7px;padding:11px 12px;background:linear-gradient(120deg,#173446,#151f34);border-left:3px solid #84cbe8;border-radius:0 8px 8px 0}
+.sr86-guide-lead span,.sr86-guide-topic p{font-size:13px;line-height:1.6;color:#d2e0ed}
+.sr86-guide-jumps{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.sr60-guide .sr86-guide-jumps button,.sr60-guide .sr86-guide-codex-link{margin:0;min-height:36px;padding:5px 8px;font-size:12px;border:1px solid #527392;background:#20364b;color:#e6f2ff}
+.sr86-guide-topic{padding:3px 1px 8px;border-top:1px solid #38536c;scroll-margin-top:5px}
+.sr86-guide-topic:focus-visible{outline:2px solid #8ac7f7;outline-offset:-2px}
+.sr86-guide-topic h3{color:#bfeaff}
+.sr60-guide-scroll .sr86-guide-rewards{list-style:none;margin:7px 0;padding:0;display:grid;gap:5px}
+.sr86-guide-rewards li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 7px;background:#172a3c;border-radius:6px;font-size:12px}
+.sr86-guide-rewards li span{color:#e2ce9f}
+.sr86-guide-rewards li small{grid-column:1/-1;color:#b4ccdf}

@@ -1,31 +1,46 @@
 // Legacy dungeon IDs/rewards belong to growthV31; these are combat rules only.
+import {DUNGEON_MAX_LEVEL} from './growthV31.js';
+import {campaignReferenceScale} from './campaignV30.js';
+import {campaignReferencePressure, openingBossHealth, openingProgress, bossScale} from './balance.js';
+import {campaignReferenceContactDamage} from './stageEconomyV77.js';
+
 export const DUNGEON_SURVIVAL_GRACE_MS=500;
 const bossTypes=Object.freeze({
- red:{radius:46,hp:1,speed:96,damage:1.18},
- orange:{radius:42,hp:.83,speed:127,damage:.83},
- blue:{radius:44,hp:.95,speed:108,damage:.95},
- yellow:{radius:50,hp:1.16,speed:91,damage:1.08}
+ red:{radius:46,speed:96,damage:1},
+ orange:{radius:42,speed:127,damage:.83/1.18},
+ blue:{radius:44,speed:108,damage:.95/1.18},
+ yellow:{radius:50,speed:91,damage:1.08/1.18}
 });
+export const dungeonReferenceStage=tier=>Math.max(1,Math.min(DUNGEON_MAX_LEVEL,Math.floor(Number(tier)||1)))*10+1;
 export function combatDungeonMission(info){
  if(!info)return null;
- const tier=Math.max(1,Math.min(10,Number(info.difficulty)||1));
- const step=tier-1;
- const bossBudget=32+step*9+Math.max(0,step-3)**2*5;
+ const referenceStage=dungeonReferenceStage(info.difficulty);
+ const scale=campaignReferenceScale(referenceStage),pressure=campaignReferencePressure(referenceStage);
+ const contact=campaignReferenceContactDamage(referenceStage);
+ // Reference the first campaign boss at its normal 60s spawn. Four-boss missions
+ // share that health budget; shield missions trade raw HP for blocked hits.
+ const bossBudget=Math.round(openingBossHealth(1,0,60)*scale.hp*pressure.bossHp);
+ const bossDamage=contact.boss*(.144+.856*openingProgress(60,0))*bossScale(1,true)*1.35;
+ const normalHp=Math.max(1,Math.round(scale.hp*pressure.enemyHp));
+ const stage={referenceStage,bossDamage};
+ // Keep the short dungeon goals achievable by scaling stats and pressure rather
+ // than raising the quota past what can spawn within 30 seconds.
+ const spawnPressure=Math.min(1.7,pressure.density);
  switch(info.kind){
-  case 0:return {mode:'boss',limit:30,goal:1,bosses:[{color:'red',at:0}],bossHp:bossBudget};
-  case 1:return {mode:'bosses',limit:30,goal:4,bosses:[
+  case 0:return {...stage,mode:'boss',limit:30,goal:1,bosses:[{color:'red',at:0}],bossHp:bossBudget};
+  case 1:return {...stage,mode:'bosses',limit:30,goal:4,bosses:[
    {color:'red',at:0,side:0,turn:0},
    {color:'orange',at:.85,side:1,turn:1},
    {color:'blue',at:1.7,side:1,turn:0},
    {color:'yellow',at:2.55,side:0,turn:1}
   ],bossHp:bossBudget/4};
-  case 2:return {mode:'survive',limit:25,goal:25,normal:{initial:3,interval:Math.max(.28,.74-step*.008),hp:2+(step>=7?1:0),speed:124+step*2,damage:14+step*.8,radius:19}};
-  case 3:return {mode:'kills',limit:30,goal:18+step*2+Math.max(0,step-4)*2,normal:{initial:5,interval:Math.max(.19,.34-step*.013),hp:1+(step>=7?1:0)+(step>=9?1:0),speed:145+step*5,damage:3+Math.floor(step/4),radius:17}};
-  case 4:return {mode:'armor',limit:30,goal:1,bosses:[{color:'yellow',at:0}],bossHp:32+step*8+Math.max(0,step-3)**2*1.25,armor:5+step};
+  case 2:return {...stage,mode:'survive',limit:25,goal:25,normal:{initial:3,interval:.74/spawnPressure,hp:normalHp,speed:124,damage:contact.normal,radius:19}};
+  case 3:return {...stage,mode:'kills',limit:30,goal:Math.round(18*spawnPressure),normal:{initial:5,interval:.34/spawnPressure,hp:normalHp,speed:145,damage:Math.max(1,Math.round(contact.normal*.27)),radius:17}};
+  case 4:return {...stage,mode:'armor',limit:30,goal:1,bosses:[{color:'yellow',at:0}],bossHp:Math.round(bossBudget*.85),armor:5+Math.min(6,Math.floor((referenceStage-1)/100))};
   default:return null;
  }
 }
-export function trialBossStats(mission,color,tier){
+export function trialBossStats(mission,color){
  const t=bossTypes[color]||bossTypes.red;
- return {radius:t.radius,maxHp:mission.mode==='bosses'?mission.bossHp:Math.round(mission.bossHp*(mission.mode==='armor'?1:t.hp)),speed:t.speed+(tier-1)*2,damage:Math.round((11+(tier-1)*2.8)*t.damage)};
+ return {radius:t.radius,maxHp:mission.bossHp,speed:t.speed,damage:Math.round(mission.bossDamage*t.damage)};
 }

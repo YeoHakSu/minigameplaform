@@ -1,5 +1,4 @@
 import React,{useState} from 'react';
-import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
 import {starCrystalBalance} from './games/star-breaker/core/premiumV76.js';
 import {BETA_TOOLS_ENABLED} from './games/star-breaker/core/betaToolsV76.js';
@@ -29,15 +28,14 @@ const copy={
 };
 
 export const paidPreviewTitle=locale=>(copy[locale]??copy.en).title;
-export default function ShopPaidPreview({open,onClose,locale,p}){
+export default function ShopPaidPreview({locale,p}){
  const [category,setCategory]=useState('crystals');
  const t=copy[locale]??copy.en;
  const number=n=>n.toLocaleString(locale);
  const currency=new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0});
  const price=krw=><span className="sr84-preview-price" aria-label={currency.format(krw)+' · '+t.badge}>{currency.format(krw)}</span>;
- return <FacilityQuickDialog open={open} onClose={onClose} title={t.title} locale={locale}>
-  <div className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false">
-   <small className="sr84-preview-badge">{t.badge}</small>
+ return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title}>
+   <header className="sr86-paid-heading"><strong>{t.title}</strong><small className="sr84-preview-badge">{t.badge}</small></header>
    <nav aria-label={t.title} className="sr84-preview-nav">{tabs.map(id=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{t[id]}</button>)}</nav>
    {category==='crystals'&&<>
     <p>{t.crystalUse}</p>
@@ -58,6 +56,5 @@ export default function ShopPaidPreview({open,onClose,locale,p}){
     </li>)}</ul>
     <small>{t.weekly(number(DRAW_PREVIEW_PACKS[0].weeklyPurchases))} · {t.odds}</small>
    </>}
-  </div>
- </FacilityQuickDialog>;
+ </section>;
 }
