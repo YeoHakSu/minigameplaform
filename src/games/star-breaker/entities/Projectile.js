@@ -1,3 +1,9 @@
+import {leadTarget} from '../core/projectileAim.js';
+
+// Frame-local positions never go into saved runs.
+const sweeps = new WeakMap();
+const validTarget = (target, visited) => target?.alive && !target.isComet &&
+  !(target.recruitShield > 0) && !visited.has(target);
 
 export default class Projectile {
   constructor({
@@ -45,6 +51,8 @@ export default class Projectile {
   update(deltaTime, targets = []) {
     if (this.destroyed) return;
 
+    sweeps.delete(this);
+    const startX = this.x, startY = this.y;
     this.lifetime -= deltaTime;
 
     if (this.lifetime <= 0) {
@@ -54,9 +62,14 @@ export default class Projectile {
 
     this.homingDelay=Math.max(0,(this.homingDelay||0)-deltaTime);
     if (this.homing && !this.homingDelay) {
-      const target = targets.includes(this.homingTarget)&&this.homingTarget.alive&&!this.hitTargets.has(this.homingTarget)&&!this.homingTarget.recruitShield?this.homingTarget:this.findNearestTarget(targets);this.homingTarget=target;
+      const current = this.homingTarget;
+      const target = targets.includes(current) && validTarget(current, this.hitTargets)
+        ? current : this.findNearestTarget(targets);
+      this.homingTarget = target;
       if (target) {
-        const desiredAngle = Math.atan2(target.y - this.y, target.x - this.x);
+        const close = Math.hypot(target.x - this.x, target.y - this.y) <= 2 * (this.radius + target.radius);
+        const point = close ? target : leadTarget(this, target, this.speed, .32);
+        const desiredAngle = Math.atan2(point.y - this.y, point.x - this.x);
         const currentAngle = Math.atan2(this.dy, this.dx);
         let angleDelta = desiredAngle - currentAngle;
         while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
@@ -73,40 +86,58 @@ export default class Projectile {
 
     this.x += this.dx * this.speed * deltaTime;
     this.y += this.dy * this.speed * deltaTime;
+    if (deltaTime > 0 && (this.homing || this.ricochetShot)) {
+      sweeps.set(this,{startX,startY,endX:this.x,endY:this.y,dt:deltaTime});
+    }
   }
 
   findNearestTarget(targets) {
-    let nearest = null;
-    let nearestDistance = Infinity;
-
+    let nearest = null, forward = null;
+    let nearestDistance = Infinity, forwardDistance = Infinity;
     for (const target of targets) {
-      if (!target.alive || target.isComet || target.recruitShield>0 || this.hitTargets.has(target)) continue;
-
-      const distance = Math.hypot(
-        target.x - this.x,
-        target.y - this.y
-      );
-
+      if (!validTarget(target, this.hitTargets)) continue;
+      const x = target.x - this.x, y = target.y - this.y;
+      const distance = x * x + y * y;
       if (distance < nearestDistance) {
         nearest = target;
         nearestDistance = distance;
       }
+      // Prefer a target already in front when first entering a homing sector.
+      if (x*this.dx + y*this.dy >= 0 && distance < forwardDistance) {
+        forward = target;
+        forwardDistance = distance;
+      }
     }
+    return forward || nearest;
+  }
 
-    return nearest;
+  get hasSweptPath() {
+    const s = sweeps.get(this);
+    // A sector can reposition parallel lanes after the projectile moved.
+    return !!s && s.endX === this.x && s.endY === this.y;
+  }
+
+  contactTime(target) {
+    if (this.destroyed || this.hitTargets.has(target)) return null;
+    const r = this.radius + target.radius;
+    const ex = this.x - target.x, ey = this.y - target.y;
+    if (!this.hasSweptPath) return ex*ex + ey*ey <= r*r ? 1 : null;
+    const s = sweeps.get(this);
+    const tx = Number.isFinite(target.motionX) ? target.motionX*s.dt : 0;
+    const ty = Number.isFinite(target.motionY) ? target.motionY*s.dt : 0;
+    const x = s.startX - target.x + tx, y = s.startY - target.y + ty;
+    const c = x*x + y*y - r*r;
+    if (c <= 0) return 0;
+    const dx = ex-x, dy = ey-y;
+    const a = dx*dx + dy*dy, b = x*dx + y*dy;
+    const d = b*b - a*c;
+    if (!a || b >= 0 || d < 0) return null;
+    const t = c / (-b + Math.sqrt(d));
+    return t <= 1 ? t : null;
   }
 
   canHit(target) {
-    if (this.destroyed || this.hitTargets.has(target)) {
-      return false;
-    }
-
-    const distance = Math.hypot(
-      target.x - this.x,
-      target.y - this.y
-    );
-
-    return distance <= this.radius + target.radius;
+    return this.contactTime(target) !== null;
   }
 
   hit(target) {

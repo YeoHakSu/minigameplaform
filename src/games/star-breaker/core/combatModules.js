@@ -1,5 +1,7 @@
 import {layoutSlotAt,ringSlotLevel,slotMultiplier} from './slotLayouts.js';
 import Projectile from '../entities/Projectile.js';
+import {predictBossIntercept} from '../entities/Enemy.js';
+import {leadTarget} from './projectileAim.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
 import {modulePower} from './campaignV30.js';
@@ -49,7 +51,17 @@ function applyModuleHit(e,t,p){
  const id=p.moduleId,v=p.moduleData,depth=p.moduleDepth||0,d=p.damage,m=FOLLOWER_BY_ID[id];if(!m)return;
  const visited=new Set(p.hitTargets);visited.add(t);const origin={x:t.x,y:t.y},angle=Math.atan2(p.dy,p.dx),meta={moduleId:id,followerVisualId:id,moduleData:v,moduleDepth:depth+1,volley:p.volley,speed:p.speed,homing:!!p.homing,homingTurnRate:p.homingTurnRate||0,...(p.brakePayload?{brakePayload:p.brakePayload}:{})};
  const blast=(r,mult,overlap=false)=>{e.fleet.pushEffect({kind:'blast',x:t.x,y:t.y,tx:t.x,ty:t.y,color:m.hex,radius:r,duration:.28});for(const n of nearby(e,t,r)){let k=mult;if(overlap){if(n.lastCarpet===p.volley)k*=1.5+.15*v.stars;n.lastCarpet=p.volley;}e.buffDamage(n,d*k,m.name);}};
- const bounce=(ratio,rad=p.radius)=>{if(depth>=v.bounces)return;const next=nearby(e,t,330,visited)[0];if(next)shot(e,origin,next,d*ratio,rad,m.hex,meta,visited);};
+ const bounce=(ratio,rad=p.radius)=>{
+  if(depth>=v.bounces)return;
+  const next=nearby(e,t,330,visited)[0];
+  if(!next)return;
+  const speed=meta.speed||720;
+  const point=next.isBoss&&e.player
+   ?predictBossIntercept(next,{...origin,radius:rad},speed,e.relicEffects?.slow,e.player)
+   :leadTarget(origin,next,speed,.85);
+  const q=shot(e,origin,point,d*ratio,rad,m.hex,{...meta,ricochetShot:true},visited);
+  if(q?.homing)q.homingTarget=next;
+ };
  switch(id){
  case 'seekbomb':case 'orange':blast(v.radius,.65);break;
  case 'cross':case 'seekchain':case 'yellow':bounce(.75);break;
