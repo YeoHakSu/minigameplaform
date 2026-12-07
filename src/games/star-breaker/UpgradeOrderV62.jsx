@@ -13,8 +13,8 @@ const ALL_UPGRADE_LABEL={
   es:'Todas las mejoras',fr:'Toutes les améliorations',de:'Alle Upgrades',pt:'Todas as melhorias',
 };
 const ALL_UPGRADE_HINT={
-  ko:'모든 강화는 살 수 있는 항목 중 레벨이 낮은 것부터 올립니다.',
-  en:'All upgrades starts with the lowest-level upgrade you can afford.',
+  ko:'모든 강화는 살 수 있는 항목 중 레벨이 낮은 것부터 각 항목의 상한까지 올립니다.',
+  en:'All upgrades starts with the lowest affordable level and respects each stat’s cap.',
   ja:'すべての強化は、購入できる中で一番レベルが低いものから強化します。',
   'zh-CN':'全部强化优先升级当前买得起且等级最低的项目。',
   es:'Todas las mejoras empieza por la mejora de menor nivel que puedas pagar.',

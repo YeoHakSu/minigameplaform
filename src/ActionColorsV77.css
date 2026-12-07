@@ -1,6 +1,6 @@
 :root {
   --sr77-instant-summon:#f59e42;
-  --sr77-auto-summon:#38bdf8;
+  --sr77-auto-summon:#f3e66c;
   --sr77-auto-upgrade:#34d399;
   --sr77-return-top:#254c9a;
   --sr77-return-bottom:#172e68;
@@ -11,10 +11,12 @@
 }
 .sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto[aria-pressed=true],
 .sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=true] {
-  background:#143a59;border-color:var(--sr77-auto-summon);color:#e5f7ff;box-shadow:0 0 8px #38bdf83a;
+  background:#3a3516;border-color:var(--sr77-auto-summon);color:#fff8cf;box-shadow:0 0 8px #f3e66450;
 }
 .sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto[aria-pressed=true] b,
-.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=true] > b {color:#aee9ff}
+.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=true] > b {color:#fff28e}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr67-home-boss-auto[aria-pressed=false] > b,
+.sr72-battle-controls.v56-status-grid > button.v58-auto-summon[aria-pressed=false] > b {color:#b8b28b}
 .sr33-home .sr70-battle-launch .sr67-home-upgrade-order svg,
 .sr72-auto-upgrade-group button.sr72-auto-upgrade-settings > span,
 .sr72-auto-upgrade-group button.sr72-auto-upgrade-toggle > b {color:var(--sr77-auto-upgrade)}
@@ -49,7 +51,7 @@ button.sr77-main-menu-return:focus-visible {outline:2px solid #a7c7ff;outline-of
 .sr66-dungeon-detail > .sr77-dungeon-actions button:disabled {opacity:.52;cursor:default}
 .sr66-dungeon-detail > .sr77-dungeon-actions button:focus-visible {outline:2px solid #9ddfff;outline-offset:1px}
 
-/* Targeting stays distinct from the blue summon and mint upgrade settings. */
+/* Targeting stays distinct from the lemon summon and mint upgrade settings. */
 :root {--sr78-boss-priority:#c4a1ff}
 .sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr74-home-boss-priority[aria-pressed] > b,
 .sr72-battle-controls.v56-status-grid > button.v43-toggle:not(.v58-auto-summon)[aria-pressed] > b {

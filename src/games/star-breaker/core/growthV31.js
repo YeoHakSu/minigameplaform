@@ -286,7 +286,7 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),ring=0){
  levels[key]=level+1;p.coins-=cost;
  return p;
 }
-export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,5,10]);
+export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50,100]);
 export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0){
  const p=normalizeGrowth(raw,now),fields=slotFields(ring);
  if(!fields||!FOLLOWER_DRAW_COUNTS.includes(count)||p[fields[2]]<GACHA_COST*count)return {growth:p,ids:[]};

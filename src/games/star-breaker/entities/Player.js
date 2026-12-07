@@ -1,3 +1,5 @@
+import {BASE_CONTACT_RECOVERY} from '../core/contactRecoveryV80.js';
+
 
 export default class Player {
   constructor(x, y) {
@@ -52,7 +54,7 @@ export default class Player {
     );
   }
 
-  takeDamage(amount) {
+  takeDamage(amount, recovery = BASE_CONTACT_RECOVERY) {
     if (!this.alive || this.invulnerableTime > 0) return;
 
     let damage = amount;
@@ -68,7 +70,7 @@ export default class Player {
     }
 
     this.hp = Math.max(0, this.hp - damage);
-    this.invulnerableTime = 0.5;
+    this.invulnerableTime = recovery;
 
     if (this.hp <= 0) {
       this.alive = false;

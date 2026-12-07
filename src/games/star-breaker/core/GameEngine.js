@@ -1,3 +1,4 @@
+import {campaignContactRecovery} from './contactRecoveryV80.js';
 import {BATTLE_UPGRADE_BASES,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
 import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
@@ -698,7 +699,10 @@ export default class GameEngine {
     return true;
   }
 
+  get contactRecovery() { return campaignContactRecovery(this.campaignStage,this.campaignTrial); }
+
   checkPlayerCollisions() {
+    const recovery=this.contactRecovery;
     for (const enemy of this.enemies) {
       if(enemy.isComet||enemy.recruitShield>0)continue;
       const distance = Math.hypot(
@@ -710,7 +714,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+4;let damage=enemy.damage*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage);else this.player.invulnerableTime=.5;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
+        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+4;let damage=enemy.damage*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
       }
     }
 

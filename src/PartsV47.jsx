@@ -8,7 +8,8 @@ import FacilityIconV51 from './FacilityIconV51.jsx';
 import './EquipmentStorageV50.css';
 import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
-import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
+import {gearCompareText} from './equipmentCompareTextV80.js';
+import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText,compareGearOptions,gearDeltaText} from './equipmentResultsV66.js';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
 
 const options=Object.fromEntries(PART_OPTIONS.map(v=>[v[0],v]));
@@ -173,10 +174,13 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   closeResult();gearAction.current=resultTrigger.current;
   setGearDecision({id:detailOwned.id,slot:target});
  };
- const resultOptions=(item,legacy=false)=>{
-  const opts=legacy?gearResultOptions(item):equipmentOptions(item);
-  return opts.map(opt=>{const metric=gearMetric(opt,locale);return <div key={opt.key} className="sr66-gear-effect"><b>{translate(options[opt.key][1],locale)} · {metric.label} {metric.number}</b><small>{metric.full||translate(options[opt.key][3],locale)} · {translate('품질',locale)} {fmt(opt.quality,locale)}</small></div>;});
- };
+ const comparison=resultDetails?compareGearOptions(equipmentOptions(detailCurrent),gearResultOptions(detailOwned||resultDetails)):[];
+ const compText=key=>gearCompareText(key,locale);
+ const effectName=key=>translate(options[key][1],locale);
+ const changed=comparison.filter(row=>row.change!=='same');
+ const detailValue=(opt,label)=>opt?<div className="sr80-gear-value">
+   <small>{label}</small><b>{gearMetric(opt,locale).number}</b><small>{translate('품질',locale)} {fmt(opt.quality,locale)}</small>
+  </div>:<div className="sr80-gear-value is-missing"><small>{label}</small><span aria-hidden="true">—</span></div>;
  const selectSlot=i=>{setSlot(i);setInventoryPage(0);setShowResults(false);};
  return <div className="sr50-equipment sr51-equipment">
   <section className="sr51-gear-mounted" aria-label="장착 장비">
@@ -252,18 +256,30 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   </dialog>
   <dialog ref={resultDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr66-gear-detail" aria-labelledby="sr66-gear-detail-title"
    onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}}>
-   {resultDetails&&<div className="sr51-gear-modal">
-    <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {resultText('inspect')}</strong><button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
-    <div className="sr66-gear-comparison" style={partHue(PARTS[resultDetails.slot][0])}>
-     <section><strong><EquipmentPartArt part={PARTS[resultDetails.slot][0]}/>{resultText('current')}</strong>{detailCurrent?<>{resultOptions(detailCurrent)}<small>{ascText('ascension',format(detailCurrent.stars))}</small></>:<small>{gearText(emptyMountedLabel,locale)}</small>}</section>
-     <section><strong><EquipmentPartArt part={PARTS[resultDetails.slot][0]}/>{resultText(resultDetails.owned?'owned':'rolled')}</strong>{resultOptions(detailOwned||resultDetails,true)}<small>{ascText('ascension',format((detailOwned||resultDetails).stars??0))}{rollSold(resultDetails)?' · '+resultText('sold'):''}</small></section>
-    </div>
-    {detailOwned&&!running&&<>
-     <div className="sr51-gear-item-actions sr74-gear-detail-actions">
-      <button type="button" disabled={detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1} onClick={activateDetail}>{detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button>
-      <button type="button" disabled={detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
+   {resultDetails&&<div className="sr51-gear-modal sr80-gear-compare-modal">
+    <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {compText('title')}</strong>
+     <button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
+    <div className="sr80-gear-compare-scroll">
+     <div className="sr80-gear-compare-summary" aria-label={compText('summary')}>
+      {changed.length?changed.map(row=><span key={row.key} data-change={row.change}>{effectName(row.key)} {compText(row.change)}</span>):<span data-change="same">{compText('same')}</span>}
      </div>
-    </>}
+     {rollSold(resultDetails)&&<small className="sr80-gear-unavailable">{resultText('sold')}</small>}
+     {comparison.map(row=>{
+      const opt=row.after||row.before,metric=gearMetric(opt,locale);
+      return <section className="sr80-gear-compare-row" key={row.key} data-change={row.change} style={{'--effect-accent':equipmentEffectColor(row.key)}}>
+       <div className="sr80-gear-compare-title"><strong>{effectName(row.key)}</strong>
+        <b className="sr80-gear-compare-change">{compText(row.change)}{row.delta!==null&&row.delta!==0?' '+gearDeltaText(row.delta,locale):''}</b></div>
+       <div className="sr80-gear-compare-values">
+        {detailValue(row.before,resultText('current'))}<span className="sr80-gear-arrow" aria-hidden="true">→</span>{detailValue(row.after,compText('after'))}
+       </div>
+       <small className="sr80-gear-compare-context">{metric.full||translate(options[row.key][3],locale)}</small>
+      </section>;
+     })}
+    </div>
+    {detailOwned&&!running&&<div className="sr80-gear-compare-actions">
+     <button type="button" disabled={detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
+     <button type="button" disabled={detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1} onClick={activateDetail}>{detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button>
+    </div>}
    </div>}
   </dialog>
   <dialog ref={promotionDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm sr79-promotion"

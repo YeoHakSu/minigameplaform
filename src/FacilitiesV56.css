@@ -51,9 +51,12 @@ body:has(.sr32-command.sr36-facility-active){overflow:hidden;overscroll-behavior
  padding-bottom:calc(15px + env(safe-area-inset-bottom,0px));
 }
 
-/* V72: dedicated research scrolling; other key actions stay on the first screen. */
-.sr32-command.sr36-facility-active .sr36-facility-page:is([data-facility=trial],[data-facility=followers],[data-facility=stage])>.sr36-facility-content{
+/* Keep a compact shell; the hangar middle can scroll independently when needed. */
+.sr32-command.sr36-facility-active .sr36-facility-page:is([data-facility=trial],[data-facility=stage])>.sr36-facility-content{
  overflow:hidden;
+}
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=followers]>.sr36-facility-content{
+ overflow-x:hidden;overflow-y:auto;touch-action:pan-y;scroll-padding-block:8px 18px;padding-bottom:18px;
 }
 .sr36-facility-page[data-facility=stage] .sr36-stage-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
 .sr36-facility-page[data-facility=stage] .sr36-stage-grid button{min-height:36px;font-size:clamp(9px,3vw,13px);padding-inline:1px;font-variant-numeric:tabular-nums}

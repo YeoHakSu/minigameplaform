@@ -4,6 +4,7 @@ import './BattleHudV72.css';
 import UpgradeOrderV62,{useUpgradeOrder,useAutoUpgradeEnabled} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference,readBossPriorityPreference,writeBossPriorityPreference} from './core/bossAutoPreferenceV67.js';
 import {orderedUpgradeItems,upgradePlanDecision} from './core/upgradeOrderV61.js';
+import {startAutoUpgradeClock} from './core/autoUpgradeClockV80.js';
 import {DungeonIdentityV51,DungeonCombatHudV64,DungeonOutcomeV51} from '../../DungeonThemeV51.jsx';
 import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
@@ -104,7 +105,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const [upgradeOrder,saveUpgradeOrder]=useUpgradeOrder();
   const sortedShop=orderedUpgradeItems(availableShop(shop),upgradeOrder.map(step=>step.id));
   const [autoUpgradeOn,setAutoUpgradeOn]=useAutoUpgradeEnabled();
-  const autoTick=useRef(null),nextAutoTick=useRef(0);
+  const autoTick=useRef(null),autoClock=useRef({lastAttempt:null});
   const upgradeHold=useRef(null),suppressHoldClick=useRef(false);
   const [restartOpen,setRestartOpen]=useState(false),[restartBusy,setRestartBusy]=useState(false),[restartError,setRestartError]=useState('');
   const restartLock=useRef(false),menuLayerRef=useRef(null);
@@ -340,7 +341,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS,campaignStage:stageNumber,campaignTrial:trialId,campaign:runProfile.campaign,betaStartingGold,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});showTutorial('🏆 업적 달성! '+gained.map(a=>a.name).join(' · '),5000,false);}});
 
     engineRef.current = engine;engine.locale=locale;
-    nextAutoTick.current=0;stopUpgradeHold();suppressHoldClick.current=false;
+    autoClock.current.lastAttempt=null;stopUpgradeHold();suppressHoldClick.current=false;
     aimPointer.current=null;clearTimeout(toastTimer.current);setLockToast('');setSelectedReward(null);setPriorityPicker(null);
     setSpeed(engine.setSpeed(1));setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setControlsCollapsed(false);
     seenHitRef.current=-Infinity;
@@ -477,15 +478,21 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
 
   const canAutoUpgrade=(engine)=>Boolean(engine?.running&&!engine.state.gameOver&&!engine.state.paused&&
     !engine.planning&&!engine.rewardOptions&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&
+    !upgradeOrderOpen&&!settingsOpen&&!restartOpen&&!appBackground.current&&
     !guideReading.current&&!guideAction.current&&(!guided||guideSkipped.current)&&!document.hidden);
-  useEffect(()=>{nextAutoTick.current=0;},[autoUpgradeOn,upgradeOrder]);
   autoTick.current=engine=>{
-    const now=performance.now();
-    if(!autoUpgradeOn||!canAutoUpgrade(engine)||now<nextAutoTick.current)return;
-    nextAutoTick.current=now+200;
+    if(!autoUpgradeOn||!canAutoUpgrade(engine))return;
     const decision=upgradePlanDecision(upgradeOrder,engine.getShop(),engine.gold);
     if(decision.kind==='buy')engine.buyUpgrade(decision.item.id);
   };
+  // Keep the HUD at its existing update rate; high battle speed only advances auto purchases.
+  useEffect(()=>{
+    if(!started||!autoUpgradeOn)return;
+    return startAutoUpgradeClock(autoClock.current,
+      ()=>engineRef.current?.speed,
+      ()=>autoTick.current?.(engineRef.current)
+    );
+  },[started,accountId,speed,autoUpgradeOn]);
 
   useEffect(() => {
     if (!started || !engineRef.current) return;
@@ -501,7 +508,6 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
       if(!shieldSeen.current&&(engine.shieldEncountered||engine.enemies.some(v=>v.alive&&v.trialArmor>0))){shieldSeen.current=true;engine.shieldHintSeen=true;showTutorial('🛡 보호막 적! 공격 1회마다 보호막 1 감소. 보호막을 없애야 체력이 줄어듭니다.',4500,false);}
       if(!openGuideRef.current&&!engine.state.gameOver&&!engine.state.paused&&introStage.current!==2&&introStage.current!==4&&!guideAction.current&&!tutorialCurrent.current&&tutorialQueue.current.length){const next=tutorialQueue.current.shift();showTutorial(next.msg,next.duration,next.interactive);}
       if(guideAction.current==='buy'&&tutorialCurrent.current===BUY_WAIT&&engine.getShop().some(item=>!item.capped&&!item.locked&&engine.gold>=item.cost)){tutorialCurrent.current=ONBOARDING[1];setTutorial(ONBOARDING[1]);}
-      autoTick.current?.(engine);
       for(const enemy of engine.enemies)if(enemy.isBoss){enemy.bossLabel=regularBossLabel(locale);if(enemy.trialId)enemy.trialLabel=trialBossLabel(locale);}setTime(Math.floor(engine.state.elapsedTime));syncLife(engine);setBossKills(engine.bossKills);if(engine.bossKills>bossSeen.current){const label=engine.campaignWon?'클리어!':null;if(label)setUnlockToast(label);bossSeen.current=engine.bossKills;}
       setScore(engine.state.score);
       setKills(engine.state.kills);

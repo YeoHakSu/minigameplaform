@@ -51,9 +51,10 @@ export function upgradePlanDecision(plan,items,gold) {
       const eligible=[];
       for(const id of DEFAULT_UPGRADE_ORDER){
         const item=byId.get(id);
-        if(item?.level>=step.target)continue;
-        if(!item||item.locked||item.capped||step.target>item.max){
-          skipped.push({index,id,target:step.target,max:item?.max});
+        const effectiveTarget=Math.min(step.target,item?.max??step.target);
+        if(item?.level>=effectiveTarget)continue;
+        if(!item||item.locked||item.capped){
+          skipped.push({index,id,target:effectiveTarget,max:item?.max});
           continue;
         }
         eligible.push(item);

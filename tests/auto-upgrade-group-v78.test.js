@@ -20,14 +20,35 @@ test('all upgrades survives reload and uses the lowest affordable level, then st
  assert.equal(waiting.item.id,'crit');
 });
 
-test('all upgrades skips missing, locked, already maxed or over-cap stats before advancing',()=>{
- const plan=[group,{id:'attackSpeed',target:2}];
- const shop=[item('damage',10),item('attackSpeed',1,5),item('goldRate',0,20,2,true),item('maxHp',5,5)];
- const next=upgradePlanDecision(plan,shop,4);
- assert.equal(next.kind,'buy');
- assert.equal(next.index,1);
+test('all upgrades reaches each stat cap before advancing; missing and locked items do not block it',()=>{
+ const plan=[{id:ALL_UPGRADES,target:30},{id:'goldRate',target:28}];
+ const shop=[item('damage',30,30),item('attackSpeed',19,20,4),item('crit',24,25,4),item('maxHp',30,30),item('regen',0,30,4,true),item('goldRate',30,30)];
+ assert.equal(upgradePlanDecision(plan,shop,3).kind,'wait');
+ let next=upgradePlanDecision(plan,shop,4);
+ assert.equal(next.index,0);
  assert.equal(next.item.id,'attackSpeed');
- assert.deepEqual(next.skipped.map(x=>x.id),['attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
+ shop[1]=item('attackSpeed',20,20);
+ next=upgradePlanDecision(plan,shop,4);
+ assert.equal(next.index,0);
+ assert.equal(next.item.id,'crit');
+ shop[2]=item('crit',25,25);
+ next=upgradePlanDecision(plan,shop,4);
+ assert.equal(next.kind,'done');
+ assert.deepEqual(next.skipped.map(x=>x.id),['critDamage','regen']);
+});
+
+test('Stage 200 real shop: all to 30 buys the final critical chance level with enough gold',()=>{
+ globalThis.window??={addEventListener(){},removeEventListener(){}};
+ const g=new GameEngine({width:360,height:780,getContext:()=>({})},{campaignStage:200,campaign:{labV50:{upgradeCap:20}}});
+ g.running=true;g.state.start();
+ g.shopLevels={damage:30,attackSpeed:20,critDamage:30,crit:24,maxHp:30,regen:30,goldRate:30};
+ g.gold=9999;
+ const plan=[{id:ALL_UPGRADES,target:30}];
+ const next=upgradePlanDecision(plan,g.getShop(),g.gold);
+ assert.equal(next.item?.id,'crit');
+ assert.equal(g.buyUpgrade(next.item.id),true);
+ assert.equal(g.shopLevels.crit,25);
+ assert.equal(upgradePlanDecision(plan,g.getShop(),g.gold).kind,'done');
 });
 
 test('fresh Stage 1: group spreads purchases, default can exhaust kill gold on attack alone',()=>{

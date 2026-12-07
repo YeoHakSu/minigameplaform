@@ -51,3 +51,20 @@ export function gearOptionChanges(current,next){
  const previous=new Map(current.map(option=>[option.key,option]));
  return next.map(option=>({before:previous.get(option.key)||null,after:option}));
 }
+
+// Option values are stored as positive magnitudes (including damage and
+// movement reductions). Comparing magnitudes keeps positive deltas beneficial.
+export function compareGearOptions(current,next) {
+ const beforeByKey=new Map(current.map(opt=>[opt.key,opt]));
+ const afterByKey=new Map(next.map(opt=>[opt.key,opt]));
+ return [...new Set([...afterByKey.keys(),...beforeByKey.keys()])].map(key=>{
+  const before=beforeByKey.get(key)||null,after=afterByKey.get(key)||null;
+  const delta=before&&after?Number((after.value-before.value).toFixed(9)):null;
+  const change=before&&after?(delta===0?'same':delta>0?'improved':'weakened'):after?'added':'removed';
+  return {key,before,after,delta,change};
+ });
+}
+export function gearDeltaText(delta,locale='ko') {
+ const magnitude=new Intl.NumberFormat(locale,{maximumFractionDigits:3}).format(Math.abs(delta));
+ return (delta>0?'+':delta<0?'−':'')+magnitude+(locale==='ko'?'%p':' pp');
+}
