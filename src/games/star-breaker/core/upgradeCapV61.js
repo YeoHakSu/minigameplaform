@@ -29,7 +29,7 @@ export function migrateLabSpeedState(raw, cleared = []) {
   const legacyStageSpeedMask = lab.speedModelV74 || lab.speedResearchV77
     ? safeLevel(lab.legacyStageSpeedMask) & 7
     : [10, 20, 30].reduce((mask, stage, ix) => mask | (cleared.includes(stage) ? 1 << ix : 0), 0);
-  const normalized = {...lab,battleSpeed,speedResearch,legacyStageSpeedMask,speedModelV74:true,speedResearchV77:true};
+  const normalized = {...lab,...normalizeLabAttackResearch(lab),battleSpeed,speedResearch,legacyStageSpeedMask,speedModelV74:true,speedResearchV77:true};
   if (lab.speedResearchV77) return normalized;
   // An in-flight V74 speed level previously granted an immediate tier. Preserve
   // that grant and its original timer when moving the job into the new track.
@@ -48,4 +48,16 @@ export function migrateLabSpeedState(raw, cleared = []) {
 export function normalizeUpgradeCapResearch(value) {
   return Number.isFinite(value)
     ? Math.max(0, Math.min(LAB_UPGRADE_CAP_MAX_LEVEL, Math.floor(value))) : 0;
+}
+
+export const LAB_ATTACK_RESEARCH_MAX = 30;
+function attackResearchLevel(value) {
+  return Number.isFinite(value)
+    ? Math.max(0, Math.min(LAB_ATTACK_RESEARCH_MAX, Math.floor(value))) : 0;
+}
+export function normalizeLabAttackResearch(lab) {
+  return {
+    pierceChance: attackResearchLevel(lab?.pierceChance),
+    outerIntercept: attackResearchLevel(lab?.outerIntercept)
+  };
 }

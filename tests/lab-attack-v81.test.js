@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import {
+  labAttackResearch, labDuration, labQuote, maxBetaLabResearch, readLabSchedule,
+  resetBetaLabResearch, scheduleLabResearch, settleLabResearch
+} from '../src/games/star-breaker/core/labV50.js';
+
+const T=1_765_000_000_000;
+const json=profile=>JSON.parse(JSON.stringify(profile));
+test('both new combat researches begin at zero independently of all legacy piercing records',()=>{
+  const legacy=normalizeCampaign({legacyPiercingLevel:30,legacyPiercingGear:[1,2,3],permanent:{piercing:50}});
+  assert.deepEqual(labAttackResearch(legacy),{pierceChance:0,outerIntercept:0});
+  const p=normalizeCampaign({labV50:{pierceChance:93,outerIntercept:3.7}});
+  assert.equal(p.labV50.pierceChance,30);
+  assert.equal(p.labV50.outerIntercept,3);
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.3,outerIntercept:.03});
+  assert.equal(labQuote(p,'pierceChance'),null);
+  assert.equal(labQuote(p,'outerIntercept').level,4);
+});
+
+test('pierce and outer interception can complete across the single research queue and reload',()=>{
+  let p=normalizeCampaign({growth:{coins:500},labV50:{pierceChance:12,outerIntercept:22,time:20}});
+  p=scheduleLabResearch(p,'pierceChance',T);
+  p=scheduleLabResearch(p,'outerIntercept',T+1000);
+  const {active,queued}=readLabSchedule(json(p));
+  assert.equal(active.level,13);
+  assert.equal(queued.level,23);
+  assert.equal(active.durationMs,labDuration('pierceChance',13,20));
+  assert.equal(queued.paid,0);
+  p=settleLabResearch(json(p),active.endsAt);
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.13,outerIntercept:.22});
+  assert.equal(readLabSchedule(p).active.endsAt,active.endsAt+queued.durationMs);
+  p=settleLabResearch(json(p),active.endsAt+queued.durationMs);
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.13,outerIntercept:.23});
+  assert.equal(p.growth.coins,500);
+});
+
+test('beta max and reset include both new research levels and clear their jobs',()=>{
+  let p=normalizeCampaign({betaV76:{crystals:100}});
+  assert.ok(p.betaV76);
+  p=scheduleLabResearch(p,'pierceChance',T);
+  p=scheduleLabResearch(p,'outerIntercept',T+1000);
+  p=maxBetaLabResearch(p,T+1000);
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.30,outerIntercept:.30});
+  assert.equal(readLabSchedule(p).active,null);
+  assert.equal(readLabSchedule(p).queued,null);
+  p=resetBetaLabResearch(p);
+  assert.deepEqual(labAttackResearch(p),{pierceChance:0,outerIntercept:0});
+  assert.equal(p.betaV76.crystals,100);
+});
+
+test('new research takes about ten extra days with full time discount, without changing old calibration',()=>{
+  let ms=0;
+  for(const id of ['pierceChance','outerIntercept']){
+    const durations=Array.from({length:30},(_,i)=>labDuration(id,i+1,20));
+    assert.equal(durations[0],60_000);
+    assert.ok(durations.every((v,i)=>i===0||v>durations[i-1]));
+    ms+=durations.reduce((a,b)=>a+b);
+  }
+  assert.ok(ms/86_400_000>9.5&&ms/86_400_000<10);
+});

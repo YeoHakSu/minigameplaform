@@ -27,6 +27,8 @@ const strings = {
   stopBody: ['지금까지 진행한 시간이 사라집니다. 일반 연구에는 포인트가 들지 않습니다. 다음 연구 예약이 있으면 함께 취소됩니다.','Elapsed progress is lost. Standard research costs no points. Any queued research will also be canceled.','これまでの進捗は失われます。通常研究にポイントは不要です。次の研究を予約している場合は同時に取り消されます。','已用时间将丢失。普通研究无需点数，已预约的下一项研究也将取消。','Se pierde el progreso. La investigación normal no cuesta puntos. Si hay una investigación en cola, también se cancela.','La progression est perdue. La recherche normale ne coûte aucun point. La recherche en attente sera aussi annulé.','Der Fortschritt geht verloren. Reguläre Forschung kostet keine Punkte. Eine vorgemerkte Forschung wird ebenfalls storniert.','O progresso será perdido. A pesquisa normal não custa pontos. Uma pesquisa na fila também será cancelado.'],
   refundLegacy: ['이전 버전에서 낸 포인트는 골드로 돌려받습니다.','Points paid in earlier versions will be refunded as gold.','旧バージョンで支払ったポイントはゴールドで返還されます。','旧版本支付的点数将以金币退还。','Los puntos pagados en versiones anteriores se devuelven en oro.','Les points versés dans les anciennes versions sont remboursés en or.','In früheren Versionen gezahlte Punkte werden als Gold erstattet.','Pontos pagos em versões anteriores serão devolvidos em ouro.'],
   'relic:drawCooldown':['장비 뽑기 시간 단축','Faster gear draws','装備抽選時間短縮','缩短装备抽取时间','Extracción de equipo más rápida','Tirage d’équipement plus rapide','Schnellere Ausrüstungsziehung','Sorteio de equipamento mais rápido'],
+  pierceChance: ['1회 관통 확률','Single-pierce chance','1回貫通の確率','单次穿透概率','Probabilidad de perforar una vez','Chance de transpercer une fois','Chance auf einmaliges Durchdringen','Chance de perfurar uma vez'],
+  outerIntercept: ['외곽 요격 강화','Outer interception','外周迎撃強化','外围拦截强化','Intercepción exterior','Interception extérieure','Äußeres Abfangen','Interceptação externa'],
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   premiumUnavailable: ['결제 연동 후 이용 가능','Available after billing is enabled','決済連携後に利用可能','支付启用后可用','Disponible al habilitar pagos','Disponible après activation des paiements','Nach Aktivierung der Zahlungen verfügbar','Disponível após ativar pagamentos'],
   categoryAll: ['전체','All','すべて','全部','Todo','Tout','Alle','Todos'],
@@ -52,6 +54,10 @@ const strings = {
   start: ['연구 시작', 'Start research', '研究を開始', '开始研究', 'Iniciar', 'Lancer', 'Starten', 'Iniciar'],
   queue: ['다음 레벨 예약', 'Queue next level', '次のレベルを予約', '预约下一级', 'Poner siguiente nivel en cola', 'Programmer le niveau suivant', 'Nächste Stufe vormerken', 'Reservar próximo nível'],
 };
+const attackResearchNotes = {
+  pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
+  outerIntercept: ['장착한 가장 바깥 부하 영역 밖에서 기본탄 피해만 증가','Boosts only basic-shot damage outside the outermost equipped follower ring','装備した最外周の部下エリアより外側で、通常弾のダメージのみ増加','仅提升已装备的最外层随从区域外的基础弹伤害','Solo aumenta el daño del disparo básico fuera del anillo equipado más externo','Augmente uniquement les dégâts du tir de base au-delà du dernier anneau équipé','Erhöht nur den Basisschaden außerhalb des äußersten ausgerüsteten Begleiterrings','Aumenta somente o dano básico fora do anel equipado mais externo']
+};
 const labFirst = ['stat:maxHp','startGold','upgradeCap','time'];
 const categories = ['categoryAll','categoryCombat','categoryGear','categoryOperations'];
 const categoryFor = id => id.startsWith('relic:') ? 'categoryGear'
@@ -73,6 +79,7 @@ const clock = (millis, locale) => {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
 const names = {
+  pierceChance: ['➳','#e7afff'], outerIntercept: ['◉','#8fdcff'],
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
   upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], goldGain: ['◇','#f7ca86'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
@@ -89,6 +96,8 @@ function effectLabel(campaign, tech, level, locale) {
     const ms=relicLabEffects({...campaign.growth.relicLab,drawCooldown:level}).duration;
     return (ms/1000).toLocaleString(locale,{style:'unit',unit:'second',minimumFractionDigits:2,maximumFractionDigits:2});
   }
+  if (tech.id === 'pierceChance') return '+' + level.toLocaleString(locale) + '%p';
+  if (tech.id === 'outerIntercept') return '+' + level.toLocaleString(locale) + '%';
   if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
     const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(2));
@@ -195,6 +204,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             {!running&&!done&&preview&&<ResearchDuration millis={preview.durationMs} text={get('nextTime',locale)} locale={locale}/>}
           </button>
         </div>
+        {attackResearchNotes[entry.id]&&<small className="sr81-lab-attack-note">{attackResearchNotes[entry.id][Math.max(0, LANGUAGES.findIndex(([code])=>code===locale))]}</small>}
         {running&&<div className="sr67-lab-status" aria-label={get('active',locale)}>
           <div className="sr67-lab-run">
             <strong>{get('active',locale)} · {lvl(active.legacySpeedGrant??active.level)}</strong>
