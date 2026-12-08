@@ -55,11 +55,12 @@ test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>
 });
 
 test('saved research time credit rolls over into an independently queued track',()=>{
- const p=scheduleLabResearch(scheduleLabResearch(campaign(),a,now),b,now);
+ const different='storage';
+ const p=scheduleLabResearch(scheduleLabResearch(campaign({permanent:{maxHp:1}}),a,now),different,now);
  const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:85_000}},now);
  assert.equal(credited.permanent.damage,1);
- assert.equal(credited.permanent.maxHp,0);
- assert.equal(readLabSchedule(credited).active.id,b);
+ assert.equal(credited.storageLevel,0);
+ assert.equal(readLabSchedule(credited).active.id,different);
  assert.equal(readLabSchedule(credited).active.endsAt,now+65_000);
  assert.equal(credited.growth.dungeonResearchMs,0);
 });

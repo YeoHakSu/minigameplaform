@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {GACHA_COST,PARTS,drawParts,normalizeGrowth,relicLabEffects} from './games/star-breaker/core/growthV31.js';
-import {createEquipmentDrawLoop} from './equipmentDrawV50.js';
+import {commitEquipmentSelection,createEquipmentDrawLoop} from './equipmentDrawV50.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
 function unavailable(){return typeof document!=='undefined'&&document.hidden;}
@@ -10,7 +10,7 @@ function unavailable(){return typeof document!=='undefined'&&document.hidden;}
 export function useEquipmentDrawV78({getCampaign,commitGrowth,paused=false,sessionKey}){
  const [due,setDue]=useState(null),[reveal,setReveal]=useState(null),[liveResult,setLiveResult]=useState(null);
  const [finalReveal,setFinalReveal]=useState(false),[status,setStatus]=useState('idle');
- const live=useRef(null),timer=useRef(null),hasDrawn=useRef(false),background=useRef(false);
+ const live=useRef(null),timer=useRef(null),hasDrawn=useRef(false),background=useRef(false),pinned=useRef(null);
  live.current={getCampaign,commitGrowth,paused};
  if(!timer.current)timer.current=createEquipmentDrawLoop({
   batchDelay(){
@@ -29,7 +29,7 @@ export function useEquipmentDrawV78({getCampaign,commitGrowth,paused=false,sessi
    if(live.current.paused||background.current||unavailable()){timer.current.pause();return false;}
    const current=normalizeGrowth(live.current.getCampaign()?.growth,at);
    if(current.relicTickets<GACHA_COST)return false;
-   const next=drawParts(current,relicLabEffects(current.relicLab).batch,at);
+   const next=drawParts(current,relicLabEffects(current.relicLab).batch,at,Math.random,{pinnedId:pinned.current?.id});
    if(!next.lastPartDraw?.count)return false;
    const oldIds=new Set(current.partInventory.flatMap(items=>items.map(item=>item.id)));
    const retained=next.partInventory.flatMap((items,slot)=>items.filter(item=>!oldIds.has(item.id)).map(item=>({item,slot})));
@@ -42,9 +42,9 @@ export function useEquipmentDrawV78({getCampaign,commitGrowth,paused=false,sessi
   }
  });
  useLayoutEffect(()=>{
-  timer.current.stop(false);hasDrawn.current=false;
+  timer.current.stop(false);hasDrawn.current=false;pinned.current=null;
   setDue(null);setReveal(null);setLiveResult(null);setFinalReveal(false);setStatus('idle');
-  return ()=>timer.current.stop(false);
+  return ()=>{timer.current.stop(false);pinned.current=null;};
  },[sessionKey]);
  const sync=()=>{if(live.current.paused||background.current||unavailable())timer.current.pause();else timer.current.resume();};
  useLayoutEffect(sync,[paused]);
@@ -60,6 +60,18 @@ export function useEquipmentDrawV78({getCampaign,commitGrowth,paused=false,sessi
   running:status==='drawing'||status==='paused',status,due,reveal,liveResult,finalReveal,
   start(){if(live.current.paused||background.current||unavailable()||timer.current.isRunning())return false;setLiveResult(null);hasDrawn.current=false;return timer.current.start();},
   stop(){timer.current.stop();setReveal(null);},
+  pinSelection(id){
+   const token=typeof id==='string'&&id?{id}:null;
+   pinned.current=token;
+   return ()=>{if(token&&pinned.current===token)pinned.current=null;};
+  },
+  equip(slot,id,unequip){
+   return commitEquipmentSelection({
+    getGrowth:()=>live.current.getCampaign()?.growth,
+    commitGrowth:growth=>live.current.commitGrowth(growth),
+    slot,id,unequip,
+   });
+  },
   acknowledge(){setStatus(s=>s==='complete'?'idle':s);},
  };
 }

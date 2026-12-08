@@ -1,3 +1,5 @@
+import './HangarSummaryV103.css';
+import {hangarBaseStats} from './games/star-breaker/core/hangarStatsV103.js';
 import DrawRevealV102 from './DrawRevealV102.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
 import useAndroidBack from './useAndroidBack.js';
@@ -17,7 +19,7 @@ import {followerText} from './FollowerStringsV54.js';
 import {localized,translate} from './i18n.jsx';
 import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
-import React,{useEffect,useId,useRef,useState} from 'react';
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
@@ -42,6 +44,25 @@ function EquipmentEffects({effects,locale}){
    <span>{translate(optionLabels[opt.key],locale)}</span> <b>{['guard','slow'].includes(opt.key)?'−':'+'}{gearMetric(opt,locale).number.replace(/^[+−-]/,'')}</b>
   </li>)}</ul>:<small>{empty}</small>}
  </section>;
+}
+function HangarStats({campaign,effects,locale}){
+ const base=useMemo(()=>hangarBaseStats(campaign),[campaign]),ko=locale==='ko';
+ const n=value=>value.toLocaleString(locale,{maximumFractionDigits:1});
+ const stats=[
+  ['damage','공격력','Attack'],
+  ['attackSpeed','공격속도','Attack speed',ko?'회/초':'/s'],
+  ['maxHp','최대 체력','Max HP'],
+  ['regen','초당 회복','Regen',ko?' /초':'/s'],
+  ['crit','치명타 확률','Crit chance','%'],
+  ['critDamage','치명타 피해','Crit damage','%'],
+ ];
+ return <div className="sr103-hangar-stats">
+  <section className="sr96-equipped-effects" aria-label={ko?'기체 기본 능력':'Base ship stats'} data-hangar-base-stats>
+   <strong>{ko?'기체 기본 능력':'Base ship stats'}</strong>
+   <ul>{stats.map(([key,label,en,suffix=''])=><li key={key}><span>{ko?label:en}</span><b>{n(base[key]*(suffix==='%'?100:1))}{suffix}</b></li>)}</ul>
+  </section>
+  <EquipmentEffects effects={effects} locale={locale}/>
+ </div>;
 }
 function StageRecruitInfo({locale='ko',cleared}){
  const messages={
@@ -169,7 +190,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
    <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>setCodexOpen(true)}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
-   <EquipmentEffects locale={locale} effects={effects}/>
+   <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
@@ -192,6 +213,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
       const rank=Math.max(followerRank(unit?.stars??0),progress.rank);
       return <button type="button" key={type.id} aria-haspopup="dialog" aria-expanded={inspectedArea?.area===area&&inspectedArea?.type===type.id} data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)} data-follower-rank={rank}
        onClick={()=>inspect(type.id,area,slot??null)}>
+       {rank>0&&<span className="sr103-follower-crest" aria-label={locale==='ko'?rank+'단계 승급':'Promotion '+rank}>{['','Ⅰ','Ⅱ','Ⅲ'][rank]??rank}</span>}
        {unit&&<span className="sr99-mounted-mark" aria-label={translate('장착 중',locale)}>✓</span>}
        <FollowerIcon type={type.id}/><small>{translate(type.name,locale)}</small><b>{progress.rank>=MAX_FOLLOWER_RANK?(locale==='ko'?'최대':'Max'):count(progress.available)+' / '+count(progress.cost-progress.progress)}</b>
       </button>;

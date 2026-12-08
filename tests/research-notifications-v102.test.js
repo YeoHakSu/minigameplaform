@@ -4,7 +4,7 @@ import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {cancelQueuedLabResearch,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
 import {enabledNotificationTime,researchNotificationPayload,researchNotificationPlan} from '../src/researchNotificationsV102.js';
 const now=1_000_000;
-const initial=()=>scheduleLabResearch(normalizeCampaign({}),'stat:damage',now);
+const initial=()=>scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1}}),'stat:damage',now);
 const plan=(campaign,options={})=>researchNotificationPlan(campaign,{now,enabledAt:now-50,...options});
 const payload=(campaign,options)=>researchNotificationPayload(plan(campaign,options));
 
@@ -17,7 +17,7 @@ test('research alerts are off without a device opt-in, even with a valid order',
 
 test('opt-in schedules active and queued natural deadlines with a stable, distinct identity',()=>{
  const active=initial();
- const queued=scheduleLabResearch(active,'stat:maxHp',now+1);
+ const queued=scheduleLabResearch(active,'storage',now+1);
  const jobs=readLabSchedule(queued);
  const result=payload(queued,{scope:'a'});
  assert.equal(result.at,jobs.active.endsAt);
@@ -32,7 +32,7 @@ test('opt-in schedules active and queued natural deadlines with a stable, distin
 
 test('updating a future deadline or cancelling syncs only the live plan',()=>{
  const active=initial();
- const queued=scheduleLabResearch(active,'stat:maxHp',now+1);
+ const queued=scheduleLabResearch(active,'storage',now+1);
  const prior=plan(queued);
  const withoutQueue=cancelQueuedLabResearch(queued,now+2);
  assert.equal(payload(withoutQueue,{previous:prior}).next,undefined);
@@ -53,7 +53,7 @@ test('natural settlement does not cancel due alarms, and neither account switche
  assert.equal(payload(active,{now:due+1,enabledAt:due+1}).id,undefined);
  assert.equal(payload(done,{now:due,previous,scope:'another-account'}).id,undefined);
  assert.equal(payload(done,{now:due+86_400_001,previous,scope:'a'}).id,undefined);
- const queued=scheduleLabResearch(active,'stat:maxHp',now+1);
+ const queued=scheduleLabResearch(active,'storage',now+1);
  const carry=plan(queued,{scope:'a'});
  const next=settleLabResearch(queued,due);
  const continued=payload(next,{now:due,previous:carry,scope:'a'});

@@ -16,7 +16,7 @@ import './EquipmentHangarV86.css';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
 
 const options=Object.fromEntries(PART_OPTIONS.map(v=>[v[0],v]));
-const fmt=(n,locale)=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:3}).format(n/100);
+const fmt=(n,locale)=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1}).format(n/100);
 const partHue=id=>({'--part-accent':equipmentPartColor(id)});
 const SettingsPic=()=><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"/></svg>;
 const langs=['ko','en','ja','zh-CN','es','fr','de','pt'];
@@ -31,7 +31,7 @@ const emptyMountedLabel=['미장착','Empty','未装着','未装备','Sin equipa
 const mountedLabel=['장착 중','Equipped','装着中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'];
 const gearText=(words,locale)=>words[Math.max(0,langs.indexOf(locale))];
 const deckText={
- hangar:['기체 정비도','Ship refit'],tray:['회수 트레이','Recovery tray'],
+ hangar:['기체 정비도','Ship refit'],
 };
 const deck=(key,locale)=>deckText[key][locale==='ko'?0:1];
 const compareItemLabels=[
@@ -40,7 +40,11 @@ const compareItemLabels=[
  ['빈칸','Empty slot','空きスロット','空栏','Ranura vacía','Emplacement vide','Freier Platz','Espaço vazio'],
 ];
 const hardpoints=[[-11,-7],[-7,-18],[-14,10],[-10,19],[10,-19],[14,-9],[12,8],[8,19]];
-const compactEffect={boss:'보스 피해',slayer:'일반 적 피해',execute:'즉사 기준',first:'첫 타격',shield:'방어막',guard:'받는 피해',revive:'부활 확률',slow:'적 감속',freeze:'빙결 확률',luck:'골드 3배 확률'};
+const compactEffect={boss:'보스 피해',slayer:'잡몹 피해',execute:'즉사',first:'첫 타격',shield:'방어막',guard:'피해 감소',revive:'부활',slow:'감속',freeze:'빙결',luck:'골드 3배'};
+const freezeLabels=['빙결','Freeze','凍結','冰冻','Congelar','Gel','Einfrieren','Gelo'];
+const executeLabels=['즉사','Execute','即死','即杀','Ejecutar','Exécution','Exekution','Executar'];
+const shortEffect=(opt,locale)=>locale==='ko'?compactEffect[opt.key]:
+ opt.key==='freeze'?gearText(freezeLabels,locale):opt.key==='execute'?gearText(executeLabels,locale):gearMetric(opt,locale).label;
 // A shape as well as a color: effect rows remain recognizable without relying on hue.
 const effectGlyphPaths={
  boss:'M2 5l3 3 3-5 3 5 3-3-1 7H3zM4 14h8',
@@ -62,8 +66,7 @@ function EffectGlyph({kind}){
 }
 function EquipmentCard({compact=false,item,slot,locale,owned=false,equipped=false,sold=false,selected,onClick,soldLabel}){
  const opts=owned?equipmentOptions(item):gearResultOptions(item);
- const first=opts[0],second=opts[1];
- const metric=first?gearMetric(first,locale):null;
+ const first=opts[0];
  const [partId,partName]=PARTS[slot];
  const option=opt=>translate(options[opt.key][1],locale);
  const quality=opt=>translate('품질',locale)+' '+fmt(opt.quality,locale);
@@ -73,7 +76,10 @@ function EquipmentCard({compact=false,item,slot,locale,owned=false,equipped=fals
   aria-pressed={selected} aria-label={[translate(partName,locale),title,owned&&equipped?gearText(mountedLabel,locale):undefined,sold?soldLabel:undefined].filter(Boolean).join(' · ')}
   title={title} onClick={onClick} data-options={opts.length}>
   {!owned&&<span className="sr66-gear-result-part"><EquipmentPartArt part={partId}/>{translate(partName,locale)}</span>}
-  {compact&&first&&<><span className="sr86-recovery-effect"><EffectGlyph kind={first.key}/>{locale==='ko'?compactEffect[first.key]:metric.label}</span><strong className="sr66-gear-result-number">{metric.number}</strong>{second&&<small className="sr86-recovery-second" aria-label={option(second)}>+1</small>}</>}
+  {compact&&opts.map((opt,index)=><span className="sr103-reveal-effect" key={opt.key+':'+index} style={{'--row-accent':equipmentEffectColor(opt.key)}}>
+    <span className="sr103-reveal-label"><EffectGlyph kind={opt.key}/><span>{shortEffect(opt,locale)}</span></span>
+    <strong>{gearMetric(opt,locale).number}</strong>
+  </span>)}
   {owned&&opts.map((opt,index)=><span className="sr102-gear-effect-row" key={opt.key+':'+index} style={{'--row-accent':equipmentEffectColor(opt.key)}}>
     <EffectGlyph kind={opt.key}/><span className="sr102-gear-effect-name">{option(opt)}</span>
     <strong className="sr102-gear-effect-value">{gearMetric(opt,locale).number}</strong>
@@ -96,18 +102,18 @@ function DrawCrate({reveal,lap}){
 }
 function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[resultPage,setResultPage]=useState(0),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventoryPage,setInventoryPage]=useState(0),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null),[summaryOpen,setSummaryOpen]=useState(false),[showResults,setShowResults]=useState(true),[promotionPreview,setPromotionPreview]=useState(null);
- const latest=useRef(null),summaryDialog=useRef(null),summaryButton=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null),promotionDialog=useRef(null),promotionButton=useRef(null);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventoryPage,setInventoryPage]=useState(0),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null),[summaryOpen,setSummaryOpen]=useState(false),[showResults,setShowResults]=useState(true),[promotionPreview,setPromotionPreview]=useState(null);
+ const latest=useRef(null),summaryDialog=useRef(null),summaryButton=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null),promotionDialog=useRef(null),promotionButton=useRef(null),releaseSelection=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
   const current=latest.current,next={...current.value,growth};
   latest.current={...current,value:next};
   current.onChange(next);
  }
- const {running=false,due,reveal,liveResult,finalReveal,start,stop,status,acknowledge}=equipmentDraw||{};
+ const {running=false,due,reveal,liveResult,finalReveal,start,stop,status,acknowledge,pinSelection,equip}=equipmentDraw||{};
  const resultsVisible=showResults&&(running||Boolean(liveResult));
  useEffect(()=>{if(status==='complete')acknowledge?.();},[status]);
- useEffect(()=>{setResultPage(0);},[liveResult]);
+ useEffect(()=>()=>releaseSelection.current?.(),[]);
  useEffect(()=>{const node=summaryDialog.current;if(summaryOpen&&node&&!node.open)node.showModal();if(!summaryOpen&&node?.open)node.close();},[summaryOpen]);
  const closeSummary=()=>{summaryDialog.current?.close();setSummaryOpen(false);summaryButton.current?.focus();};
  useEffect(()=>{
@@ -116,7 +122,16 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   if(!details&&node?.open)node.close();
  },[details]);
  useEffect(()=>{const node=resultDialog.current;if(resultDetails&&node&&!node.open)node.showModal();if(!resultDetails&&node?.open)node.close();},[resultDetails]);
- const closeResult=()=>{resultDialog.current?.close();setResultDetails(null);if(resultTrigger.current?.isConnected)resultTrigger.current.focus();else drawButton.current?.focus();};
+ const closeResult=()=>{
+  releaseSelection.current?.();releaseSelection.current=null;
+  resultDialog.current?.close();setResultDetails(null);
+  if(resultTrigger.current?.isConnected)resultTrigger.current.focus({preventScroll:true});else drawButton.current?.focus({preventScroll:true});
+ };
+ const showResult=(event,item,sold=false)=>{
+  releaseSelection.current?.();
+  releaseSelection.current=sold?null:pinSelection?.(item.id)??null;
+  resultTrigger.current=event.currentTarget;setResultDetails(item);
+ };
  const closeDetails=()=>{dialog.current?.close();setDetails(false);detailsButton.current?.focus();};
  useEffect(()=>{const node=saleDialog.current;if(salePreview&&node&&!node.open)node.showModal();if(!salePreview&&node?.open)node.close();},[salePreview]);
  useEffect(()=>{if(pane.current)pane.current.scrollTop=0;},[slot,sort,resultsVisible]);
@@ -163,6 +178,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
  };
  const amount=new Intl.NumberFormat(locale);
  const format=n=>amount.format(n);
+ const formatEffectAmount=n=>new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(n);
  const copy=key=>equipmentV78Text(key,locale);
  const resultText=(key,n='')=>gearResultText(key,locale).replace('{n}',n);
  const ascText=(key,n)=>equipmentAscensionText(key,locale,n);
@@ -190,18 +206,19 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   closePromotion();
  };
  const latestItems=result?.count?result.items?.filter(it=>PARTS[it.slot]&&options[it.key])||[]:[];
- const totalPages=Math.max(1,Math.ceil(latestItems.length/GEAR_RESULT_PAGE_SIZE)),shownPage=Math.min(resultPage,totalPages-1);
  const rollSold=item=>item.sold===true||!!item.id&&!p.partInventory[item.slot].some(gear=>gear.id===item.id);
  const detailCurrent=resultDetails?p.partInventory[resultDetails.slot].find(item=>item.id===p.partEquipped[resultDetails.slot]):null;
  const detailOwned=resultDetails?p.partInventory[resultDetails.slot].find(it=>it.id===resultDetails.id):null;
  const activateDetail=()=>{
-  if(!detailOwned||running)return;
-  const target=resultDetails.slot,at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);
-  const selected=current.partEquipped[target]===detailOwned.id?null:detailOwned.id;
-  const next=equipPart(current,target,selected,at);
+  if(!detailOwned)return;
+  const target=resultDetails.slot,unequip=detailCurrent?.id===detailOwned.id;
+  if(equip){if(equip(target,detailOwned.id,unequip))closeResult();return;}
+  // Standalone idle fallback for views not supplying the shared live draw controller.
+  if(running)return;
+  const at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);
+  const next=equipPart(current,target,unequip?null:detailOwned.id,at);
   if(next.partEquipped[target]===current.partEquipped[target])return;
-  closeResult();
-  saveGrowth(next);
+  saveGrowth(next);closeResult();
  };
  const requestSell=()=>{
   if(!detailOwned||running||detailCurrent?.id===detailOwned.id)return;
@@ -241,8 +258,8 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
      return <button key={id} style={{...partHue(id),gridColumn:i<4?1:3,gridRow:i%4+1}} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!resultsVisible} data-point={i} onClick={()=>selectSlot(i)}>
       <EquipmentPartArt part={id}/><span>{name}</span>
       {stats.length?<small className="sr59-slot-stat sr78-slot-options">
-       {stats.map(opt=><span key={opt.key} title={gearMetric(opt,locale).label+' '+gearMetric(opt,locale).number}>
-        {locale==='ko'?compactEffect[opt.key]:gearMetric(opt,locale).label} <b style={{color:equipmentEffectColor(opt.key)}}>{gearMetric(opt,locale).number}</b>
+       {stats.map(opt=><span className="sr103-mounted-effect" key={opt.key} title={effectName(opt.key)+' '+gearMetric(opt,locale).number}>
+        <span>{shortEffect(opt,locale)}</span><b style={{color:equipmentEffectColor(opt.key)}}>{gearMetric(opt,locale).number}</b>
        </span>)}
       </small>:<small className="sr59-slot-stat">{gearText(emptyMountedLabel,locale)}</small>}
      </button>;
@@ -251,23 +268,19 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   </section>
   <section className={'sr51-gear-pane'+(resultsVisible?' sr66-gear-results':'')} id="sr51-gear-pane" aria-label={resultsVisible?resultText('result'):'부위 보유 장비'}>
    {resultsVisible?<>
-    <div className="sr51-gear-pane-head sr66-gear-result-head"><strong>{deck('tray',locale)}</strong><small>{format(latestItems.length)}{result?.recycled>0?' · ◇ +'+format(Number((result.gold??result.recycled).toFixed(2))):''}</small><button type="button" className="sr79-gear-view" onClick={()=>setShowResults(false)}>{copy('hideRolls')}</button></div>
+    <div className="sr51-gear-pane-head sr66-gear-result-head"><strong>{resultText('result')}</strong><small>{format(latestItems.length)}{result?.recycled>0?' · ◇ +'+formatEffectAmount(result.gold??result.recycled):''}</small><button type="button" className="sr79-gear-view" onClick={()=>setShowResults(false)}>{copy('hideRolls')}</button></div>
     {latestItems.length>0?<>
     <div className="sr66-gear-result-grid sr86-tray">
-     {latestItems.slice(shownPage*GEAR_RESULT_PAGE_SIZE,(shownPage+1)*GEAR_RESULT_PAGE_SIZE).map((it,i)=>{
-      const index=shownPage*GEAR_RESULT_PAGE_SIZE+i;
-      return <EquipmentCard compact key={it.id||index} item={it} slot={it.slot} locale={locale} sold={rollSold(it)} soldLabel={resultText('sold')}
-       onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails({...it});}}/>;
-     })}
+     {latestItems.map((it,index)=><EquipmentCard compact key={it.id||index} item={it} slot={it.slot} locale={locale} sold={rollSold(it)} soldLabel={resultText('sold')}
+       onClick={event=>showResult(event,{...it},rollSold(it))}/>)}
     </div>
-    {totalPages>1&&<div className="sr51-gear-pager sr66-gear-pagination"><button type="button" aria-label={resultText('prev')} disabled={!shownPage} onClick={()=>{setResultPage(shownPage-1);}}>‹</button><small>{shownPage+1}/{totalPages}</small><button type="button" aria-label={resultText('next')} disabled={shownPage+1>=totalPages} onClick={()=>{setResultPage(shownPage+1);}}>›</button></div>}
     <small className="sr66-gear-result-hint">{resultText('pick')}</small>
    </>:<p className="sr51-gear-empty">{resultText('loading')}</p>}</>:<>
     <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');setInventoryPage(0);}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
     <div className="sr66-gear-result-grid sr77-gear-inventory" ref={pane} tabIndex={0}>
      {entries.length?entries.slice(shownEntryPage*entryPageSize,(shownEntryPage+1)*entryPageSize).map(it=><EquipmentCard
       key={it.id} item={it} slot={slot} locale={locale} owned equipped={active===it.id}
-      onClick={event=>{resultTrigger.current=event.currentTarget;setResultDetails({...it,slot,owned:true});}}/>)
+      onClick={event=>showResult(event,{...it,slot,owned:true})}/>)
      :<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}
     </div>{entryPages>1&&<div className="sr72-pager"><button type="button" aria-label={resultText('prev')} disabled={!shownEntryPage} onClick={()=>setInventoryPage(shownEntryPage-1)}>‹</button><span>{shownEntryPage+1} / {entryPages}</span><button type="button" aria-label={resultText('next')} disabled={shownEntryPage+1>=entryPages} onClick={()=>setInventoryPage(shownEntryPage+1)}>›</button></div>}
    </>}
@@ -312,9 +325,8 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
      {!detailOwned&&<small className="sr80-gear-unavailable">{resultText(rollSold(resultDetails)?'sold':'unavailable')}</small>}
     </div>
     <div className="sr80-gear-compare-actions">
-     {running?<button type="button" disabled={!stop} onClick={()=>stop?.()}>뽑기 정지</button>:
-      <button type="button" disabled={!detailOwned||detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>}
-     <button type="button" disabled={running||!detailOwned||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
+     <button type="button" disabled={running||!detailOwned||detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
+     <button type="button" disabled={!detailOwned||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
       {detailOwned&&detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}
      </button>
     </div>

@@ -12,7 +12,7 @@ const copy={
  drawTotal:['누적 장비 {n}개','{n} gear drawn','累計装備 {n} 個','累计抽取 {n} 件','{n} equipos extraídos','{n} équipements tirés','{n} Ausrüstung gezogen','{n} equipamentos sorteados'],
  owned:['선택 장비','Selected gear','選択した装備','所选装备','Equipo seleccionado','Équipement sélectionné','Gewählte Ausrüstung','Equipamento selecionado'],
  loading:['장비를 뽑고 있습니다…','Drawing gear…','装備を抽選中…','正在抽取装备…','Sorteando equipo…','Tirage en cours…','Ausrüstung wird gezogen…','Sorteando equipamento…'],
- result:['이번 뽑기 결과','Latest draw results','今回の抽選結果','本轮抽取结果','Resultados de este sorteo','Résultats de ce tirage','Aktuelle Ziehung','Resultado do sorteio'],
+ result:['뽑기 결과','Latest draw results','今回の抽選結果','本轮抽取结果','Resultados de este sorteo','Résultats de ce tirage','Aktuelle Ziehung','Resultado do sorteio'],
  pick:['카드를 눌러 효과를 비교하세요.','Tap a card to compare effects.','カードを押して効果を比較。','点按卡片比较效果。','Toca una carta para comparar efectos.','Touchez une carte pour comparer les effets.','Tippe auf eine Karte zum Vergleichen.','Toque em uma carta para comparar.'],
  inspect:['자세히 보기','View details','詳細を見る','查看详情','Ver detalles','Voir le détail','Details ansehen','Ver detalhes'],
  current:['현재 장착','Currently equipped','現在装着中','当前装备','Actualmente equipado','Actuellement équipé','Derzeit ausgerüstet','Equipado agora'],
@@ -39,7 +39,8 @@ export function gearResultText(key,locale='ko') {
 }
 export function gearMetric(option,locale='ko') {
  const {key,value}=option;
- const number=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:3}).format(value/100);
+ const format=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
+ const number=value>0&&value<.05?'<' + format.format(.001):format.format(value/100);
  const label=gearResultText(key,locale);
  if(key==='freeze')return {label,number,extra:gearResultText('freezeShort',locale),full:gearResultText('freezeEffect',locale)};
  const prefix=['guard','slow'].includes(key)?'−':['boss','slayer','first'].includes(key)?'+':'';

@@ -63,35 +63,19 @@ const tree = (id, rows, paths) => Object.freeze({
   id, rows:Object.freeze(rows.map(row=>Object.freeze(row))),
   paths:Object.freeze(paths.map(path=>Object.freeze(path)))
 });
+const linearTree = (id, sequence) => tree(id,sequence.map(tech=>[tech]),[sequence]);
 export const LAB_TREE = Object.freeze([
   tree('combat', [
-    ['stat:damage','stat:attackSpeed','stat:crit','stat:critDamage'],
-    ['pierceChance','outerIntercept'],
-    ['stat:maxHp','stat:regen'],
-    ['stat:goldRate','stat:goldGain','startGold'],
-    ['battleSpeed'],
+    ['stat:maxHp'], ['stat:damage'], ['stat:attackSpeed'],
+    ['stat:crit','pierceChance'], ['stat:critDamage','outerIntercept'],
+    ['stat:regen'], ['stat:goldRate'], ['stat:goldGain'], ['startGold'], ['battleSpeed'],
   ], [
-    ['stat:damage','stat:attackSpeed','stat:critDamage'],
-    ['stat:damage','stat:crit'],
-    ['stat:damage','pierceChance','outerIntercept'],
-    ['stat:maxHp','stat:regen'],
-    ['stat:goldRate','stat:goldGain','startGold'],
+    ['stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','stat:regen','stat:goldRate','stat:goldGain','startGold','battleSpeed'],
+    ['stat:attackSpeed','pierceChance','outerIntercept','stat:regen'],
   ]),
-  tree('equipment', [
-    ['relic:batch','relic:drawCooldown'],
-    ['relic:capacity','relic:sale'],
-    ['relic:quality','relic:extra'],
-  ], [
-    ['relic:batch','relic:drawCooldown'],
-    ['relic:capacity','relic:sale'],
-    ['relic:quality','relic:extra'],
-  ]),
-  tree('skills', BATTLE_SKILLS.map(skill=>[skill.tech]), [
-    BATTLE_SKILLS.map(skill=>skill.tech),
-  ]),
-  tree('lab', [
-    ['storage','time','upgradeCap'],
-  ], [])
+  linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
+  linearTree('skills', BATTLE_SKILLS.map(skill=>skill.tech)),
+  linearTree('lab', ['storage','time','upgradeCap'])
 ]);
 const graph = new Map();
 for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;i++){
@@ -101,7 +85,7 @@ const noPrerequisites = Object.freeze([]);
 export const labPrerequisites = id => graph.get(id)??noPrerequisites;
 export function labMissingPrerequisites(campaign,id){
   if(!getLabTech(id)||labTechLevel(campaign,id)>0)return noPrerequisites;
-  // Previous releases allowed any project; honor any work already ordered.
+  // A branch may have moved in this version; honor work already ordered in the old graph.
   const {active,queued}=readLabSchedule(campaign);
   if(active?.id===id||queued?.id===id)return noPrerequisites;
   return labPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);

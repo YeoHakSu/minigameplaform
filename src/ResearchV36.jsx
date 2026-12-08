@@ -42,7 +42,7 @@ const strings = {
   categoryAll: ['전체','All','すべて','全部','Todo','Tout','Alle','Todos'],
   categoryCombat: ['전투','Combat','戦闘','战斗','Combate','Combat','Kampf','Combate'],
   categoryGear: ['장비','Equipment','装備','装备','Equipo','Équipement','Ausrüstung','Equipamento'],
-  categoryOperations: ['운영','Operations','運用','运营','Gestión','Gestion','Betrieb','Gestão'],
+  categoryOperations: ['지원','Support','支援','支援','Apoyo','Soutien','Unterstützung','Suporte'],
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
   'stat:goldGain': ['골드 획득','Gold from kills','撃破ゴールド獲得','击杀金币收益','Oro por bajas','Or des éliminations','Gold pro Abschuss','Ouro por abates'],
@@ -190,7 +190,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const lvl=n=>'Lv.'+number(n);
   const ko=locale==='ko';
   const nameFor=id=>getLabTech(id)?techName(getLabTech(id),locale):'';
-  const capLabel=entry=>lvl(Math.min(labTechLevel(p,entry.id),entry.cap))+'/'+number(entry.cap);
+  const capLabel=entry=>lvl(Math.min(labTechLevel(p,entry.id),entry.cap))+' / '+number(entry.cap);
   const status=entry=>{
     if(active?.id===entry.id)return 'active';
     if(queued?.id===entry.id)return 'queued';
@@ -200,18 +200,21 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
-  const configured=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
-  const listed=treeId==='combat'?[
-    ['stat:damage'],['stat:attackSpeed','stat:crit'],['stat:critDamage','pierceChance'],['outerIntercept'],
-    ['stat:maxHp'],['stat:regen'],['stat:goldRate'],['stat:goldGain'],['startGold','battleSpeed']
-  ]:configured.flatMap(row=>Array.from({length:Math.ceil(row.length/2)},(_,i)=>row.slice(i*2,i*2+2)));
-  const positions=listed.flatMap((row,y)=>row.flatMap((id,i)=>{
-    const entry=getLabTech(id);if(!entry)return [];
-    return [{x:row.length===1?180:row.length===2?(i?267:93):40+(i+.5)*280/row.length,y:58+y*104,entry}];
-  }));
-  const layout=positions.map(node=>node.entry);
-  const points=Object.fromEntries(positions.map(node=>[node.entry.id,node]));
-  const mapHeight=Math.max(220,(positions.at(-1)?.y??58)+67);
+  const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
+  const layout=treeRows.flat().map(getLabTech);
+  const pointX=(i,total)=>total===1?180:i===0?90:270;
+  const renderLinks=(row,preceding)=>{
+    const links=row.flatMap((id,i)=>labPrerequisites(id).flatMap(parentId=>{
+      const pIndex=preceding.indexOf(parentId);
+      if(pIndex<0)return [];
+      const x=pointX(pIndex,preceding.length),to=pointX(i,row.length);
+      const locked=labMissingPrerequisites(p,id).includes(parentId);
+      const trace=x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
+      return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
+        vectorEffect="non-scaling-stroke" d={trace}/>];
+    }));
+    return links.length>0&&<svg className="sr103-lab-edges" viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">{links}</svg>;
+  };
   const entry=selected?getLabTech(selected):null;
   const current=entry?labTechLevel(p,entry.id):0;
   const preview=entry?labPreview(p,entry.id):null;
@@ -223,17 +226,21 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const speedGate=entry?.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
   const children=entry?layout.filter(next=>labPrerequisites(next.id).includes(entry.id)):[];
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
-  const renderNode=({entry,x,y},chain=false)=>{
-    const st=status(entry),name=techName(entry,locale),ink=researchInk(entry.id,BATTLE_SKILLS);
-    return <button key={entry.id} type="button" className="sr100-lab-node" data-lab-tech={entry.id} data-state={st}
-      style={chain?{'--research-ink':ink}:{left:(x/3.6)+'%',top:y,'--research-ink':ink}} aria-haspopup="dialog" onClick={()=>setSelected(entry.id)}>
-      <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={entry.id}/>
+  const afterFirst=children.filter(next=>labPrerequisites(next.id).every(id=>id===entry.id||labTechLevel(p,id)>0));
+  const withOthers=children.filter(next=>!afterFirst.includes(next));
+  const renderNode=id=>{
+    const node=getLabTech(id),st=status(node),name=techName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
+    const statusText=st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':null;
+    return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st}
+      style={{'--research-ink':ink}} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
+      <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={id}/>
         {st==='locked'&&<i className="sr101-lock-badge"><ResearchLock/></i>}
         {['completed','max'].includes(st)&&<i className="sr101-check-badge">✓</i>}
       </span>
-      <span className="sr101-node-text"><strong>{name}</strong><small data-lab-level={labTechLevel(p,entry.id)} data-lab-max-level={entry.cap}>
-        {st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':capLabel(entry)}
-      </small></span>
+      <span className="sr101-node-text"><strong>{name}</strong><span className="sr103-node-level">
+        <small data-lab-level={labTechLevel(p,id)} data-lab-max-level={node.cap}>{capLabel(node)}</small>
+        {statusText&&<small className="sr103-node-state">{statusText}</small>}
+      </span></span>
     </button>;
   };
   const request=id=>{choose(id);closeDetail();};
@@ -255,34 +262,17 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       </section>
       <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
         <button type="button" key={key} aria-pressed={key===category} onClick={()=>{setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;}}>
-          {ko&&key==='categoryOperations'?'연구소':get(key,locale)}
+          {get(key,locale)}
         </button>)}</nav>
     </div>
     <div ref={mapScroll} className="sr100-lab-scroll">
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
-      {treeId==='skills'?<div className="sr101-skill-chain">
-        {positions.map((node,i)=>{
-          const parent=positions[i-1]?.entry.id;
-          const linked=labPrerequisites(node.entry.id).includes(parent);
-          return <React.Fragment key={node.entry.id}>
-            {linked&&<span className="sr101-skill-edge" aria-hidden="true" data-lab-edge={node.entry.id} data-locked={labMissingPrerequisites(p,node.entry.id).includes(parent)}/>}
-            {renderNode(node,true)}
-          </React.Fragment>;
-        })}
-      </div>:<div className="sr100-lab-map" style={{minHeight:mapHeight}}>
-        <svg className="sr100-lab-links" viewBox={'0 0 360 '+mapHeight} preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({length:65},(_,i)=><circle key={i} cx={(i*157+23)%360} cy={(i*i*11+i*41+27)%mapHeight} r={i%9===0?1.15:.55} opacity={i%9===0?.68:.25} fill={i%7===0?'#b295ff':'#d5ecff'}/>)}
-          {positions.flatMap(({entry,x,y})=>labPrerequisites(entry.id).map(parentId=>{
-            const parent=points[parentId];
-            if(!parent)return null;
-            const midpoint=parent.y===y?y-24:(parent.y+y)/2;
-            const locked=labMissingPrerequisites(p,entry.id).includes(parentId);
-            return <path key={parentId+'→'+entry.id} data-lab-edge={entry.id} data-locked={locked} fill="none" vectorEffect="non-scaling-stroke"
-              d={`M ${parent.x} ${parent.y} V ${midpoint} H ${x} V ${y}`}/>;
-          }))}
-        </svg>
-        {positions.map(node=>renderNode(node))}
-      </div>}
+      <div className="sr103-lab-tree" data-lab-tree={treeId}>
+        {treeRows.map((row,i)=><React.Fragment key={row.join('|')}>
+          {i>0&&renderLinks(row,treeRows[i-1])}
+          <div className="sr103-lab-row" data-lab-row={i+1} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>
+        </React.Fragment>)}
+      </div>
     </div>
     <div className="sr100-lab-legend">{legend.map(([id,label])=><span key={id} data-state={id}><i/>{label}</span>)}</div>
     {entry&&<dialog className="sr100-lab-detail" ref={dialog} aria-labelledby="sr100-research-title"
@@ -300,7 +290,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {requirement&&<p className="sr100-lab-prereq">{ko?'해금 조건: ':'Unlock: '}{required.map(id=>nameFor(id)+' Lv.1').join(' · ')} {ko?'완료':'required'}</p>}
         {speedGate&&<p className="sr100-lab-prereq">{get('speedGate',locale).replace('{n}',labSpeedDungeonProgress(p))}</p>}
-        {!requirement&&current===0&&children.length>0&&<p className="sr100-lab-prereq">{ko?'Lv.1 완료 시 해금: ':'Unlocks at Lv.1: '}{children.map(node=>techName(node,locale)).join(' · ')}</p>}
+        {!requirement&&current===0&&afterFirst.length>0&&<p className="sr100-lab-prereq">{ko?'Lv.1 완료 시 해금: ':'Unlocks at Lv.1: '}{afterFirst.map(node=>techName(node,locale)).join(' · ')}</p>}
+        {!requirement&&current===0&&withOthers.length>0&&<p className="sr100-lab-prereq">{ko?'다른 선행 연구와 함께 Lv.1 완료 시 해금: ':'Unlocks once all prerequisites reach Lv.1: '}{withOthers.map(node=>techName(node,locale)).join(' · ')}</p>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
             <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>

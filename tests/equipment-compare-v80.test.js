@@ -9,7 +9,7 @@ test('compare matches actual options by effect rather than by position',()=>{
  assert.deepEqual(slow,{key:'slow',before:null,after:next[0],delta:null,change:'added'});
  assert.deepEqual(guard,{key:'guard',before:current[0],after:next[1],delta:1.05,change:'improved'});
  assert.deepEqual(shield,{key:'shield',before:current[1],after:null,delta:null,change:'removed'});
- assert.equal(gearMetric(guard.after).number,'−7.35%');
+ assert.equal(gearMetric(guard.after).number,'−7.4%');
  assert.equal(gearDeltaText(guard.delta),'+1.05%p');
  assert.equal(gearDeltaText(guard.delta,'fr'),'+1,05 pp');
 });

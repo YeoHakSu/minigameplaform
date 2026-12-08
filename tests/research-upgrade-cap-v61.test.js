@@ -23,16 +23,17 @@ test('battle upgrade cap research migrates old saves safely and adds one level p
 });
 
 test('battle upgrade cap research spends time only; queued cap research survives saving and settles offline',()=>{
- const initial=normalizeCampaign({growth:{coins:3000}});
+ const initial=normalizeCampaign({growth:{coins:3000},labV50:{time:1}});
  const scheduled=scheduleLabResearch(initial,'upgradeCap',10_000);
- assert.deepEqual(readLabSchedule(scheduled).active,{id:'upgradeCap',level:1,paid:0,durationMs:75_000,endsAt:85_000});
+ const firstDuration=labDuration('upgradeCap',1,1), firstEnd=10_000+firstDuration, secondDuration=labDuration('upgradeCap',2,1);
+ assert.deepEqual(readLabSchedule(scheduled).active,{id:'upgradeCap',level:1,paid:0,durationMs:firstDuration,endsAt:firstEnd});
  assert.equal(labBattleUpgradeCap(scheduled),10);
  const queued=persistence(scheduleLabResearch(scheduled,'upgradeCap',20_000));
- assert.deepEqual(readLabSchedule(queued).queued,{id:'upgradeCap',level:2,paid:0,durationMs:labDuration('upgradeCap',2)});
- const first=settleLabResearch(queued,85_000);
+ assert.deepEqual(readLabSchedule(queued).queued,{id:'upgradeCap',level:2,paid:0,durationMs:secondDuration});
+ const first=settleLabResearch(queued,firstEnd);
  assert.equal(labBattleUpgradeCap(first),11);
- assert.equal(readLabSchedule(first).active.endsAt,85_000+labDuration('upgradeCap',2));
- const both=settleLabResearch(queued,85_000+labDuration('upgradeCap',2));
+ assert.equal(readLabSchedule(first).active.endsAt,firstEnd+secondDuration);
+ const both=settleLabResearch(queued,firstEnd+secondDuration);
  assert.equal(labBattleUpgradeCap(both),12);
  assert.equal(both.growth.coins,3000);
  assert.equal(readLabSchedule(both).active,null);

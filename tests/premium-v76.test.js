@@ -5,7 +5,7 @@ import {readLabSchedule,finishLabWithStarCrystals,labTechLevel,scheduleLabResear
 import {instantResearchCrystalCost,STAR_CRYSTAL_PACKS,starCrystalBalance} from '../src/games/star-breaker/core/premiumV76.js';
 
 const hour=3_600_000, now=24*hour;
-const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{damage:13}});
+const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{damage:13},storageLevel:1});
 const quote=p=>{const active=readLabSchedule(p).active;return {...active,cost:instantResearchCrystalCost(active.endsAt-now)};};
 test('star crystal price proposal and piecewise ceiling',()=>{
  assert.deepEqual(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>[krw,crystals]),[[1500,100],[4900,350],[9900,750],[19900,1600],[49900,4200]]);

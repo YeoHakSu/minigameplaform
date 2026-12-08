@@ -7,7 +7,7 @@ import {
 } from '../src/games/star-breaker/core/labV50.js';
 
 const now=1_800_000_000_000, id='stat:damage';
-const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500}}),id,start),id,start);
+const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500},permanent:{maxHp:1}}),id,start),id,start);
 
 test('stop atomically clears active and dependent queue, loses elapsed time and charges nothing',()=>{
  const p=pending(), approval=readLabSchedule(p).active;

@@ -6,14 +6,14 @@ import {bossEdgePosition} from '../src/games/star-breaker/core/bossEdgeV61.js';
 import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
 test('unused dungeon research time banks, then applies to active and queued work exactly once',()=>{
  const now=Date.UTC(2026,11,6,5);
- let data={growth:{dungeonResearchMs:20_000}};
+ let data={growth:{dungeonResearchMs:20_000},labV50:{time:1}};
  data=applyDungeonResearchCredit(data,now);
  assert.equal(data.growth.dungeonResearchMs,20_000);
  data=scheduleLabResearch(data,'upgradeCap',now);
  assert.equal(data.growth.dungeonResearchMs,0);
- assert.equal(readLabSchedule(data).active.endsAt,now+55_000);
+ assert.equal(readLabSchedule(data).active.endsAt,now+labDuration('upgradeCap',1,1)-20_000);
  data=scheduleLabResearch(data,'upgradeCap',now+2_000);
- data=applyDungeonResearchCredit({...data,growth:{...data.growth,dungeonResearchMs:70_000+labDuration('upgradeCap',2)}},now+3_000);
+ data=applyDungeonResearchCredit({...data,growth:{...data.growth,dungeonResearchMs:15_000+labDuration('upgradeCap',2,1)+readLabSchedule(data).active.endsAt-now}},now+3_000);
  assert.equal(labBattleUpgradeCap(data),12);
  assert.equal(data.growth.dungeonResearchMs,18_000);
  assert.equal(readLabSchedule(data).active,null);

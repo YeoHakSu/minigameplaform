@@ -263,7 +263,10 @@
  position:absolute; right:-3px; bottom:0; color:#071523; background:#8dffdd; border:1px solid #122540;
  padding:1px 3px; border-radius:5px; font-size:8px; line-height:1.2; white-space:nowrap;
 }
-.sr99-slot-meta { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px 3px; max-width:100%; font-size:10px; line-height:1.1; }
+.sr99-slot-meta { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-items:start; gap:2px; width:100%; min-width:0; font-size:10px; line-height:1.1; }
+.sr99-slot-meta>[data-slot-collection-level] { grid-row:1; white-space:nowrap; }
+.sr99-slot-meta>[data-slot-held-needed] { grid-row:2; white-space:nowrap; }
+.sr99-slot-meta>progress { grid-row:3; }
 .sr99-slot-meta b { color:#d5e7ff; overflow-wrap:anywhere; }
 .sr99-slot-meta progress { width:83%; height:3px; accent-color:var(--layout-ink); }
 .sr99-slot-choose { display:flex; align-items:center; gap:7px; margin-right:auto; font-size:11px; color:#fff; }
@@ -278,7 +281,7 @@
 
 /* V100: show promotion independently of grade; grade always owns the frame. */
 .sr100-slot-tier{position:absolute;top:-4px;right:-2px;min-width:15px;padding:1px 2px;border-radius:6px;border:1px solid #c9b8ff;background:#24194c;color:#fff;font:700 9px/12px system-ui}
-.sr99-slot-meta [data-slot-held-needed]{font-size:10px;letter-spacing:-.025em}
+.sr99-slot-meta [data-slot-held-needed]{font-size:clamp(8px,2.8vw,10px);letter-spacing:-.04em}
 .sr72-quick-dialog:has(.sr100-slot-quick){width:min(305px,calc(100vw - 32px));max-height:calc(100dvh - 26px)}
 .sr72-quick-dialog:has(.sr100-slot-quick) header{justify-content:center}
 .sr100-slot-quick{display:grid;gap:7px;justify-items:center;text-align:center;color:#fff;padding:3px 4px 9px;font-variant-numeric:tabular-nums}
@@ -309,9 +312,9 @@
 .sr95-hangar .sr101-slot-progress [data-slot-view-odds]{height:28px;padding:2px 7px;border:1px solid #59718c;border-radius:7px;background:#14243b;color:#edf4ff;white-space:nowrap;font-size:11px}
 .sr101-slot-extra{display:flex;justify-content:center;gap:6px}
 .sr95-hangar .sr101-slot-extra button{min-height:28px;padding:3px 12px;border-radius:7px;color:#f3eaff;font-size:11px}
-.sr95-hangar .sr101-slot-extra .sr101-slot-batch{border:1px solid #8774af;background:#3c3155;padding-inline:12px;box-shadow:inset 0 1px 0 #baa7e13d}
+.sr95-hangar .sr101-slot-extra .sr101-slot-batch{min-height:40px;min-width:clamp(106px,34vw,132px);padding:5px 16px;border:1px solid #c287ff;background:linear-gradient(180deg,#913de2,#6130ab);color:#fff;font-size:13px;font-weight:800;box-shadow:inset 0 1px 0 #e1b8ff65,inset 0 -2px 0 #32136b}
+.sr95-hangar .sr101-slot-extra .sr101-slot-batch:disabled{opacity:.48}
 .sr95-hangar .sr101-slot-extra [data-slot-promote]{border:1px solid #a287de;background:#49327b}
-.sr101-hangar-draw [data-slot-next-unlock]{font-size:10px;line-height:1.1;color:#c9d5ec}
 .sr101-hangar-draw button:disabled{opacity:.53}
 @media(max-height:425px) and (orientation:landscape){
  .sr95-hangar .sr101-hangar-draw{gap:3px;padding:2px 1px}
@@ -324,8 +327,8 @@
  .sr95-hangar .sr101-hangar-draw[data-hangar-draw=slots]{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:6px;margin-inline:auto;width:min(100%,415px)}
  .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-progress{grid-column:1;grid-row:1}
  .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-extra{grid-column:2;grid-row:1}
+ .sr95-hangar .sr101-slot-extra .sr101-slot-batch{min-width:76px;min-height:32px;height:32px;padding:3px 9px;font-size:12px}
  .sr101-hangar-draw[data-hangar-draw=slots] .sr101-hangar-draw-controls{grid-column:1/-1;grid-row:2}
- .sr101-hangar-draw[data-hangar-draw=slots] [data-slot-next-unlock]{display:none}
 }
 
 /* Inventory art only: grade keeps its frame and tier keeps its corner badge. */
@@ -335,7 +338,13 @@
 .sr99-slot-disc.sr102-slot-metal{
  background:radial-gradient(circle at 49% 53%,#101926 0 62%,transparent 65%),conic-gradient(from 210deg at 50% 50%,var(--sr102-metal),#212431,var(--sr102-glint) 44%,var(--sr102-metal) 58%,#222831 75%,var(--sr102-glint) 92%,var(--sr102-metal));
 }
-.sr102-slot-draw-result{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;text-align:center;color:#f7faff}
-.sr102-slot-draw-result .sr99-slot-disc{width:min(100%,80px);margin-inline:auto}
-.sr102-slot-draw-result b,.sr102-slot-draw-result small{font-size:11px;overflow-wrap:anywhere}
+/* Set icon/labels on different fixed tracks so a two-line label cannot shift the icon. */
+.sr102-reveal-grid>li:has(>.sr102-slot-draw-result){align-content:start;align-items:start;padding-top:6px}
+.sr102-slot-draw-result{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:38px auto auto;justify-items:center;align-content:start;gap:2px;width:100%;min-width:0;text-align:center;color:#f7faff}
+.sr102-slot-draw-result .sr99-slot-disc{box-sizing:border-box;width:38px;height:38px;margin:0}
+.sr102-slot-draw-result .sr103-slot-result-name,.sr102-slot-draw-result .sr103-slot-result-kind{font-size:10px;line-height:1.12;overflow-wrap:anywhere;margin:0;align-self:start}
+.sr102-slot-draw-result .sr103-slot-result-name{font-weight:800}
+.sr100-slot-quick .sr100-slot-commit,.sr96-slot-detail [data-slot-reinforce]{border:1px solid #d49bff;background:linear-gradient(180deg,#a447ff 0%,#6932c2 100%);color:white;font-weight:850;opacity:1;box-shadow:inset 0 1px 0 #f0cdff99,inset 0 -2px 0 #35136d,0 3px 8px #7022be60}
+.sr100-slot-quick .sr100-slot-commit:disabled,.sr96-slot-detail [data-slot-reinforce]:disabled{opacity:.44;box-shadow:none}
+.sr100-slot-quick .sr100-slot-close{border:1px solid #4b6386;background:#1a2d4a;color:#e0eaff;box-shadow:none;font-weight:700}
 .sr102-slot-overflow p{margin:0}

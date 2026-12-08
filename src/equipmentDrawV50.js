@@ -1,4 +1,4 @@
-import {GACHA_COST,equipmentAverageQuality} from './games/star-breaker/core/growthV31.js';
+import {GACHA_COST,equipmentAverageQuality,equipPart,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
 
 // A batch is charged only when its delay has fully elapsed. The timer and
 // running flag are intentionally session-only, not part of a save.
@@ -62,4 +62,18 @@ export function sortEquipmentEntries(items,equipped,sort='quality',byName=()=>0)
   Number(b.id===equipped)-Number(a.id===equipped)||
   (sort==='name'?byName(a,b)||b.quality-a.quality:equipmentAverageQuality(b)-equipmentAverageQuality(a))
  );
+}
+
+
+// This transaction uses the same synchronous live read/write as each draw tick.
+// Do not derive the new save from dialog props, which may lag a draw render.
+export function commitEquipmentSelection({getGrowth,commitGrowth,slot,id,unequip=false,now=Date.now()}){
+ if(!Number.isInteger(slot)||slot<0||slot>=8||typeof id!=='string'||!id)return false;
+ const current=normalizeGrowth(getGrowth(),now),equipped=current.partEquipped[slot];
+ if(!current.partInventory[slot].some(item=>item.id===id)||(unequip?equipped!==id:equipped===id))return false;
+ // Replacing a piece is not a sale; normal draw auto-sale still handles new rolls.
+ const next=equipPart(current,slot,unequip?null:id,now);
+ if(next.partEquipped[slot]===equipped)return false;
+ commitGrowth(next);
+ return true;
 }

@@ -164,7 +164,7 @@ export function sellLowQualityEquipment(raw,expectedIds,now=Date.now()){
 }
 
 export function sellPart(raw,slot,id,now=Date.now()){const p=normalizeGrowth(raw,now);if(p.partEquipped[slot]===id||!p.partInventory[slot]?.some(v=>v.id===id))return p;p.partInventory[slot]=p.partInventory[slot].filter(v=>v.id!==id);recyclePart(p);return p;}
-export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
+export function drawParts(raw,count=1,now=Date.now(),random=Math.random,{pinnedId=null}={}){
  const p=normalizeGrowth(raw,now),lab=relicLabEffects(p.relicLab),n=Math.min(lab.batch,Math.floor(p.relicTickets/GACHA_COST),nat(count)),summary={count:n,received:0,improved:0,recycled:0,gold:0,last:null,items:[]};
  if(now<p.partDrawUntil||!n){p.lastPartDraw={...summary,count:0};return p;}
  const roll=()=>Math.min(.999999999,Math.max(0,Number(random())||0));
@@ -185,7 +185,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
   if(items.length>lab.capacity){recyclePart(p);summary.recycled++;return;}
   items.push(item);
   if(items.length>lab.capacity){
-   const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!protectsPart(v)).sort((a,b)=>a.quality-b.quality||a.stars-b.stars||b.id.localeCompare(a.id))[0];
+   const low=items.filter(v=>v.id!==p.partEquipped[slot]&&v.id!==pinnedId&&!protectsPart(v)).sort((a,b)=>a.quality-b.quality||a.stars-b.stars||b.id.localeCompare(a.id))[0];
    // A new roll is always eligible, even in a locker full of protected gear.
    p.partInventory[slot]=items.filter(v=>v.id!==low.id);
    recyclePart(p);summary.recycled++;if(low.id===id)return;

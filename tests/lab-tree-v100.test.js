@@ -10,10 +10,10 @@ test('research maps all projects once and enforces Lv1 completion before its suc
  const nodeIds=LAB_TREE.flatMap(tab=>tab.rows.flat());
  assert.deepEqual(nodeIds.toSorted(),LAB_TECHS.map(tech=>tech.id).toSorted());
  assert.deepEqual(labPrerequisites('stat:attackSpeed'),['stat:damage']);
- assert.deepEqual(labPrerequisites('stat:crit'),['stat:damage']);
- assert.deepEqual(labPrerequisites('stat:critDamage'),['stat:attackSpeed']);
- assert.deepEqual(labPrerequisites('stat:regen'),['stat:maxHp']);
- const fresh=normalizeCampaign({});
+ assert.deepEqual(labPrerequisites('stat:crit'),['stat:attackSpeed']);
+ assert.deepEqual(labPrerequisites('stat:critDamage'),['stat:crit']);
+ assert.deepEqual(labPrerequisites('stat:regen'),['stat:critDamage','outerIntercept']);
+ const fresh=normalizeCampaign({permanent:{maxHp:1}});
  assert.deepEqual(labMissingPrerequisites(fresh,'stat:attackSpeed'),['stat:damage']);
  assert.equal(labQuote(fresh,'stat:attackSpeed'),null);
  assert.strictEqual(scheduleLabResearch(fresh,'stat:attackSpeed',START),fresh);
@@ -24,7 +24,7 @@ test('research maps all projects once and enforces Lv1 completion before its suc
  const done=settleLabResearch(underway,doneAt);
  assert.equal(labTechLevel(done,'stat:damage'),1);
  assert.equal(labQuote(done,'stat:attackSpeed').level,1);
- assert.equal(labQuote(done,'stat:crit').level,1);
+ assert.equal(labQuote(done,'stat:crit'),null);
  assert.equal(labQuote(done,'stat:critDamage'),null);
 });
 

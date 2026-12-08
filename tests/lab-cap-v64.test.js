@@ -16,7 +16,7 @@ test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
  assert.equal(labDuration('upgradeCap',20,20),457_920_000);
  assert.equal(labDuration('relic:batch',10,20),457_920_000);
  assert.equal(labDuration('relic:drawCooldown',15,20),457_920_000);
- const p=base({storageLevel:20,labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
+ const p=base({storageLevel:20,permanent:{maxHp:1},labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
  assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),1000);
  assert.equal(relicLabEffects(p.growth.relicLab).batch,10);assert.equal(relicLabEffects(p.growth.relicLab).capacity,15);
  assert.equal(labQuote(p,'stat:damage').durationMs,60_000);
@@ -54,10 +54,13 @@ test('V73 speed work above old level three migrates without moving its deadlines
  assert.equal(speeds(next).at(-1),4);
  assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
 });
-test('the ordered 465-step path changes only the adjusted equipment tracks with time reduction first',()=>{
+test('the ordered 467-step path preserves timing, including the two new first-level branch gates',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
- for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TREE.flatMap(tab=>tab.rows.flat()).map(getLabTech).filter(t=>!['time','pierceChance','outerIntercept'].includes(t.id)&&!t.id.startsWith('skill:'))]){
-  for(let i=0;i<tech.cap;i++){
+ const partial=new Set(['pierceChance','outerIntercept']);
+ const sequence=[{...getLabTech('storage'),limit:1},getLabTech('time'),
+  ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time'&&!id.startsWith('skill:')).map(id=>({...getLabTech(id),limit:partial.has(id)?1:undefined}))];
+ for(const tech of sequence){
+  for(let i=labTechLevel(p,tech.id);i<(tech.limit??tech.cap);i++){
    const q=labQuote(p,tech.id);
    assert.equal(q.level,i+1);
    p=scheduleLabResearch(p,tech.id,now);
@@ -65,9 +68,9 @@ test('the ordered 465-step path changes only the adjusted equipment tracks with 
    p=settleLabResearch(JSON.parse(JSON.stringify(p)),now);
    count++;
   }
-  assert.equal(labQuote(p,tech.id),null);
+  if(!tech.limit)assert.equal(labQuote(p,tech.id),null);
  }
- assert.equal(count,465);
+ assert.equal(count,467);
  assert.ok((now-T)/86_400_000>531&&(now-T)/86_400_000<532);
 });
 

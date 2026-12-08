@@ -92,8 +92,11 @@ export default class GameEngine {
     this.handleKeyUp = this.handleKeyUp.bind(this);
     this.loop = this.loop.bind(this);
 
-    this.fleet.positionUnits();window.addEventListener("keydown", this.handleKeyDown);
-    window.addEventListener("keyup", this.handleKeyUp);
+    this.fleet.positionUnits();
+    if(!config.readOnlyPreview){
+      window.addEventListener("keydown", this.handleKeyDown);
+      window.addEventListener("keyup", this.handleKeyUp);
+    }
   }
 
   setRecruitQueue(next){this.recruitQueue=normalizeQueue(next);for(const v of this.enemies)if(v.reservedRecruit&&v.colorId!==this.recruitQueue[0]){v.reservedRecruit=false;v.recruitShield=0;}return [...this.recruitQueue];}
