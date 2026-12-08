@@ -23,7 +23,7 @@ test('battle upgrade cap research migrates old saves safely and adds one level p
 });
 
 test('battle upgrade cap research spends time only; queued cap research survives saving and settles offline',()=>{
- const initial=normalizeCampaign({growth:{coins:3000},labV50:{time:1}});
+ const initial=normalizeCampaign({growth:{coins:3000},storageLevel:1,labV50:{time:1}});
  const scheduled=scheduleLabResearch(initial,'upgradeCap',10_000);
  const firstDuration=labDuration('upgradeCap',1,1), firstEnd=10_000+firstDuration, secondDuration=labDuration('upgradeCap',2,1);
  assert.deepEqual(readLabSchedule(scheduled).active,{id:'upgradeCap',level:1,paid:0,durationMs:firstDuration,endsAt:firstEnd});

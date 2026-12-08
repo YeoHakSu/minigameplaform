@@ -8,6 +8,7 @@ import "./style.css";
 import "./RewardAlignmentV49.css";
 import "./ActionColorsV77.css";
 import "./NeonV99.css";
+import "./SettingsButtonsV104.css";
 
 if (isNativeAndroid) {
   document.documentElement.dataset.nativeAndroid = "";

@@ -28,8 +28,8 @@
 .sr103-lab-edges{display:block;pointer-events:none;width:100%;height:24px;overflow:visible}
 .sr103-lab-edges path{fill:none;stroke:#67e6ff;stroke-width:1.65}
 .sr103-lab-edges path[data-locked=true]{stroke:#8398b5;stroke-dasharray:2.5 4;opacity:.85}
-[data-lab-tree=skills] .sr103-lab-edges{height:25px}
-[data-lab-tree=skills] .sr103-lab-edges path{stroke-dasharray:2.3 3.3;stroke-linecap:round}
+.sr103-lab-tree:not([data-lab-tree=combat]) .sr103-lab-edges{height:25px}
+.sr103-lab-tree:not([data-lab-tree=combat]) .sr103-lab-edges path{stroke-dasharray:2.3 3.3;stroke-linecap:round}
 .sr103-lab-tree .sr100-lab-node{
  width:min(calc(100% - 12px),144px);min-height:94px;padding:7px 4px 6px;display:grid;align-content:center;justify-items:center;
  gap:3px;line-height:1.16;color:#f4f8ff;background:none;border:0;box-shadow:none;
@@ -84,18 +84,6 @@
 .sr100-lab-node .sr103-node-level small[data-lab-max-level]{color:#dcecff;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sr100-lab-node .sr103-node-level .sr103-node-state{color:#a9bad5;font-size:10px}
 .sr100-lab-node[data-state=max] .sr103-node-level .sr103-node-state{color:#91efca}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr100-lab-node{
- display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;justify-items:start;gap:9px;text-align:left;
- width:min(100%,247px);min-height:56px;padding:5px 8px;
- border:1px solid #38516f;border-radius:11px;background:linear-gradient(120deg,#182a45,#0c182b 88%);
- box-shadow:inset 0 1px #849cbd22;color:#f5f8ff;
-}
-.sr103-lab-tree[data-lab-tree=skills] .sr100-lab-node{width:min(100%,222px)}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr100-lab-node[data-state=locked]{border-color:#30445c;color:#d0dcea}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr100-lab-node .sr100-node-icon{width:42px;height:42px}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr101-node-text{justify-items:start;gap:4px}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr100-lab-node :is(strong,small){padding:0;background:none}
-.sr103-lab-tree:not([data-lab-tree=combat]) .sr100-lab-node strong{font-size:13px}
 
 .sr100-lab-detail{
  inset:0;margin:auto;width:min(calc(100vw - 32px),420px);max-height:min(calc(100dvh - 56px),460px);

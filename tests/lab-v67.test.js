@@ -50,7 +50,7 @@ test('equipment draw research progresses 50ms per new level, preserves legacy sp
  const first=settleLabResearch(p,readLabSchedule(p).active.endsAt);
  assert.equal(labTechLevel(first,draw),1);
  assert.equal(relicLabEffects(first.growth.relicLab).duration,2950);
- const nearCap=normalizeCampaign({growth:{relicLab:{drawCooldown:14,duration:20}}});
+ const nearCap=normalizeCampaign({growth:{relicLab:{batch:1,drawCooldown:14,duration:20}}});
  const task=scheduleLabResearch(nearCap,draw,now);
  const capped=settleLabResearch(task,readLabSchedule(task).active.endsAt);
  const restored=normalizeCampaign(JSON.parse(JSON.stringify(capped)));

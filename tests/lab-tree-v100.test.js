@@ -28,12 +28,12 @@ test('research maps all projects once and enforces Lv1 completion before its suc
  assert.equal(labQuote(done,'stat:critDamage'),null);
 });
 
-test('old completed, running and reserved tracks stay open and retain ceilings and clocks',()=>{
+test('old completed, running and reserved tracks retain effects, ceilings and clocks behind new gates',()=>{
  const active={id:'relic:capacity',level:16,paid:0,durationMs:3*HOUR,endsAt:START+HOUR};
  const queued={id:'relic:extra',level:1,paid:0,durationMs:HOUR};
  const raw=normalizeCampaign({permanent:{critDamage:6},growth:{relicLab:{capacity:15}},labV50:{speedResearchV77:true,active,queued}});
- assert.equal(labTechUnlocked(raw,'stat:critDamage'),true);
- assert.equal(labTechUnlocked(raw,'relic:extra'),true);
+ assert.equal(labTechUnlocked(raw,'stat:critDamage'),false);
+ assert.equal(labTechUnlocked(raw,'relic:extra'),false);
  assert.deepEqual(readLabSchedule(raw).active,active);
  assert.deepEqual(readLabSchedule(raw).queued,queued);
  const next=settleLabResearch(JSON.parse(JSON.stringify(raw)),active.endsAt);
@@ -42,7 +42,7 @@ test('old completed, running and reserved tracks stay open and retain ceilings a
  assert.equal(readLabSchedule(next).active.endsAt,active.endsAt+queued.durationMs);
  const done=settleLabResearch(next,active.endsAt+queued.durationMs);
  assert.equal(labTechLevel(done,'relic:extra'),1);
- assert.equal(labQuote(done,'relic:extra').level,2);
+ assert.equal(labQuote(done,'relic:extra'),null);
  assert.equal(labQuote(done,'relic:capacity'),null);
 });
 

@@ -41,7 +41,7 @@ test('combat advances one completed level at a time, both branch ends before rec
   [p,now]=completeLv1(p,id,now);
  }
  assert.equal(labQuote(p,'stat:regen'),null);
- assert.deepEqual(labMissingPrerequisites(p,'stat:regen'),['outerIntercept']);
+ assert.deepEqual(labMissingPrerequisites(p,'stat:regen'),['pierceChance','outerIntercept']);
  [p,now]=completeLv1(p,'pierceChance',now);
  const running=scheduleLabResearch(p,'outerIntercept',now);
  assert.strictEqual(scheduleLabResearch(running,'stat:regen',now+1),running);
@@ -71,6 +71,6 @@ test('grandfathered research progress and both persisted orders survive reordere
  const final=settleLabResearch(parsed,START+queued.durationMs);
  assert.equal(labTechLevel(final,'time'),1);
  assert.equal(labTechLevel(final,'stat:regen'),1);
- assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),[]);
- assert.equal(labQuote(final,'stat:regen').level,2);
+ assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),['stat:maxHp','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept']);
+ assert.equal(labQuote(final,'stat:regen'),null);
 });

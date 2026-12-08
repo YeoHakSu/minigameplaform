@@ -12,7 +12,7 @@ const time = 24*3600*1000;
 const newCampaign = (properties={}) => normalizeCampaign({currency:1000, permanent:{maxHp:1}, ...properties});
 
 test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
-  const original = newCampaign({permanent:{damage:4}});
+  const original = newCampaign({permanent:{maxHp:1,damage:4}});
   const running = scheduleLabResearch(original,'stat:damage',time);
   const active = readLabSchedule(running).active;
   assert.equal(active.level,5);
@@ -65,7 +65,7 @@ test('free queue cancellation refunds no gold, but legacy paid queue refund is o
 });
 
 test('time discount persists; retired point-saving tech cannot be ordered and affects nothing', () => {
-  const base=newCampaign({permanent:{damage:4},labV50:{cost:5},storageLevel:1});
+  const base=newCampaign({permanent:{maxHp:1,damage:4},labV50:{cost:5},storageLevel:1});
   const normal=labQuote(base,'stat:damage');
   assert.equal(getLabTech('cost'),null);
   assert.equal(scheduleLabResearch(base,'cost',time),base);

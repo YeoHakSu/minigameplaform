@@ -12,7 +12,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TREE, labPrerequisites, labMissingPrerequisites, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
+  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
@@ -194,9 +194,9 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const status=entry=>{
     if(active?.id===entry.id)return 'active';
     if(queued?.id===entry.id)return 'queued';
-    if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
     if(labMissingPrerequisites(p,entry.id).length||
        entry.id==='battleSpeed'&&labPreview(p,entry.id)?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3)return 'locked';
+    if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
@@ -208,7 +208,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       const pIndex=preceding.indexOf(parentId);
       if(pIndex<0)return [];
       const x=pointX(pIndex,preceding.length),to=pointX(i,row.length);
-      const locked=labMissingPrerequisites(p,id).includes(parentId);
+      const locked=labTechLevel(p,parentId)<1||!labTechUnlocked(p,parentId);
       const trace=x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
       return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
         vectorEffect="non-scaling-stroke" d={trace}/>];
@@ -226,7 +226,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const speedGate=entry?.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
   const children=entry?layout.filter(next=>labPrerequisites(next.id).includes(entry.id)):[];
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
-  const afterFirst=children.filter(next=>labPrerequisites(next.id).every(id=>id===entry.id||labTechLevel(p,id)>0));
+  const afterFirst=children.filter(next=>labMissingPrerequisites(p,next.id).every(id=>id===entry.id));
   const withOthers=children.filter(next=>!afterFirst.includes(next));
   const renderNode=id=>{
     const node=getLabTech(id),st=status(node),name=techName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
@@ -300,7 +300,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
             <button type="button" className="sr100-lab-primary" disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
-              {current>=entry.cap?get('completed',locale):requirement||speedGate?(ko?'잠김':'Locked'):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
+              {requirement||speedGate?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}
         </div>
       </div>

@@ -45,8 +45,8 @@
 .sr64-dungeon-hud>small{color:#a7cbff}
 .sr64-dungeon-hud>.sr64-dungeon-timer{font-variant-numeric:tabular-nums;color:#9beacb;margin-inline-start:auto}
 .sr64-dungeon-timer[data-urgent=true]{color:#ffadad}
-.sr64-dungeon-result-actions{display:grid;gap:7px;width:min(92%,330px);margin-top:9px}
-.sr64-dungeon-result-actions button{min-height:42px;border:1px solid #477290;border-radius:8px;background:#1e3a53;color:#f0f8ff;font-weight:800}
+.sr64-dungeon-result-actions{display:grid;gap:4px;width:min(86%,280px);margin-top:8px}
+.sr64-dungeon-result-actions button{min-height:46px;border:1px solid #477290;border-radius:8px;background:#1e3a53;color:#f0f8ff;font-weight:800}
 .sr64-dungeon-result-actions button:first-child{background:#a9e7fa;color:#10253b}
 .sr51-dungeon-outcome{
  display:grid;justify-items:center;gap:7px;max-width:min(92%,330px);padding:10px 12px;
@@ -163,4 +163,18 @@
 .sr66-dungeon-tier-picker .sr101-dungeon-tier{
  display:inline-block;min-inline-size:3.5ch;text-align:center;white-space:nowrap;
  font-size:clamp(17px,5.2vw,22px);font-variant-numeric:tabular-nums;line-height:1.16;
+}
+
+
+/* Sweep remains the secondary action, but color clearly separates ready from unavailable. */
+.sr33-home .sr66-dungeon-detail>.sr77-dungeon-actions button.sr85-dungeon-sweep:not(:disabled){
+ color:#fff;
+ background:linear-gradient(180deg,#007d70 0%,#006761 55%,#004c4c 100%);
+ border-color:#43e5c5;
+ box-shadow:inset 0 1px #81ffdf85,inset 0 -2px #002d30,0 0 7px #30d5b33d;
+ text-shadow:0 1px 2px #002c2d;
+}
+.sr33-home .sr66-dungeon-detail>.sr77-dungeon-actions button.sr85-dungeon-sweep:disabled{
+ color:#8290a1;background:#14212e;border-color:#394757;
+ box-shadow:none;text-shadow:none;opacity:.68;
 }

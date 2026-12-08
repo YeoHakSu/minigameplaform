@@ -83,12 +83,26 @@ for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;
 }
 const noPrerequisites = Object.freeze([]);
 export const labPrerequisites = id => graph.get(id)??noPrerequisites;
+// UI connectors are direct edges; access is the entire path. An old save may
+// own a descendant without all of the ancestors introduced later.
+const ancestors = new Map(LAB_TECHS.map(({id})=>{
+  const visited=new Set([id]),ordered=[];
+  const visit=node=>{
+    for(const parent of labPrerequisites(node)){
+      if(visited.has(parent))continue;
+      visited.add(parent);
+      visit(parent);
+      ordered.push(parent);
+    }
+  };
+  visit(id);
+  return [id,Object.freeze(ordered)];
+}));
+export const labAncestorPrerequisites = id => ancestors.get(id)??noPrerequisites;
 export function labMissingPrerequisites(campaign,id){
-  if(!getLabTech(id)||labTechLevel(campaign,id)>0)return noPrerequisites;
-  // A branch may have moved in this version; honor work already ordered in the old graph.
-  const {active,queued}=readLabSchedule(campaign);
-  if(active?.id===id||queued?.id===id)return noPrerequisites;
-  return labPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);
+  // Do not revalidate persisted jobs through this gate. Only new orders go
+  // through labQuote; settlement keeps earlier earned levels and deadlines.
+  return labAncestorPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);
 }
 export const labTechUnlocked = (campaign,id) => Boolean(getLabTech(id))&&!labMissingPrerequisites(campaign,id).length;
 

@@ -28,16 +28,16 @@ test('one cross-tech reservation uses its own level and persists through reload 
 });
 
 test('time research discounts unrelated queued tech when it starts at natural completion',()=>{
- const running=scheduleLabResearch(campaign({labV50:{time:9}}),'time',now);
- const normal=labQuote(campaign({labV50:{time:9}}),'storage');
+ const running=scheduleLabResearch(campaign({storageLevel:1,labV50:{time:9}}),'time',now);
+ const normal=labQuote(campaign({labV50:{time:9}}),'stat:maxHp');
  assert.equal(normal.durationMs,69_000);
- assert.equal(labPreview(running,'storage').durationMs,68_000);
- const q=scheduleLabResearch(running,'storage',now+1000);
+ assert.equal(labPreview(running,'stat:maxHp').durationMs,68_000);
+ const q=scheduleLabResearch(running,'stat:maxHp',now+1000);
  const finishedAt=readLabSchedule(q).active.endsAt;
  const result=settleLabResearch(q,finishedAt);
  assert.equal(result.labV50.time,10);
  assert.equal(result.growth.coins,q.growth.coins);
- assert.deepEqual(readLabSchedule(result).active,{id:'storage',level:1,paid:0,durationMs:68_000,endsAt:finishedAt+68_000});
+ assert.deepEqual(readLabSchedule(result).active,{id:'stat:maxHp',level:1,paid:0,durationMs:68_000,endsAt:finishedAt+68_000});
 });
 
 test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>{

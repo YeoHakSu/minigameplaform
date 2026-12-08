@@ -27,7 +27,8 @@ test('V77 preserves paid active and queued research above the former cap',()=>{
  const p=base({permanent:{damage:24},labV50:{active:{id,level:25,paid:330,durationMs:90000,endsAt:T},queued:{id,level:26,paid:345,durationMs:90000}}});
  assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.24);assert.equal(labQuote(p,id),null);
  const done=settleLabResearch(JSON.parse(JSON.stringify(p)),T+90000);
- assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id).level,27);
+ assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id),null);
+ assert.equal(labQuote({...done,permanent:{...done.permanent,maxHp:1}},id).level,27);
 });
 test('battle speed preserves legacy tiers and stage grants but new players unlock at 10/15/20',()=>{
  for(let old=1;old<=3;old++)assert.equal(speeds(base({labV50:{battleSpeed:old}})).at(-1),2+old);
@@ -75,7 +76,7 @@ test('the ordered 467-step path preserves timing, including the two new first-le
 });
 
 test('3× needs three distinct dungeon clears, timing milestones are retained',()=>{
- const id='battleSpeed', fresh=base({});
+ const id='battleSpeed', fresh=base({permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1}});
  const p={...fresh,labV50:{...fresh.labV50,speedResearch:9},growth:{clears:[9,0,1,0,0]}};
  assert.equal(labQuote(p,id),null);
  const eligible={...p,growth:{clears:[9,0,1,0,1]}};

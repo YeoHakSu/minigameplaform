@@ -1,0 +1,50 @@
+/* Settings-inspired controls. Scope to actions; leave ships, item art, and research nodes alone. */
+#root :is(
+ .sr33-header-actions > button, .sr61-home-mission, .sr63-production-claim, .sr61-start,
+ .sr61-launch-footer button, .sr77-main-menu-return,
+ .sr36-facility-page[data-facility="stage"] header button, .sr83-stage-selected button,
+ .sr100-lab-tabs > button, .sr100-lab-small, .sr100-lab-sheet-actions > button,
+ .sr51-equipment :is(.sr79-gear-view,.sr72-gear-sort,.sr55-gear-controls button,.sr78-gear-actions button,.sr86-gear-comparison button,.sr51-gear-pager button,.sr72-pager button),
+ .sr94-hangar-dock > button, .sr101-hangar-draw button, .sr57-ring-options > button,
+ .sr66-dungeon-detail button:not(.sr85-dungeon-sweep), .sr66-dungeon-list button,
+ .sr84-paid-preview button, .sr72-arena-tabs button, .sr72-arena-actions button,
+ .v51-achievements :is(.v54-ach-close,.v51-ach-bulk,.v51-ach-claim,.v74-ach-tabs button),
+ .sr93-vitals button, .sr72-battle-controls > button, .sr72-auto-upgrade, .sr93-battle-menu-slot
+){
+ border-radius:8px!important;
+ border-style:solid;
+ border-width:1px;
+ box-shadow:inset 0 1px 0 #ffffff1f,0 2px 3px #03091570!important;
+ text-shadow:none!important;
+ transition:translate .10s ease,filter .10s ease,box-shadow .10s ease!important;
+}
+#root :is(
+ .sr33-header-actions > button,.sr61-home-mission,.sr61-launch-footer button,.sr77-main-menu-return,
+ .sr100-lab-tabs button,.sr94-hangar-dock button,.sr101-hangar-draw button,
+ .sr66-dungeon-detail button:not(.sr85-dungeon-sweep),.sr84-paid-preview button,.sr72-arena-actions button,
+ .v51-achievements button,.sr93-vitals button,.sr72-battle-controls > button,.sr93-battle-menu-slot
+):active:not(:disabled){
+ translate:0 1px;
+ filter:brightness(.92);
+ box-shadow:inset 0 1px 3px #0005!important;
+}
+#root :is(.sr100-lab-tabs button,.sr94-hangar-dock button,.sr72-arena-tabs button,.sr84-preview-nav button,[data-open-followers],[data-open-slots])[aria-pressed="true"]{
+ box-shadow:inset 0 0 0 1px #ffffff49,0 2px 3px #03091570!important;
+}
+#root :is(.sr61-start,.sr77-main-menu-return,.sr77-dungeon-start){
+ border-radius:9px!important;
+ background-image:linear-gradient(180deg,#4167df,#1d326d)!important;
+ box-shadow:inset 0 1px 0 #ffffff35,0 2px 4px #03091573!important;
+}
+#root .sr33-home button.sr63-production-claim:not(:disabled){
+ background:linear-gradient(180deg,#322d27,#1c202b);
+ color:#fff0d5;
+ border-color:#af966b;
+}
+#root .sr33-home button.sr63-production-claim:not(:disabled) .sr63-production-amounts,
+#root .sr33-home button.sr63-production-claim:not(:disabled) .sr63-production-amounts span{color:#e9cc98}
+#root .sr33-home button.sr63-production-claim[data-full="true"]:not(:disabled){border-color:#e4cc98}
+#root .v51-achievements .v64-ach-condition{font-size:clamp(13px,3.8vw,17px)}
+@media(prefers-reduced-motion:reduce){
+ #root button:active{translate:none}
+}

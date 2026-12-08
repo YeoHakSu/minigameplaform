@@ -16,11 +16,11 @@ test('both new combat researches begin at zero independently of all legacy pierc
   assert.equal(p.labV50.outerIntercept,3);
   assert.deepEqual(labAttackResearch(p),{pierceChance:.3,outerIntercept:.03});
   assert.equal(labQuote(p,'pierceChance'),null);
-  assert.equal(labQuote(p,'outerIntercept').level,4);
+  assert.equal(labQuote(p,'outerIntercept'),null);
 });
 
 test('pierce and outer interception can complete across the single research queue and reload',()=>{
-  let p=normalizeCampaign({growth:{coins:500},labV50:{pierceChance:12,outerIntercept:22,time:20}});
+  let p=normalizeCampaign({permanent:{maxHp:1,damage:1,attackSpeed:1},growth:{coins:500},labV50:{pierceChance:12,outerIntercept:22,time:20}});
   p=scheduleLabResearch(p,'pierceChance',T);
   p=scheduleLabResearch(p,'outerIntercept',T+1000);
   const {active,queued}=readLabSchedule(json(p));
@@ -37,7 +37,7 @@ test('pierce and outer interception can complete across the single research queu
 });
 
 test('beta max and reset include both new research levels and clear their jobs',()=>{
-  let p=normalizeCampaign({betaV76:{crystals:100}});
+  let p=normalizeCampaign({betaV76:{crystals:100},permanent:{maxHp:1,damage:1,attackSpeed:1},labV50:{pierceChance:1}});
   assert.ok(p.betaV76);
   p=scheduleLabResearch(p,'pierceChance',T);
   p=scheduleLabResearch(p,'outerIntercept',T+1000);

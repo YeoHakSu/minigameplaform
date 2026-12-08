@@ -693,7 +693,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             </div>
           )}
         </div>
-        <div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
+        {!(gameOver&&trialId)&&<div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
 
           <div className="sr89-battle-dock" data-skills={started&&!trialId&&!gameOver||undefined}>
             <div className="sr89-cap" aria-label={translate('강화 상한 Lv.{0}',locale).replace('{0}',upgradeCap)}>
@@ -720,7 +720,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         </section>
           </div>
 
-        </div>
+        </div>}
       </div>
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>{trialInfo?dungeonCombatText('unpaused',locale):'화면 아무 곳이나 터치하여 계속하기'}</small></button>}
       {((menuOpen&&!restartOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&started)||exitOpen)&&<div className="v20-overlay" {...backdropDismiss(exitOpen?closeExit:closeMenu)}>
