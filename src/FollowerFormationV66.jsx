@@ -22,7 +22,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
   const anchor=event.currentTarget,rect=anchor.closest('svg').getBoundingClientRect();
   onSelect(slot,{anchor,x:rect.left+(150+mid*Math.cos(angle))*rect.width/300,y:rect.top+(150+mid*Math.sin(angle))*rect.height/300});
  }
- return <section className="sr40-formation sr66-formation sr93-formation sr94-formation" data-follower-formation data-focus-area={viewedArea??'none'}>
+ return <section className="sr40-formation sr66-formation sr93-formation sr94-formation sr95-formation" data-follower-formation data-focus-area={viewedArea??'none'}>
   <header><strong>{t('formationTitle')}</strong>{onOpenCodex&&<button className="sr66-slot-link" type="button" onClick={onOpenCodex}>{tr('부하 도감')} <span aria-hidden="true">›</span></button>}</header>
   <div className="sr67-formation-stage">
    <ShipPreview campaign={campaign} snapshot={snapshot} formation className="sr67-formation-ship"/>
@@ -35,7 +35,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
        const unit=unitAt(slot),color=slotLayoutColor(slot),number=slot%3+1;
        const name=tr(area?'바깥쪽 2번 영역':'안쪽 1번 영역')+' · '+t('slot',{slot:number,unit:unit?tr(unit.name):t('empty')});
        const current=selected===slot,opacity=current?.56:state==='focus'?.43:state==='secondary'?.19:.31;
-       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0}
+       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
         style={{'--follower-sector':color}} onClick={event=>choose(event,slot,angle,mid)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(event,slot,angle,mid);}}}>
         {length===12?<circle cx="150" cy="150" r={mid} fill="none" stroke={color} strokeWidth={outer-inner} strokeOpacity={opacity}/>
         :<path d={wedge(inner,outer,lo+.018,hi-.018)} fill={color} fillOpacity={opacity} stroke={color} strokeWidth={current?2.8:state==='focus'?2:1.2}/>}

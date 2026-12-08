@@ -18,7 +18,7 @@ export function FollowerBulkControls({locale,balance,price,count,onCount,disable
  return <>
   <button className="sr85-cycle-count" type="button" data-draw-count={count}
    aria-label={label(locale,0)+': '+label(locale,1,count)} disabled={disabled}
-   onClick={()=>onCount(next)}>{label(locale,1,count)} <span aria-hidden="true">↻</span></button>
+   onClick={()=>onCount(next)}>{label(locale,1,count)}</button>
   {balance<total&&<small className="sr85-draw-shortfall">{label(locale,2,total-balance)}</small>}
  </>;
 }

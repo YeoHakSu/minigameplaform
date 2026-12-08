@@ -264,3 +264,60 @@
 .sr94-material-confirm{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border:1px solid #6995aa;border-radius:7px;background:#17384b}
 .sr94-material-confirm span{grid-column:1/-1;color:#e9f5ff;font-size:12px}
 .sr94-material-confirm button{min-height:38px;color:#eefaff;background:#234e65;border:1px solid #75a8c4;border-radius:5px}
+
+/* V95: fixed dock, inline panels, and shape-only sector feedback. */
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=followers]>.sr36-facility-content:has(>.sr95-hangar){
+ display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-block:4px 6px;
+}
+.sr95-hangar{display:grid;grid-template-rows:minmax(0,1fr) auto;flex:1;min-height:0;min-width:0;gap:6px}
+.sr95-hangar .sr94-hangar-board{align-content:start;min-height:0;overflow:auto;overscroll-behavior:contain;gap:6px}
+.sr51-themed[data-facility=followers] .sr95-hangar .sr95-formation{background:none;border:0;box-shadow:none;padding:3px 2px}
+.sr51-themed[data-facility=followers] .sr95-hangar .sr95-formation .sr67-formation-stage{
+ background:none;width:min(100%,clamp(140px,43dvh,350px));
+}
+.sr95-formation .sr93-wedge,.sr95-formation .sr93-wedge *{-webkit-tap-highlight-color:transparent}
+.sr95-formation .sr93-wedge:is(:focus,:active,:focus-visible){outline:none}
+.sr95-formation .sr93-wedge :is(path,circle){transition:fill-opacity 120ms ease,stroke-opacity 120ms ease}
+.sr95-formation .sr93-wedge:is(:active,:focus-visible,[data-selected=true]) path{fill-opacity:.7}
+.sr95-formation .sr93-wedge:is(:active,:focus-visible,[data-selected=true]) circle{stroke-opacity:.85}
+.sr95-formation [data-ring-state=focus]{filter:none}
+.sr95-formation [data-ring-state=focus] .sr93-wedge :is(path,circle){filter:drop-shadow(0 0 3px var(--follower-sector))}
+.sr95-hangar .sr94-hangar-board .sr57-ring-options [aria-pressed=true],
+.sr95-hangar .sr94-hangar-dock [aria-pressed=true]{
+ background:#194967;border-color:#8cdfef;color:#edfbff;box-shadow:inset 0 0 11px #60c6ea40;
+}
+.sr95-hangar .sr94-hangar-board .sr57-ring-options [data-ring-index="1"][aria-pressed=true]{
+ background:#293d66;border-color:#a5baf3;box-shadow:inset 0 0 11px #9ab3ff45;
+}
+.sr95-hangar .sr94-hangar-board .sr57-ring-options small{color:#b5d9ea}
+.sr95-hangar .sr94-hangar-dock{position:static;background:none;padding:0;grid-row:2}
+.sr95-follower-inline{grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;gap:5px}
+.sr95-follower-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:6px;padding:1px 2px 4px}
+.sr95-area-followers [data-equipped=true]{border-color:#79c7df;background:#23465e}
+.sr95-area-followers [data-equipped=false]>svg{filter:saturate(.42)}
+.sr95-area-followers b{font-size:11px}
+.sr95-hangar .sr95-draw-panel{position:static;z-index:auto;min-width:0;padding:4px 7px}
+.sr95-hangar .sr95-draw-panel>.sr95-draw-controls{
+ display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;
+}
+.sr95-hangar .sr95-draw-controls>.sr85-cycle-count{
+ grid-row:1;min-height:36px;padding:3px 12px;background:#204561;border-color:#6b9fc3;color:#e8f6ff;
+}
+.sr95-hangar .sr95-draw-controls>.sr85-draw-shortfall{grid-row:2;text-align:center}
+.sr95-hangar .sr95-draw-controls :is([data-follower-egg-draw],[data-slot-draw]){
+ grid-column:1;grid-row:3;width:min(100%,480px);min-height:46px;padding:6px 10px;font-size:clamp(13px,3.7vw,16px);font-weight:850;
+ background:#215172;border:1px solid #7ec5ed;color:#f0f9ff;border-radius:8px;
+}
+.sr95-hangar .sr95-draw-controls :is([data-follower-egg-draw],[data-slot-draw]):disabled{opacity:.54}
+.sr95-hangar .sr95-draw-panel>div:first-child>b{color:#b8e0f5}
+@media (orientation:landscape) and (max-height:500px){
+ .sr51-themed[data-facility=followers] .sr95-hangar .sr95-formation .sr67-formation-stage{width:min(100%,35dvh,190px)}
+ .sr95-hangar .sr95-draw-controls>.sr85-cycle-count{min-height:30px}
+ .sr95-hangar .sr95-draw-controls :is([data-follower-egg-draw],[data-slot-draw]){min-height:38px}
+}
+@media (prefers-reduced-motion:reduce){
+ .sr95-formation .sr93-wedge :is(path,circle){transition:none}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .sr95-hangar>.sr94-slot-window{overflow:auto;overscroll-behavior:contain;grid-template-rows:auto auto minmax(85px,1fr) auto}
+}

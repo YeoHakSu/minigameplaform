@@ -1,4 +1,4 @@
-import {FollowerBulkControls,FollowerBulkResult} from './FollowerBulkDrawV79.jsx';
+import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
 import {SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage} from './games/star-breaker/core/slotLayouts.js';
@@ -37,11 +37,12 @@ const areaNames={
  ko:['1번 슬롯','2번 슬롯'],en:['Area 1','Area 2'],ja:['エリア 1','エリア 2'],'zh-CN':['区域 1','区域 2'],
  es:['Área 1','Área 2'],fr:['Zone 1','Zone 2'],de:['Bereich 1','Bereich 2'],pt:['Área 1','Área 2'],
 };
-export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],copies=[],levels,outerLevels,hideLevels=false}){
+export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],copies=[],levels,outerLevels,hideLevels=false,summaries}){
  const labels=hideLevels&&locale==='ko'?['1번 영역','2번 영역']:areaNames[locale]??areaNames.en;
  return <div className="sr57-ring-options sr85-ring-options" role="group" aria-label={translate('장착할 영역',locale)}>
   {labels.map((label,i)=><button key={i} type="button" data-ring-index={i} aria-pressed={i===layer} onClick={()=>onLayerChange(i)}>
    <strong>{label}</strong>
+   {summaries&&<small>{summaries[i]}</small>}
    {!hideLevels&&current[i]&&<small>Lv.{(i?outerLevels:levels)?.[slotCopyKey(current[i],copies[i])]||0}</small>}
   </button>)}
  </div>;
@@ -57,7 +58,7 @@ const extraCopy = {
  pt:['Espaços equipados','Bloquear','Desbloquear','Vazio','{used}/12 células · {free} livres','{count} setores · {parts} células'],
 };
 function LockGlyph(){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="1.6"/></svg>;}
-function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLayerChange,current=[],copies=[],levels,stock,outerLevels,outerStock,locks,outerLocks,innerShards=0,outerShards=0,result,onEquip,equipDisplaces,onToggleLock,onDraw,onExchange,disabled,drawCost=GACHA_COST}){
+function SlotLayouts({open=false,locale='ko',layer:controlledLayer,onLayerChange,current=[],copies=[],levels,stock,outerLevels,outerStock,locks,outerLocks,innerShards=0,outerShards=0,onEquip,equipDisplaces,onToggleLock,onDraw,onExchange,disabled,drawCost=GACHA_COST}){
  const [localLayer,setLayer]=useState(0),[ringBatches,setRingBatches]=useState([1,1]),[detail,setDetail]=useState(null),[page,setPage]=useState(0),[exchangeOpen,setExchangeOpen]=useState(false),[exchangeCount,setExchangeCount]=useState(1),[grade,setGrade]=useState(null),[confirmEquip,setConfirmEquip]=useState(false);
  const layer=controlledLayer??localLayer,inventory=(layer?outerStock:stock)||{};
  const listRef=useRef(null),headingRef=useRef(null),rememberFocus=useRef(null),returnToList=useRef(false);
@@ -68,7 +69,7 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
  const active=pinned[layer]??{};
  const omit=active.item?{id:active.item.id,copy:active.copy}:null;
  const sheet=slotInventoryPage(inventory,page,grade,omit);
- const drawn=result?.[layer], balance=layer?outerShards:innerShards,batch=ringBatches[layer],totalCost=batch*drawCost;
+ const balance=layer?outerShards:innerShards,batch=ringBatches[layer],totalCost=batch*drawCost;
  const quantity=Number(exchangeCount),valid=Number.isSafeInteger(quantity)&&quantity>=1;
  const isLocked=(i,id,copy)=>Boolean((i?outerLocks:locks)?.[slotCopyKey(id,copy)]);
  const detailStock=detail?.layer?outerStock:stock;
@@ -81,8 +82,7 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
  const listOpen=!(detailItem||exchangeOpen);
  const viewDetail=(event,layer,item,copy)=>{rememberFocus.current=event.currentTarget;setDetail({layer,id:item.id,copy});};
  const back=()=>{setConfirmEquip(false);if(detail||exchangeOpen)returnToList.current=true;setDetail(null);setExchangeOpen(false);};
- const close=()=>{setConfirmEquip(false);setDetail(null);setExchangeOpen(false);onClose?.();};
- const goBack=()=>{if(confirmEquip)setConfirmEquip(false);else if(!listOpen)back();else close();};
+ const goBack=()=>{if(confirmEquip)setConfirmEquip(false);else back();};
  const equip=()=>{onEquip(detail.layer,detail.id,detail.copy);back();};
  useLayoutEffect(()=>{if(open&&!listOpen)headingRef.current?.focus({preventScroll:true});
   if(open&&listOpen&&returnToList.current){returnToList.current=false;
@@ -94,8 +94,8 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
  const selectGrade=key=>{setGrade(key);setPage(0);if(listRef.current)listRef.current.scrollTop=0;};
  const flipPage=delta=>{setPage(sheet.index+delta);if(listRef.current)listRef.current.scrollTop=0;};
  const title=detailItem?t(detailItem.name):exchangeOpen?t('영역 조각 교환'):t('부하 슬롯');
- return <FacilityQuickDialog open={open} onClose={goBack} title={title} locale={locale}>
-  <section className="sr94-slot-window sr85-slot-menu" data-slot-window hidden={!listOpen} aria-label={t('보유 슬롯')}>
+ return <>
+  <section className="sr94-slot-window sr85-slot-menu" data-slot-window aria-label={t('보유 슬롯')}>
    <div className="sr94-slot-equipped" role="group" aria-label={equippedText}>
     {pinned.map(({item,copy},i)=><button type="button" key={i} data-slot-pinned={i+1}
      aria-haspopup={item?'dialog':undefined} data-slot-locked={item&&isLocked(i,item.id,copy)||undefined} data-empty={!item||undefined} onClick={e=>item?viewDetail(e,i,item,copy):chooseLayer(i)}>
@@ -112,7 +112,6 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
     <div className="sr93-grade-filters" role="group" aria-label={t('등급')}>
      {[[null,'전체'],...Object.entries(SLOT_GRADES).map(([id,v])=>[Number(id),v.name])].map(([id,name])=><button key={name} type="button" aria-pressed={grade===id} onClick={()=>selectGrade(id)}>{t(name)}</button>)}
     </div>
-    <FollowerBulkResult ids={drawn} locale={locale} renderItem={id=>{const item=getSlotLayout(id),g=slotGrade(item);return g?<><strong style={{color:g.color}}>{t(item.name)}</strong><small>{t(g.name)}</small></>:null;}}/>
     <small className="sr94-slot-count">{t('보유 슬롯')} · {count(sheet.total)}</small>
     {sheet.pages>1&&<div className="sr72-pager"><button type="button" disabled={sheet.index===0} onClick={()=>flipPage(-1)} aria-label={t('이전')}>‹</button><span>{sheet.index+1} / {sheet.pages}</span><button type="button" disabled={sheet.index+1===sheet.pages} onClick={()=>flipPage(1)} aria-label={t('다음')}>›</button></div>}
     <div className="sr85-slot-copy-grid">
@@ -126,14 +125,15 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
      })}
     </div>
    </div>
-   <div className="sr56-slot-intro sr85-slot-draw sr94-slot-draw" data-shard-ring={layer}>
+   <div className="sr56-slot-intro sr85-slot-draw sr94-slot-draw sr95-draw-panel" data-shard-ring={layer}>
     <div><strong>{t(layer?'2번 슬롯 조각':'1번 슬롯 조각')}</strong><b>{count(balance)} / {count(totalCost)}</b></div>
-    <div className="sr85-slot-draw-controls">
+    <div className="sr85-slot-draw-controls sr95-draw-controls">
      <FollowerBulkControls locale={locale} balance={balance} price={drawCost} count={batch} onCount={n=>setRingBatches(values=>values.map((v,i)=>i===layer?n:v))} disabled={disabled}/>
      <button type="button" data-slot-draw disabled={disabled||balance<totalCost} onClick={()=>onDraw(layer,batch)}>{t('부하 슬롯 뽑기 · 조각 {count}개').replace('{count}',count(totalCost))}</button>
     </div>
    </div>
   </section>
+  <FacilityQuickDialog open={open&&!listOpen} onClose={goBack} title={title} locale={locale}>
   {exchangeOpen&&<div className="sr65-slot-exchange" data-slot-exchange-view ref={headingRef} tabIndex={-1}><label>{t('받을 조각 수')} <input type="number" min="1" step="1" inputMode="numeric" value={exchangeCount} onChange={e=>setExchangeCount(e.target.value)}/></label><div>
    <button type="button" data-slot-exchange="toOuter" disabled={disabled||!valid||Math.floor(innerShards/3)<quantity} onClick={()=>onExchange('toOuter',quantity)}>{t('1번 {from}개 → 2번 {to}개').replace('{from}',valid?count(quantity*3):'–').replace('{to}',valid?count(quantity):'–')}</button>
    <button type="button" data-slot-exchange="toInner" disabled={disabled||!valid||outerShards<quantity} onClick={()=>onExchange('toInner',quantity)}>{t('2번 {count}개 → 1번 {count}개').replaceAll('{count}',valid?count(quantity):'–')}</button>
@@ -160,6 +160,6 @@ function SlotLayouts({open=false,onClose,locale='ko',layer:controlledLayer,onLay
     <button type="button" data-slot-detail-close onClick={back}>{t('닫기')}</button>
    </div>}
   </article>}
- </FacilityQuickDialog>;
+ </FacilityQuickDialog></>;
 }
 export default localized(SlotLayouts);

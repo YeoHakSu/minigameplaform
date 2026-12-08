@@ -3,9 +3,9 @@ import test from 'node:test';
 import {drawFollowerEggs,drawRingLayouts,normalizeGrowth,GACHA_COST,FOLLOWER_DRAW_COUNTS} from '../src/games/star-breaker/core/growthV31.js';
 const t=Date.UTC(2026,11,7);
 const make=overrides=>normalizeGrowth({...normalizeGrowth({},t),followerEggShards:5000,slot1Shards:5000,slot2Shards:5000,...overrides},t);
-test('player can select exactly 1, 10, 50 and 100 draws',()=>{
- assert.deepEqual(FOLLOWER_DRAW_COUNTS,[1,10,50,100]);
- for(const ring of [0,1])assert.deepEqual(drawRingLayouts(make(),5,()=>assert.fail('retired preset must not roll'),t,ring).ids,[]);
+test('player can select exactly 1, 10 and 50 draws',()=>{
+ assert.deepEqual(FOLLOWER_DRAW_COUNTS,[1,10,50]);
+ for(const ring of [0,1])for(const retired of [5,100])assert.deepEqual(drawRingLayouts(make(),retired,()=>assert.fail('retired preset must not roll'),t,ring).ids,[]);
 });
 test('follower batch only accepts configured counts, charges exact chips, and adds every outcome',()=>{
  for(const n of FOLLOWER_DRAW_COUNTS){
@@ -16,9 +16,9 @@ test('follower batch only accepts configured counts, charges exact chips, and ad
   assert.equal(growth.followerRecruited,orig.followerRecruited+n);
   assert.equal(orig.followerEggShards,5000);
  }
- const almost=make({followerEggShards:4999}),failed=drawFollowerEggs(almost,100,()=>assert.fail('must not roll'),t);
+ const almost=make({followerEggShards:2499}),failed=drawFollowerEggs(almost,50,()=>assert.fail('must not roll'),t);
  assert.deepEqual(failed.items,[]);assert.deepEqual(failed.growth,almost);
- assert.deepEqual(drawFollowerEggs(make(),5,()=>assert.fail('must not roll'),t).items,[]);
+ for(const retired of [5,100])assert.deepEqual(drawFollowerEggs(make(),retired,()=>assert.fail('must not roll'),t).items,[]);
 });
 test('both slot rings charge only their own fragments and award all drawn items',()=>{
  for(const ring of [0,1])for(const n of FOLLOWER_DRAW_COUNTS){
