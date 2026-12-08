@@ -1,28 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createBetaCampaign,patchBetaWallet} from '../src/games/star-breaker/core/betaToolsV76.js';
-import {canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,rewardCampaignDungeon} from '../src/games/star-breaker/core/betaDungeonV97.js';
+import {canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,rewardCampaignDungeon,stepDungeonTier} from '../src/games/star-breaker/core/betaDungeonV97.js';
 import {dungeonId,dungeonInfo} from '../src/games/star-breaker/core/growthV31.js';
 import {finishCampaign,normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {takeBattleSupplies} from '../src/games/star-breaker/core/economyV36.js';
 const now=Date.UTC(2026,11,8);
-test('test seed is exactly 99,599 once per session and independent from the original regular save',()=>{
- const clean=normalizeCampaign({growth:{slotShards:7,followerEggShards:12}});
+test('test seed is exactly 1,000,000 for three draw resources once per session and independent from the original regular save',()=>{
+ const clean=normalizeCampaign({growth:{slotShards:7,followerEggShards:12,relicTickets:41,equipmentGachaV65:true}});
  const testState=createBetaCampaign(clean);
- assert.equal(testState.growth.slotShards,99599);
- assert.equal(testState.growth.followerEggShards,99599);
+ assert.equal(testState.growth.slotShards,1_000_000);
+ assert.equal(testState.growth.followerEggShards,1_000_000);
+ assert.equal(testState.growth.relicTickets,1_000_000);
+ assert.equal(clean.growth.relicTickets,41);
  assert.notEqual(clean.growth.slotShards,testState.growth.slotShards);
  assert.equal(clean.growth.followerEggShards,12);
- const changed=patchBetaWallet(testState,{slotShards:75,followerEggShards:0});
+ const changed=patchBetaWallet(testState,{slotShards:75,followerEggShards:0,relicTickets:50});
  assert.equal(createBetaCampaign(changed),changed);
  assert.equal(changed.growth.slotShards,75);
  assert.equal(changed.growth.followerEggShards,0);
+ assert.equal(changed.growth.relicTickets,50);
 });
 test('beta can challenge all 100 tiers at every dungeon, but cannot sweep one it has not cleared',()=>{
  const clean=normalizeCampaign({}), practice=createBetaCampaign(clean);
  for(let index=0;index<5;index++){
   const id=dungeonId(100,index);
-  assert.equal(dungeonPickerV97(clean,index,now).max,1);
+  assert.equal(dungeonPickerV97(clean,index,now).max,100);
+  assert.equal(dungeonPickerV97(clean,index,now).highest,1);
   assert.equal(dungeonPickerV97(practice,index,now).max,100);
   assert.equal(canChallengeDungeon(clean,id,now),false);
   assert.equal(canChallengeDungeon(practice,id,now),true);
@@ -50,4 +54,11 @@ test('sandbox real clear records only exact tier; one clear plus one sweep exhau
  assert.equal(first.boost.gold,525);
  assert.equal(second.boost.gold,525);
  assert.equal(third.boost.gold,0);
+});
+
+test('daily dungeon arrows wrap at both ends without changing cleared status',()=>{
+ assert.equal(stepDungeonTier(1,-1),100);
+ assert.equal(stepDungeonTier(100,1),1);
+ assert.equal(stepDungeonTier(2,-1),1);
+ assert.equal(stepDungeonTier(99,1),100);
 });

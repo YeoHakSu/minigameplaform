@@ -6,7 +6,7 @@ import {
   dungeonTierOptions,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem,DungeonRewardList} from './DungeonThemeV51.jsx';
-import {betaDungeonsOpen,canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,rewardCampaignDungeon} from './games/star-breaker/core/betaDungeonV97.js';
+import {betaDungeonsOpen,canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,stepDungeonTier,rewardCampaignDungeon} from './games/star-breaker/core/betaDungeonV97.js';
 import {combatDungeonMission} from './games/star-breaker/core/dungeonCombatV64.js';
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 
@@ -33,7 +33,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   const tier=Math.min(max,selectedStage??highest);
   const info=dungeonInfo(dungeonId(tier,index));
   function moveTier(delta){
-    const next=Math.max(1,Math.min(max,tier+delta));
+    const next=stepDungeonTier(tier,delta);
     if(next!==tier){setSelectedStage(next===highest?null:next);setNotice(null);}
   }
   const mission=combatDungeonMission(info);
@@ -56,9 +56,9 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         </div>
       </header>
       <div className="sr66-dungeon-tier-picker">
-        <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)} disabled={tier<=1}><span aria-hidden="true">‹</span></button>
-        <div role="status" aria-atomic="true"><b data-dungeon-stage-number><span className="sr96-visually-hidden">{(namesOfTiers[locale]??namesOfTiers.en).replace('{n}',tier)}</span>{beta?<select aria-label={locale==='ko'?'던전 단계 선택':'Select dungeon tier'} className="sr97-dungeon-tier-select" value={tier} onChange={e=>{setSelectedStage(Number(e.target.value));setNotice(null);}}>{Array.from({length:max},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>:<span aria-hidden="true">{tier}</span>}</b><small>{cleared?'클리어 단계':beta?(locale==='ko'?'테스트 도전 단계':'Test challenge'):'최고 도전 단계'}</small></div>
-        <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=max}><span aria-hidden="true">›</span></button>
+        <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)}><span aria-hidden="true">‹</span></button>
+        <div role="status" aria-atomic="true"><b data-dungeon-stage-number><span className="sr96-visually-hidden">{(namesOfTiers[locale]??namesOfTiers.en).replace('{n}',tier)}</span>{beta?<select aria-label={locale==='ko'?'던전 단계 선택':'Select dungeon tier'} className="sr97-dungeon-tier-select" value={tier} onChange={e=>{setSelectedStage(Number(e.target.value));setNotice(null);}}>{Array.from({length:max},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>:<span aria-hidden="true">{tier}</span>}</b><small>{cleared?'클리어 단계':beta?(locale==='ko'?'테스트 도전 단계':'Test challenge'):tier>highest?(locale==='ko'?'미해금 단계':'Locked stage'):'최고 도전 단계'}</small></div>
+        <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)}><span aria-hidden="true">›</span></button>
       </div>
       <div className="sr50-dungeon-tier sr66-dungeon-reward-box">
         <DungeonRewardList info={info} className="sr65-dungeon-preview"/>

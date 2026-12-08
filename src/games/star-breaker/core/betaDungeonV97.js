@@ -4,7 +4,12 @@ import {DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonAllowed,dungeonInfo,dungeon
 export const betaDungeonsOpen=campaign=>BETA_TOOLS_ENABLED&&Boolean(campaign?.betaV76);
 export function dungeonPickerV97(campaign,index,now=Date.now()){
  const regular=dungeonTierOptions(campaign?.growth,index,now);
- return {...regular,max:betaDungeonsOpen(campaign)?DUNGEON_MAX_LEVEL:regular.highest};
+ return {...regular,max:DUNGEON_MAX_LEVEL};
+}
+export function stepDungeonTier(tier,direction){
+ const current=Number.isInteger(tier)?Math.min(DUNGEON_MAX_LEVEL,Math.max(1,tier)):1;
+ const step=direction<0?-1:direction>0?1:0;
+ return (current-1+step+DUNGEON_MAX_LEVEL)%DUNGEON_MAX_LEVEL+1;
 }
 export function dungeonClearRecorded(campaign,id,now=Date.now()){
  const d=dungeonInfo(id);
