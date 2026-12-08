@@ -6,7 +6,7 @@ import './BattleStatsV84.css';
 
 function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
  if(!s)return null;
- const num=(v,d=2)=>Number(v||0).toLocaleString(locale,{maximumFractionDigits:d});
+ const num=(v,d=1)=>Number(v||0).toLocaleString(locale,{maximumFractionDigits:d});
  const time=Math.floor(s.time),units=s.units||[],entries=Object.entries(s.damageStats||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
  const total=entries.reduce((sum,[,v])=>sum+Number(v),0);
  const row=(name,value,key=name)=><div className="v52-stat-row" key={key}><dt>{name}</dt><dd>{value}</dd></div>;
@@ -20,7 +20,6 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
      {row('현재 스테이지',trial?num(s.chapter,0):chapterStageLabel(s.chapter))}
      {row('적 처치',num(s.kills,0))}
      {row('일반 보스 처치',num(s.bossKills,0))}
-     {row('본체 레벨',num(s.level,0))}
     </dl>
    </section>
    <section>

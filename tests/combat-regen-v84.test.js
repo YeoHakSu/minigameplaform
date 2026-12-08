@@ -22,7 +22,7 @@ test('battle regen restores at 70% base contribution with unchanged lab bonus, h
  const restored=engine({permanent:{regen:5}});restored.restore(saved);
  near(restored.healRate,lab.healRate);
  near(restored.battleStats.healRate,lab.healRate);
- assert.equal(restored.getShop().find(v=>v.id==='regen').next,`${Number((2.1+bonus*3).toFixed(2))} HP/s`);
+ assert.equal(restored.getShop().find(v=>v.id==='regen').next,`${Number((2.1+bonus*3).toFixed(1))} HP/s`);
  restored.player.hp=originalHp/2;restored.update(.125);
  near(restored.player.hp,originalHp/2+restored.healRate*.125);
 });

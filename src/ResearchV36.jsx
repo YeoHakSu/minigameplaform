@@ -105,14 +105,14 @@ function effectLabel(campaign, tech, level, locale) {
   if (tech.id === 'outerIntercept') return '+' + level.toLocaleString(locale) + '%';
   if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
-    const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(2));
+    const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(1));
     return '+' + value.toLocaleString(locale) + (['crit','critDamage'].includes(tech.key) ? '%p' : '%');
   }
   const effect = relicLabEffects({ ...campaign.growth.relicLab, [tech.key]: level });
   const labels = {
     quality: effect.quality + '%', extra: Number((effect.extra * 100).toFixed(1)).toLocaleString(locale) + '%',
     batch: translate(effect.batch + '개', locale), duration: translate((effect.duration / 1000).toLocaleString(locale, {minimumFractionDigits:2,maximumFractionDigits:2}) + '초', locale),
-    capacity: translate(effect.capacity + '개', locale), sale: '×' + Number(effect.sale.toFixed(2)).toLocaleString(locale)
+    capacity: translate(effect.capacity + '개', locale), sale: '×' + Number(effect.sale.toFixed(1)).toLocaleString(locale)
   };
   return labels[tech.key];
 }

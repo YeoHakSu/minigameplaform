@@ -17,7 +17,7 @@ import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, bodyDamageBonus, openingProgress, tunedEnemyInterval, enemyScales, bossScale, openingBossHealth, threatTier, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, bossScale, openingBossHealth, threatTier, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 export const BOSS_COLOR_ORDER = BOSS_ORDER;
@@ -110,8 +110,9 @@ export default class GameEngine {
   }
   starterPassiveLimit(level){return stageGoldProfile(1).target*(1-.65**Math.max(0,level));}
   get goldRate(){return this.passiveGoldBaseRate()*(1+this.permanent.goldRate);}
-  get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:coreHitDamage(w.damage,this.state.level,this.damageBonus*r.damage,this.lifeMultiplier)*(1+b.damage+this.permanent.damage+this.permanent.mastery),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed)/(w.cooldown*slow),crit:Math.min(1,b.crit+this.shopLevels.crit*.01+r.crit+this.permanent.crit),critDamage:2+b.critDamage+this.shopLevels.critDamage*.05+r.critDamage+this.permanent.critDamage,piercing:0,projectileCount:1};}
-  get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,level:this.state.level,score:this.state.score,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,stars:u.stars||0,...this.fleet.combatStats(u)}))};}
+  coreDamageFor(base){return coreHitDamage(base,this.damageBonus*this.relicEffects.damage,this.lifeMultiplier)*(1+this.fleet.bonuses.damage+this.permanent.damage+this.permanent.mastery);}
+  get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:this.coreDamageFor(w.damage),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed)/(w.cooldown*slow),crit:Math.min(1,b.crit+this.shopLevels.crit*.01+r.crit+this.permanent.crit),critDamage:1+b.critDamage+this.shopLevels.critDamage*.05+r.critDamage+this.permanent.critDamage,piercing:0,projectileCount:1};}
+  get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,stars:u.stars||0,...this.fleet.combatStats(u)}))};}
   recordDamage(enemy,hpBefore,armorBefore,key){
     const actual=Math.max(0,hpBefore-enemy.hp)+Math.max(0,armorBefore-(enemy.trialArmor||0));
     if(actual<=0)return;
@@ -689,13 +690,13 @@ export default class GameEngine {
   getShop() {
     const w = this.weaponManager.weapons.laser;
     const definitions = [
-      { id: "damage", name: "기본공격력", icon: "⚔", base: 2, max: 25, value: damageLabel(this.coreCombatStats.damage), next: damageLabel(coreHitDamage(coreBaseDamage(this.shopLevels.damage+1),this.state.level,this.damageBonus*this.relicEffects.damage,this.lifeMultiplier)*(1+this.fleet.bonuses.damage)) },
-      { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 3, max: 12, value: this.coreCombatStats.attackSpeed.toFixed(2), next: (this.coreCombatStats.attackSpeed*w.cooldown/upgradeCooldown(this.shopLevels.attackSpeed+1)).toFixed(2) },
+      { id: "damage", name: "기본공격력", icon: "⚔", base: 2, max: 25, value: damageLabel(this.coreCombatStats.damage), next: damageLabel(this.coreDamageFor(coreBaseDamage(this.shopLevels.damage+1))) },
+      { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 3, max: 12, value: Number(this.coreCombatStats.attackSpeed.toFixed(1)), next: Number((this.coreCombatStats.attackSpeed*w.cooldown/upgradeCooldown(this.shopLevels.attackSpeed+1)).toFixed(1)) },
       {id:"critDamage",name:"치명타 피해",icon:"✦",base:5,max:20,value:`+${this.shopLevels.critDamage*5}%`,next:`+${(this.shopLevels.critDamage+1)*5}%`},
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${this.shopLevels.crit}%`,next:`+${(this.shopLevels.crit+1)}%`},
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp), next: hpLabel(this.player.maxHp+this.hpUpgradeGain+(this.totalUpgradeLevel%100===99?100*this.hpAchievementFactor*this.hpBuffFactor:0)) },
-      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(2))} HP/s`, next: `${Number((this.healRate+this.healPerRegenLevel).toFixed(2))} HP/s` },
-      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(2))}/s`,next:`${Number((this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)).toFixed(2))}/s`},
+      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(1))} HP/s`, next: `${Number((this.healRate+this.healPerRegenLevel).toFixed(1))} HP/s` },
+      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(1))}/s`,next:`${Number((this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)).toFixed(1))}/s`},
     ];
     const researchedCap = labBattleUpgradeCap(this.campaign);
     return definitions.map(item => {

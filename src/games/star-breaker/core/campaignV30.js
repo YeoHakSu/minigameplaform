@@ -25,6 +25,7 @@ function legacyLabEffects(profile){
 // Store earned V76 bonuses as a floor rather than nerfing a live save.
 export function statResearchBonus(profile,key,level=profile?.permanent?.[key]){
  const row=STAT_RESEARCH[key];if(!row)return 0;
+ if(key==='critDamage')return Math.max(cap(level,LAB_RESEARCH_MAX_LEVEL)*.10,cap(profile?.labEffectsV77?.stats?.[key]??profile?.permanent?.[key],row[0])*row[1]);
  const legacy=key==='goldGain'?0:(profile?.labEffectsV77?.stats?.[key]??(!profile?.labEffectsV77 ? profile?.permanent?.[key] : 0));
  return Math.max(cap(level,row[0])*20/35,cap(legacy,row[0]))*row[1];
 }

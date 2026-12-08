@@ -5,7 +5,7 @@ export const RANK_ATTACK={triangle:1,square:3.5,pentagon:11,hexagon:32};
 export const RANK_SPECIAL={triangle:1,square:2.5,pentagon:5,hexagon:9};
 export const MATERIAL_XP_VALUES={triangle:100,square:250,pentagon:600,hexagon:1500};
 export function capturePrice(n){n=Math.max(0,Math.floor(n||0));return Math.ceil(CAPTURE_BASE+CAPTURE_STEP*n+.2*Math.max(0,n-10)**2);}
-export function bodyDamageBonus(level){return Math.min(.35,Math.max(0,(level||1)-1)*.01);}
+
 export function openingProgress(elapsed,unlockAt){return unlockAt==null?0:Math.max(0,Math.min(1,(elapsed-unlockAt)/90));}
 export function enemyInterval(t,unlockAt,base=.4){const density=t<20?.55:t<40?.8:t<80?1:1.15;const normal=Math.max(.28,base*Math.pow(.88,Math.floor(t/15)))/density;const opening=1.02-.23*Math.min(1,t/100);return Math.max(normal,opening*(1-openingProgress(t,unlockAt)));}
 export function enemyScales(t,unlockAt){const stage=t/15,b=openingProgress(t,unlockAt),after=unlockAt==null?0:Math.max(0,t-unlockAt);const hp=1+Math.floor(Math.max(0,Math.min(t,60))/30)+Math.floor(after/30)+Math.floor(Math.pow(after/120,1.5));return {hp:Math.round(1+(hp-1)*b),speed:.45+(Math.min(2,1+stage*.033)-.45)*b,damage:.125+(1+stage*.085-.125)*b};}
@@ -28,10 +28,10 @@ export const CORE_BASE_DAMAGE=1,CORE_DAMAGE_STEP=1,FLEET_BASE_DAMAGE=1;
 export const ENEMY_BASE_HP=Object.freeze({normal:1,fast:1,tank:3,boss:25});
 export function coreBaseDamage(upgrades=0){return CORE_BASE_DAMAGE+CORE_DAMAGE_STEP*Math.max(0,Math.floor(upgrades||0));}
 // Round once before revival multiplication so each revival always doubles outgoing damage.
-export function coreHitDamage(base,level=1,reward=1,life=1){return Math.max(1,base*(1+bodyDamageBonus(level))*reward)*life;}
+export function coreHitDamage(base,reward=1,life=1){return Math.max(1,base*reward)*life;}
 export function enemyHealth(type,t,unlockAt){return Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*enemyScales(t,unlockAt).hp));}
 export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return Math.round(50*Math.pow(1.5,stage-1));}
-export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(2)));}
+export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(1)));}
 
 export const BOSSES_PER_CHAPTER=7;
 export const BOSS_ORDER=Object.freeze(['red','orange','yellow','green','blue','indigo','purple']);
