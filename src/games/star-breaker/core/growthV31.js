@@ -364,17 +364,17 @@ export function exchangeSlotShards(raw,direction,count=1,now=Date.now()){
  if(direction==='toInner'&&count<=p.slot2Shards&&p.slot1Shards<=Number.MAX_SAFE_INTEGER-count){p.slot2Shards-=count;p.slot1Shards+=count;}
  return p;
 }
-export function dismantleRingLayout(raw,id,ring=0,now=Date.now(),copy=null){
- const p=normalizeGrowth(raw,now),fields=slotFields(ring);
- if(!fields||!getSlotLayout(id))return p;
- const inv=p[fields[0]],lv=p[fields[1]],equipped=p.ringLayouts[ring]===id?p.ringCopies[ring]:-1,total=inv[id];
- const index=copy??(equipped===total-1?total-2:total-1);
- if(!Number.isInteger(index)||index<0||index>=total||index===equipped)return p;
- for(let i=index;i<total-1;i++){const next=lv[slotCopyKey(id,i+1)];if(next)lv[slotCopyKey(id,i)]=next;else delete lv[slotCopyKey(id,i)];}
- delete lv[slotCopyKey(id,total-1)];inv[id]--;
- if(equipped>index)p.ringCopies[ring]--;
- p[fields[2]]=Math.min(Number.MAX_SAFE_INTEGER,p[fields[2]]+10);
+// Locks are ownership metadata, not a ban on using or swapping a layout.
+export function setRingLayoutLock(raw,layer,id,copy,locked,now=Date.now()){
+ const p=normalizeGrowth(raw,now),fields=slotFields(layer);
+ if(!fields||!getSlotLayout(id)||!Number.isInteger(copy)||copy<0||copy>=p[fields[0]][id]||typeof locked!=='boolean')return p;
+ const locks=layer===0?p.slotLocks:p.outerSlotLocks,key=slotCopyKey(id,copy);
+ if(locked)locks[key]=true;else delete locks[key];
  return p;
+}
+// A stale UI may still try the old action. Keep the save and currency unchanged.
+export function dismantleRingLayout(raw,_id,_ring=0,now=Date.now(),_copy=null){
+ return normalizeGrowth(raw,now);
 }
 export function fusionPreview(raw,a,b){const p=normalizeGrowth(raw),x=p.followers.find(u=>u.id===a),y=p.followers.find(u=>u.id===b);if(!x||!y||a===b||x.stars!==y.stars)return null;const m=FUSIONS.find(v=>[x.type,y.type].includes(v.a)&&[x.type,y.type].includes(v.b));return m?{type:m.id,xp:Math.floor((x.xp+y.xp)/2),stars:x.stars}:null;}
 export function fuseFollowers(raw,_a,_b,now=Date.now()){return normalizeGrowth(raw,now);}

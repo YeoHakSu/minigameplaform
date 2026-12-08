@@ -25,7 +25,7 @@ export default function FollowerSlotPicker({growth,selection,locale,disabled,onC
  const title=locale==='ko'?area+'번 영역 · '+number+'번 칸':'Area '+area+' · Slot '+number;
  const parentWidth=document.documentElement.clientWidth||window.innerWidth,parentHeight=window.innerHeight;
  const width=Math.min(324,parentWidth-20),left=Math.max(10,Math.min(x-width/2,parentWidth-width-10));
- const above=y+126>parentHeight,ideal=above?y-112:y+13,top=Math.max(10,Math.min(ideal,parentHeight-110));
+ const above=y+140>parentHeight,ideal=above?y-120:y+13,top=Math.max(10,Math.min(ideal,parentHeight-124));
  return createPortal(<div className="sr93-follower-picker-layer" onPointerDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <div className="sr93-follower-picker" role="group" aria-labelledby={id} ref={panel} data-picker-slot={slot+1} style={{left,top,width,'--pointer':Math.max(12,Math.min(x-left,width-12))+'px'}} data-above={above||undefined}>
    <strong id={id}>{title}</strong>
@@ -35,6 +35,7 @@ export default function FollowerSlotPicker({growth,selection,locale,disabled,onC
      const name=translate(type.name,locale)+(note?' · '+note:'');
      return <button type="button" key={type.id} aria-label={name} aria-pressed={selected} title={name} disabled={disabled||!enabled} data-follower-choice={type.id} onClick={()=>onAssign(type.id)}>
       <svg aria-hidden="true" viewBox="-23 -23 46 46"><path d={followerGlyphPath(type.id)} stroke={followerVisualInk(type.id)} fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <small>{translate(type.name,locale)}</small>
       {other>=0&&<i aria-hidden="true">{other+1}</i>}
      </button>;
     })}

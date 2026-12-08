@@ -119,3 +119,55 @@
 .sr93-slot-empty{color:#b5c6db;text-align:center}
 .sr85-slot-copy>small{color:var(--layout-ink);font-size:10px;font-weight:750}
 .sr85-slot-copy:has(>small){display:grid;place-items:center;aspect-ratio:auto}
+
+/* The equipped row and draw controls remain outside the sole inventory scroller. */
+.sr72-quick-dialog:has(.sr94-slot-window){
+ width:min(calc(100vw - 20px),550px);max-height:min(calc(100dvh - 16px),740px)
+}
+.sr72-quick-dialog:has(.sr94-slot-window)>.sr72-quick-shell{
+ height:min(calc(100dvh - 18px),738px);max-height:none
+}
+.sr72-quick-dialog:has(.sr94-slot-window) .sr72-quick-pane{flex:1;display:flex;padding:8px 10px;overflow:hidden}
+.sr94-slot-window[hidden]{display:none}
+.sr94-slot-window:not([hidden]){flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0;min-width:0;gap:5px}
+.sr94-slot-equipped{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sr94-slot-equipped>button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:48px;padding:3px 6px;border:1px solid #527c9b;border-radius:8px;background:#1a3048;color:#edfbff;font:inherit;line-height:1.1}
+.sr94-slot-equipped>button[data-empty=true]{background:#122033;border-style:dashed}
+.sr94-slot-equipped>button span{min-width:0;text-align:start;overflow-wrap:anywhere}
+.sr94-slot-equipped b{display:block;font-size:12px;color:#cdeaff}
+.sr94-slot-equipped small{display:block;font-size:10px;color:#a8b9cc}
+.sr94-slot-equipped .sr56-preview-map{width:44px;max-height:40px;flex:none;pointer-events:none;margin:0}
+.sr94-slot-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+.sr94-slot-tools .sr57-ring-options{width:100%;min-width:0;margin:0}
+.sr94-slot-tools>button{min-height:36px;padding-inline:6px;white-space:normal;min-width:0}
+.sr94-slot-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 2px 4px}
+.sr94-slot-count{display:block;color:#b5c6db;margin-block:2px;font-size:11px}
+.sr94-slot-list .sr85-slot-copy{position:relative}
+.sr94-slot-list .sr85-slot-copy>.sr56-preview-map{max-height:50px;margin:0}
+.sr94-slot-list .sr85-slot-copy>svg:not(.sr56-preview-map),.sr94-slot-equipped>button>svg:not(.sr56-preview-map){
+ position:absolute;top:2px;right:2px;width:16px;height:16px;padding:1px;border-radius:4px;background:#0c1729;color:#ffd581
+}
+.sr94-slot-draw{min-width:0;padding:4px 6px}
+.sr94-slot-draw .sr85-slot-draw-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}
+.sr94-slot-detail{width:100%;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.sr94-slot-diagram{display:grid;justify-items:center;align-items:center;gap:5px;width:100%}
+.sr94-slot-diagram>.sr56-preview-map{width:min(185px,75%);margin:0}
+.sr94-slot-description{display:grid;gap:4px;justify-items:center;text-align:center}
+.sr94-slot-detail-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+.sr94-slot-detail-actions>button{min-width:0;min-height:43px;padding:4px 3px;border:1px solid #6a859e;border-radius:7px;background:#203754;color:#eff6ff;font:inherit;font-size:13px;line-height:1.15}
+.sr94-slot-detail-actions>button:disabled{opacity:.62}
+.sr94-slot-detail-actions>button[data-slot-lock][aria-pressed=true]{border-color:#e7bf6e;color:#ffde98}
+.sr94-slot-detail-actions>button svg{width:15px;height:15px;vertical-align:middle;margin-inline-end:2px}
+.sr72-quick-dialog:has(.sr94-slot-window) [data-slot-exchange-view]{flex:1;align-content:center}
+@media(max-height:425px) and (orientation:landscape){
+ .sr72-quick-dialog:has(.sr94-slot-window) .sr72-quick-shell>header{padding:4px 10px}
+ .sr72-quick-dialog:has(.sr94-slot-window) .sr72-quick-pane{padding-block:3px}
+ .sr94-slot-equipped>button{min-height:35px}
+ .sr94-slot-equipped .sr56-preview-map{max-height:30px}
+ .sr94-slot-window:not([hidden]){gap:3px}
+ .sr94-slot-diagram{grid-template-columns:150px minmax(0,1fr)}
+}
+.sr94-slot-confirm{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.sr94-slot-confirm p{grid-column:1/-1;justify-self:center;margin:0;color:#f3ddab;font-size:12px;text-align:center}
+.sr94-slot-confirm button{min-height:40px;border:1px solid #86a3bb;border-radius:7px;background:#203754;color:#eef7ff;font:inherit;font-size:12px}
+.sr94-slot-window>.sr94-slot-draw{position:relative;grid-row:4;bottom:auto}

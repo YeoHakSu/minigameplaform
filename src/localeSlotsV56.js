@@ -63,3 +63,17 @@ slotLayoutRows.push(
  ['선택한 슬롯을 잃는 대신 같은 영역의 조각을 돌려받습니다.','The selected slot will be lost. You get fragments for that same ring.','選んだスロットは失われます。同じ領域のかけらを受け取ります。','所选槽位将被消耗，并返还同区域的碎片。','Pierdes la ranura y recibes fragmentos de su anillo.','L’emplacement sera détruit. Vous récupérez des fragments du même anneau.','Der gewählte Slot geht verloren. Dafür gibt es Fragmente desselben Rings.','O espaço será perdido. Você recebe fragmentos do mesmo anel.'],
  ['부하 훈련소 {tier}단계 첫 클리어 시 기본 슬롯과 함께 해금','First clear of Follower Training tier {tier} unlocks this ring and grants a starter slot.','部下訓練所の段階{tier}を初クリアすると領域と初期スロットを解放。','首次通过部下训练场第{tier}阶即可解锁该区域并获得初始槽位。','Completa por primera vez el nivel {tier} de entrenamiento para abrir el anillo y recibir una ranura inicial.','Terminez le palier {tier} de l’entraînement pour ouvrir l’anneau et obtenir un emplacement de base.','Schließe Trainingsstufe {tier} erstmals ab, um den Ring und einen Startslot zu erhalten.','Conclua o nível {tier} de treino pela primeira vez para liberar o anel e receber um espaço inicial.'],
 );
+
+slotLayoutRows.push(
+ ['오른쪽 집중형','Right Focus','右集中型','右侧集中型','Foco derecho','Ciblage droit','Rechtsfokus','Foco direito'],
+ ['아래쪽 집중형','Downward Focus','下集中型','下方集中型','Foco inferior','Ciblage inférieur','Abwärtsfokus','Foco inferior'],
+ ['왼쪽 집중형','Left Focus','左集中型','左侧集中型','Foco izquierdo','Ciblage gauche','Linksfokus','Foco esquerdo'],
+ ['상하 대칭형','Vertical Symmetry','上下対称型','上下对称型','Simetría vertical','Symétrie verticale','Vertikale Symmetrie','Simetria vertical'],
+ ['반원 집중형','Half-Ring Focus','半円集中型','半环集中型','Foco semicircular','Ciblage en demi-cercle','Halbkreisfokus','Foco semicircular'],
+ ['기울어진 양방형','Angled Dual','斜め二方向型','倾斜双向型','Doble en ángulo','Double incliné','Geneigte Doppelzone','Duplo inclinado'],
+ ['엇갈린 삼각형','Staggered Triangles','段違い三角型','交错三角型','Triángulos alternos','Triangles décalés','Versetzte Dreiecke','Triângulos alternados'],
+ ['비대칭 광역형','Asymmetric Coverage','非対称広域型','不对称广域型','Cobertura asimétrica','Couverture asymétrique','Asymmetrische Abdeckung','Cobertura assimétrica'],
+ ['반원 보조형','Supported Half-Ring','補助付き半円型','辅助半环型','Semicírculo auxiliar','Demi-cercle assisté','Halbkreis mit Unterstützung','Semicírculo auxiliar'],
+ ['삼방 광역형','Three-Way Coverage','三方向広域型','三向广域型','Cobertura triple','Couverture triple','Dreifache Abdeckung','Cobertura tripla'],
+ ['이중 광역형','Twin Coverage','二重広域型','双区广域型','Cobertura gemela','Couverture jumelle','Zwillingsabdeckung','Cobertura gêmea'],
+);

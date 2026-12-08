@@ -4,12 +4,12 @@ import ShipPreview from './ShipPreviewV34.jsx';
 import React,{useLayoutEffect,useRef} from 'react';import {GACHA_COST,hasAscensionReady} from './games/star-breaker/core/growthV31.js';import './SpaceHubV32.css';
 const arenaLabels={ko:'아레나',en:'Arena',ja:'アリーナ','zh-CN':'竞技场',es:'Arena',fr:'Arène',de:'Arena',pt:'Arena'};
 export const FACILITIES=[
- {id:'research',name:'연구소',c:'#73dfff',s:'⚗',x:14,y:31,tabs:['upgrade']},
- {id:'trial',name:'일일 던전',c:'#ef99a9',s:'▤',x:86,y:31,tabs:['trial']},
- {id:'relics',name:'장비',c:'#d7b5ff',s:'✧',x:14,y:69,tabs:['relics']},
- {id:'shop',name:'상점',c:'#ffca77',s:'◇',x:86,y:69,tabs:['shop']},
- {id:'followers',name:'부하 격납고',c:'#80e7a8',s:'△',x:50,y:88,tabs:['followers','slots','collection']},
- {id:'arena',name:'아레나',c:'#e6acd9',s:'✦',x:50,y:13,tabs:[]},
+ {id:'research',name:'연구소',c:'#73dfff',s:'⚗',x:12.5,y:30,tabs:['upgrade']},
+ {id:'trial',name:'일일 던전',c:'#ef99a9',s:'▤',x:87.5,y:30,tabs:['trial']},
+ {id:'relics',name:'장비',c:'#d7b5ff',s:'✧',x:12.5,y:70,tabs:['relics']},
+ {id:'shop',name:'상점',c:'#ffca77',s:'◇',x:87.5,y:70,tabs:['shop']},
+ {id:'followers',name:'부하 격납고',c:'#80e7a8',s:'△',x:50,y:90,tabs:['followers','slots','collection']},
+ {id:'arena',name:'아레나',c:'#e6acd9',s:'✦',x:50,y:11,tabs:[]},
 ];
 function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){
  const g=p.growth,hub=useRef(null),art=useRef(null);

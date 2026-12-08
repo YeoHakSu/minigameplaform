@@ -5,9 +5,9 @@ import SlotLayouts,{SlotAreaSelector} from './SlotLayoutsV56.jsx';
 import FollowerFormation from './FollowerFormationV66.jsx';
 import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
 import FollowerMaterials from './FollowerMaterialsV93.jsx';
-import {followerSlotChoices,groupedFollowers} from './followerHangarV93.js';
+import {followerSlotChoices,groupedFollowers,materialAllocation} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
-import {activeLayoutSlots,slotCopyKey} from './games/star-breaker/core/slotLayouts.js';
+import {activeLayoutSlots,slotCopyLocked} from './games/star-breaker/core/slotLayouts.js';
 import DailyDungeonsV50 from './DailyDungeonsV50.jsx';
 import './FollowersV50.css';
 import {followerText} from './FollowerStringsV54.js';
@@ -16,7 +16,7 @@ import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,followerRank,normalizeGrowth,equipSlotLayout,upgradeFollowerSlot,GACHA_COST,drawRingLayouts,drawFollowerEggs,exchangeSlotShards,dismantleRingLayout,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,AREA_FOLLOWER_UPGRADE_COST,followerRank,normalizeGrowth,equipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,exchangeSlotShards,setRingLayoutLock,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
@@ -38,16 +38,21 @@ function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
   <FollowerBulkResult ids={drawn} locale={locale} renderItem={id=><strong>{t(FOLLOWER_BY_ID[id].name)}</strong>}/>
  </section>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onFollowerTab,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
- const p=normalizeGrowth(value.growth,now),[newDraw,setNewDraw]=useState(null),[pickedSlot,setPickedSlot]=useState(null),[selectedType,setSelectedType]=useState(null);
- const [codexOpen,setCodexOpen]=useState(false),[inventoryOpen,setInventoryOpen]=useState(false),[slotArea,setSlotArea]=useState(0),panelId=useId(),codexDialog=useRef(null);
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
+ const p=normalizeGrowth(value.growth,now),[newDraw,setNewDraw]=useState(null),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null);
+ const [codexOpen,setCodexOpen]=useState(false),[inventoryOpen,setInventoryOpen]=useState(false),[slotInventoryOpen,setSlotInventoryOpen]=useState(false),[slotArea,setSlotArea]=useState(0),panelId=useId(),codexDialog=useRef(null);
  const [drawnSlot,setDrawnSlot]=useState(null),latest=useRef(null);
  latest.current={value,onChange,disabled};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
- const closeInventory=()=>{setInventoryOpen(false);setSelectedType(null);};
+ const unitById=new Map(p.followers.map(unit=>[unit.id,unit]));
+ const slots=activeLayoutSlots(p.ringLayouts);
+ const closeInventory=()=>{setInventoryOpen(false);setInspection(null);setPendingInvest(null);};
+ const inspect=(type,area=null,slot=null)=>{setPendingInvest(null);setInspection(v=>v?.type===type&&v.slot===slot?null:{type,area,slot,expanded:slot===null});};
+ const inspected=inspection?.type&&groups.some(group=>group.type===inspection.type)?inspection:null;
  useAndroidBack(50,()=>{
   if(pickedSlot){setPickedSlot(null);return true;}
-  if(selectedType){setSelectedType(null);return true;}
+  if(pendingInvest){setPendingInvest(null);return true;}
+  if(inspection){setInspection(null);return true;}
   if(codexOpen){setCodexOpen(false);return true;}
   return false;
  });
@@ -55,8 +60,8 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const dismissSlotGuide=()=>{setSlotGuide(false);try{localStorage.setItem('sr88-follower-slot-guide','1');}catch{}};
  useEffect(()=>{const dialog=codexDialog.current;if(codexOpen&&dialog&&!dialog.open)dialog.showModal();},[codexOpen]);
  const t=(key,args={})=>followerText(key,locale,args);
- const chooseSlot=(slot,anchor)=>{if(slotGuide)dismissSlotGuide();if(tab==='slots')onFollowerTab?.('followers');setPickedSlot({slot,...anchor});};
- const selectArea=area=>{setPickedSlot(null);setSlotArea(area);};
+ const chooseSlot=(slot,anchor)=>{if(slotGuide)dismissSlotGuide();setFocusArea(Math.floor(slot/3));setPickedSlot({slot,...anchor});};
+ const selectArea=area=>{setPickedSlot(null);setFocusArea(previous=>previous===area?null:area);};
  const assignFromPicker=type=>{
   const state=latest.current,slot=pickedSlot?.slot;
   if(state.disabled||!Number.isInteger(slot))return;
@@ -73,18 +78,20 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   }
   setPickedSlot(null);
  };
- const invest=(type,area,quantity)=>{
-  const apply=()=>{
-   const state=latest.current;if(state.disabled)return;
-   const current=normalizeGrowth(state.value.growth,Date.now());
-   const growth=investAreaFollowerMaterials(current,type,area,quantity,Date.now());
-   if(growth.followers.length<current.followers.length)state.onChange({...state.value,growth});
-  };
-  const name=translate(FOLLOWER_BY_ID[type].name,locale),ko=locale==='ko';
-  if(askConfirm)askConfirm(ko?'부하 재료 사용':'Use follower materials',
-   ko?name+' 재료 '+quantity+'기를 '+(area+1)+'번 영역에 사용합니다.':('Use '+quantity+' '+name+' materials on area '+(area+1)+'.'),apply,ko?'사용':'Use');
-  else apply();
+ const invest=(type,area,quantity)=>{if(!latest.current.disabled)setPendingInvest({type,area,quantity});};
+ const applyInvestment=()=>{
+  const state=latest.current,request=pendingInvest;
+  if(!request||state.disabled)return;
+  const {type,area,quantity}=request,current=normalizeGrowth(state.value.growth,Date.now());
+  const growth=investAreaFollowerMaterials(current,type,area,quantity,Date.now());
+  setPendingInvest(null);
+  if(growth.followers.length<current.followers.length)state.onChange({...state.value,growth});
  };
+ const confirmInvestment=area=>pendingInvest&&pendingInvest.area===area&&<div className="sr94-material-confirm" role="group" aria-label={locale==='ko'?'부하 재료 사용':'Use follower materials'}>
+  <span>{locale==='ko'?translate(FOLLOWER_BY_ID[pendingInvest.type].name,locale)+' 재료 '+pendingInvest.quantity+'기를 '+(area+1)+'번 영역에 사용합니다.':'Use '+pendingInvest.quantity+' materials on area '+(area+1)+'.'}</span>
+  <button type="button" onClick={()=>setPendingInvest(null)}>{locale==='ko'?'취소':'Cancel'}</button>
+  <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'사용':'Use'}</button>
+ </div>;
  const count=n=>n.toLocaleString(locale);
  const drawEgg=batch=>{
   const current=latest.current;if(current.disabled)return;
@@ -93,30 +100,22 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   current.onChange({...current.value,growth:result.growth});
   setNewDraw(result.items.map(item=>item.received));
  };
- const dismantle=(id,ring,copy,quantity,level)=>{
-  if(!askConfirm||disabled)return;
-  askConfirm(translate('슬롯 분해',locale),translate('선택한 슬롯을 잃는 대신 같은 영역의 조각을 돌려받습니다.',locale),()=>{
-   const current=latest.current;if(current.disabled)return;
-   const ts=Date.now(),p=normalizeGrowth(current.value.growth,ts);
-   const levels=ring?p.outerSlotLevels:p.slotLevels, stock=ring?p.outerSlotInventory:p.slotInventory;
-   if(stock?.[id]!==quantity||(levels?.[slotCopyKey(id,copy)]||0)!==level)return;
-   const growth=dismantleRingLayout(p,id,ring,ts,copy);
-   if((ring?growth.outerSlotInventory:growth.slotInventory)?.[id]!==quantity)
-    current.onChange({...current.value,growth});
-  },translate('분해',locale));
+ const toggleSlotLock=(id,copy,area,locked)=>{
+  const current=latest.current;if(current.disabled)return;
+  const next=typeof locked==='boolean'?locked:!slotCopyLocked(current.value.growth,area,id,copy);
+  current.onChange({...current.value,growth:setRingLayoutLock(current.value.growth,area,id,copy,next,Date.now())});
  };
 
  return <>
  {hangar&&<>
-  <div className="sr68-hangar-tabs" role="tablist" aria-label={translate('부하 격납고',locale)}>
-   {['followers','slots'].map(key=><button key={key} type="button" role="tab" id={panelId+'-'+key} aria-controls={panelId+'-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1}
-    onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'followers':e.key==='End'?'slots':key==='slots'?'followers':'slots';onFollowerTab?.(next);document.getElementById(panelId+'-'+next)?.focus();}}
-    onClick={()=>{closeInventory();setPickedSlot(null);onFollowerTab?.(key);}}>{key==='followers'?(locale==='ko'?'부하 배치':'Follower formation'):translate('부하 슬롯',locale)}</button>)}
-  </div>
-  <div className="sr85-formation-layout sr93-hangar-board">
-   <SlotAreaSelector layer={slotArea} onLayerChange={selectArea} locale={locale} hideLevels current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} outerLevels={p.outerSlotLevels}/>
-   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={slotArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>{closeInventory();setCodexOpen(true);}}/>
+  <div className="sr85-formation-layout sr93-hangar-board sr94-hangar-board">
+   <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} outerLevels={p.outerSlotLevels}/>
+   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>{closeInventory();setCodexOpen(true);}}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
+  </div>
+  <div className="sr94-hangar-dock">
+   <button type="button" aria-haspopup="dialog" data-open-followers onClick={()=>setInventoryOpen(true)}>{translate('부하',locale)}</button>
+   <button type="button" aria-haspopup="dialog" data-open-slots onClick={()=>{setSlotArea(focusArea??0);setSlotInventoryOpen(true);}}>{translate('부하 슬롯',locale)}</button>
   </div>
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
   {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={()=>setCodexOpen(false)} onClose={()=>setCodexOpen(false)}
@@ -128,32 +127,53 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>
    </dialog>}
  </>}
- {hangar&&<div role="tabpanel" hidden={tab!=='followers'} className="sr68-hangar-panel" id={panelId+'-panel-followers'} aria-labelledby={panelId+'-followers'}>{tab==='followers'&&<>
- <div className="sr72-follower-actions sr93-follower-actions">
-  <button className="sr72-inventory-trigger" type="button" onClick={()=>setInventoryOpen(true)}>{translate('보유 부하',locale)} <b>{count(p.followers.length)}</b> <span aria-hidden="true">›</span></button>
-  <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/>
- </div>
- <FacilityQuickDialog open={inventoryOpen} onClose={closeInventory} title={translate('보유 부하',locale)} locale={locale}>
-  {selectedType&&groups.some(group=>group.type===selectedType)?<>
-   <button type="button" className="sr72-inventory-trigger" onClick={()=>setSelectedType(null)}>‹ {translate('보유 부하',locale)}</button>
-   <FollowerMaterials key={selectedType} growth={p} type={selectedType} locale={locale} disabled={disabled} icon={<FollowerIcon type={selectedType}/>} onInvest={invest}/>
-   {FOLLOWER_BY_ID[selectedType]?.a&&<div className="sr93-legacy-equip">
-    {activeLayoutSlots(p.ringLayouts).map(slot=>{
-     const unit=groups.find(group=>group.type===selectedType)?.units.find(u=>!p.equipped.includes(u.id)&&canSetFollowerSlot(p,u.id,slot));
-     return <button type="button" key={slot} disabled={disabled||!unit} onClick={()=>{
-      const state=latest.current;if(state.disabled)return;
-      const current=normalizeGrowth(state.value.growth,Date.now());
-      if(unit&&!current.equipped.includes(unit.id))state.onChange({...state.value,growth:setFollowerSlot(current,unit.id,slot,Date.now())});
-     }}>{t('slot',{slot:slot+1,unit:t('equip')})}</button>;
-    })}
-   </div>}
-  </>:<div className="sr93-owned-groups">
-   {groups.map(g=><button key={g.type} type="button" data-follower-type={g.type} onClick={()=>setSelectedType(g.type)}><FollowerIcon type={g.type}/><strong>{translate(FOLLOWER_BY_ID[g.type].name,locale)}</strong><b>×{count(g.quantity)}</b></button>)}
-   {!groups.length&&<p>{locale==='ko'?'보유한 부하가 없습니다.':'No followers owned.'}</p>}
-  </div>}
- </FacilityQuickDialog>
- </>}</div>}
- {hangar&&<div role="tabpanel" hidden={tab!=='slots'} className="sr68-hangar-panel" id={panelId+'-panel-slots'} aria-labelledby={panelId+'-slots'}><SlotLayouts layer={slotArea} onLayerChange={setSlotArea} current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
+ {hangar&&<FacilityQuickDialog open={inventoryOpen} onClose={closeInventory} title={translate('부하',locale)} locale={locale}>
+  <div className="sr94-follower-window">
+   {[0,1].map(area=><section className="sr94-equipped-list" data-equipped-area={area+1} key={area}>
+    <h3>{locale==='ko'?(area+1)+'번 장착 부하':'Equipped followers · Area '+(area+1)}</h3>
+    <div className="sr94-equipped-row">
+     {slots.filter(slot=>Math.floor(slot/3)===area).map(slot=>{
+      const unit=unitById.get(p.formation[slot]),progress=unit?materialAllocation(p,unit.type,area):null;
+      const rank=unit?Math.max(unit.stars,progress.rank):0;
+      if(!unit)return <span className="sr94-empty-unit" key={slot}>{t('empty')}</span>;
+      return <button type="button" key={slot} aria-expanded={inspected?.slot===slot} data-inspect-follower={slot+1} onClick={()=>inspect(unit.type,area,slot)}>
+       <FollowerIcon type={unit.type} stars={rank}/><span>{translate(FOLLOWER_BY_ID[unit.type].name,locale)}</span><small>{progress.rank>=MAX_FOLLOWER_RANK?'MAX':progress.progress+'/'+AREA_FOLLOWER_UPGRADE_COST}</small>
+      </button>;
+     })}
+     {!slots.some(slot=>Math.floor(slot/3)===area)&&<span className="sr94-empty-unit">{locale==='ko'?'장착 가능한 슬롯 없음':'No active slots'}</span>}
+    </div>
+    {inspected?.slot!==null&&inspected?.area===area&&(!inspected.expanded
+     ?<button type="button" className="sr94-open-upgrade" data-show-follower-upgrade onClick={()=>setInspection(v=>({...v,expanded:true}))}>{locale==='ko'?'강화하기':'Upgrade'} ›</button>
+     :<FollowerMaterials key={inspected.slot} area={area} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} confirmation={confirmInvestment}/>)}
+   </section>)}
+   <section className="sr94-material-list">
+    <h3>{locale==='ko'?'공용 재료':'Shared materials'}</h3>
+    <div className="sr94-shared-materials" data-shared-material-row>
+     {BASIC.map(type=><button type="button" key={type.id} data-follower-type={type.id} aria-expanded={inspected?.slot===null&&inspected.type===type.id} disabled={!groups.some(g=>g.type===type.id)} onClick={()=>inspect(type.id)}>
+      <FollowerIcon type={type.id}/><small>{translate(type.name,locale)}</small><b>{count(materialAllocation(p,type.id,0).available)}</b>
+     </button>)}
+    </div>
+    {inspected?.slot===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} confirmation={confirmInvestment}/>}
+   </section>
+   {groups.some(g=>FOLLOWER_BY_ID[g.type]?.a)&&<details className="sr94-legacy-followers"><summary>{locale==='ko'?'이전 부하':'Legacy followers'}</summary>
+    {groups.filter(g=>FOLLOWER_BY_ID[g.type]?.a).map(g=><div key={g.type}>
+     <strong>{translate(FOLLOWER_BY_ID[g.type].name,locale)} ×{count(g.quantity)}</strong>
+     <div className="sr93-legacy-equip">{slots.map(slot=>{
+      const unit=g.units.find(u=>!p.equipped.includes(u.id)&&canSetFollowerSlot(p,u.id,slot));
+      return <button type="button" key={slot} disabled={disabled||!unit} onClick={()=>{
+       const state=latest.current;if(state.disabled)return;
+       const current=normalizeGrowth(state.value.growth,Date.now());
+       if(unit&&!current.equipped.includes(unit.id))state.onChange({...state.value,growth:setFollowerSlot(current,unit.id,slot,Date.now())});
+      }}>{t('slot',{slot:slot+1,unit:t('equip')})}</button>;
+     })}</div>
+    </div>)}
+   </details>}
+   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/>
+  </div>
+ </FacilityQuickDialog>}
+ {hangar&&<SlotLayouts open={slotInventoryOpen} onClose={()=>setSlotInventoryOpen(false)} layer={slotArea} onLayerChange={setSlotArea} current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
+  locks={p.slotLocks} outerLocks={p.outerSlotLocks} onToggleLock={toggleSlotLock}
+  equipDisplaces={(layer,id,copy)=>equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length}
   innerShards={p.slot1Shards||0} outerShards={p.slot2Shards||0}
   result={drawnSlot} disabled={disabled} onDraw={(layer,batch)=>{
    const current=latest.current;if(current.disabled)return;
@@ -161,15 +181,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    if(result.ids.length){current.onChange({...current.value,growth:result.growth});setDrawnSlot(previous=>({...previous,[layer]:result.ids}));}
  }} onExchange={(direction,count)=>{
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:exchangeSlotShards(current.value.growth,direction,count,Date.now())});
- }} onDismantle={dismantle} onUpgrade={(id,copy,level,layer)=>{
-   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:upgradeFollowerSlot(current.value.growth,id,copy,level,Date.now(),layer)});
  }} onEquip={(layer,id,copy)=>{
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
-   const apply=()=>{const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});};
-   if(equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length&&askConfirm)
-    askConfirm('부하 슬롯 교체','이 슬롯에 들어가지 않는 부하는 보유 목록으로 돌아갑니다.',apply,'교체');
-   else apply();
- }}/></div>}
+   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});
+ }}/>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
  {tab==='relics'&&<PartsV47 equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
  {tab==='trial'&&<DailyDungeonsV50 askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}

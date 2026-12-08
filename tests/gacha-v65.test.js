@@ -37,7 +37,7 @@ test('outer-ring draw and equip require inventory or fragments only; tier four s
  assert.equal(drawRingLayout(result.growth,()=>.999,now,1).growth.slot2Shards,50);
  assert.equal(drawRingLayout(result.growth,()=>.999,now,0).growth.slot2Shards,100);
 });
-test('fixed split ignores legacy focus; manual roundtrip loss and same-ring dismantle still apply',()=>{
+test('fixed split ignores legacy focus; manual roundtrip loss applies but slots cannot be dismantled',()=>{
  let p=save({...save(),slotOuterUnlocked:true,slotRewardFocus:'outer',slotFocusRemainder:2,clears:[0,0,4],slot1Shards:73,slot2Shards:0});
  assert.equal(p.slot1Shards,73);assert.equal(p.slot2Shards,0);
  assert.equal(p.slotRewardFocus,undefined);assert.equal(p.slotFocusRemainder,undefined);
@@ -48,8 +48,8 @@ test('fixed split ignores legacy focus; manual roundtrip loss and same-ring dism
  const drawn=drawRingLayout(p,()=>0,now,0).growth;
  assert.equal(dismantleRingLayout(drawn,'starter',0,now,0).slot1Shards,67);
  const dismantled=dismantleRingLayout(drawn,'starter',0,now,1);
- assert.equal(dismantled.slot1Shards,77);assert.equal(dismantled.slot2Shards,30);
- assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],0);
+ assert.deepEqual(dismantled,drawn);
+ assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],1);
 });
 test('eggs and keys are independent and cost 50, all three reward curves pay tier plus nine',()=>{
  const p=save({...save(),followerEggShards:56,relicTickets:55});
