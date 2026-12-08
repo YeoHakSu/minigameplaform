@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
+import {AI_SETTINGS_KEY,nextUpgradeMode,readUpgradeSettings,writeUpgradeSettings,decideAiUpgrade,freshAiUpgradeObservation,observeAiUpgradeBattle} from '../src/games/star-breaker/core/autoUpgradeV92.js';
+import {AUTO_UPGRADE_PREFERENCE_KEY} from '../src/games/star-breaker/core/autoUpgradePreferenceV69.js';
+const plain=(id,level,cost)=>({id,level,cost});
+const shop=[plain('damage',2,9),plain('attackSpeed',1,10),plain('maxHp',0,8),plain('regen',0,11),plain('goldRate',0,5)];
+const choice=(gold,profile,signal,s=shop)=>decideAiUpgrade({shop:s,gold,profile,signal});
+const calm={normalKills:5,risk:'quiet',hpRatio:1,time:12};
+test('cycles modes, keeps a chosen profile, and migrates the old preference without touching the saved plan',()=>{
+ const entries=new Map([[AUTO_UPGRADE_PREFERENCE_KEY,'1'],['plan','unchanged']]);
+ const storage={getItem:k=>entries.get(k),setItem:(k,v)=>entries.set(k,v)};
+ assert.deepEqual(readUpgradeSettings(storage),{mode:'plan',profile:'balanced'});
+ assert.deepEqual(['manual','plan','ai'].map(nextUpgradeMode),['plan','ai','manual']);
+ writeUpgradeSettings({mode:'ai',profile:'boss'},storage);
+ assert.deepEqual(readUpgradeSettings(storage),{mode:'ai',profile:'boss'});
+ writeUpgradeSettings({mode:'manual',profile:'boss'},storage);
+ assert.deepEqual(readUpgradeSettings(storage),{mode:'manual',profile:'boss'});
+ assert.equal(entries.get('plan'),'unchanged');
+ entries.set(AI_SETTINGS_KEY,'not JSON');
+ assert.deepEqual(readUpgradeSettings(storage),{mode:'manual',profile:'balanced'});
+});
+test('opening buys firepower without hoarding; a gold profile reserves one combat purchase after kills',()=>{
+ const opening=[plain('damage',0,3),plain('attackSpeed',0,4),plain('goldRate',0,1)];
+ assert.equal(choice(3,'economy',{...calm,normalKills:0},opening).item.id,'damage');
+ assert.equal(choice(13,'economy',calm).item,null);
+ assert.equal(choice(14,'economy',calm).item.id,'goldRate');
+ assert.equal(choice(14,'economy',calm).reserve,9);
+});
+test('every profile releases the reserve before a first hit under pressure; falling low HP favors immediate max HP',()=>{
+ for(const profile of ['balanced','safe','economy','attack','boss']){
+  assert.equal(choice(9,profile,{...calm,risk:'pressure'}).item.id,'damage');
+  assert.equal(choice(9,profile,{...calm,risk:'survival',hpRatio:.3}).item.id,'maxHp');
+ }
+ assert.equal(choice(90,'boss',{...calm,bossCount:1}).reason,'boss');
+ assert.equal(choice(0,'attack',{...calm,risk:'pressure'}).item,null);
+});
+test('distant crowds are quiet; repeated live breaches trigger pressure with full HP',()=>{
+ const mon=freshAiUpgradeObservation();
+ const e={width:960,height:1100,player:{x:480,y:550,radius:30,hp:100,maxHp:100},state:{elapsedTime:0,kills:9},bossKills:0,shopLevels:{},enemies:[]};
+ e.enemies=Array.from({length:20},()=>({alive:true,x:800,y:550,hp:100,radius:10,motionX:-40}));
+ assert.equal(observeAiUpgradeBattle(e,mon,'balanced').risk,'quiet');
+ e.enemies.slice(0,2).forEach(v=>v.x=625);
+ e.state.elapsedTime=.4;
+ observeAiUpgradeBattle(e,mon,'balanced');
+ e.enemies.slice(0,2).forEach(v=>v.x=590);
+ e.state.elapsedTime=.8;
+ const signal=observeAiUpgradeBattle(e,mon,'balanced');
+ assert.equal(signal.risk,'pressure');
+ assert.equal(signal.hpRatio,1);
+ assert.equal(choice(9,'economy',signal).item.id,'damage');
+});
+test('uses the real battle shop, pays the same cost and cannot exceed the cap',()=>{
+ globalThis.window??={addEventListener(){},removeEventListener(){}};
+ const engine=new GameEngine({width:400,height:640,getContext:()=>({})},{campaignStage:1});
+ engine.running=true;engine.state.start();engine.gold=100;
+ const d=choice(engine.gold,'balanced',{...calm,normalKills:0},engine.getShop());
+ const before=engine.gold;
+ assert.ok(engine.buyUpgrade(d.item.id));
+ assert.equal(engine.gold,before-d.item.cost);
+ assert.equal(engine.shopLevels[d.item.id],1);
+ const capped=engine.getShop().map(i=>({...i,capped:true}));
+ assert.equal(choice(9999,'boss',{...calm,risk:'pressure'},capped).item,null);
+});

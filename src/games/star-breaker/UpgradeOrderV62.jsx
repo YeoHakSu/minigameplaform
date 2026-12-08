@@ -3,7 +3,8 @@ import { localized } from '../../i18n.jsx';
 import useAndroidBack from '../../useAndroidBack.js';
 import {ALL_UPGRADES,DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,moveUpgradePlanStep,normalizeUpgradePlan,placeUpgradePlanStep,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
 import {UPGRADE_MAX} from './core/betaConfig.js';
-import {AUTO_UPGRADE_PREFERENCE_KEY,readAutoUpgradePreference,writeAutoUpgradePreference} from './core/autoUpgradePreferenceV69.js';
+import {AI_PROFILES, nextUpgradeMode, readUpgradeSettings, writeUpgradeSettings, upgradeSettingsStorageEvent} from './core/autoUpgradeV92.js';
+import {aiUpgradeCopy} from './aiUpgradeCopyV92.js';
 import './UpgradeOrderV61.css';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
@@ -33,18 +34,18 @@ const STEP_MOVE_LABEL={
 };
 const PLAN_CHANGED='super-rush-upgrade-plan-changed';
 const MODE_CHANGED='super-rush-auto-upgrade-changed';
-export function useAutoUpgradeEnabled(){
-  const [enabled,setEnabled]=useState(()=>readAutoUpgradePreference());
+export function useUpgradeSettings(){
+  const [settings,setSettings]=useState(()=>readUpgradeSettings());
   useEffect(()=>{
-    const sync=event=>{if(event.type===MODE_CHANGED)setEnabled(event.detail);else if(event.key===AUTO_UPGRADE_PREFERENCE_KEY||event.key===null)setEnabled(readAutoUpgradePreference());};
+    const sync=event=>{if(event.type===MODE_CHANGED)setSettings(event.detail);else if(upgradeSettingsStorageEvent(event.key))setSettings(readUpgradeSettings());};
     window.addEventListener(MODE_CHANGED,sync);window.addEventListener('storage',sync);
     return ()=>{window.removeEventListener(MODE_CHANGED,sync);window.removeEventListener('storage',sync);};
   },[]);
   const save=next=>{
-    const value=writeAutoUpgradePreference(next);
-    setEnabled(value);window.dispatchEvent(new CustomEvent(MODE_CHANGED,{detail:value}));
+    const value=writeUpgradeSettings(next);
+    setSettings(value);window.dispatchEvent(new CustomEvent(MODE_CHANGED,{detail:value}));
   };
-  return [enabled,save];
+  return [settings,save];
 }
 
 export function useUpgradeOrder(){
@@ -78,14 +79,16 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),actions=useRef(null),pendingAppend=useRef(false),pendingMove=useRef(null),focusedPicker=useRef(null);
   const dragRef=useRef(null),dropMotion=useRef(null),suppressClick=useRef(0),[drag,setDrag]=useState(null);
   const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
-  const [savedAutoUpgrade,saveAutoUpgradeEnabled]=useAutoUpgradeEnabled();
+  const [savedSettings,saveSettings]=useUpgradeSettings();
   const [order,onChange]=useState(()=>normalizeUpgradePlan(savedOrder));
-  const [autoUpgradeEnabled,setDraftAutoUpgrade]=useState(savedAutoUpgrade);
-  const initial=useRef({order:JSON.stringify(order),enabled:savedAutoUpgrade});
+  const [settings,setDraftSettings]=useState(savedSettings);
+  const [tab,setTab]=useState(savedSettings.mode==='ai'?'ai':'order');
+  const initial=useRef({order:JSON.stringify(order),settings:savedSettings});
+  const copy=aiUpgradeCopy(locale,settings.mode);
   const [discardOpen,setDiscardOpen]=useState(false);
   const discardFocus=useRef(null),returnFromConfirm=useRef(null),backdropDown=useRef(false);
   const orderChanged=JSON.stringify(normalizeUpgradePlan(order))!==initial.current.order;
-  const modeChanged=autoUpgradeEnabled!==initial.current.enabled;
+  const modeChanged=settings.mode!==initial.current.settings.mode||settings.profile!==initial.current.settings.profile;
   const dirty=orderChanged||modeChanged;
   const [applyLabel,cancelLabel,discardTitle,discardBody,keepLabel,discardLabel]=EDIT_COPY[locale]??EDIT_COPY.en;
   const cancel=()=>{
@@ -97,7 +100,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   };
   const apply=()=>{
     if(orderChanged)saveOrder(order);
-    if(modeChanged)saveAutoUpgradeEnabled(autoUpgradeEnabled);
+    if(modeChanged)saveSettings(settings);
     closeRef.current();
   };
   useLayoutEffect(()=>{
@@ -359,7 +362,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     pendingMove.current={index:index+direction,restoreFocus:true};
     onChange(next);
   };
-  return <dialog className="v20-modal sr61-order sr62-order sr68-order sr72-order" data-auto-on={autoUpgradeEnabled} ref={panel} aria-labelledby={title}
+  return <dialog className="v20-modal sr61-order sr62-order sr68-order sr72-order" data-auto-on={settings.mode==='plan'} data-ai-tab={tab} ref={panel} aria-labelledby={title}
       onPointerDownCapture={event=>{suppressClick.current=0;backdropDown.current=onBackdrop(event);}}
       onClickCapture={event=>{
         if(event.detail>0&&performance.now()<suppressClick.current){
@@ -369,11 +372,16 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
         backdropDown.current=false;
       }}
       onCancel={event=>{event.preventDefault();if(dragRef.current)dragRef.current.finish(false);else if(picker)closePicker();else cancel();}}>
-    <h2 id={title} inert={discardOpen||undefined}>강화 순서 설정</h2>
-    <button type="button" className="sr69-auto-upgrade-mode" aria-label="자동 강화" aria-pressed={autoUpgradeEnabled} inert={discardOpen||undefined}
-      onClick={()=>setDraftAutoUpgrade(!autoUpgradeEnabled)}><span>자동 강화</span> <strong>{autoUpgradeEnabled?'ON':'OFF'}</strong></button>
-    <p className="sr72-order-intro" inert={discardOpen||undefined}>설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
-    <div className="sr72-order-scroll" ref={scroller} inert={discardOpen||undefined}>
+    <h2 id={title} inert={discardOpen||undefined}>{copy.settings}</h2>
+    <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+copy.status} data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
+      onClick={()=>{const mode=nextUpgradeMode(settings.mode);closePicker(false);setDraftSettings({...settings,mode});setTab(mode==='ai'?'ai':'order');}}><span>{copy.modeLabel}</span> <strong>{copy.status}</strong></button>
+    <div className="sr92-upgrade-tabs" role="group" aria-label={copy.settings} inert={discardOpen||undefined}>
+      <button type="button" aria-pressed={tab==='order'} onClick={()=>{closePicker(false);setTab('order');}}>{copy.order}</button>
+      <button type="button" aria-pressed={tab==='ai'} onClick={()=>{closePicker(false);setTab('ai');}}>{copy.styles}</button>
+    </div>
+    <div className="sr72-order-scroll" key={tab} ref={scroller} inert={discardOpen||undefined}>
+      {tab==='ai'?<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{AI_PROFILES.map((profile,i)=><button key={profile} type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings({...settings,profile})}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small></button>)}</div>:<>
+      <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
       <ol role="list">{order.map((step,index)=>{
         const selecting=kind=>picker?.index===index&&picker.kind===kind;
         const enabled=step.enabled!==false;
@@ -403,14 +411,15 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
         </li>;
       })}</ol>
       {order.some(step=>step.enabled!==false&&exceedsLimit(step))&&<p id={warning} className="sr68-limit-note">현재 상한 초과: 전투에서 건너뜁니다.</p>}
+      </>}
     </div>
-    {picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
+    {tab==='order'&&picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
       aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}
       style={pickerPosition??{visibility:'hidden'}}>
       {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):[ALL_UPGRADES,...DEFAULT_UPGRADE_ORDER]).map(item=>footerLabel(item,picker.index))}
     </div>}
     <div className="sr62-order-actions" ref={actions} inert={discardOpen||undefined}>
-      <button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>
+      {tab==='order'&&<button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>}
       <button type="button" autoFocus onClick={cancel}>{cancelLabel}</button>
       <button type="button" className="sr88-order-apply" onClick={apply}>{applyLabel}</button>
     </div>

@@ -4,10 +4,12 @@ import useAndroidBack from '../../useAndroidBack.js';
 import {nativeAndroidApp, watchAppBackground} from '../../androidLifecycle.js';
 import './BattleHudV72.css';
 import './BattleCompactV89.css';
-import UpgradeOrderV62,{useUpgradeOrder,useAutoUpgradeEnabled} from './UpgradeOrderV62.jsx';
+import UpgradeOrderV62,{useUpgradeOrder,useUpgradeSettings} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference,readBossPriorityPreference,writeBossPriorityPreference} from './core/bossAutoPreferenceV67.js';
 import {upgradePlanDecision} from './core/upgradeOrderV61.js';
 import {startAutoUpgradeClock} from './core/autoUpgradeClockV80.js';
+import {decideAiUpgrade,freshAiUpgradeObservation,nextUpgradeMode,observeAiUpgradeBattle} from './core/autoUpgradeV92.js';
+import {aiUpgradeCopy,aiReason} from './aiUpgradeCopyV92.js';
 import {DungeonIdentityV51,DungeonCombatHudV64,DungeonOutcomeV51} from '../../DungeonThemeV51.jsx';
 import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
@@ -44,7 +46,7 @@ const AUTO_BOSS_GUIDE = '잘하셨습니다! 두 번째 보스를 소환했습�
 
 const INTRO='슈퍼 러시는 본체를 지키는 디펜스 게임입니다. 적을 처치해 본체를 강화하세요. 보스 7마리를 모두 잡으면 스테이지를 클리어합니다.';
 const AUTO_SUMMON_INTRO='보스 자동 소환을 켜면 보스가 없을 때 다음 보스를 자동으로 부릅니다. 메인 메뉴에서도 전투 전에 켜거나 끌 수 있습니다.';
-const AUTO_UPGRADE_INTRO='상단에서 자동 강화를 켜고, 옆의 설정에서 강화 순서를 정할 수 있습니다.';
+const AUTO_UPGRADE_INTRO='상단 강화 버튼을 눌러 수동, 내 순서, AI 강화를 바꿀 수 있습니다. 옆 설정에서는 강화 순서나 AI 성향을 고릅니다.';
 const BUY_WAIT='적을 처치해 전투 골드를 모으세요. 골드가 모이면 하단의 강화 버튼을 눌러 보세요.';
 const ONBOARDING=[
  '화면을 누른 채 움직이면 원하는 방향으로 수동 조준할 수 있습니다.',
@@ -110,7 +112,13 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const [upgradeOrderOpen,setUpgradeOrderOpen]=useState(false);
   const [upgradeOrder,saveUpgradeOrder]=useUpgradeOrder();
   const manualShop=availableShop(shop); // The automatic plan controls execution, never HUD placement.
-  const [autoUpgradeOn,setAutoUpgradeOn]=useAutoUpgradeEnabled();
+  const [upgradeSettings,saveUpgradeSettings]=useUpgradeSettings();
+  const autoUpgradeOn=upgradeSettings.mode!=='manual';
+  const aiMode=upgradeSettings.mode==='ai';
+  const upgradeCopy=aiUpgradeCopy(locale,upgradeSettings.mode);
+  const aiObservation=useRef(null),aiNoticeAt=useRef(-Infinity),aiNoticeTimer=useRef(null);
+  const [aiNotice,setAiNotice]=useState('');
+  useEffect(()=>()=>clearTimeout(aiNoticeTimer.current),[]);
   const autoTick=useRef(null),autoClock=useRef({lastAttempt:null});
   const upgradeHold=useRef(null),suppressHoldClick=useRef(false);
   const [restartOpen,setRestartOpen]=useState(false),[restartBusy,setRestartBusy]=useState(false),[restartError,setRestartError]=useState('');
@@ -488,9 +496,28 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     !guideReading.current&&!guideAction.current&&(!guided||guideSkipped.current)&&!document.hidden);
   autoTick.current=engine=>{
     if(!autoUpgradeOn||!canAutoUpgrade(engine))return;
+    if(aiMode){
+      if(aiObservation.current?.engine!==engine||aiObservation.current?.profile!==upgradeSettings.profile){
+        aiObservation.current={engine,profile:upgradeSettings.profile,data:freshAiUpgradeObservation()};
+        aiNoticeAt.current=-Infinity;
+      }
+      const signal=observeAiUpgradeBattle(engine,aiObservation.current.data,upgradeSettings.profile);
+      const decision=decideAiUpgrade({shop:engine.getShop(),gold:engine.gold,profile:upgradeSettings.profile,signal});
+      if(decision.item&&engine.buyUpgrade(decision.item.id)){
+        const note=aiReason(locale,decision.reason);
+        if(note&&signal.time-aiNoticeAt.current>=7){
+          aiNoticeAt.current=signal.time;setAiNotice(note);clearTimeout(aiNoticeTimer.current);
+          aiNoticeTimer.current=setTimeout(()=>setAiNotice(''),2550);
+        }
+      }
+      return;
+    }
     const decision=upgradePlanDecision(upgradeOrder,engine.getShop(),engine.gold);
     if(decision.kind==='buy')engine.buyUpgrade(decision.item.id);
   };
+  useEffect(()=>{
+    if(!aiMode){aiObservation.current=null;clearTimeout(aiNoticeTimer.current);setAiNotice('');}
+  },[aiMode]);
   // Keep the HUD at its existing update rate; high battle speed only advances auto purchases.
   useEffect(()=>{
     if(!started||!autoUpgradeOn)return;
@@ -613,13 +640,15 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
           {started&&trialProgress&&<DungeonCombatHudV64 progress={trialProgress} armor={trialArmor} locale={locale}/>}
           <div className="tower-vitals"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width:`${Math.max(0,Math.min(100,hp/maxHp*100))}%`}}/><span className="v52-hp-value">♥ {hp}/{maxHp} <small>+{(engineRef.current?.healRate||0).toLocaleString(locale,{maximumFractionDigits:1})}/s</small></span></div><div className="tower-speed" role="group" aria-label="게임 배속"><button className="sr32-pause-compact" type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button><div className="sr32-speed-cycle" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined}><strong>×{speed}</strong><span className="sr32-speed-dots sr59-speed-buttons">{[.5,1,2,3,4,5].map(n=><button key={n} type="button" className="sr59-speed-button" data-speed={n} data-current={n===speed} data-locked={!(life.speeds||[.5,1,2]).includes(n)} aria-label={'×'+n} aria-pressed={n===speed} disabled={!started||gameOver||manualPause||fleetGuide||menuOpen||Boolean(rewardOptions||exitOpen||detailOpen)} onClick={()=>changeSpeed(n)}>{n}</button>)}</span></div></div></div>
-          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${!trialId?'minmax(0,1fr) ':''}minmax(0,1.65fr)${guideVisible('buff')?' minmax(0,1fr)':''}`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(!trialId&&guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}><span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{!trialId&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}><span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-auto-on={autoUpgradeOn} role="group" aria-label="자동 강화">
-  <button type="button" className="sr72-auto-upgrade-toggle" aria-label="자동 강화" aria-pressed={autoUpgradeOn} disabled={upgradeControlsUnavailable} onClick={()=>setAutoUpgradeOn(!autoUpgradeOn)}><span>자동 강화</span><b>{autoUpgradeOn?'ON':'OFF'}</b></button>
-  <button type="button" className="sr72-auto-upgrade-settings" aria-label="강화 순서 설정" disabled={upgradeControlsUnavailable} onClick={openBattleUpgradeOrder}><span aria-hidden="true">⚙</span><small>순서 설정</small></button>
+          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${!trialId?'minmax(0,1fr) ':''}minmax(0,1.65fr)${guideVisible('buff')?' minmax(0,1fr)':''}`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(!trialId&&guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}><span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{!trialId&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}><span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-auto-on={autoUpgradeOn} data-upgrade-mode={upgradeSettings.mode} role="group" aria-label={upgradeCopy.settings}>
+  <button type="button" className="sr72-auto-upgrade-toggle" aria-label={upgradeCopy.modeLabel+' · '+upgradeCopy.status} aria-pressed={autoUpgradeOn} disabled={upgradeControlsUnavailable}
+    onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{upgradeCopy.modeLabel}</span><b>{upgradeCopy.status}</b></button>
+  <button type="button" className="sr72-auto-upgrade-settings" aria-label={upgradeCopy.settings} disabled={upgradeControlsUnavailable} onClick={openBattleUpgradeOrder}><span aria-hidden="true">⚙</span><small>{aiMode?upgradeCopy.styles:(locale==='ko'?'순서 설정':upgradeCopy.order)}</small></button>
 </div>{guideVisible('buff')&&<button type="button" className="v51-buff-toggle v52-stats-toggle v56-hud-cell" data-onboarding-focus={tutorial===ONBOARDING[5]||undefined} data-boss-guide={guided&&!guideSkipped.current&&(guideAction.current==='stats'||(guideReading.current&&tutorial.includes("전투 통계")))?"true":undefined} onClick={openStats} disabled={!started||!!(fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen||manualPause)} aria-label="전투 통계"><span>전투 통계</span></button>}</div>}
 
         </header>
         <div ref={arenaRef} className="tower-arena">
+          {aiNotice&&aiMode&&!manualPause&&!menuOpen&&!gameOver&&<div className="sr92-ai-note" role="status">{aiNotice}</div>}
           {threatNotice&&!gameOver&&<><span className="sr90-threat-tint" aria-hidden="true"/><div className="sr90-threat-warning" role="status">{finalThreatWarning(locale,threatNotice.level,threatNotice.purpleAlive)}</div></>}
           {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" style={{position:'absolute',bottom:8,right:8,zIndex:guideReading.current?9001:12,padding:'7px 10px',border:'1px solid #8194ad',borderRadius:8,background:'#182638',color:'#fff',fontSize:12}} onClick={()=>{const reading=guideReading.current;guideSkipped.current=true;guideReading.current=false;introUntil.current=0;introStage.current=0;finishGuide();clearTimeout(tutorialTimer.current);tutorialTimer.current=null;tutorialQueue.current=[];tutorialCurrent.current='';setTutorial('');setGuideEnded(true);try{localStorage.setItem('super-rush-v30-guide-'+stageNumber,'1');}catch{}const e=engineRef.current;if(reading&&e&&!e.state.gameOver&&!e.rewardOptions&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen){e.planning=false;e.resume();}}}>튜토리얼 종료</button>}{started&&tutorial&&<div className="v42-tutorial sr60-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation',fontSize:17,fontWeight:800,lineHeight:1.5,background:'#07111dee',whiteSpace:'pre-line',wordBreak:'keep-all',overflowWrap:'break-word',textWrap:'pretty',maxHeight:'none',overflow:'visible'}}><div className="sr60-tutorial-body">{(()=>{const message=tutorial;if(locale!=='ko')return message;const lines=message.replace(/([.!?])\s+/g,'$1\n').replace('다음 목표: ','다음 목표:\n');const keywords=/(잘하셨습니다!|화면을 누른 채 움직여|화면을 누른 채 움직이면|수동으로 조준|자동으로 적을 공격|골드를 모아|‘보스 우선’ 버튼|보스 우선 공격|즉시 소환 버튼|하단 강화 버튼|강화 한 번|모듈 획득|최대 3개|체력과 제한 시간|공격 1회마다 보호막 1 감소|보호막을 없애야|전투 통계|골드를 얻습니다)/g;return lines.split(keywords).map((part,i)=>i%2?<span key={i} style={{color:'#ffdf82',fontWeight:800}}>{part}</span>:part);})()}</div>{guideReading.current&&<span className="sr60-tutorial-next">화면 어디든 터치하여 계속</span>}</div>}
           {false&&started&&guideAction.current==='summon'&&<div role="button" aria-label="화면 아무 곳이나 터치하여 즉시 소환하고 계속하기" onClick={quickBoss} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation'}}/>}{started&&lockToast&&<div className="v37-lock-toast" role="status">{lockToast}</div>}

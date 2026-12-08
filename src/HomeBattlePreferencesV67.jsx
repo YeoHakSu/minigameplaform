@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {localized} from './i18n.jsx';
-import UpgradeOrderV62,{useAutoUpgradeEnabled,useUpgradeOrder} from './games/star-breaker/UpgradeOrderV62.jsx';
+import {nextUpgradeMode} from './games/star-breaker/core/autoUpgradeV92.js';
+import {aiUpgradeCopy} from './games/star-breaker/aiUpgradeCopyV92.js';
+import UpgradeOrderV62,{useUpgradeSettings,useUpgradeOrder} from './games/star-breaker/UpgradeOrderV62.jsx';
 import {
   BOSS_AUTO_PREFERENCE_KEY,BOSS_PRIORITY_PREFERENCE_KEY,
   readBossAutoPreference,writeBossAutoPreference,
@@ -12,19 +14,14 @@ const targetingCopy={
   es:'Priorizar jefes',fr:'Cibler les boss',de:'Bosse zuerst',pt:'Priorizar chefes',
 };
 
-const upgradeCopy={
-  ko:'자동 강화',en:'Auto-upgrade',ja:'自動強化','zh-CN':'自动强化',es:'Mejora auto.',
-  fr:'Amélior. auto',de:'Auto-Upgrade',pt:'Melhoria auto.',
-};
-
 function HomeBattlePreferences({maxLevel=10,locale,disabled=false,children}){
   const [bossAuto,setBossAuto]=useState(()=>readBossAutoPreference());
   const [bossPriority,setBossPriority]=useState(()=>readBossPriorityPreference()??false);
   const [order,saveOrder]=useUpgradeOrder();
-  const [autoUpgradeEnabled,setAutoUpgradeEnabled]=useAutoUpgradeEnabled();
+  const [upgradeSettings,saveUpgradeSettings]=useUpgradeSettings();
   const [orderOpen,setOrderOpen]=useState(false);
   const targeting=targetingCopy[locale]??targetingCopy.en;
-  const autoUpgradeLabel=upgradeCopy[locale]??upgradeCopy.en;
+  const copy=aiUpgradeCopy(locale,upgradeSettings.mode);
 
   useEffect(()=>{
     const onStorage=event=>{
@@ -47,10 +44,10 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,children}){
     <button type="button" className="sr67-home-upgrade-order"
       aria-haspopup="dialog" aria-expanded={orderOpen} disabled={disabled} onClick={()=>setOrderOpen(true)}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2" fill="#182a40"/><circle cx="15" cy="12" r="2" fill="#182a40"/><circle cx="10" cy="18" r="2" fill="#182a40"/></svg>
-      <span>강화 순서 설정</span>
+      <span>{copy.settings}</span>
     </button>
-      <button type="button" className="sr84-home-auto-upgrade" aria-label={autoUpgradeLabel} aria-pressed={autoUpgradeEnabled} disabled={disabled}
-        onClick={()=>setAutoUpgradeEnabled(!autoUpgradeEnabled)}><span>{autoUpgradeLabel}</span><b>{autoUpgradeEnabled?'ON':'OFF'}</b></button>
+      <button type="button" className="sr84-home-auto-upgrade" aria-label={copy.modeLabel+' · '+copy.status} aria-pressed={upgradeSettings.mode!=='manual'} data-upgrade-mode={upgradeSettings.mode} disabled={disabled}
+        onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{copy.modeLabel}</span><b>{copy.status}</b></button>
     </div>
     {orderOpen&&<UpgradeOrderV62 order={order} onChange={saveOrder} onClose={()=>setOrderOpen(false)} maxLevel={maxLevel} locale={locale}/>}
   </div>;
