@@ -4,7 +4,7 @@ import {
  normalizeGrowth, drawRingLayouts, equipSlotLayout, setRingLayoutLock, reinforceSlot, upgradeFollowerSlot, isSlotMaterial, slotUpgradeQuote, promoteSlotDraw, exchangeSlotShards, dungeonInfo, rewardDungeon
 } from '../src/games/star-breaker/core/growthV31.js';
 import {
- SHARED_SLOT_MAX_STOCK, GACHA_COST, getSlotLayout, slotCoverage, ringSlotLevel, slotCopyLocked, slotDrawStatus, slotMaterialXp, slotEnhanceCost
+ SHARED_SLOT_MAX_STOCK, GACHA_COST, getSlotLayout, slotCoverage, ringSlotLevel, slotCopyLocked, slotDrawStatus, slotDrawOdds, rollSlotLayout, slotMaterialXp, slotEnhanceCost
 } from '../src/games/star-breaker/core/slotLayouts.js';
 
 const now=Date.UTC(2026,11,8,12), save=p=>normalizeGrowth(p,now);
@@ -46,32 +46,77 @@ test('equipping inventory is shared but an individual locked or unlocked copy ca
  assert.equal(bad.ringLayouts[1],null);
 });
 
-test('draw gates 100,250,500 require manual promotion; each unlocked grade stays eligible',()=>{
- let p=save({...save(),slotShards:900*GACHA_COST});
+test('V97 draws build Lv1–20 and require manual promotion, preserving unlocked grades',()=>{
+ let p=save({...save(),slotShards:1600*GACHA_COST});
  assert.equal(slotDrawStatus(p).drawLevel,1);
- assert.equal(slotDrawStatus(p).drawXpTarget,20);
- assert.equal(slotDrawStatus(p).promotionTarget,100);
+ assert.equal(slotDrawStatus(p).drawXpTarget,6);
+ assert.equal(slotDrawStatus(p).maxCoverage,4);
  assert.deepEqual(promoteSlotDraw(p,now),p);
- for(const [tier,gate,highest] of [[0,100,6],[1,250,8],[2,500,10]]){
+ for(const [tier,gate,initial,highest,unlocksAt] of [[0,100,4,8,22],[1,250,8,10,53],[2,500,10,12,106]]){
+  assert.equal(slotDrawStatus(p).promotionTarget,gate);
   for(let j=0;j<gate;j+=50){
    const draw=drawRingLayouts(p,50,()=>.999999,now);
    assert.equal(draw.ids.length,50);
-   for(const id of draw.ids)assert.equal(slotCoverage(getSlotLayout(id)),highest);
+   for(const id of draw.ids)assert.equal(slotCoverage(getSlotLayout(id)),j>=unlocksAt?highest:initial);
    p=draw.growth;
    assert.equal(slotDrawStatus(p).drawTier,tier);
    assert.equal(slotDrawStatus(p).canPromote,j+50>=gate);
   }
-  assert.equal(slotDrawStatus(p).drawLevel,5);
+  assert.equal(slotDrawStatus(p).drawLevel,20);
   const previous=p.slotShards;p=promoteSlotDraw(p,now);
   assert.equal(p.slotShards,previous);assert.equal(slotDrawStatus(p).drawTier,tier+1);
  }
  assert.equal(slotDrawStatus(p).totalDraws,850);assert.equal(slotDrawStatus(p).finalTier,true);
+ assert.equal(slotDrawStatus(p).drawLevel,1);
  assert.deepEqual(promoteSlotDraw(p,now),p);
  const high=drawRingLayouts(p,1,()=>.999999,now,1);
  assert.equal(slotCoverage(getSlotLayout(high.ids[0])),12);
  assert.equal(slotDrawStatus(high.growth).totalDraws,851);
- assert.equal(high.growth.slotShards,49*GACHA_COST);
- assert.equal(slotCoverage(getSlotLayout(drawRingLayouts(high.growth,1,()=>0,now).ids[0])),4);
+ assert.equal(high.growth.slotShards,749*GACHA_COST);
+ for(let i=0;i<10;i++)p=drawRingLayouts(p,50,()=>0,now).growth;
+ assert.equal(slotDrawStatus(p).drawLevel,20);
+ assert.equal(slotDrawStatus(p).totalDraws,1350);
+ assert.deepEqual(promoteSlotDraw(p,now),p);
+});
+
+test('V97 advertised odds match the rolls and precise level/grade unlock boundaries',()=>{
+ const state=(tier,draws)=>save({...save(),slotDrawV96:{schema:97,tier,draws,totalDraws:draws}});
+ for(const [tier,draws,expected] of [[0,0,4],[0,10,4],[0,11,6],[0,21,6],[0,22,8],[1,52,8],[1,53,10],[2,105,10],[2,106,12],[3,0,12]]){
+  const p=state(tier,draws),rows=slotDrawOdds(p);
+  assert.equal(slotDrawStatus(p).maxCoverage,expected);
+  assert.deepEqual(rows.map(({grade,unlockTier,unlockLevel})=>[grade,unlockTier,unlockLevel]),[[4,0,1],[6,0,3],[8,0,5],[10,1,5],[12,2,5]]);
+  assert.equal(rows.flatMap(({outcomes})=>outcomes).length,20);
+  let offset=0;
+  for(const row of rows){
+   assert.equal(row.unlocked,row.grade<=expected);
+   assert.ok(Math.abs(row.outcomes.reduce((sum,item)=>sum+item.probability,0)-row.probability)<1e-12);
+   for(const {id,probability,conditionalProbability} of row.outcomes){
+    if(row.unlocked){
+     assert.equal(rollSlotLayout(()=>offset+probability/2,p),id);
+     assert.ok(Math.abs(probability/row.probability-conditionalProbability)<1e-12);
+    }else assert.deepEqual([probability,conditionalProbability],[0,0]);
+    offset+=probability;
+   }
+  }
+  assert.ok(Math.abs(offset-1)<1e-12);
+ }
+ const cap=slotDrawOdds(state(3,0));
+ assert.ok(Math.abs(cap[4].probability-2.5/99.5)<1e-12);
+});
+
+test('V96 progression migration retains previously unlocked grades, draws, stock and levels',()=>{
+ for(const [tier,coverage] of [[0,6],[1,8],[2,10],[3,12]]){
+  const p=save({...save(),slotInventory:{starter:2},slotLevels:{'starter:0':4},slotDrawV96:{tier,draws:2,totalDraws:900}});
+  const status=slotDrawStatus(p);
+  assert.equal(status.maxCoverage,coverage);
+  assert.equal(status.totalDraws,900);
+  assert.equal(status.tierDraws,tier===3?500:2);
+  assert.equal(p.slotInventory.starter,2);assert.equal(p.slotLevels['starter:0'],4);
+  assert.deepEqual(save(JSON.parse(JSON.stringify(p))),p);
+ }
+ const ready=save({...save(),slotDrawV96:{tier:2,draws:500,totalDraws:850}});
+ assert.equal(slotDrawStatus(ready).canPromote,true);
+ assert.equal(slotDrawStatus(promoteSlotDraw(ready,now)).maxCoverage,12);
 });
 
 test('reinforcement consumes only selected spare slots across grades and retains fractional progress',()=>{

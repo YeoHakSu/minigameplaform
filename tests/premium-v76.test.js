@@ -39,3 +39,11 @@ test('a changed job, higher quote, insufficient balance, and natural finish cann
  assert.equal(labTechLevel(finished,'stat:damage'),14);
  assert.equal(starCrystalBalance(finished),500);
 });
+
+test('regular research never enters the instant-completion path even when given a valid test quote',()=>{
+ const running=scheduleLabResearch(normalizeCampaign({permanent:{damage:13}}),'stat:damage',now);
+ const approval=quote(running);
+ assert.equal(finishLabWithStarCrystals(running,approval,now),running);
+ assert.equal(labTechLevel(running,'stat:damage'),13);
+ assert.equal(starCrystalBalance(running),0);
+});

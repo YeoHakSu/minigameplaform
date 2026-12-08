@@ -380,7 +380,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       <button type="button" aria-pressed={tab==='ai'} onClick={()=>{closePicker(false);setTab('ai');}}>{copy.styles}</button>
     </div>
     <div className="sr72-order-scroll" key={tab} ref={scroller} inert={discardOpen||undefined}>
-      {tab==='ai'?<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{AI_PROFILES.map((profile,i)=><button key={profile} type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings({...settings,profile})}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small></button>)}</div>:<>
+      {tab==='ai'?<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{AI_PROFILES.map((profile,i)=><button key={profile} type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings({...settings,profile})}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small>{settings.profile===profile&&<span className="sr97-ai-selected" aria-hidden="true">✓</span>}</button>)}</div>:<>
       <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
       <ol role="list">{order.map((step,index)=>{
         const selecting=kind=>picker?.index===index&&picker.kind===kind;

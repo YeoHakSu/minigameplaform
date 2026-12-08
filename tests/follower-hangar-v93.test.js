@@ -5,9 +5,9 @@ import {SLOT_LAYOUTS,rollSlotLayout} from '../src/games/star-breaker/core/slotLa
 import {slotInventoryPage} from '../src/slotInventoryUiV85.js';
 import {followerSlotChoices,groupedFollowers,materialAllocation} from '../src/followerHangarV93.js';
 
-const stock=()=>normalizeGrowth({ringLayouts:['classic-in','classic-out'],followers:[
+const stock=(copies=170)=>normalizeGrowth({ringLayouts:['classic-in','classic-out'],followers:[
  {id:'equipped-1',type:'red'},{id:'equipped-2',type:'red'},{id:'vet-3',type:'red',xp:200,stars:1},
- {id:'blast',type:'orange'},...Array.from({length:170},(_,i)=>({id:'material-'+i,type:'red'}))],
+ {id:'blast',type:'orange'},...Array.from({length:copies},(_,i)=>({id:'material-'+i,type:'red'}))],
  equipped:['equipped-1','equipped-2','blast'],formation:['equipped-1','blast',null,'equipped-2',null,null]});
 
 test('five illustrated choices: same-area duplicate is marked and other area is independent',()=>{
@@ -25,14 +25,14 @@ test('five illustrated choices: same-area duplicate is marked and other area is 
 });
 
 test('materials are grouped and spend once across independent area progress with actual battle rank',()=>{
- let p=stock();
+ let p=stock(570);
  assert.equal(groupedFollowers(p).length,2);
- assert.equal(groupedFollowers(p)[0].quantity,173);
- assert.equal(materialAllocation(p,'red',0).available,170);
- p=investAreaFollowerMaterials(p,'red',0,60);
+ assert.equal(groupedFollowers(p)[0].quantity,573);
+ assert.equal(materialAllocation(p,'red',0).available,570);
+ p=investAreaFollowerMaterials(p,'red',0,460);
  p=investAreaFollowerMaterials(p,'red',1,70);
  assert.equal(materialAllocation(p,'red',0).available,40);
- assert.equal(areaFollowerUpgrade(p,'red',0).progress,60);
+ assert.equal(areaFollowerUpgrade(p,'red',0).progress,460);
  assert.equal(areaFollowerUpgrade(p,'red',1).progress,70);
  p=investAreaFollowerMaterials(p,'red',0,40);
  assert.deepEqual(areaFollowerUpgrade(p,'red',0),{rank:1,progress:0});
@@ -41,7 +41,7 @@ test('materials are grouped and spend once across independent area progress with
  assert.equal(areaFollowerUpgrade(p,'red',1).progress,70);
  assert.deepEqual(battleUnits(normalizeGrowth(JSON.parse(JSON.stringify(p)))).filter(u=>u.type==='red').map(u=>[u.slot,u.stars]),[[0,1],[3,0]]);
  assert.ok(p.followers.some(x=>x.id==='vet-3'&&x.stars===1));
- assert.equal(p.ascensionMaterialsUsed,170);
+ assert.equal(p.ascensionMaterialsUsed,570);
 });
 
 test('investment cannot consume the sole representative or existing ascended units',()=>{

@@ -1,6 +1,8 @@
+import './PressFeedbackV97.css';
+import {canChallengeDungeon} from './games/star-breaker/core/betaDungeonV97.js';
 import {useEquipmentDrawV78} from './useEquipmentDrawV78.js';
-import {BETA_TOOLS_ENABLED,patchBetaWallet,betaWallet,resetBetaDungeonAttempts} from './games/star-breaker/core/betaToolsV76.js';
-import {useMenuMusicV74} from './useMenuMusicV74.js';
+import {BETA_TOOLS_ENABLED,patchBetaWallet,betaWallet,resetBetaDungeonAttempts,createBetaCampaign} from './games/star-breaker/core/betaToolsV76.js';
+import {useMenuMusicV74, menuMusicScreenEnabled} from './useMenuMusicV74.js';
 import { Browser } from '@capacitor/browser';
 import {finishAndroidGoogleSignIn,startGoogleSignIn} from './googleAuthV75.js';
 import ArenaV72 from './ArenaV72.jsx';
@@ -8,7 +10,7 @@ import useAndroidBack from './useAndroidBack.js';
 import {dispatchAndroidBack, listenNative, nativeAndroidApp} from './androidLifecycle.js';
 import {takeBattleSupplies,applyTestWallet,TEST_WALLET,migrateCampaignV38,productionInfo,claimProduction} from './games/star-breaker/core/economyV36.js';
 import EntryV34 from './EntryV34.jsx';
-import {applyBattleProgress,dungeonAllowed} from './games/star-breaker/core/growthV31.js';
+import {applyBattleProgress} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
 import {STAGE_COUNT,unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
 import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch,resetBetaLabResearch} from './games/star-breaker/core/labV50.js';
@@ -44,7 +46,7 @@ export default function App() {
   const [languageOpen,setLanguageOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
-  useMenuMusicV74(Boolean(startupReady&&locale&&!firstBattlePending&&!activeGame&&!rankingsOpen),audio);
+  useMenuMusicV74(menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
   const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
   const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);if(!locale)setFirstBattlePending(true);setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
@@ -67,8 +69,7 @@ export default function App() {
     const current=betaRef.current;
     if(current){saveBeta({...current,campaign:update(current.campaign)});return;}
     const source=structuredClone(regularRef.current),campaign=normalizeCampaign(source.campaign);
-    const wallet=betaWallet(campaign);
-    const start={...campaign,betaV76:{crystals:wallet.crystals,startingGold:wallet.startingGold}};
+    const start=createBetaCampaign(campaign);
     saveBeta({...source,campaign:update(start)});
   };
   const confirmBetaResearch=(title,message,label,update)=>{
@@ -132,7 +133,7 @@ export default function App() {
       equipmentDraw.stop();
       if(!isBeta){void resetFromStart();return;}
       const blank=blankGameProfile();
-      const next={...blank,campaign:{...blank.campaign,betaV76:{crystals:0,startingGold:0}}};
+      const next={...blank,campaign:createBetaCampaign(blank.campaign)};
       saveBeta(next);setReturnToDungeons(false);setMenuResetVersion(v=>v+1);
     },'초기화');
   };
@@ -214,18 +215,18 @@ export default function App() {
   return <LocaleContext.Provider value={locale}>{localizeTree(
     <div className="app sr33-home">
       <main className="main sr32-home-main">
-        <CampaignV30Panel key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>changeTestCampaign(resetBetaDungeonAttempts):undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>{setSettingsInitialPage('main');setSettingsOpen(true);}} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>changeTestCampaign(resetBetaDungeonAttempts):undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>{setSettingsInitialPage('main');setSettingsOpen(true);}} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!canChallengeDungeon(profileRef.current.campaign,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         
       </main>
 
       {appExitOpen&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm"><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
       {settingsOpen&&!loginOpen&&<SettingsPanel initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}
-        beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,
+        beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,start:()=>changeTestCampaign(campaign=>campaign),
           maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),
           resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),
           apply:values=>changeTestCampaign(campaign=>patchBetaWallet(campaign,values))}:null}
-        home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V96 · 무료 플레이'}}
+        home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V97 · 무료 플레이'}}
         resetDisabled={!authReady} onReset={confirmFullGameReset} resetScope={betaProfile?"현재 테스트 중인 진행도만 초기화합니다.":"현재 저장된 게임 기록을 모두 초기화합니다."}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements profile={profile} ids={profile.achievements||[]} claimed={profile.achievementClaimed||[]} onClaim={claimAchievement} onClose={()=>setShowAchievements(false)}/>}

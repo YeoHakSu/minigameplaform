@@ -2,7 +2,7 @@ import React from 'react';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import {localized} from './i18n.jsx';
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
-import {dungeonRewardParts,dungeonRewardUsage} from './dungeonRewardV65.js';
+import {dungeonRewardParts} from './dungeonRewardV65.js';
 import './DailyDungeonsV50.css';
 
 const dungeonIcons=['crate','radar','fleet','fleetPick','chip'];
@@ -60,7 +60,6 @@ function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress
         <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward}/></div>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
     {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역 기본 슬롯 획득</strong>}
-    {won&&rewarded&&<small>{dungeonRewardUsage[info.kind]}</small>}
     {!won&&<>
       <p>{failureDetail||failureMessages[failure]||failureMessages.incomplete}</p>
       <strong>도전 횟수가 차감되지 않았습니다.</strong>

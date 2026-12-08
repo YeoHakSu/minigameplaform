@@ -1,0 +1,32 @@
+/* Native hit-test tint is replaced by the game's own short press feedback.
+   Do not apply a persistent style to controls that merely open a new screen. */
+:is(.sr33-home,.sr72-arena,.tower-screen) button,
+.sr72-order button{
+ -webkit-tap-highlight-color:transparent;
+}
+:is(.sr33-home,.sr72-arena,.tower-screen,.sr72-order) button:active:not(:disabled){
+ filter:brightness(.87);
+}
+:is(.sr33-home,.sr72-arena,.tower-screen,.sr72-order) button:focus:not(:focus-visible){
+ outline:none;
+}
+.tower-screen .v56-status-grid>.v52-stats-toggle:active:not(:disabled){
+ transform:none;filter:brightness(.86);
+}
+.tower-screen .v56-status-grid>.v52-stats-toggle:focus-visible{
+ outline:1px solid #8bc8ed;outline-offset:-2px;
+}
+.sr72-arena .sr72-arena-tabs button[aria-pressed=true],
+.sr72-arena button[data-arena-compare][aria-pressed=true]{
+ background:#224b6c;border-color:#9edbff;color:#f0fbff;
+ box-shadow:inset 0 -2px #84cfff91;
+}
+.sr72-order .sr92-ai-choices button{position:relative;padding-inline-end:33px}
+.sr72-order .sr92-ai-choices button[aria-pressed=true]{
+ background:#412d61;border-color:#d4b4ff;box-shadow:inset 3px 0 #bf94ef;
+}
+.sr72-order .sr97-ai-selected{
+ position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
+ background:#d0a9ff;color:#25143e;font:900 12px/1 system-ui,sans-serif;
+}

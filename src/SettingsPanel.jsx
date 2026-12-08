@@ -51,6 +51,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
         <button type="button" disabled={resetDisabled} onClick={onReset}>게임 초기화</button>
       </div>}
       {page==='beta'&&beta&&<>
+        {!beta.active&&beta.start&&<button type="button" className="sr93-settings-secondary" data-start-beta-session onClick={beta.start}>{b?'테스트 시작':'Start test session'}</button>}
         <BetaWalletV76 campaign={beta.campaign} locale={locale} onApply={beta.apply} onMaxResearch={beta.maxResearch} onResetResearch={beta.resetResearch}/>
         <small className="sr93-settings-note">{b?'테스트 값은 바로 적용되며 결제·랭킹에는 반영되지 않습니다.':'Test values apply here only and do not affect purchases or rankings.'}</small>
         {beta.active&&<button type="button" className="sr93-settings-secondary" onClick={beta.leave}>{b?'테스트 변경 되돌리기':'Undo test changes'}</button>}

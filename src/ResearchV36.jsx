@@ -170,13 +170,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const balance=starCrystalBalance(p);
   const betaWalletActive=BETA_TOOLS_ENABLED&&Boolean(p.betaV76);
   const canFinish=betaWalletActive&&Boolean(askConfirm)&&cost>0&&balance>=cost&&active?.level<=getLabTech(active?.id)?.cap;
-  const crystalName=locale==='ko'?'스타 크리스탈':'Star Crystals';
+  const crystalName=locale==='ko'?'테스트 크리스탈':'Test Crystals';
   const finish=()=>{
     if(!active||!canFinish)return;
     const approval={...active,cost};
     const body=locale==='ko'
-      ? `스타 크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
-      : `Use ${number(cost)} Star Crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
+      ? `테스트 크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
+      : `Use ${number(cost)} test crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
     askConfirm(locale==='ko'?'연구를 즉시 완료할까요?':'Finish research now?',body,
       ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale));
   };

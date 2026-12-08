@@ -179,7 +179,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
-    <div className="sr72-arena-actions"><button onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
+    <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
    </section>:
    <>{!practiceOnly&&<nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>}
    <section className="sr72-arena-body">

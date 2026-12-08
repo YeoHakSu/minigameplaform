@@ -3,10 +3,10 @@ import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
   DUNGEONS,DUNGEON_DAILY_LIMIT,dungeonId,dungeonInfo,
-  dungeonTierOptions,dungeonAllowed,rewardDungeon,SLOT2_DUNGEON_TIER,
+  dungeonTierOptions,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem,DungeonRewardList} from './DungeonThemeV51.jsx';
-import {dungeonRewardUsage} from './dungeonRewardV65.js';
+import {betaDungeonsOpen,canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,rewardCampaignDungeon} from './games/star-breaker/core/betaDungeonV97.js';
 import {combatDungeonMission} from './games/star-breaker/core/dungeonCombatV64.js';
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 
@@ -28,21 +28,22 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   const [selectedStage,setSelectedStage]=useState(null);
   const [notice,setNotice]=useState(null);
   const dungeon=DUNGEONS[index];
-  const {highest,cleared,remain}=dungeonTierOptions(value.growth,index,now);
-  const tier=Math.min(highest,selectedStage??highest);
+  const {highest,max,remain}=dungeonPickerV97(value,index,now);
+  const beta=betaDungeonsOpen(value);
+  const tier=Math.min(max,selectedStage??highest);
   const info=dungeonInfo(dungeonId(tier,index));
   function moveTier(delta){
-    const next=Math.max(1,Math.min(highest,tier+delta));
+    const next=Math.max(1,Math.min(max,tier+delta));
     if(next!==tier){setSelectedStage(next===highest?null:next);setNotice(null);}
   }
   const mission=combatDungeonMission(info);
-  const unlocking=info.kind===2&&!value.growth.slotOuterUnlocked;
-  const allowed=!disabled&&dungeonAllowed(value.growth,info.id,now);
-  const canSweep=allowed&&dungeonAllowed(value.growth,info.id,now,true);
+  const cleared=dungeonClearRecorded(value,info.id,now);
+  const allowed=!disabled&&canChallengeDungeon(value,info.id,now);
+  const canSweep=allowed&&canChallengeDungeon(value,info.id,now,true);
   function sweep(){
     if(!canSweep||remain<1)return;
-    const r=rewardDungeon(value.growth,info.id,sweepId(),now,true);
-    if(r.awarded)onChange(applyDungeonResearchCredit({...value,growth:r.growth},now));
+    const r=rewardCampaignDungeon(value,info.id,sweepId(),now,true);
+    if(r.awarded)onChange(applyDungeonResearchCredit({...value,growth:r.growth,...r.betaV76&&{betaV76:r.betaV76}},now));
     setNotice({id:info.id,count:r.awarded?1:0,actual:r.reward});
   }
   const clearedSweeps=notice?.id===info.id?notice:null;
@@ -51,13 +52,13 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <div className="sr51-dungeon-card-name"><DungeonEmblem kind={dungeon.legacyKind} size={33}/><strong id="sr66-dungeon-title">{dungeon.name}</strong></div>
         <div className="sr76-dungeon-count"><b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
           {onBetaDungeonReset&&<button className="sr76-dungeon-reset" type="button" disabled={disabled}
-             onClick={()=>askConfirm?.('베타 도전권 초기화','별도 베타 저장에서만 던전 5곳의 도전권을 각각 2회로 되돌립니다. 일반 저장과 기존 클리어 기록은 변경되지 않습니다.',onBetaDungeonReset,'2회로 초기화')}>베타 도전권 초기화</button>}
+             onClick={()=>askConfirm?.('베타 도전권 초기화','이 테스트에서 던전 5곳의 도전권을 각각 2회로 되돌립니다. 일반 저장과 기존 클리어 기록은 변경되지 않습니다.',onBetaDungeonReset,'2회로 초기화')}>베타 도전권 초기화</button>}
         </div>
       </header>
       <div className="sr66-dungeon-tier-picker">
         <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)} disabled={tier<=1}><span aria-hidden="true">‹</span></button>
-        <div role="status" aria-atomic="true"><b data-dungeon-stage-number><span className="sr96-visually-hidden">{(namesOfTiers[locale]??namesOfTiers.en).replace('{n}',tier)}</span><span aria-hidden="true">{tier}</span></b><small>{tier<=cleared?'클리어 단계':'최고 도전 단계'}</small></div>
-        <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=highest}><span aria-hidden="true">›</span></button>
+        <div role="status" aria-atomic="true"><b data-dungeon-stage-number><span className="sr96-visually-hidden">{(namesOfTiers[locale]??namesOfTiers.en).replace('{n}',tier)}</span>{beta?<select aria-label={locale==='ko'?'던전 단계 선택':'Select dungeon tier'} className="sr97-dungeon-tier-select" value={tier} onChange={e=>{setSelectedStage(Number(e.target.value));setNotice(null);}}>{Array.from({length:max},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>:<span aria-hidden="true">{tier}</span>}</b><small>{cleared?'클리어 단계':beta?(locale==='ko'?'테스트 도전 단계':'Test challenge'):'최고 도전 단계'}</small></div>
+        <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=max}><span aria-hidden="true">›</span></button>
       </div>
       <div className="sr50-dungeon-tier sr66-dungeon-reward-box">
         <DungeonRewardList info={info} className="sr65-dungeon-preview"/>
@@ -67,11 +68,9 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <button type="button" className="sr85-dungeon-sweep" onClick={sweep} disabled={!canSweep}>소탕</button>
         <button type="button" className="sr77-dungeon-start" onClick={()=>onTrial(info.id)} disabled={!allowed}>도전 시작</button>
       </div>
-      <div className="sr56-dungeon-notice" role="status">
-        {clearedSweeps?
-          (clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>):
-          <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역과 기본 슬롯 해금':dungeonRewardUsage[info.kind]}</small>}
-      </div>
+      {clearedSweeps&&<div className="sr56-dungeon-notice" role="status">
+        {clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>}
+      </div>}
   </article>;
 }
 const DailyDungeonDetail=localized(DungeonDetail);
@@ -96,10 +95,9 @@ function DailyDungeons(props){
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
           <small className="sr66-dungeon-row-condition">{dungeonCombatText(mission.mode,props.locale,{goal:mission.goal})}</small>
-          <small className="sr66-dungeon-row-reward">{d.legacyKind===2?ui(props.locale,3):d.reward}</small>
+          <small className="sr66-dungeon-row-reward">{d.legacyKind===2?ui(props.locale,3):d.legacyKind===4?'전투 시작 골드':d.reward}</small>
         </span>
         <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
-        <span className="sr66-dungeon-open">{ui(props.locale,0)}</span>
       </button>;
     })}
   </div>

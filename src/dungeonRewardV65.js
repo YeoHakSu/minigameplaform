@@ -15,9 +15,10 @@ export function dungeonRewardParts(info,count=1,actual=null){
     const source=actual??info;
     add('부하 슬롯 조각',(source.slot1Amount||0)+(source.slot2Amount||0));
   }else{
+    const label=info.kind===4?'전투 시작 골드':info.reward;
     if(info.kind===4&&count>1&&actual?.amount>0){
-      items.push({label:info.reward,amount:Math.floor(actual.amount/count),repeat:count});
-    }else add(info.reward,actual?actual.amount:info.amount,info.kind===1?'s':'');
+      items.push({label,amount:Math.floor(actual.amount/count),repeat:count});
+    }else add(label,actual?actual.amount:info.amount,info.kind===1?'s':'');
   }
   add('골드',actual?actual.bonusCoins:info.bonusCoins);
   return items;

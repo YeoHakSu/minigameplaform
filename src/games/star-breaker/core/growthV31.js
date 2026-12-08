@@ -207,15 +207,18 @@ export const CAPTURE_LEVELS=[1,11,31,61];
 export const SHAPES=['triangle','square','pentagon','hexagon'],SHAPE_LABELS=['삼각형','사각형','오각형','육각형'];
 const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n));
 export const SHOP_PRICE=300,TIME_INTERVAL=1800000,TIME_REWARD=10,TIME_CAP=48,SHARD_COST=10;
-export const MAX_FOLLOWER_RANK=2;
+export const MAX_FOLLOWER_RANK=3;
+const LEGACY_MAX_FOLLOWER_RANK=2;
 // Previous promotions remain stored and retain their original combat effect.
-export const followerRank=stars=>cap(stars,MAX_FOLLOWER_RANK);
+export const followerRank=stars=>cap(stars,LEGACY_MAX_FOLLOWER_RANK);
 export const ascensionCost=stars=>100*(cap(stars,1000)+1);
-export const AREA_FOLLOWER_UPGRADE_COST=100;
+export const AREA_FOLLOWER_UPGRADE_COSTS=Object.freeze([500,1000,2000]);
+export const areaFollowerUpgradeCost=rank=>AREA_FOLLOWER_UPGRADE_COSTS[nat(rank)]??0;
+export const FOLLOWER_EXCHANGE_COST=2;
 export function areaFollowerUpgrade(raw,type,area){
  const row=raw?.areaFollowerUpgrades?.[area]?.[type];
  const rank=cap(row?.rank,MAX_FOLLOWER_RANK);
- return {rank,progress:rank>=MAX_FOLLOWER_RANK?0:cap(row?.progress,AREA_FOLLOWER_UPGRADE_COST-1)};
+ return {rank,progress:rank>=MAX_FOLLOWER_RANK?0:cap(row?.progress,areaFollowerUpgradeCost(rank)-1)};
 }
 function normalizedAreaUpgrades(raw){
  return [0,1].map(area=>Object.fromEntries(FOLLOWERS.flatMap(({id})=>{
@@ -224,7 +227,7 @@ function normalizedAreaUpgrades(raw){
  })));
 }
 export function areaFollowerMaterialStock(p,type){
- const assigned=new Set(p.equipped), eligible=[];
+ const assigned=new Set([...p.equipped,...p.formation]), eligible=[];
  let reserve=true;
  for(const u of p.followers){
   if(u.type!==type)continue;
@@ -235,16 +238,30 @@ export function areaFollowerMaterialStock(p,type){
  if(reserve)eligible.shift();
  return eligible;
 }
+// Only unassigned, untrained spare copies can be exchanged. The result is idle in inventory.
+export function exchangeFollowerMaterials(raw,from,to,now=Date.now(),expectedIds){
+ const p=normalizeGrowth(raw,now);
+ if(from===to||!BASIC.some(m=>m.id===from)||!BASIC.some(m=>m.id===to))return p;
+ const ids=areaFollowerMaterialStock(p,from).slice(0,FOLLOWER_EXCHANGE_COST).map(u=>u.id);
+ if(ids.length!==FOLLOWER_EXCHANGE_COST||expectedIds&&(expectedIds.length!==ids.length||ids.some((id,i)=>id!==expectedIds[i])))return p;
+ const consumed=new Set(ids);
+ p.followers=p.followers.filter(u=>!consumed.has(u.id));
+ let id;
+ do {id='v31-'+(++p.serial);} while(p.followers.some(u=>u.id===id)||consumed.has(id));
+ p.followers.push({id,type:to,xp:0,stars:0});
+ p.discoveries=[...new Set([...p.discoveries,to])];
+ return p;
+}
 export function investAreaFollowerMaterials(raw,type,area,quantity,now=Date.now()){
  const p=normalizeGrowth(raw,now);
  if(!FOLLOWER_BY_ID[type]||!Number.isInteger(area)||area<0||area>1||!Number.isInteger(quantity)||quantity<1)return p;
- const row=areaFollowerUpgrade(p,type,area);
- if(row.rank>=MAX_FOLLOWER_RANK||quantity>AREA_FOLLOWER_UPGRADE_COST-row.progress)return p;
+ const row=areaFollowerUpgrade(p,type,area),cost=areaFollowerUpgradeCost(row.rank);
+ if(row.rank>=MAX_FOLLOWER_RANK||quantity>cost-row.progress)return p;
  const spare=areaFollowerMaterialStock(p,type);
  if(spare.length<quantity)return p;
  const ids=new Set(spare.slice(0,quantity).map(u=>u.id));
  p.followers=p.followers.filter(u=>!ids.has(u.id));
- const next=row.progress+quantity,complete=next===AREA_FOLLOWER_UPGRADE_COST;
+ const next=row.progress+quantity,complete=next===cost;
  p.areaFollowerUpgrades[area][type]={rank:row.rank+Number(complete),progress:complete?0:next};
  p.ascensionsDone+=Number(complete);p.ascensionMaterialsUsed+=quantity;
  return p;
@@ -382,15 +399,15 @@ export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50]);
 export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0){
  const p=normalizeGrowth(raw,now);
  if(!validRing(ring)||!FOLLOWER_DRAW_COUNTS.includes(count)||p.slotShards<GACHA_COST*count)return {growth:p,ids:[]};
- const ids=Array.from({length:count},()=>rollSlotLayout(random,p.slotDrawV96.tier)),added={};
+ const ids=Array.from({length:count},()=>rollSlotLayout(random,p)),added={};
  for(const id of ids){
   added[id]=(added[id]||0)+1;
   if(p.slotInventory[id]+added[id]>SHARED_SLOT_MAX_STOCK)return {growth:p,ids:[]};
  }
  p.slotShards-=GACHA_COST*count;
  for(const [id,n] of Object.entries(added))p.slotInventory[id]+=n;
- const {promotionTarget}=slotDrawStatus(p);
- p.slotDrawV96.draws=Math.min(promotionTarget,p.slotDrawV96.draws+count);
+ const {levelDrawTarget}=slotDrawStatus(p);
+ p.slotDrawV96.draws=Math.min(levelDrawTarget,p.slotDrawV96.draws+count);
  p.slotDrawV96.totalDraws=Math.min(Number.MAX_SAFE_INTEGER,p.slotDrawV96.totalDraws+count);
  return {growth:p,ids};
 }
@@ -443,12 +460,12 @@ export function ascensionProgress(p,id){
  if(!target)return null;
  const need=ascensionCost(target.stars),eligible=ascensionCandidates(p,target);
  const ids=eligible.sort((a,b)=>a.xp-b.xp||a.id.localeCompare(b.id,'en')).slice(0,need).map(u=>u.id);
- return {need,available:eligible.length,ids,legacy:eligible.slice(0,need).filter(u=>u.xp>0).length,ready:target.stars<MAX_FOLLOWER_RANK&&eligible.length>=need};
+ return {need,available:eligible.length,ids,legacy:eligible.slice(0,need).filter(u=>u.xp>0).length,ready:target.stars<LEGACY_MAX_FOLLOWER_RANK&&eligible.length>=need};
 }
 export function hasAscensionReady(p){
  const total=new Map(),assigned=new Set([...p.formation,...p.equipped]);
  for(const u of p.followers)if(!u.stars&&!assigned.has(u.id))total.set(u.type,(total.get(u.type)||0)+1);
- return p.followers.some(u=>u.stars<MAX_FOLLOWER_RANK&&(total.get(u.type)||0)-Number(!u.stars&&!assigned.has(u.id))>=ascensionCost(u.stars));
+ return p.followers.some(u=>u.stars<LEGACY_MAX_FOLLOWER_RANK&&(total.get(u.type)||0)-Number(!u.stars&&!assigned.has(u.id))>=ascensionCost(u.stars));
 }
 export function ascendFollower(raw,id,now=Date.now(),expectedIds){
  const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id),progress=ascensionProgress(p,id);

@@ -235,3 +235,28 @@
 .sr96-slot-draw-controls [data-draw-count]{grid-column:2;grid-row:1;justify-self:start}
 .sr96-slot-draw-controls [data-slot-draw]{grid-column:1/-1;grid-row:2;justify-self:center}
 .sr96-slot-draw-controls>.sr85-draw-shortfall{grid-column:1/-1;grid-row:3}
+
+.sr96-slot-window .sr94-slot-equipped>button{min-height:62px}
+.sr94-slot-equipped [data-slot-pinned-level]{margin-top:2px;font-weight:700;color:#d8edff}
+.sr97-slot-filter-line{display:flex;justify-content:flex-end;z-index:2}
+.sr97-slot-filter{position:relative}
+.sr97-slot-filter button,.sr97-slot-draw-odds button{min-height:31px;padding:3px 9px;border:1px solid #6788a7;border-radius:6px;background:#203750;color:#ecf8ff;font:inherit;font-weight:700;font-size:12px}
+.sr97-slot-filter-menu{position:absolute;right:0;top:calc(100% + 3px);display:grid;gap:2px;width:max-content;min-width:95px;padding:4px;background:#101d31;border:1px solid #6f94b4;border-radius:8px;box-shadow:0 6px 18px #0009}
+.sr97-slot-filter-menu>button{text-align:start;border-color:transparent}
+.sr97-slot-filter-menu>button[aria-pressed=true]{border-color:#a5d9fa;background:#2a5271}
+.sr97-slot-draw-odds{display:flex;justify-content:space-between;align-items:center;gap:4px 7px;width:min(100%,330px);color:#bdd9ed}
+.sr97-slot-draw-odds small{font-size:10px;overflow-wrap:anywhere}
+.sr97-slot-draw-odds button{flex:none;white-space:nowrap}
+.sr97-slot-odds-list{display:grid;gap:10px;font-variant-numeric:tabular-nums}
+.sr97-slot-odds-list section{border:1px solid #364e65;border-radius:8px;padding:6px 9px;background:#101b2c}
+.sr97-slot-odds-list h3{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:14px}
+.sr97-slot-odds-list small{display:block;margin-top:3px;color:#cedbea;font-size:11px}
+.sr97-slot-odds-list ul{list-style:none;padding:0;margin:4px 0 0}
+.sr97-slot-odds-list li{display:grid;grid-template-columns:27px minmax(0,1fr) auto;gap:5px;align-items:center;min-height:26px;border-top:1px solid #283a50;font-size:12px}
+.sr97-slot-odds-list li svg.sr56-preview-map{width:26px;height:25px;margin:0}
+.sr97-slot-odds-list li strong{color:#d8efff}
+@media(max-height:425px) and (orientation:landscape){
+ .sr96-slot-window .sr94-slot-equipped>button{min-height:48px}
+ .sr97-slot-filter button,.sr97-slot-draw-odds button{min-height:26px}
+ .sr97-slot-filter-menu{grid-template-columns:repeat(2,minmax(70px,auto))}
+}

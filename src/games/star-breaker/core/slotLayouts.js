@@ -118,19 +118,34 @@ export const SLOT_REINFORCE_MAX=10;
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
+export const SLOT_DRAW_MAX_LEVEL=20;
+const gradeUnlocks=[[4,0,1],[6,0,3],[8,0,5],[10,1,5],[12,2,5]];
+const legacyCoverageByTier=[6,8,10,12];
+const slotDrawGate=tier=>SLOT_DRAW_GATES[tier]??SLOT_DRAW_GATES.at(-1);
 function normalizedSlotDraw(raw){
  const tier=bounded(raw?.tier,SLOT_DRAW_GATES.length);
- return {tier,draws:bounded(raw?.draws,SLOT_DRAW_GATES[tier]??0),totalDraws:shardCount(raw?.totalDraws)};
+ const gate=slotDrawGate(tier);
+ const isLegacy=raw!=null&&raw.schema!==97;
+ const draws=isLegacy&&tier===SLOT_DRAW_GATES.length?gate:bounded(raw?.draws,gate);
+ const legacyCoverage=isLegacy?legacyCoverageByTier[tier]:
+  (legacyCoverageByTier.includes(raw?.legacyCoverage)?raw.legacyCoverage:0);
+ return {schema:97,tier,draws,totalDraws:shardCount(raw?.totalDraws),legacyCoverage};
 }
 export function slotDrawStatus(growth){
- const {tier,draws,totalDraws}=normalizedSlotDraw(growth?.slotDrawV96);
- const promotionTarget=SLOT_DRAW_GATES[tier]??0, perLevel=promotionTarget/5;
- const drawLevel=perLevel?Math.min(5,1+Math.floor(draws/perLevel)):5;
- const canPromote=Boolean(promotionTarget&&draws>=promotionTarget);
- return {drawLevel,drawXp:canPromote?perLevel:perLevel?draws-(drawLevel-1)*perLevel:0,drawXpTarget:perLevel,
-  drawTier:tier,canPromote,finalTier:!promotionTarget,totalDraws,tierDraws:draws,promotionTarget,maxCoverage:[6,8,10,12][tier]};
+ const {tier,draws,totalDraws,legacyCoverage}=normalizedSlotDraw(growth?.slotDrawV96);
+ const levelDrawTarget=slotDrawGate(tier);
+ const steps=SLOT_DRAW_MAX_LEVEL-1;
+ const drawLevel=1+Math.floor(draws*steps/levelDrawTarget);
+ const start=Math.ceil((drawLevel-1)*levelDrawTarget/steps);
+ const next=Math.ceil(drawLevel*levelDrawTarget/steps);
+ const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
+ const finalTier=tier===SLOT_DRAW_GATES.length;
+ const maxCoverage=Math.max(legacyCoverage,...gradeUnlocks.filter(([,t,l])=>t<tier||t===tier&&l<=drawLevel).map(([grade])=>grade));
+ return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-start,drawXpTarget:atMax?0:next-start,
+  drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:levelDrawTarget,levelDrawTarget,maxCoverage};
 }
-export const slotDrawLimit=drawTier=>[6,8,10,12][bounded(drawTier,SLOT_DRAW_GATES.length)];
+// Numeric roll callers are legacy tools, not the player draw path.
+export const slotDrawLimit=drawTier=>legacyCoverageByTier[bounded(drawTier,SLOT_DRAW_GATES.length)];
 
 // V96 merges the retired currencies at 1:1 (no historical exchange fee) and
 // appends the old outer copies to the same-layout inner copies exactly once.
@@ -181,12 +196,24 @@ export function layoutSlotAt(ids,angle,layer){
  return layoutArcs(ids,layer).find(arc=>mod(cell-arc.start,12)<arc.length)?.slot;
 }
 const drawLayouts=SLOT_LAYOUTS.filter(item=>item.weight>0);
-const drawTierPools=[6,8,10,12].map(max=>{
+const drawPools=new Map(gradeUnlocks.map(([max])=>{
  const items=drawLayouts.filter(item=>slotCoverage(item)<=max);
- return {items,weight:items.reduce((sum,item)=>sum+item.weight,0)};
-});
-export function rollSlotLayout(random=Math.random,tier=3){
- const {items,weight}=drawTierPools[bounded(tier,SLOT_DRAW_GATES.length)];
+ return [max,{items,weight:items.reduce((sum,item)=>sum+item.weight,0)}];
+}));
+export function slotDrawOdds(growth){
+ const {maxCoverage}=slotDrawStatus(growth);
+ const {weight}=drawPools.get(maxCoverage);
+ return gradeUnlocks.map(([grade,unlockTier,unlockLevel])=>{
+  const unlocked=grade<=maxCoverage;
+  const candidates=drawLayouts.filter(item=>slotCoverage(item)===grade);
+  const gradeWeight=candidates.reduce((sum,item)=>sum+item.weight,0);
+  return {grade,unlockTier,unlockLevel,unlocked,probability:unlocked?gradeWeight/weight:0,
+   outcomes:candidates.map(({id,weight:itemWeight})=>({id,probability:unlocked?itemWeight/weight:0,conditionalProbability:unlocked?itemWeight/gradeWeight:0}))};
+ });
+}
+export function rollSlotLayout(random=Math.random,drawState=3){
+ const limit=typeof drawState==='number'?slotDrawLimit(drawState):slotDrawStatus(drawState).maxCoverage;
+ const {items,weight}=drawPools.get(limit);
  let roll=random()*weight;
  for(const item of items){roll-=item.weight;if(roll<0)return item.id;}
  return items.at(-1).id;

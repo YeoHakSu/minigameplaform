@@ -1,4 +1,4 @@
-import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,AREA_FOLLOWER_UPGRADE_COST,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
 
 const strongest=(a,b)=>b.stars-a.stars||b.xp-a.xp||a.id.localeCompare(b.id,'en');
 
@@ -27,5 +27,6 @@ export function followerSlotChoices(p,slot){
 export function materialAllocation(p,type,area){
  if(!FOLLOWER_BY_ID[type])return null;
  const progress=areaFollowerUpgrade(p,type,area),available=areaFollowerMaterialStock(p,type).length;
- return {...progress,amount:progress.rank>=MAX_FOLLOWER_RANK?0:Math.min(available,AREA_FOLLOWER_UPGRADE_COST-progress.progress),available};
+ const cost=areaFollowerUpgradeCost(progress.rank);
+ return {...progress,cost,amount:progress.rank>=MAX_FOLLOWER_RANK?0:Math.min(available,cost-progress.progress),available};
 }

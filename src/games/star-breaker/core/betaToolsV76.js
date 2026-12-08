@@ -23,3 +23,10 @@ export function resetBetaDungeonAttempts(campaign) {
  if(!BETA_TOOLS_ENABLED||!campaign?.betaV76)return campaign;
  return {...campaign,growth:{...campaign.growth,used:[0,0,0,0,0]}};
 }
+
+export const BETA_START_DRAW_SHARDS=99_599;
+// Called only when the current, in-memory test session first forks a regular save.
+export function createBetaCampaign(campaign) {
+ if(!BETA_TOOLS_ENABLED||campaign?.betaV76)return campaign;
+ return {...campaign,growth:{...campaign?.growth,followerEggShards:BETA_START_DRAW_SHARDS,slotShards:BETA_START_DRAW_SHARDS},betaV76:{crystals:0,startingGold:0}};
+}

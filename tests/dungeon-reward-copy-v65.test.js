@@ -11,7 +11,7 @@ test('five reward previews match their dungeon purpose',()=>{
  assert.deepEqual(labels(2),['연구 시간 단축']);
  assert.deepEqual(labels(3),['부하 슬롯 조각','골드']);
  assert.deepEqual(labels(4),['부하 호출 칩','골드']);
- assert.deepEqual(labels(5),['다음 전투 시작 골드']);
+ assert.deepEqual(labels(5),['전투 시작 골드']);
 });
 test('fixed slot split preserves totals and increases zone 2 share strictly across tiers 4–10',()=>{
  const pairs=[[10,0],[11,0],[12,0],[16,10],[15,13],[15,15],[14,18],[14,20],[13,23],[11,27]];
@@ -37,7 +37,7 @@ test('first-clear and sweep receipts match preview regardless of prior focus pre
 });
 test('multiple starting gold sweeps show individual non-stacking boosts',()=>{
  assert.deepEqual(dungeonRewardParts(dungeonInfo(5),2,{amount:60,bonusCoins:0}),[
-  {label:'다음 전투 시작 골드',amount:30,repeat:2},
+  {label:'전투 시작 골드',amount:30,repeat:2},
  ]);
 });
 test('new dungeon reward labels and unlock notice are localized',()=>{

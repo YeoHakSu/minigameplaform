@@ -291,7 +291,7 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
 // Beta simulation only. The job and quoted maximum cost are bound to the
 // confirmation; elapsed time can lower the price, never raise it.
 export function finishLabWithStarCrystals(raw, approval, now = Date.now()) {
-  if (!BETA_TOOLS_ENABLED || !Number.isSafeInteger(now) || now < 0) return raw;
+  if (!BETA_TOOLS_ENABLED || !raw?.betaV76 || !Number.isSafeInteger(now) || now < 0) return raw;
   const settled = settleLabResearch(raw, now);
   const schedule = readLabSchedule(settled), job = schedule.active;
   if (!job || !approval || job.level>getLabTech(job.id).cap || job.id !== approval.id || job.level !== approval.level ||

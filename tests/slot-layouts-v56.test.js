@@ -39,7 +39,7 @@ test('save migration preserves six original assignments; replacing one ring neve
 
 test('draw consumes fifty fragments, empty stock is rejected, and rarity is based on coverage',()=>{
  const p=normalizeGrowth();assert.equal(p.slotShards,START_SLOT_TICKETS*50);
- const d=drawFollowerSlot(p,Date.now(),()=>.9999);assert.equal(d.id,'rare-three');assert.equal(d.growth.slotShards,p.slotShards-50);assert.equal(d.growth.slotInventory['rare-three'],1);
+ const d=drawFollowerSlot(p,Date.now(),()=>.9999);assert.equal(d.id,'common-polar');assert.equal(d.growth.slotShards,p.slotShards-50);assert.equal(d.growth.slotInventory['common-polar'],1);
  assert.equal(drawFollowerSlot({...p,slotShards:49}).id,null);
  assert.deepEqual([...new Set(SLOT_LAYOUTS.map(slotCoverage))].sort((a,b)=>a-b),[4,6,8,10,12]);
  assert.equal(new Set(SLOT_LAYOUTS.map(x=>slotGrade(x).name)).size,5);

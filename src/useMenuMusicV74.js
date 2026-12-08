@@ -2,6 +2,11 @@ import {useLayoutEffect,useRef} from 'react';
 import SpaceMusic from './games/star-breaker/core/SpaceMusic.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
+// Rankings and Arena are part of the menu. Keep its existing score and phase.
+export function menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}){
+ return Boolean(startupReady&&locale&&!firstBattlePending&&!activeGame);
+}
+
 const chords=[[45,52,55,60],[41,48,52,55],[48,55,59,64],[43,50,57,62]];
 // A separate mix gain keeps the existing player volume and the combat score unchanged.
 export const menuMusicGain=volume=>.42*Math.min(1,Math.max(0,Number(volume)||0));
