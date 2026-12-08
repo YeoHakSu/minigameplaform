@@ -44,5 +44,6 @@ export function stageKillGold(profile,progress,enemy,bossKills){
   return bossGoldAt(profile,bossKills)-bossGoldAt(profile,Math.max(0,bossKills-1));
  }
  const points=Math.min(profile.normalPoints, progress+(enemy.type==='tank'?3:1));
- return normalGoldAt(profile,points)-normalGoldAt(profile,progress);
+ // The budget limits bonus gold, not the guaranteed gold per ordinary kill.
+ return Math.max(1,normalGoldAt(profile,points)-normalGoldAt(profile,progress));
 }

@@ -46,19 +46,23 @@ export function chapterLabel(n,locale='ko'){const labels={ko:'챕터 ',en:'Chapt
 export const MIN_ENEMY_INTERVAL=.28/1.15;
 export function tunedEnemyInterval(t,unlockAt,base=.4,bossAlive=false){const time=Math.max(0,t);const openingFloor=time<=240?1.8-time/240:.8-(.8-MIN_ENEMY_INTERVAL)*Math.min(1,(time-240)/360);const recruitFloor=2.2*(1-openingProgress(time,unlockAt));return Math.max(MIN_ENEMY_INTERVAL,openingFloor,recruitFloor,enemyInterval(time,unlockAt,base)/2)*(bossAlive?2:1);}
 
-// Campaign density has a smooth baseline; the tenth-stage waves are temporary spikes.
+// Fifth-stage hard encounters are lighter than tenth-stage very hard encounters.
 // Keep stage 1 identical apart from its starting combat gold.
-export const isHardCampaignStage=stage=>Number.isInteger(stage)&&stage>=10&&stage%10===0;
+export function campaignStageDifficulty(stage){
+ if(!Number.isInteger(stage)||stage<5)return 'normal';
+ return stage%10===0?'very-hard':stage%10===5?'hard':'normal';
+}
+export const isHardCampaignStage=stage=>campaignStageDifficulty(stage)!=='normal';
 export function campaignPressure(rawStage=1){
  return campaignReferencePressure(Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1))));
 }
 export function campaignReferencePressure(stage){
  const early=Math.min(99,stage-1)/99,late=Math.max(0,stage-100)/400;
- const hard=isHardCampaignStage(stage);
+ const difficulty=campaignStageDifficulty(stage),hard=difficulty!=='normal';
  const density=1+.70*early**1.35+1.15*late**.85;
  return {
   hard,
-  density:density*(hard?1.5:1),
+  density:density*(difficulty==='very-hard'?1.5:difficulty==='hard'?1.25:1),
   enemyHp:1+.75*early**1.6+.70*late,
   enemyDamage:1+.40*early**1.5+.40*late,
   bossHp:1+.42*early**1.6+.45*late,

@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { statResearchBonus } from './games/star-breaker/core/campaignV30.js';
+import {battleSkillEffects,BATTLE_SKILLS} from './games/star-breaker/core/battleSkillsV88.js';
+import {skillCopyV88,getSkillCopy} from './games/star-breaker/SkillPanelV88.jsx';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
@@ -13,6 +15,7 @@ import { instantResearchCrystalCost, starCrystalBalance } from './games/star-bre
 import './ResearchV50.css';
 
 const strings = {
+  categorySkills: skillCopyV88.categorySkills,
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
   current: ['현재 효과','Current effect','現在の効果','当前效果','Efecto actual','Effet actuel','Aktueller Effekt','Efeito atual'],
   nextEffect: ['다음 효과','Next effect','次の効果','下一级效果','Próximo efecto','Prochain effet','Nächster Effekt','Próximo efeito'],
@@ -64,12 +67,13 @@ const labFirst = [
   'relic:quality','relic:extra','relic:batch','relic:drawCooldown','relic:capacity','relic:sale',
   'time','storage'
 ];
-const categories = ['categoryAll','categoryCombat','categoryGear','categoryOperations'];
+const categories = ['categoryAll','categoryCombat','categorySkills','categoryGear','categoryOperations'];
 const categoryFor = id => id.startsWith('relic:') ? 'categoryGear'
+  : id.startsWith('skill:') ? 'categorySkills'
   : ['storage','time'].includes(id) ? 'categoryOperations' : 'categoryCombat';
 const labList = [...labFirst.map(getLabTech), ...LAB_TECHS.filter(tech=>!labFirst.includes(tech.id))];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-const techName = (tech, locale) => Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
+const techName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
@@ -84,12 +88,19 @@ const clock = (millis, locale) => {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
 const names = {
+  ...Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,[skill.glyph,skill.ink]])),
   pierceChance: ['➳','#e7afff'], outerIntercept: ['◉','#8fdcff'],
   damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
   crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
   upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], goldGain: ['◇','#f7ca86'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
 };
 function effectLabel(campaign, tech, level, locale) {
+  if(tech.id.startsWith('skill:')){
+    const values=battleSkillEffects({[tech.id.slice(6)]:level}),number=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
+    if(tech.id==='skill:shockwave')return number(values.distance)+' px';
+    if(tech.id==='skill:gravity')return values.duration.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
+    return '×'+number(values.multiplier);
+  }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);
   if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';

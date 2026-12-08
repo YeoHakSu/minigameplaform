@@ -132,3 +132,8 @@
  .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=stage]>.sr36-facility-content:has(.sr83-stage-chapters){gap:5px}
  .sr36-facility-page[data-facility=stage] .sr83-stage-chapter .sr36-stage-grid button{min-height:48px;height:48px}
 }
+.sr36-stage-grid button[data-rank="very-hard"]:not([aria-pressed=true]):not([data-cleared=true]){border-color:#bd6c85}
+.sr36-stage-grid button[data-rank="very-hard"]::after{background:#ff8fab;box-shadow:-7px 0 #ff8fab}
+.sr60-stage-hard[data-rank="very-hard"]{color:#ffd1e1;background:#52283c;border-color:#b96b85}
+.sr64-stage-legend small[data-rank="very-hard"]{color:#ffadca}
+.sr64-stage-legend small[data-rank="very-hard"] i{background:#ff8fab}

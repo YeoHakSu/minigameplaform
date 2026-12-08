@@ -2,9 +2,11 @@ import {campaignContactRecovery} from './contactRecoveryV80.js';
 import {BATTLE_UPGRADE_BASES,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
 import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
+import {activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,drawBattleSkills,saveBattleSkills,restoreBattleSkills} from './battleSkillsV88.js';
+import {labTechLevel} from './labV50.js';
 import {bossSideSpawn} from './bossSpawnV64.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
-import {clusterEntry,milestoneWave} from './milestoneWaves.js';
+import {campaignEnemyType,campaignEnemyVisible,clusterEntry,milestoneWave} from './milestoneWaves.js';
 import {labStartingGold,labBattleUpgradeCap,labAttackResearch} from './labV50.js';
 import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
 import {battleUnits,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
@@ -45,6 +47,8 @@ export default class GameEngine {
 
     this.betaMode=false;this.legacySlots=0;this.campaignStage=stageNumber(config.campaignStage);this.campaignTrial=Number(config.campaignTrial)||0;this.campaign=normalizeCampaign(config.campaign);this.permanent=bonuses(this.campaign);this.attackResearch=labAttackResearch(this.campaign);this.campaignWon=false;this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun={id:null,captures:[],xp:{}};this.moduleSeen=new Set();this.comboSeen=new Set();
     this.state = new GameState(this.config.duration);
+    this.skills=freshBattleSkills();
+    this.skillEffects=battleSkillEffects({shockwave:labTechLevel(this.campaign,'skill:shockwave'),gravity:labTechLevel(this.campaign,'skill:gravity'),orbital:labTechLevel(this.campaign,'skill:orbital')});
     this.player = new Player(this.width / 2, this.height / 2);
     this.runId=globalThis.crypto?.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2));this.achievementLevels={...(config.achievementLevels||{})};this.achievements=new Set(config.achievements||[]);this.achievementStats=achievementBonuses([],{});this.hpAchievementFactor=1+this.achievementStats.hp;this.player.maxHp*=this.hpAchievementFactor;this.player.maxHp*=1+this.permanent.maxHp+this.permanent.mastery+growthRelics(this.campaign.growth).hp;this.player.hp=this.player.maxHp;this.relicReviveUsed=false;this.relicShield=this.player.maxHp*growthRelics(this.campaign.growth).shield;this.relicShieldAt=30;
     this.weaponManager = new WeaponManager();
@@ -101,6 +105,8 @@ export default class GameEngine {
   get hpBuffFactor(){return 1+(this.bossBuffs.hp||0);}
   get healPerRegenLevel(){return .7+this.permanent.regen;}
   get healRate(){return (this.shopLevels.regen||0)*this.healPerRegenLevel;}
+  get skillStatus(){return battleSkillStatus(this);}
+  activateSkill(id){return activateBattleSkill(this,id,this.skillEffects);}
   get canQuickBoss(){return !this.campaignTrial&&this.bossSpawnCount<7&&this.running&&!this.state.gameOver&&!this.state.paused&&!this.rewardOptions&&!this.enemies.some(v=>v.alive&&v.isBoss);}
   quickBoss(){if(!this.canQuickBoss)return false;this.spawnBoss();this.manualBossCooldown=true;return true;}
   get hpUpgradeGain(){return 20*(1+this.permanent.maxHp)*this.hpAchievementFactor*this.hpBuffFactor;}
@@ -218,7 +224,7 @@ export default class GameEngine {
     const enemies=this.enemies.filter(e=>e.alive);
     const clean=o=>JSON.parse(JSON.stringify(o));
     const projectiles=this.weaponManager.getProjectiles().filter(p=>!p.destroyed).map(p=>{const {hitTargets,target,homingTarget,...rest}=p;return {...clean(rest),homingIndex:enemies.indexOf(homingTarget),hitIndices:[...hitTargets].map(e=>enemies.indexOf(e)).filter(i=>i>=0),hitCount:hitTargets.size};});
-    return {version:20,growthVersion:31,simplifiedV38:true,dualLayerV41:true,growthRun:clean(this.growthRun),campaignStage:this.campaignStage,campaignTrial:this.campaignTrial,moduleSeen:[...this.moduleSeen],comboSeen:[...this.comboSeen],runId:this.runId,combatScaleVersion:COMBAT_SCALE_VERSION,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,damageStats:{...this.damageStats},bonusGold:this.bonusGold,economyVersion:2,combatModelV77:true,firstShotAt:this.firstShotAt,campaignNormalGoldPoints:this.campaignNormalGoldPoints,starterPassiveGold:this.starterPassiveGold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),storage:clean(this.fleet.storage),rainbow:this.fleet.rainbow,betaMode:this.betaMode,legacySlots:this.legacySlots,betaUsed:this.betaUsed,betaDisabled:[...this.betaDisabled],shieldHintSeen:!!this.shieldHintSeen,captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,autoFill:this.fleet.autoFillEnabled,autoAttackEnabled:this.autoAttackEnabled,bossPriority:this.bossPriority,autoBossSummon:this.autoBossSummon,v43:true,v44:true,v46:true,v49:true,v50:true,v52:true,statsPartial:this.statsPartial,bossBuffs:{...this.bossBuffs},bossReward:this.bossReward,hpAchievementFactor:this.hpAchievementFactor,coreEvolutionVersion:1,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,manualBossCooldown:this.manualBossCooldown,bossSpawnCount:this.bossSpawnCount,relicReviveUsed:this.relicReviveUsed,relicShield:this.relicShield,relicShieldAt:this.relicShieldAt,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,relicVersion:2,revivePowerVersion:3,recruitQueue:[...this.recruitQueue],trialStatus:{...this.trialStatus},trialEnd:this.trialEnd,autoTrial:this.autoTrial,aimAngle:this.aimAngle,speed:this.speed,lifeSetVersion:LIFE_SET_VERSION,lifeClaims:[...this.lifeClaims],firstBossDefeated:this.firstBossDefeated,recruitUnlockedAt:this.recruitUnlockedAt,totalGold:this.totalGold,collection:[...this.collection]};
+    return {battleSkills:saveBattleSkills(this.skills,enemies),version:20,growthVersion:31,simplifiedV38:true,dualLayerV41:true,growthRun:clean(this.growthRun),campaignStage:this.campaignStage,campaignTrial:this.campaignTrial,moduleSeen:[...this.moduleSeen],comboSeen:[...this.comboSeen],runId:this.runId,combatScaleVersion:COMBAT_SCALE_VERSION,savedAt:Date.now(),width:this.width,height:this.height,state:{...this.state,duration:null,remainingTime:null},player:clean(this.player),enemies:clean(enemies),projectiles,weapons:clean(this.weaponManager.weapons),gold:this.gold,damageStats:{...this.damageStats},bonusGold:this.bonusGold,economyVersion:2,combatModelV77:true,firstShotAt:this.firstShotAt,campaignNormalGoldPoints:this.campaignNormalGoldPoints,starterPassiveGold:this.starterPassiveGold,shopLevels:{...this.shopLevels},units:clean(this.fleet.units),storage:clean(this.fleet.storage),rainbow:this.fleet.rainbow,betaMode:this.betaMode,legacySlots:this.legacySlots,betaUsed:this.betaUsed,betaDisabled:[...this.betaDisabled],shieldHintSeen:!!this.shieldHintSeen,captureCount:this.fleet.captureCount,autoMerge:this.fleet.autoMergeEnabled,autoFill:this.fleet.autoFillEnabled,autoAttackEnabled:this.autoAttackEnabled,bossPriority:this.bossPriority,autoBossSummon:this.autoBossSummon,v43:true,v44:true,v46:true,v49:true,v50:true,v52:true,statsPartial:this.statsPartial,bossBuffs:{...this.bossBuffs},bossReward:this.bossReward,hpAchievementFactor:this.hpAchievementFactor,coreEvolutionVersion:1,spawnTimer:this.spawnTimer,nextBossTime:this.nextBossTime,manualBossCooldown:this.manualBossCooldown,bossSpawnCount:this.bossSpawnCount,relicReviveUsed:this.relicReviveUsed,relicShield:this.relicShield,relicShieldAt:this.relicShieldAt,unlockShown:this.unlockShown,nextRewardTime:this.nextRewardTime,rewardOptions:this.rewardOptions,damageBonus:this.damageBonus,bossKills:this.bossKills,relicVersion:2,revivePowerVersion:3,recruitQueue:[...this.recruitQueue],trialStatus:{...this.trialStatus},trialEnd:this.trialEnd,autoTrial:this.autoTrial,aimAngle:this.aimAngle,speed:this.speed,lifeSetVersion:LIFE_SET_VERSION,lifeClaims:[...this.lifeClaims],firstBossDefeated:this.firstBossDefeated,recruitUnlockedAt:this.recruitUnlockedAt,totalGold:this.totalGold,collection:[...this.collection]};
   }
   restore(s){
     if(s?.version!==20||s.state?.gameOver||!Array.isArray(s.enemies)||!Array.isArray(s.units)||s.units.length>6)throw Error('저장 기록을 불러올 수 없습니다.');
@@ -226,6 +232,7 @@ export default class GameEngine {
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss)fitBossOrbit(e,this.player,this.width,this.height);return e;});
+    this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime);
     this.firstShotAt=s.combatModelV77?(s.firstShotAt===null?null:Math.max(0,Number(s.firstShotAt)||0)):0;
     this.campaignNormalGoldPoints=s.combatModelV77
       ? Math.max(0,Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.floor(Number(s.campaignNormalGoldPoints)||0)))
@@ -388,6 +395,8 @@ export default class GameEngine {
     if (this.state.gameOver || this.state.paused) return;
 
     this.state.update(deltaTime);
+    tickBattleSkills(this);
+    if(this.state.gameOver)return;
     if(this.manualBossCooldown&&!this.campaignTrial&&this.bossSpawnCount<7){
       this.nextBossTime+=deltaTime*(1-1/Math.max(.5,Number(this.speed)||1));
     }
@@ -419,7 +428,7 @@ export default class GameEngine {
     if(this.campaignTrial)this.spawnTrialCombat(deltaTime);
     else{
       this.spawnTimer += deltaTime;
-      const wave=milestoneWave(this.campaignStage);
+      const wave=milestoneWave(this.campaignStage,this.state.elapsedTime);
       const bossAlive=this.enemies.some(v=>v.alive&&v.isBoss);
       const interval=tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,bossAlive);
       // Stage 1 teaches upgrades on a 22-gold budget. Leave a clear shot at the
@@ -462,6 +471,7 @@ export default class GameEngine {
     this.weaponManager.update(deltaTime, {
       player: this.player,
       enemies: this.enemies.filter(enemy=>!enemy.isComet),
+      canAcquireTarget: enemy=>campaignEnemyVisible(enemy,this.width,this.height),
       width: this.width,
       height: this.height,
     });
@@ -517,18 +527,7 @@ export default class GameEngine {
     const x=side===1?this.width+depth:side===3?-depth:offset;
     const y=side===0?-depth:side===2?this.height+depth:offset;
 
-    const roll = Math.random();
-
-    let type = "normal";
-
-    const ch=this.campaignStage,p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt),tank=[.15,.28,.1,.35][(ch-1)%4]*p,fast=.08+([.4,.43,.7,.55][(ch-1)%4]-.08)*p;
-    if (roll < tank && this.state.elapsedTime>=30) {
-      type = "tank";
-    } else if (roll < fast) {
-      type = "fast";
-    }
-
-    type=entry?.type??type;
+    const type=entry?.type??(this.campaignTrial?'normal':campaignEnemyType(this.campaignStage,Math.random(),openingProgress(this.state.elapsedTime,this.recruitUnlockedAt)));
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
     if(entry?.variant)enemy.milestoneVariant=entry.variant;
     const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignTrial?1:this.campaignStage);enemy.damage=this.campaignTrial?enemy.damage*scale.damage*pressure.enemyDamage:enemy.damage/8*campaignContactDamage(this.campaignStage).normal;
@@ -554,7 +553,7 @@ export default class GameEngine {
     }
     if(enemy.milestoneVariant==='armor'){
       enemy.trialArmor=3+Math.min(3,Math.floor(this.campaignStage/90));this.shieldEncountered=true;
-    }else if(type==='tank'&&enemy.colorId==='white'&&this.recruitmentUnlocked&&this.state.elapsedTime>=90&&Math.random()<.35){enemy.trialArmor=5+Math.floor(this.state.elapsedTime/60);this.shieldEncountered=true;}
+    }
     this.enemies.push(enemy);
   }
 
@@ -584,7 +583,7 @@ export default class GameEngine {
     let nearestDistance = Infinity;
 
     for (const enemy of this.enemies) {
-      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0) continue;
+      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0 || !campaignEnemyVisible(enemy,this.width,this.height)) continue;
 
       const distance = Math.hypot(
         enemy.x - this.player.x,
@@ -811,6 +810,7 @@ export default class GameEngine {
     }
     ctx.restore();
     drawBossEdges(ctx,this.enemies,this.width,this.height);
+    drawBattleSkills(ctx,this);
   }
 
   drawProjectiles(ctx) {

@@ -45,6 +45,8 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   return false;
  });
  const hangar=tab==='followers'||tab==='slots';
+ const [slotGuide,setSlotGuide]=useState(()=>{try{return localStorage.getItem('sr88-follower-slot-guide')!=='1';}catch{return true;}});
+ const dismissSlotGuide=()=>{setSlotGuide(false);try{localStorage.setItem('sr88-follower-slot-guide','1');}catch{}};
  useEffect(()=>{const dialog=codexDialog.current;if(codexOpen&&dialog&&!dialog.open)dialog.showModal();},[codexOpen]);
  useLayoutEffect(()=>{
   if(!inventoryOpen)return;
@@ -130,9 +132,15 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  return <>
  {hangar&&<>
   <div className={tab==='slots'?'sr85-formation-layout sr85-with-area':'sr85-formation-layout'}>
-  <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={tab==='slots'?slotArea:null} selected={targetSlot} onSelect={slot=>{if(tab==='slots')onFollowerTab?.('followers');chooseSlot(slot);}} onOpenCodex={()=>{closeInventory();setCodexOpen(true);}}/>
+  <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={tab==='slots'?slotArea:null} selected={targetSlot} onSelect={slot=>{if(slotGuide)dismissSlotGuide();if(tab==='slots')onFollowerTab?.('followers');chooseSlot(slot);}} onOpenCodex={()=>{closeInventory();setCodexOpen(true);}}/>
    {tab==='slots'&&<SlotAreaSelector layer={slotArea} onLayerChange={setSlotArea} locale={locale} current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} outerLevels={p.outerSlotLevels}/>}
   </div>
+  {slotGuide&&<aside className="sr88-slot-guide" role="note" aria-label={translate('부하 슬롯',locale)}>
+    <div><strong>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)}</strong>
+    <small>{translate('부하는 공격 방식을, 슬롯은 공격이 나가는 방향을 정합니다.',locale)}</small>
+    <small>{translate('같은 영역에는 같은 종류를 한 번만 넣을 수 있고, 다른 영역에는 각각 배치할 수 있습니다.',locale)}</small></div>
+    <button type="button" aria-label={translate('닫기',locale)} onClick={dismissSlotGuide}>×</button>
+  </aside>}
   <div className="sr68-hangar-tabs" role="tablist" aria-label={translate('부하 격납고',locale)}>
    {['followers','slots'].map(key=><button key={key} type="button" role="tab" id={panelId+'-'+key} aria-controls={panelId+'-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1}
     onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'followers':e.key==='End'?'slots':key==='slots'?'followers':'slots';onFollowerTab?.(next);document.getElementById(panelId+'-'+next)?.focus();}}

@@ -7,8 +7,24 @@ const WAVES=Object.freeze([
  Object.freeze({id:'armor',label:'장갑 편대',hint:'탄막을 여러 번 적중시켜 보호막 제거',batch:1,primary:'tank',frequency:.36})
 ]);
 
-export function milestoneWave(stage){
- return isHardCampaignStage(stage)?WAVES[(stage/10-1)%WAVES.length]:null;
+export function campaignEnemyChapter(stage){return Math.ceil(Math.max(1,Math.floor(Number(stage)||1))/10);}
+export function milestoneWave(stage,elapsed=0){
+ const chapter=campaignEnemyChapter(stage);
+ if(chapter<4||!isHardCampaignStage(stage))return null;
+ // Showcase the newest formation, then cycle through earlier unlocks.
+ const newest=Math.min(WAVES.length-1,chapter-4),phase=Math.floor(Math.max(0,elapsed)/20)%(newest+1);
+ return WAVES[newest-phase];
+}
+export function campaignEnemyType(stage,roll,progress){
+ const chapter=campaignEnemyChapter(stage);
+ if(chapter===1)return 'normal';
+ if(chapter>=3&&roll<.15+.13*progress)return 'tank';
+ if(roll<.20+.34*progress)return 'fast';
+ return 'normal';
+}
+export function campaignEnemyVisible(enemy,width,height){
+ const inset=Math.min(6,width/4,height/4);
+ return !!enemy.isBoss||(enemy.x>=inset&&enemy.x<=width-inset&&enemy.y>=inset&&enemy.y<=height-inset);
 }
 
 // Tangential weave is added to steady forward motion; enemies never need to stop

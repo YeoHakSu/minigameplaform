@@ -10,15 +10,17 @@ globalThis.window??={addEventListener(){},removeEventListener(){}};
 const game=(stage,campaignTrial=0,width=390,height=650)=>new GameEngine({width,height,getContext:()=>({})},{campaignStage:stage,campaignTrial});
 function withRandom(r,fn){const prev=Math.random;try{Math.random=r;return fn();}finally{Math.random=prev;}}
 
-test('every tenth stage has a recurring pattern, not adjacent stages',()=>{
- for(let i=1;i<=500;i++)assert.equal(Boolean(milestoneWave(i)),i%10===0);
- assert.deepEqual([10,20,30,40,50,60].map(n=>milestoneWave(n).id),['cluster','rush','armor','cluster','rush','armor']);
+test('chapter 1–3 has no formation; 4–6 introduce them only in hard ranks',()=>{
+ for(let i=1;i<=30;i++)assert.equal(milestoneWave(i),null);
+ for(let i=31;i<=500;i++)assert.equal(Boolean(milestoneWave(i)),i%5===0);
+ assert.deepEqual([35,40,45,50,55,60].map(n=>milestoneWave(n).id),['cluster','cluster','rush','rush','armor','armor']);
+ assert.deepEqual([0,20,40].map(t=>milestoneWave(55,t).id),['armor','rush','cluster']);
 });
 
-test('stage 10 enters three together, within Explosion radius; brake stops spawning extra shots',()=>{
+test('chapter 4 enters three together, within Explosion radius; brake stops spawning extra shots',()=>{
  for(const side of [0,.25,.5,.75]){
-  const g=game(10);let n=0;
-  withRandom(()=>n++===0?side:0,()=>g.spawnCampaignWave(milestoneWave(10)));
+  const g=game(40);let n=0;
+  withRandom(()=>n++===0?side:0,()=>g.spawnCampaignWave(milestoneWave(40)));
   const [first,second,third]=g.enemies;
   assert.equal(g.enemies.length,3);
   const values=abilityValues({stars:0,level:1});
@@ -39,11 +41,11 @@ test('stage 10 enters three together, within Explosion radius; brake stops spawn
  }
 });
 
-test('stage 20 special enemies move fast, weave both ways, and retain movement across saves',()=>{
- const g=game(20);
- withRandom(()=>0,()=>g.spawnCampaignWave(milestoneWave(20)));
+test('chapter 5 special enemies move fast, weave both ways, and retain movement across saves',()=>{
+ const g=game(50);
+ withRandom(()=>0,()=>g.spawnCampaignWave(milestoneWave(50)));
  const enemy=g.enemies[0];
- const baseline=game(20);
+ const baseline=game(50);
  withRandom(()=>.1,()=>baseline.spawnEnemy({type:'fast'}));
  assert.equal(enemy.type,'fast');assert.equal(enemy.milestoneVariant,'rush');
  assert.ok(enemy.speed>baseline.enemies[0].speed);
@@ -58,7 +60,7 @@ test('stage 20 special enemies move fast, weave both ways, and retain movement a
  }
  assert.ok(sign.has(-1)&&sign.has(1));
  g.state.start();
- const resume=game(20);resume.restore(g.snapshot());
+ const resume=game(50);resume.restore(g.snapshot());
  const restored=resume.enemies[0];
  assert.equal(restored.weaveAge,enemy.weaveAge);
  assert.equal(restored.weavePhase,enemy.weavePhase);
@@ -70,7 +72,7 @@ test('stage 20 special enemies move fast, weave both ways, and retain movement a
 test('steering after the inner follower ring catches dodges a straight projectile misses',()=>{
  const results=[0,0];
  for(let phase=0;phase<8;phase++)for(const canHome of [false,true]){
-  const g=game(20,0,390,650);g.state.elapsedTime=90;
+  const g=game(50,0,390,650);g.state.elapsedTime=90;
   withRandom(()=>.5,()=>g.spawnEnemy({side:1,offset:140,variant:'rush',type:'fast'}));
   const enemy=g.enemies[0];enemy.weavePhase=phase*Math.PI/4;
   const shot=new Projectile({...g.player,target:{x:enemy.x,y:enemy.y},speed:g.weaponManager.weapons.laser.projectileSpeed,homingTurnRate:abilityValues({stars:0,level:1}).homingTurnRate});
@@ -85,9 +87,9 @@ test('steering after the inner follower ring catches dodges a straight projectil
  assert.ok(results[1]>=results[0]+2,results.join('/'));
 });
 
-test('stage 30 armored entrants respond to repeated hits, not larger single hits',()=>{
- const g=game(30);
- withRandom(()=>0,()=>g.spawnCampaignWave(milestoneWave(30)));
+test('chapter 6 armored entrants respond to repeated hits, not larger single hits',()=>{
+ const g=game(60);
+ withRandom(()=>0,()=>g.spawnCampaignWave(milestoneWave(60)));
  const enemy=g.enemies[0],fullHp=enemy.hp;
  assert.equal(enemy.type,'tank');assert.equal(enemy.trialArmor,3);
  for(let i=0;i<3;i++){assert.equal(enemy.takeDamage(999),false);assert.equal(enemy.hp,fullHp);}
@@ -96,7 +98,7 @@ test('stage 30 armored entrants respond to repeated hits, not larger single hits
 });
 
 test('live update schedules clustered waves; normal-stage and dungeon spawns do not gain the variant, and boss stays separate',()=>{
- for(const [stage,trial,expected] of [[9,0,null],[10,0,'cluster'],[10,2,null]]){
+ for(const [stage,trial,expected] of [[34,0,null],[35,0,'cluster'],[35,2,null]]){
   const g=game(stage,trial);
   g.running=true;g.state.start();g.nextBossTime=Infinity;g.spawnTimer=10;
   withRandom(()=>0,()=>g.update(1/60));
@@ -104,7 +106,7 @@ test('live update schedules clustered waves; normal-stage and dungeon spawns do 
   assert.ok(g.enemies.every(enemy=>(enemy.milestoneVariant||null)===expected));
   if(expected)assert.equal(g.enemies.length,3);
  }
- const g=game(10);
+ const g=game(40);
  withRandom(()=>.5,()=>g.spawnBoss());
  assert.equal(g.enemies[0].isBoss,true);
  assert.equal(g.enemies[0].milestoneVariant,undefined);

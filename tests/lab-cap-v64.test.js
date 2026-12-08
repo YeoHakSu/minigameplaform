@@ -10,7 +10,7 @@ const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
 test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
  const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15};
- assert.equal(LAB_TECHS.length,21);
+ assert.equal(LAB_TECHS.length,24);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
  assert.equal(labDuration('stat:damage',30,20),457_920_000);
  assert.equal(labDuration('upgradeCap',20,20),457_920_000);
@@ -56,7 +56,7 @@ test('V73 speed work above old level three migrates without moving its deadlines
 });
 test('the scheduled path for 495 upgrades is one and a half years with time reduction first',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
- for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TECHS.filter(t=>!['time','pierceChance','outerIntercept'].includes(t.id))]){
+ for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TECHS.filter(t=>!['time','pierceChance','outerIntercept'].includes(t.id)&&!t.id.startsWith('skill:'))]){
   for(let i=0;i<tech.cap;i++){
    const q=labQuote(p,tech.id);
    assert.equal(q.level,i+1);

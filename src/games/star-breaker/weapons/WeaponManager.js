@@ -34,7 +34,7 @@ export default class WeaponManager {
     this.updateWeapons(deltaTime);
 
     this.projectiles.forEach((projectile) => {
-      projectile.update(deltaTime, context.enemies ?? []);
+      projectile.update(deltaTime, context.enemies ?? [], context.canAcquireTarget);
     });
 
     this.projectiles = this.projectiles.filter(

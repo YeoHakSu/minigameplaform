@@ -26,15 +26,16 @@ test('fresh campaign opens at 0 combat gold, research adds on top, and dungeon a
  assert.equal(resumed.gold,27);
 });
 
-test('Stage 1 is neutral, ordinary pressure rises, every tenth stage has a roughly 50% extra regular wave',()=>{
+test('Stage 1 is neutral, ordinary pressure rises, fifth and tenth stages have graded extra enemies',()=>{
  assert.deepEqual(campaignPressure(1),{hard:false,density:1,enemyHp:1,enemyDamage:1,bossHp:1,bossDamage:1});
  let normal=0;
  for(let stage=1;stage<=500;stage++){
-  assert.equal(isHardCampaignStage(stage),stage%10===0);
+  assert.equal(isHardCampaignStage(stage),stage%5===0);
   const p=campaignPressure(stage);
   if(p.hard){
    const ratio=p.density/campaignPressure(stage-1).density;
-   assert.ok(ratio>=1.50&&ratio<1.53,'stage '+stage+' density ratio '+ratio);
+   const factor=stage%10===0?1.50:1.25;
+   assert.ok(ratio>=factor&&ratio<factor+.03,'stage '+stage+' density ratio '+ratio);
   }else{
    assert.ok(p.density>normal);
    normal=p.density;

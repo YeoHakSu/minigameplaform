@@ -31,7 +31,18 @@ export function nextPriorityUpgrade(items, raw, gold) {
 export function normalizeUpgradePlan(raw) {
   return (Array.isArray(raw) ? raw : []).filter(step=>(step?.id===ALL_UPGRADES||DEFAULT_UPGRADE_ORDER.includes(step?.id))&&
     Number.isInteger(step.target)&&step.target>=1&&step.target<=MAX_UPGRADE_TARGET).slice(0,MAX_UPGRADE_PLAN_STEPS)
-    .map(({id,target})=>({id,target}));
+    .map(({id,target,enabled})=>enabled===false?{id,target,enabled:false}:{id,target});
+}
+
+export function placeUpgradePlanStep(plan,from,to) {
+  if(![from,to].every(index=>Number.isInteger(index)&&index>=0&&index<plan.length)||from===to)return plan;
+  const next=plan.slice(),[step]=next.splice(from,1);
+  next.splice(to,0,step);
+  return next;
+}
+
+export function moveUpgradePlanStep(plan,index,direction) {
+  return direction===-1||direction===1?placeUpgradePlanStep(plan,index,index+direction):plan;
 }
 
 export function readUpgradePlan(storage) {
@@ -47,6 +58,7 @@ export function readUpgradePlan(storage) {
 export function upgradePlanDecision(plan,items,gold) {
   const byId=new Map(items.map(item=>[item.id,item])),skipped=[];
   for(const [index,step] of plan.entries()){
+    if(step.enabled===false)continue;
     if(step.id===ALL_UPGRADES){
       const eligible=[];
       for(const id of DEFAULT_UPGRADE_ORDER){

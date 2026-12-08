@@ -45,22 +45,22 @@ test('stage gold checkpoints use all seven nominal tracks and a separate continu
  assert.ok(stageGoldRate(400)<stageGoldRate(399));
  assert.equal(engine({campaignStage:1000}).campaignStage,500);
 });
-test('campaign kill budget is earned before the last boss; old normal kills and excessive delays cannot pay it twice',()=>{
+test('campaign kill budget is earned before the last boss; excess normal kills retain the one-gold floor',()=>{
  const e=active({campaignStage:400});
  const kill=type=>e.awardEnemy({type,isBoss:type==='boss',getReward:()=>({score:0,xp:0})});
  e.state.elapsedTime=250;
  const budget=stageGoldProfile(400);
  for(let i=0;i<budget.normalPoints+30;i++)kill('normal');
- assert.equal(e.totalGold,budget.normalBudget);
+ assert.equal(e.totalGold,budget.normalBudget+30);
  const saved=e.snapshot(),resume=active({campaignStage:400});resume.restore(saved);
  resume.awardEnemy({type:'normal',getReward:()=>({score:0,xp:0})});
- assert.equal(resume.totalGold,budget.normalBudget);
+ assert.equal(resume.totalGold,budget.normalBudget+31);
  for(let i=0;i<6;i++)kill('boss');
- assert.equal(e.totalGold,budget.target);
+ assert.equal(e.totalGold,budget.target+30);
  assert.equal(e.campaignWon,false);
  e.bossSpawnCount=7;kill('boss');
  assert.equal(e.campaignWon,true);
- assert.equal(e.totalGold,budget.target);
+ assert.equal(e.totalGold,budget.target+30);
 });
 test('kill research boosts kill gold only, and passive production boosts only timed gold',()=>{
  const e=active({campaignStage:100});
@@ -105,13 +105,13 @@ test('crit preview and actual gain five points; HP research scales new purchases
  assert.equal(e.coreCombatStats.critDamage,1.05);
  assert.equal(e.getShop().find(x=>x.id==='critDamage').next,'+10%');
 });
-test('starter stage clears with actual mechanics and fixed baseline gold; one passive purchase does not mint indefinitely',()=>{
+test('starter clears with the kill floor and a bounded passive bonus',()=>{
  const strategies=[
   {target:22,sequence:['damage','regen','damage','attackSpeed','regen','maxHp','damage']},
   {target:29.7,sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
  ];
  // Removing XP-level damage in V87 changes the margin of close fights.
- // Keep actual zero-research clears and the unchanged gold budgets as regression checks.
+ // Count the newly paid regular kills separately from the existing budget.
  for(const {target,sequence} of strategies){
   let clears=0;
   for(const seed of [27,41,53]){
@@ -119,12 +119,17 @@ test('starter stage clears with actual mechanics and fixed baseline gold; one pa
    try{
     const game=active({campaignStage:1});
     game.bossPriority=true;
-    let pick=0;
+    let pick=0,overflowKills=0;
+    const award=game.awardEnemy.bind(game),profile=stageGoldProfile(1);
+    game.awardEnemy=enemy=>{
+     if(!enemy.rewardGiven&&!enemy.isBoss&&game.campaignNormalGoldPoints>=profile.normalPoints)overflowKills++;
+     return award(enemy);
+    };
     for(let i=0;i<60*720&&!game.state.gameOver;i++){
      if(i%9===0&&game.buyUpgrade(sequence[Math.min(pick,sequence.length-1)]))pick++;
      game.update(1/60);
     }
-    assert.ok(Math.abs(game.totalGold-target)<1e-6);
+    assert.ok(Math.abs(game.totalGold-target-overflowKills)<1e-6,JSON.stringify({gold:game.totalGold,target,overflowKills,seed}));
     if(game.campaignWon)clears++;
    }finally{restore();}
   }

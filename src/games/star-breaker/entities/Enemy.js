@@ -95,7 +95,7 @@ export default class Enemy {
     let slow=Math.max(0,Math.min(1,relicSlow)),rooted=false;
 
     for (const effect of this.statusEffects) {
-      if (effect.id === "slow" || effect.id === "brake") {
+      if (effect.id === "slow" || effect.id === "brake" || effect.id === "gravityField") {
         slow=Math.max(slow,Math.min(.9,effect.value??0));
       }
 

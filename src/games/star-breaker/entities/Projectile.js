@@ -48,7 +48,7 @@ export default class Projectile {
     return !this.destroyed;
   }
 
-  update(deltaTime, targets = []) {
+  update(deltaTime, targets = [], canAcquireTarget) {
     if (this.destroyed) return;
 
     sweeps.delete(this);
@@ -64,7 +64,7 @@ export default class Projectile {
     if (this.homing && !this.homingDelay) {
       const current = this.homingTarget;
       const target = targets.includes(current) && validTarget(current, this.hitTargets)
-        ? current : this.findNearestTarget(targets);
+        ? current : this.findNearestTarget(targets, canAcquireTarget);
       this.homingTarget = target;
       if (target) {
         const close = Math.hypot(target.x - this.x, target.y - this.y) <= 2 * (this.radius + target.radius);
@@ -91,11 +91,11 @@ export default class Projectile {
     }
   }
 
-  findNearestTarget(targets) {
+  findNearestTarget(targets, canAcquireTarget) {
     let nearest = null, forward = null;
     let nearestDistance = Infinity, forwardDistance = Infinity;
     for (const target of targets) {
-      if (!validTarget(target, this.hitTargets)) continue;
+      if (!validTarget(target, this.hitTargets) || (canAcquireTarget&&!canAcquireTarget(target))) continue;
       const x = target.x - this.x, y = target.y - this.y;
       const distance = x * x + y * y;
       if (distance < nearestDistance) {

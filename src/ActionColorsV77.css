@@ -67,3 +67,17 @@ button.sr77-main-menu-return:focus-visible {outline:2px solid #a7c7ff;outline-of
 .sr33-home .sr70-battle-launch .sr74-home-boss-controls > button.sr74-home-boss-priority[aria-pressed=true] > b {
   border-color:#a684d8;
 }
+
+/* Both HUDs use mint for state and blue-grey for the settings action. */
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr67-home-upgrade-order,
+.sr72-battle-controls .sr72-auto-upgrade-group button.sr72-auto-upgrade-settings {
+ background:#293d55;color:#f3f7ff;border-color:#6a839d;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr67-home-upgrade-order > svg,
+.sr72-battle-controls .sr72-auto-upgrade-group button.sr72-auto-upgrade-settings > span,
+.sr72-battle-controls .sr72-auto-upgrade-group button.sr72-auto-upgrade-settings > small {color:#f3f7ff}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls .sr84-home-auto-upgrade[aria-pressed=false],
+.sr72-battle-controls .sr72-auto-upgrade-group button.sr72-auto-upgrade-toggle[aria-pressed=false] {
+ background:#2a333f;color:#e0e7ef;border-color:#6e7a89;
+}
+.sr72-auto-upgrade-group button.sr72-auto-upgrade-toggle[aria-pressed=false] > b {color:#e0e7ef}

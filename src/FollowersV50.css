@@ -174,3 +174,7 @@
 .sr85-follower-draw-controls>[data-follower-egg-draw]{grid-column:2;grid-row:1;font-size:11px}
 .sr85-follower-draw-controls>small,.sr85-follower-draw-controls>progress{grid-column:1/-1}
 .sr85-viewed-ring{pointer-events:none;fill:none;stroke:#a6e0ee;stroke-width:1.8;stroke-opacity:.7;stroke-dasharray:4 3}
+.sr88-slot-guide{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;padding:7px 8px;border-inline-start:2px solid #9adfff;background:#163047;color:#e8f6ff;text-align:start}
+.sr88-slot-guide div{display:grid;gap:3px;font-size:.8rem;line-height:1.23;min-width:0}
+.sr88-slot-guide small{font-size:.73rem;color:#d5e7f6}
+.sr88-slot-guide button{flex:none;padding:0;min-width:44px;min-height:44px;border:1px solid #55718d;border-radius:6px;background:#223a50;color:#fff;font-size:18px}
