@@ -1,0 +1,32 @@
+.tower-top .sr89-topline{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;min-height:44px}
+.tower-top .sr89-top-button{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #4d719e;border-radius:7px;background:#172744;color:#c7edff;touch-action:manipulation}
+.tower-top .sr89-top-button.tower-pause-button{color:#fce2a8}
+.tower-top .sr89-top-button svg{display:block;width:21px;height:21px;pointer-events:none}
+.tower-top .sr89-top-status{padding:0 2px;min-width:0;font-size:clamp(.75rem,3vw,.91rem)}
+.tower-top .sr89-top-status time{color:#c1d5ef;white-space:nowrap}
+.tower-screen .tower-top .tower-vitals{margin-block:1px}
+.tower-screen .tower-top .sr72-battle-controls{margin-block:0;padding:2px 0!important}
+.tower-screen .fleet-controls .sr89-battle-dock{
+ display:grid;grid-template-columns:minmax(42px,auto) minmax(0,1fr) auto;align-items:center;
+ gap:4px;margin:2px 6px 1px;padding:0;box-sizing:border-box;
+}
+.tower-screen .fleet-controls .sr89-battle-dock:not([data-skills]){grid-template-columns:minmax(42px,auto) minmax(0,1fr)}
+.sr89-cap{display:grid;justify-items:center;align-content:center;gap:2px;max-width:72px;min-width:42px;color:#b5cbe3;line-height:1.1;font-size:10px;text-align:center}
+.sr89-cap span{white-space:normal;text-wrap:balance}
+.sr89-cap strong{font-size:12px;color:#e1f0ff;white-space:nowrap}
+.sr89-gold{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;column-gap:4px;row-gap:0;min-width:0;min-height:38px;padding:2px 4px;border:1px solid #edc16568;border-radius:7px;background:#ffc1401a;color:#ffdc73;line-height:1;font-variant-numeric:tabular-nums}
+.sr89-gold>span{font-size:9px;font-weight:800;white-space:nowrap}
+.sr89-gold>strong{min-width:0;color:#ffe18a;font-size:clamp(13px,4vw,20px);overflow-wrap:anywhere;text-align:center}
+.sr89-gold>small{font-size:9px;color:#e5c87b;white-space:nowrap}
+.tower-screen .v48-compact-upgrades{padding-block:1px 2px;align-items:stretch}
+.tower-screen .v48-compact-button .v48-compact-name{
+ font-size:clamp(10px,2.8vw,12px);font-weight:750;line-height:1.06;display:grid;place-items:center;
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-height:2.12em;height:auto;max-height:none;text-wrap:balance;text-align:center;
+}
+@media (orientation:landscape) and (max-height:480px){
+ .tower-top .sr89-topline{min-height:36px}
+ .tower-top .sr89-top-button{height:36px}
+ .sr89-gold{min-height:34px}
+ .tower-screen .fleet-controls .sr89-battle-dock{margin-block:1px}
+}
+.tower-screen .sr72-battle-controls > .v56-hud-cell > span{word-break:keep-all}

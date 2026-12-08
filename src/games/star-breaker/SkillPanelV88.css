@@ -1,10 +1,6 @@
-.sr88-skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:1px 4px 4px}
-.sr88-skills button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:34px;padding:3px;border:1px solid var(--skill-ink);border-radius:7px;color:var(--skill-ink);background:#19263a;font:inherit;font-size:clamp(9px,2.7vw,12px);line-height:1.15;touch-action:manipulation}
-.sr88-skills button:disabled{opacity:.58}
-.sr88-skills strong{overflow:hidden;text-overflow:ellipsis}
-.sr88-skills small{font-size:.86em;white-space:nowrap}
-@media (orientation:landscape) and (max-height:480px){
- .tower-top:has(.sr88-skills){position:relative}
- .tower-top .sr88-skills{position:absolute;top:3px;left:max(56px,calc(50% - 176px));right:max(56px,calc(50% - 176px));padding:0}
- .tower-top .sr88-skills button{min-height:29px}
-}
+.sr88-skills{display:grid;grid-template-columns:repeat(3,44px);gap:3px;min-width:0}
+.sr88-skills button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;min-height:44px;padding:0;border:1px solid var(--skill-ink);border-radius:7px;color:var(--skill-ink);background:#19263a;touch-action:manipulation}
+.sr88-skills button:disabled{opacity:.65}
+.sr88-skills button:focus-visible{outline:2px solid #e9efff;outline-offset:1px}
+.sr88-skills svg{width:24px;height:24px;pointer-events:none}
+.sr88-skills small{position:absolute;right:2px;bottom:2px;min-width:1.15em;padding:1px 2px;border-radius:4px;background:#0e1524;color:#fff;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}

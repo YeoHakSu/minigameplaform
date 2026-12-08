@@ -11,6 +11,14 @@ export const skillCopyV88={
   waiting:['대상 대기','Waiting for a target','対象待ち','等待目标','Esperando objetivo','En attente d’une cible','Wartet auf ein Ziel','Aguardando alvo']
 };
 export const getSkillCopy=(key,locale)=>skillCopyV88[key]?.[Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]??key;
+function SkillGlyph({id}){
+  const art={
+    shockwave:<><circle cx="12" cy="12" r="2"/><path d="M5 5a10 10 0 0 0 0 14m14-14a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/></>,
+    gravity:<><circle cx="12" cy="12" r="1.5"/><path d="M19 5l-4 4m.5-3H19v3.5M5 19l4-4m-.5 3H5v-3.5M8.5 4.8a8 8 0 0 0-3.7 7.9m10.7 6.5a8 8 0 0 0 3.7-7.9"/></>,
+    orbital:<><path d="M17 3 7 15m13-10-8 9m2-12L6 11m6 5v2m-6-1-2 3m4-3 1 3m6-6 3 2"/><path d="M4 21h16"/></>,
+  };
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art[id]}</svg>;
+}
 export default function SkillPanelV88({engine,locale='ko',disabled=false}){
   const [,redraw]=useReducer(n=>n+1,0);
   if(!engine||engine.campaignTrial||engine.state.gameOver)return null;
@@ -20,9 +28,9 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
       const time=Math.ceil(skill.remaining);
       const seconds=time.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow'});
       return <button type="button" key={skill.id} data-skill={skill.id} disabled={disabled||!skill.ready}
-        aria-label={name+' · '+(time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
+        title={name} aria-label={name+' · '+(time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
         onClick={()=>{if(engine.activateSkill(skill.id))redraw();}}>
-        <span aria-hidden="true">{skill.glyph}</span><strong>{name}</strong>{time>0&&<small>{seconds}</small>}
+        <SkillGlyph id={skill.id}/>{time>0&&<small aria-hidden="true">{time}</small>}
       </button>;
     })}
   </div>;
