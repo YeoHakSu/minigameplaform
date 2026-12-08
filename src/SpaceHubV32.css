@@ -168,3 +168,14 @@
 .sr32-facility .sr78-hub-draw-label{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);white-space:nowrap;font-size:9px;line-height:1;color:#f4e6ff;text-shadow:0 1px 4px #150b2d}
 .sr32-facility[data-draw-state=complete] .sr78-hub-draw-label{color:#a8ffde}
 @media(prefers-reduced-motion:reduce){.sr78-hub-draw-ring polygon{animation:none;stroke-dasharray:none}}
+
+/* White star points pulse out of phase; only sparse, small crosses get a halo. */
+.sr100-home-starfield{pointer-events:none;fill:#fff}
+.sr100-home-star{opacity:var(--star-alpha,.65);animation:sr100-home-starlight var(--star-period,7s) var(--star-phase,0s) ease-in-out infinite alternate}
+.sr100-home-star[data-glint=true]{filter:drop-shadow(0 0 1.3px #d6ecff)}
+.sr100-home-star path{stroke:#fff;stroke-width:.4;stroke-linecap:round;opacity:.72}
+@keyframes sr100-home-starlight {
+ from{opacity:calc(var(--star-alpha,.65) * .53)}
+ to{opacity:var(--star-alpha,.65)}
+}
+@media(prefers-reduced-motion:reduce){.sr100-home-star{animation:none}}

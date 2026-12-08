@@ -68,3 +68,6 @@
 .sr85-impact-spark{stroke:var(--fx-hot)}
 .sr85-impact-damage{fill:var(--fx-hot);stroke:#061022;stroke-width:.45;stroke-linejoin:round;paint-order:stroke;font-weight:800;font-size:2.7px;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.sr85-missile-trail,.sr85-impact-spark{display:none}.sr85-practice-missile{filter:none}}
+
+.sr72-arena .sr100-arena-return{flex:0 0 auto;margin-top:auto;padding:0;letter-spacing:normal}
+.sr100-arena-return>button.sr77-main-menu-return{width:100%;min-height:44px}

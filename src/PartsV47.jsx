@@ -33,6 +33,11 @@ const deckText={
  hangar:['기체 정비도','Ship refit'],tray:['회수 트레이','Recovery tray'],empty:['빈 칸','Empty'],lost:['효과 없음','No effect'],was:['현재','Current'],next:['교체 후','After swap'],
 };
 const deck=(key,locale)=>deckText[key][locale==='ko'?0:1];
+const compareItemLabels=[
+ ['현재 장착','Currently equipped','現在の装備','当前装备','Equipamiento actual','Équipement actuel','Aktuell ausgerüstet','Equipamento atual'],
+ ['선택한 장비','Selected equipment','選択した装備','所选装备','Equipo seleccionado','Équipement sélectionné','Ausgewählte Ausrüstung','Equipamento selecionado'],
+ ['빈칸','Empty slot','空きスロット','空栏','Ranura vacía','Emplacement vide','Freier Platz','Espaço vazio'],
+];
 const hardpoints=[[-11,-7],[-7,-18],[-14,10],[-10,19],[10,-19],[14,-9],[12,8],[8,19]];
 const compactEffect={boss:'보스 피해',slayer:'일반 적 피해',execute:'즉사 기준',first:'첫 타격',shield:'방어막',guard:'받는 피해',revive:'부활 확률',slow:'적 감속',freeze:'빙결 확률',luck:'골드 3배 확률'};
 function EquipmentCard({compact=false,item,slot,locale,owned=false,equipped=false,sold=false,selected,onClick,soldLabel}){
@@ -173,7 +178,15 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
  const rollSold=item=>item.sold===true||!!item.id&&!p.partInventory[item.slot].some(gear=>gear.id===item.id);
  const detailCurrent=resultDetails?p.partInventory[resultDetails.slot].find(item=>item.id===p.partEquipped[resultDetails.slot]):null;
  const detailOwned=resultDetails?p.partInventory[resultDetails.slot].find(it=>it.id===resultDetails.id):null;
- const activateDetail=()=>{if(!detailOwned)return;const target=resultDetails.slot,at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);saveGrowth(equipPart(current,target,current.partEquipped[target]===detailOwned.id?null:detailOwned.id,at,{drawing:!!running}));};
+ const activateDetail=()=>{
+  if(!detailOwned||running)return;
+  const target=resultDetails.slot,at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);
+  const selected=current.partEquipped[target]===detailOwned.id?null:detailOwned.id;
+  const next=equipPart(current,target,selected,at);
+  if(next.partEquipped[target]===current.partEquipped[target])return;
+  closeResult();
+  saveGrowth(next);
+ };
  const requestSell=()=>{
   if(!detailOwned)return;
   if(!detailOwned.stars){saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),resultDetails.slot,detailOwned.id));closeResult();return;}
@@ -185,9 +198,16 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
  const compText=key=>gearCompareText(key,locale);
  const effectName=key=>translate(options[key][1],locale);
  const changed=comparison.filter(row=>row.change!=='same');
- const detailValue=(opt,label)=>opt?<div className="sr80-gear-value">
-   <small>{label}</small><b>{gearMetric(opt,locale).number}</b><small>{translate('품질',locale)} {fmt(opt.quality,locale)}</small>
-  </div>:<div className="sr80-gear-value is-missing"><small>{label}</small>{deck('lost',locale)}</div>;
+ const compareItem=(items,index)=><section className="sr100-gear-compare-item" data-gear-compare-item={index===0?'equipped':'selected'}>
+  <h3>{gearText(compareItemLabels[index],locale)}</h3>
+  {items.length?<ul>{items.map((opt,i)=>{
+   const metric=gearMetric(opt,locale);
+   return <li key={opt.key+':'+i} style={{'--effect-accent':equipmentEffectColor(opt.key)}}>
+    <div className="sr100-gear-compare-option"><strong>{effectName(opt.key)}</strong><b>{metric.number}</b></div>
+    <small>{[metric.full||metric.extra,translate('품질',locale)+' '+fmt(opt.quality,locale)].filter(Boolean).join(' · ')}</small>
+   </li>;
+  })}</ul>:<p className="sr100-gear-compare-empty">{gearText(compareItemLabels[2],locale)}</p>}
+ </section>;
  const selectSlot=i=>{setSlot(i);setInventoryPage(0);setShowResults(false);};
  return <div className="sr50-equipment sr51-equipment">
   <section className="sr51-gear-mounted" aria-label="장착 장비">
@@ -273,21 +293,12 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
     <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {compText('title')}</strong>
      <button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
     <div className="sr80-gear-compare-scroll">
+     {compareItem(equipmentOptions(detailCurrent),0)}
+     {compareItem(gearResultOptions(detailOwned||resultDetails),1)}
+     {rollSold(resultDetails)&&<small className="sr80-gear-unavailable">{resultText('sold')}</small>}
      <div className="sr80-gear-compare-summary" aria-label={compText('summary')}>
       {changed.length?changed.map(row=><span key={row.key} data-change={row.change}>{effectName(row.key)} {row.delta?gearDeltaText(row.delta,locale):compText(row.change)}{row.change==='removed'?' · '+deck('lost',locale):''}</span>):<span data-change="same">{compText('same')}</span>}
      </div>
-     {rollSold(resultDetails)&&<small className="sr80-gear-unavailable">{resultText('sold')}</small>}
-     {comparison.map(row=>{
-      const opt=row.after||row.before,metric=gearMetric(opt,locale);
-      return <section className="sr80-gear-compare-row" key={row.key} data-change={row.change} style={{'--effect-accent':equipmentEffectColor(row.key)}}>
-       <div className="sr80-gear-compare-title"><strong>{effectName(row.key)}</strong>
-        <b className="sr80-gear-compare-change">{compText(row.change)}{row.delta!==null&&row.delta!==0?' '+gearDeltaText(row.delta,locale):''}</b></div>
-       <div className="sr80-gear-compare-values">
-        {detailValue(row.before,deck('was',locale))}{detailValue(row.after,deck('next',locale))}
-       </div>
-       <small className="sr80-gear-compare-context">{metric.full||translate(options[row.key][3],locale)}</small>
-      </section>;
-     })}
     </div>
     {detailOwned&&!running&&<div className="sr80-gear-compare-actions">
      <button type="button" disabled={detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>

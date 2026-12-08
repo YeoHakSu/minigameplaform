@@ -20,3 +20,35 @@
 .sr93-skill-tooltip dl div{display:flex;gap:7px;align-items:center;justify-content:space-between}
 .sr93-skill-tooltip dd{margin:0;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
 .sr93-skill-tooltip p{margin:0 0 5px;font-size:11px;line-height:1.35;color:#bbd0e6}
+
+.sr100-battle .sr88-skills>button {
+  background:linear-gradient(145deg,#2b3e61,#10192e 76%);
+  box-shadow:inset 0 1px #dcedff4d,inset 0 -2px #040916,0 2px 5px #02050b9e;
+  transition:transform 100ms ease,box-shadow 100ms ease;
+}
+.sr100-battle .sr88-skills>button[data-ready=true]:not(:disabled) {
+  box-shadow:inset 0 1px #dcedff78,inset 0 -2px #040916,0 0 9px color-mix(in srgb,var(--skill-ink) 40%,transparent);
+}
+.sr100-battle .sr88-skills>button:active:not(:disabled) {
+  transform:translateY(1px) scale(.94);
+  box-shadow:inset 0 2px 5px #020612dd;
+}
+.sr100-battle .sr88-skills>button[data-cooling=true]:not(:disabled) {
+  opacity:1;border-color:color-mix(in srgb,var(--skill-ink) 30%,#1f2b42);
+  color:color-mix(in srgb,var(--skill-ink) 57%,#8191a5);
+}
+.sr100-battle .sr88-skills svg.sr100-skill-cooldown {
+  position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:1.7;
+}
+.sr100-skill-cooldown rect:first-child {stroke:var(--skill-ink);opacity:.18;}
+.sr100-skill-cooldown rect:last-child {stroke:var(--skill-ink);stroke-linecap:round;}
+.sr100-skill-ready-flare {
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 12px 3px var(--skill-ink),inset 0 0 8px var(--skill-ink);
+  animation:sr100-skill-ready .46s ease-out both;
+}
+@keyframes sr100-skill-ready {from{opacity:.7}to{opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  .sr100-skill-ready-flare {animation:none;opacity:0;}
+  .sr100-battle .sr88-skills>button {transition:none;}
+}

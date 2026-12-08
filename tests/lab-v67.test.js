@@ -41,7 +41,7 @@ test('cancelling valid old paid jobs refunds unresolved active and queued paymen
 
 test('equipment draw research progresses 50ms per new level, preserves legacy speed and caps at level 15 and 2.25s',()=>{
  const draw='relic:drawCooldown';
- const fresh=normalizeCampaign({});
+ const fresh=normalizeCampaign({growth:{relicLab:{batch:1}}});
  const legacy=normalizeCampaign({growth:{relicLab:{duration:20}}});
  assert.equal(relicLabEffects(fresh.growth.relicLab).duration,3000);
  assert.equal(relicLabEffects(legacy.growth.relicLab).duration,2400);

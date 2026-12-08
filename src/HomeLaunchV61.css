@@ -351,3 +351,12 @@
  .sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start{min-height:56px}
  .sr33-home .sr74-home-boss-controls,.sr33-home .sr84-home-upgrade-controls{gap:4px}
 }
+
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls[data-short-copy=true]>button{
+ display:grid;grid-template-columns:minmax(0,1fr) 25px;align-items:center;column-gap:3px;
+ font-size:clamp(9px,2.65vw,12px);
+}
+.sr74-home-boss-controls[data-short-copy=true]>button>span{white-space:nowrap;text-wrap:nowrap}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls[data-short-copy=true]>button>b{
+ box-sizing:border-box;width:25px;padding-inline:0;text-align:center;
+}

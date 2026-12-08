@@ -2,6 +2,7 @@ import React,{useEffect,useId,useReducer,useRef,useState} from 'react';
 import {LANGUAGES} from '../../i18n.jsx';
 import {createPortal} from 'react-dom';
 import useAndroidBack from '../../useAndroidBack.js';
+import {craftBodyDiameter} from './core/StationaryBase.js';
 import {orbitalLaunchSeconds} from './core/battleSkillsV88.js';
 import './SkillPanelV88.css';
 
@@ -14,6 +15,7 @@ export const skillCopyV88={
   waiting:['대상 대기','Waiting for a target','対象待ち','等待目标','Esperando objetivo','En attente d’une cible','Wartet auf ein Ziel','Aguardando alvo'],
   inspect:['길게 누르면 상세 정보','Hold for details','長押しで詳細','长按查看详情','Mantén pulsado para ver detalles','Maintenez pour les détails','Für Details gedrückt halten','Pressione para ver detalhes'],
   close:['닫기','Close','閉じる','关闭','Cerrar','Fermer','Schließen','Fechar'],
+  hull:['본체 지름','core diameter','本体の直径','机体直径','diámetro del núcleo','diamètre du noyau','Kerndurchmesser','diâmetro do núcleo'],
   push:['밀어내는 거리','Push distance','押し出す距離','击退距离','Distancia de empuje','Distance de recul','Stoßweite','Distância de repulsão'],
   slow:['감속 지속시간','Slow duration','減速時間','减速持续时间','Duración de ralentización','Durée du ralentissement','Verlangsamungsdauer','Duração da lentidão'],
   normalSlow:['일반 적 이동속도 감소','Normal enemy movement slow','通常敵の移動速度低下','普通敌人移动减速','Ralentización de enemigos normales','Ralentissement des ennemis','Tempoverlust normaler Gegner','Lentidão de inimigos comuns'],
@@ -64,7 +66,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     return ()=>{tip?.removeEventListener('dismiss-skill-tip',hide);window.removeEventListener('resize',hide);window.removeEventListener('blur',hide);document.removeEventListener('visibilitychange',hideOnBackground);};
   },[opened]);
   const pointerDown=(event,skill)=>{
-    if(disabled||event.button!==0||!event.isPrimary)return;
+    if(disabled||event.button!==0||!event.isPrimary||press.current)return;
     clearPress();setOpened(null);suppress.current=null;
     const button=event.currentTarget,pointer=event.pointerId;
     const data={pointer,id:skill.id,x:event.clientX,y:event.clientY};
@@ -94,7 +96,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
   const sec=n=>n.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
   const effects=engine.skillEffects;
   const detailRows=!selected?[]:[
-    ...({shockwave:[['push',num(effects.distance)+' px']],
+    ...({shockwave:[['push',nameFor('hull')+' ×'+num(effects.distance/craftBodyDiameter(engine))]],
       gravity:[['slow',sec(effects.duration)],['normalSlow','40%'],['bossSlow','25%']],
       orbital:[['count',num(effects.projectiles)],['spread',sec(orbitalLaunchSeconds(effects.projectiles))],['damage',num(engine.coreCombatStats.damage)]]
     }[selected.id]||[]),['cooldown',sec(selected.cooldown)],
@@ -104,8 +106,10 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     {engine.skillStatus.map(skill=>{
       const name=getSkillCopy(skill.id,locale);
       const time=Math.ceil(skill.remaining);
-      const seconds=time.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow'});
-      return <button type="button" key={skill.id} data-skill={skill.id} data-ready={skill.ready} disabled={disabled}
+      const seconds=sec(time);
+      const cooling=skill.remaining>0;
+      const fill=Math.max(0,Math.min(100,100*(1-skill.remaining/skill.cooldown)));
+      return <button type="button" key={skill.id} data-skill={skill.id} data-ready={skill.ready} data-cooling={cooling} disabled={disabled}
         title={name+' · '+nameFor('inspect')} aria-keyshortcuts="Shift+Enter" aria-describedby={selected?.id===skill.id?titleId:undefined}
         aria-label={name+' · '+(time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
         onPointerDown={event=>pointerDown(event,skill)} onPointerMove={pointerMove}
@@ -115,9 +119,14 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
         onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill,event.currentTarget,'keyboard');}else if(event.key==='Escape'&&opened){event.stopPropagation();dismiss();}}}
         onClick={event=>{
           const click=suppress.current;
-          if(event.detail!==0&&click===skill.id){suppress.current=null;event.preventDefault();return;}
+          if((event.detail!==0||event.nativeEvent.pointerType)&&click===skill.id){suppress.current=null;event.preventDefault();return;}
           if(!opened&&!disabled&&skill.ready&&engine.activateSkill(skill.id))redraw();
         }}>
+        {cooling&&<svg className="sr100-skill-cooldown" aria-hidden="true" viewBox="0 0 44 44">
+          <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100"/>
+          <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100" strokeDasharray={fill+' 100'}/>
+        </svg>}
+        {skill.ready&&!disabled&&<span className="sr100-skill-ready-flare" aria-hidden="true"/>}
         <SkillGlyph id={skill.id}/>{time>0&&<small aria-hidden="true">{time}</small>}
       </button>;
     })}

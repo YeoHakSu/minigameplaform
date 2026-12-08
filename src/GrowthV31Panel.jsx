@@ -18,7 +18,7 @@ import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,pickSlotGradeMaterials,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,slotUpgradeQuote,reinforceSlot,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,pickSlotGradeMaterials,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,slotUpgradeQuote,reinforceSlot,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
@@ -241,6 +241,20 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards} followerColors={followerColors}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined} getUpgradeQuote={(id,copy)=>slotUpgradeQuote(p,id,copy)}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}
+  duplicateQuote={(id,copy)=>duplicateSlotQuote(p,id,copy)}
+  batchQuote={()=>duplicateSlotBatchQuote(p)}
+  onDuplicateReinforce={(id,copy,quote)=>{
+   const current=latest.current;if(current.disabled)return null;
+   const {growth,result}=reinforceSlotDuplicates(current.value.growth,id,copy,quote,Date.now());
+   if(result)current.onChange({...current.value,growth});
+   return result;
+  }}
+  onBatchReinforce={quote=>{
+   const current=latest.current;if(current.disabled)return null;
+   const {growth,result}=batchReinforceSlotDuplicates(current.value.growth,quote,Date.now());
+   if(result)current.onChange({...current.value,growth});
+   return result;
+  }}
   pickGradeMaterials={(id,copy,grade,selected)=>pickSlotGradeMaterials(p,id,copy,grade,selected)}
   onUnequip={layer=>{
    const current=latest.current;if(current.disabled)return;

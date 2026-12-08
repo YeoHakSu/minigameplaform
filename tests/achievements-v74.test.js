@@ -43,9 +43,9 @@ test('Recruitment, discovery, draw totals and dungeon checks use live persistent
 
 test('Research milestones use attainable caps and the current draw cooldown research',()=>{
  assert.equal(row('account:research').goal,240);
- assert.equal(row('account:lab').goal,145);
+ assert.equal(row('account:lab').goal,115);
  for(const id of ['researchDamage','researchSpeed','researchCrit','researchHp','labQuality','labExtra','labBatch','labDuration','labCapacity','labSale']){
-  assert.equal(row('account:'+id).goal,({labBatch:10,labDuration:15})[id]??30,id);
+  assert.equal(row('account:'+id).goal,({labBatch:10,labDuration:15,labCapacity:10,labQuality:20})[id]??30,id);
  }
  assert.ok(!syncAccountAchievements({campaign:{growth:{relicLab:{duration:50,drawCooldown:14}}}}).achievements.includes('account:labDuration'));
  assert.ok(syncAccountAchievements({campaign:{growth:{relicLab:{drawCooldown:15}}}}).achievements.includes('account:labDuration'));

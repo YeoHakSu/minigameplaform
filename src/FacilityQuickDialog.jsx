@@ -3,7 +3,7 @@ import {translate} from './i18n.jsx';
 import useAndroidBack from './useAndroidBack.js';
 import './FacilityQuickDialog.css';
 
-export default function FacilityQuickDialog({open,onClose,title,locale,children}){
+export default function FacilityQuickDialog({open,onClose,title,locale,children,hideHeaderClose=false}){
  const id=useId(),ref=useRef(null);
  useLayoutEffect(()=>{
   if(open&&!ref.current?.open)ref.current?.showModal();
@@ -14,7 +14,7 @@ export default function FacilityQuickDialog({open,onClose,title,locale,children}
   onCancel={e=>{e.preventDefault();onClose();}}
   onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
   {open&&<div className="sr72-quick-shell">
-   <header><h2 id={id}>{title}</h2><button type="button" autoFocus onClick={onClose} aria-label={translate('닫기',locale)}>×</button></header>
+   <header><h2 id={id}>{title}</h2>{!hideHeaderClose&&<button type="button" autoFocus onClick={onClose} aria-label={translate('닫기',locale)}>×</button>}</header>
    <div className="sr72-quick-pane">{children}</div>
   </div>}
  </dialog>;

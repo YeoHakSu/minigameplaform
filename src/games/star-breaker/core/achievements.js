@@ -14,7 +14,7 @@ const recruitCount=p=>num(g(p).followerRecruited)+Object.values(g(p).ledger||{})
 const basicTypes=new Set(BASIC.map(v=>v.id));
 const level=(p,id)=>Math.min(labCap(id),labTechLevel(c(p),id));
 const labCap=id=>LAB_TECHS.find(t=>t.id===id)?.cap??0;
-const totalLab=(p,prefix)=>LAB_TECHS.filter(t=>t.id.startsWith(prefix)).reduce((acc,t)=>acc+level(p,t.id),0);
+const totalLab=(p,prefix)=>LAB_TECHS.filter(t=>t.id.startsWith(prefix)).reduce((acc,t)=>acc+Math.min(t.cap,level(p,t.id)),0);
 const maxLab=prefix=>LAB_TECHS.filter(t=>t.id.startsWith(prefix)).reduce((acc,t)=>acc+t.cap,0);
 const labMilestone=(id,name,description,tech)=>[id,name,description,labCap(tech),p=>level(p,tech)];
 const account=[

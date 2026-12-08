@@ -48,10 +48,14 @@ export function drawBase(ctx,e){
  }
  ctx.restore();
 }
+export const CRAFT_BASE_DIAMETER = 86;
+export const craftBodyDiameter = engine => CRAFT_BASE_DIAMETER * coreSize(
+  engine.totalUpgradeLevel ?? Object.values(engine.shopLevels || {}).reduce((total, level) => total + level, 0)
+);
 export function drawCore(ctx,e,{showRelics=true}={}){
   const {x,y}=e.player,t=e.state.elapsedTime,rank=(e.coreTier??coreVisualTier(e.shopLevels))+Math.floor(Math.sqrt((e.campaign?.xp||0)/40)/20),tier=Math.min(5,rank),full=e.fleet.units.length===6;
   ctx.save();ctx.translate(x,y);
-  const upgrades=e.totalUpgradeLevel??Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0);const size=coreSize(upgrades),bodyScale=size*(rank?43/57:1);ctx.save();ctx.scale(bodyScale,bodyScale);
+  const size=craftBodyDiameter(e)/CRAFT_BASE_DIAMETER,bodyScale=size*(rank?43/57:1);ctx.save();ctx.scale(bodyScale,bodyScale);
   if(rank===0){circle(ctx,0,0,43);ctx.fillStyle='#122944';ctx.fill();ctx.strokeStyle='#75c9ff';ctx.lineWidth=3;ctx.stroke();const g=ctx.createRadialGradient(0,0,0,0,0,31);g.addColorStop(0,'#d5ffff');g.addColorStop(.3,'#51dfff');g.addColorStop(1,'#144889');ctx.fillStyle=g;circle(ctx,0,0,30);ctx.fill();} 
   if(rank){ctx.save();ctx.rotate(t*.12);for(let j=0;j<Math.min(3,rank);j++){poly(ctx,0,0,63+j*4,3+(rank+j)%6,j*.16);ctx.strokeStyle=['#5deaff','#8aafff','#c99aff','#ffd46b','#fff0ae'][(rank+j-1)%5];ctx.lineWidth=2;ctx.stroke();}ctx.restore();}
   if(rank>0){

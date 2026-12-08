@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {normalizeCampaign,bonuses} from '../src/games/star-breaker/core/campaignV30.js';
-import {LAB_TECHS,labDuration,labQuote,labTechLevel,labBattleUpgradeCap,labStartingGold,settleLabResearch,scheduleLabResearch,readLabSchedule} from '../src/games/star-breaker/core/labV50.js';
+import {LAB_TECHS,LAB_TREE,getLabTech,labDuration,labQuote,labTechLevel,labBattleUpgradeCap,labStartingGold,settleLabResearch,scheduleLabResearch,readLabSchedule} from '../src/games/star-breaker/core/labV50.js';
 import {runSpeeds} from '../src/games/star-breaker/core/runProgress.js';
 import {storageHours} from '../src/games/star-breaker/core/economyV36.js';
 import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
@@ -9,7 +9,7 @@ const base=raw=>normalizeCampaign(raw);
 const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
 test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
- const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15};
+ const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20};
  assert.equal(LAB_TECHS.length,24);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
  assert.equal(labDuration('stat:damage',30,20),457_920_000);
@@ -17,8 +17,8 @@ test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
  assert.equal(labDuration('relic:batch',10,20),457_920_000);
  assert.equal(labDuration('relic:drawCooldown',15,20),457_920_000);
  const p=base({storageLevel:20,labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
- assert.equal(storageHours(p),28);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),1000);
- assert.equal(relicLabEffects(p.growth.relicLab).batch,10);assert.equal(relicLabEffects(p.growth.relicLab).capacity,30);
+ assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),1000);
+ assert.equal(relicLabEffects(p.growth.relicLab).batch,10);assert.equal(relicLabEffects(p.growth.relicLab).capacity,15);
  assert.equal(labQuote(p,'stat:damage').durationMs,60_000);
  for(const id of ['upgradeCap','time','startGold','relic:batch'])assert.equal(labQuote(p,id),null);
 });
@@ -54,9 +54,9 @@ test('V73 speed work above old level three migrates without moving its deadlines
  assert.equal(speeds(next).at(-1),4);
  assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
 });
-test('the scheduled path for 495 upgrades is one and a half years with time reduction first',()=>{
+test('the ordered 465-step path changes only the adjusted equipment tracks with time reduction first',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
- for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TECHS.filter(t=>!['time','pierceChance','outerIntercept'].includes(t.id)&&!t.id.startsWith('skill:'))]){
+ for(const tech of [LAB_TECHS.find(t=>t.id==='time'),...LAB_TREE.flatMap(tab=>tab.rows.flat()).map(getLabTech).filter(t=>!['time','pierceChance','outerIntercept'].includes(t.id)&&!t.id.startsWith('skill:'))]){
   for(let i=0;i<tech.cap;i++){
    const q=labQuote(p,tech.id);
    assert.equal(q.level,i+1);
@@ -67,8 +67,8 @@ test('the scheduled path for 495 upgrades is one and a half years with time redu
   }
   assert.equal(labQuote(p,tech.id),null);
  }
- assert.equal(count,495);
- assert.ok((now-T)/86_400_000>547&&(now-T)/86_400_000<549);
+ assert.equal(count,465);
+ assert.ok((now-T)/86_400_000>531&&(now-T)/86_400_000<532);
 });
 
 test('3× needs three distinct dungeon clears, timing milestones are retained',()=>{

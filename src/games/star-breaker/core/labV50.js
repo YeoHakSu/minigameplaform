@@ -1,6 +1,6 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import {BATTLE_SKILLS,SKILL_RESEARCH_CAP,skillResearchLevels} from './battleSkillsV88.js';
-import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
+import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
 import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
@@ -17,8 +17,9 @@ const referenceSeconds = [
   22 * HOUR, 26 * HOUR, 33 * HOUR, 40 * HOUR, 53 * HOUR, 66 * HOUR, 94 * HOUR, 127.2 * HOUR,
 ];
 const drawBatchSeconds = [10,30,120,360,720,1200,2160,3600,5040,7632].map(v=>v*MINUTE);
+const equipmentCapacitySeconds = [1,6,12,24,48,72,96,108,120,128].map(hours=>hours*HOUR);
 const speedSeconds = [10,30,60,120,180,300,480,720,960,1152,1440,1800,2220,2700,3456,4320,5040,6000,7200,11520].map(v=>v*MINUTE);
-const fitShape = 0.97870318120234; // 547.86 days with uninterrupted research and time track first.
+const fitShape = 0.97870318120234; // Preserve the prior curve for all tracks not retuned in V100.
 function resampleCurve(cap) {
   return Array.from({length:cap},(_,i)=>{
     const x=i*(referenceSeconds.length-1)/(cap-1), j=Math.floor(x);
@@ -48,12 +49,65 @@ export const LAB_TECHS = [
   { id: 'pierceChance', name: '1회 관통 확률', cap: LAB_ATTACK_RESEARCH_MAX },
   { id: 'outerIntercept', name: '외곽 요격 강화', cap: LAB_ATTACK_RESEARCH_MAX },
   ...BATTLE_SKILLS.map(skill=>({id:skill.tech,name:skill.name,cap:SKILL_RESEARCH_CAP})),
-  ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: key==='batch'?EQUIPMENT_BATCH_RESEARCH_MAX:LAB_RESEARCH_MAX_LEVEL, legacyCap })),
+  ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: key==='batch'?EQUIPMENT_BATCH_RESEARCH_MAX:key==='capacity'?EQUIPMENT_CAPACITY_RESEARCH_MAX:key==='quality'?EQUIPMENT_QUALITY_RESEARCH_MAX:LAB_RESEARCH_MAX_LEVEL, legacyCap })),
   { id: 'relic:drawCooldown', key: 'drawCooldown', name: '장비 뽑기 시간 단축', cap: EQUIPMENT_COOLDOWN_RESEARCH_MAX, legacyCap: 20 },
   { id: 'time', name: '연구 시간 단축', cap: LAB_TIME_MAX_LEVEL }
 ];
 const byId = Object.fromEntries(LAB_TECHS.map(tech => [tech.id, tech]));
 export const getLabTech = id => Object.hasOwn(byId, id) ? byId[id] : null;
+
+// Render only these explicit edges. A visual neighbor is not a prerequisite.
+const tree = (id, rows, paths) => Object.freeze({
+  id, rows:Object.freeze(rows.map(row=>Object.freeze(row))),
+  paths:Object.freeze(paths.map(path=>Object.freeze(path)))
+});
+export const LAB_TREE = Object.freeze([
+  tree('combat', [
+    ['stat:damage','stat:attackSpeed','stat:crit','stat:critDamage'],
+    ['pierceChance','outerIntercept'],
+    ['stat:maxHp','stat:regen'],
+    ['stat:goldRate','stat:goldGain','startGold'],
+    ['battleSpeed'],
+  ], [
+    ['stat:damage','stat:attackSpeed','stat:critDamage'],
+    ['stat:damage','stat:crit'],
+    ['stat:damage','pierceChance','outerIntercept'],
+    ['stat:maxHp','stat:regen'],
+    ['stat:goldRate','stat:goldGain','startGold'],
+  ]),
+  tree('equipment', [
+    ['relic:batch','relic:drawCooldown'],
+    ['relic:capacity','relic:sale'],
+    ['relic:quality','relic:extra'],
+  ], [
+    ['relic:batch','relic:drawCooldown'],
+    ['relic:capacity','relic:sale'],
+    ['relic:quality','relic:extra'],
+  ]),
+  tree('skills', [
+    ['skill:shockwave','skill:gravity','skill:orbital'],
+  ], [
+    ['skill:shockwave','skill:gravity','skill:orbital'],
+  ]),
+  tree('lab', [
+    ['storage','time','upgradeCap'],
+  ], [])
+]);
+const graph = new Map();
+for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;i++){
+  graph.set(path[i],Object.freeze([...(graph.get(path[i])??[]),path[i-1]]));
+}
+const noPrerequisites = Object.freeze([]);
+export const labPrerequisites = id => graph.get(id)??noPrerequisites;
+export function labMissingPrerequisites(campaign,id){
+  if(!getLabTech(id)||labTechLevel(campaign,id)>0)return noPrerequisites;
+  // Previous releases allowed any project; honor any work already ordered.
+  const {active,queued}=readLabSchedule(campaign);
+  if(active?.id===id||queued?.id===id)return noPrerequisites;
+  return labPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);
+}
+export const labTechUnlocked = (campaign,id) => Boolean(getLabTech(id))&&!labMissingPrerequisites(campaign,id).length;
+
 
 function validJob(raw, withTime) {
   const tech = getLabTech(raw?.id);
@@ -109,7 +163,7 @@ export const labSpeedDungeonProgress = campaign => Math.min(3,(campaign?.growth?
 export function labDuration(id, nextLevel, timeLevel=0) {
   const tech=getLabTech(id);
   if (!tech || !Number.isInteger(nextLevel) || nextLevel<1 || nextLevel>tech.cap) return 0;
-  const track=id==='battleSpeed'?speedSeconds:id==='relic:batch'?drawBatchSeconds:(isAttackResearch(id)||isSkillResearch(id))?attackResearchSeconds:generalSeconds[tech.cap];
+  const track=id==='battleSpeed'?speedSeconds:id==='relic:batch'?drawBatchSeconds:id==='relic:capacity'?equipmentCapacitySeconds:(isAttackResearch(id)||isSkillResearch(id))?attackResearchSeconds:generalSeconds[tech.cap];
   const factor = 100 - LAB_DISCOUNT_STEP * integer(timeLevel, LAB_TIME_MAX_LEVEL);
   const maxReductionFactor = 100 - LAB_DISCOUNT_STEP * LAB_TIME_MAX_LEVEL;
   return SECOND*Math.ceil(track[nextLevel-1]*factor/maxReductionFactor);
@@ -135,7 +189,7 @@ export function labPreview(campaign, id) {
 }
 
 export function labQuote(campaign, id) {
-  if (readLabSchedule(campaign).queued) return null;
+  if (readLabSchedule(campaign).queued || !labTechUnlocked(campaign,id)) return null;
   const order=labPreview(campaign,id);
   return id==='battleSpeed' && order?.level===LAB_SPEED_MILESTONES[0] && labSpeedDungeonProgress(campaign)<3 ? null : order;
 }
@@ -208,7 +262,7 @@ export function maxBetaLabResearch(raw, now=Date.now()) {
     } else if (id.startsWith('stat:')) {
       campaign.permanent[key]=cap;
     } else {
-      campaign.growth.relicLab[key]=cap;
+      campaign.growth.relicLab[key]=Math.max(cap,labTechLevel(campaign,id));
     }
   }
   return campaign;
@@ -294,7 +348,7 @@ export function finishLabWithStarCrystals(raw, approval, now = Date.now()) {
   if (!BETA_TOOLS_ENABLED || !raw?.betaV76 || !Number.isSafeInteger(now) || now < 0) return raw;
   const settled = settleLabResearch(raw, now);
   const schedule = readLabSchedule(settled), job = schedule.active;
-  if (!job || !approval || job.level>getLabTech(job.id).cap || job.id !== approval.id || job.level !== approval.level ||
+  if (!job || !approval || job.id !== approval.id || job.level !== approval.level ||
       job.endsAt !== approval.endsAt || (job.level !== labTechLevel(settled, job.id) + 1 && (job.legacySpeedGrant||0)<=labTechLevel(settled,job.id))) return settled;
   const cost = instantResearchCrystalCost(job.endsAt - now);
   const balance = starCrystalBalance(settled);

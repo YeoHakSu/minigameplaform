@@ -11,7 +11,7 @@ export const SLOT_GRADES={
 // Keep the total probability mass of each V93 grade. Each eligible
 // orientation within a grade now has the same chance.
 const W4=54/4,W6=27/4,W8=11/4,W10=5/4,W12=2.5/4;
-export const SLOT_LAYOUTS=[
+const BASE_SLOT_LAYOUTS=[
  // General: a concentrated upper/lower arc, or left/right and top/bottom arcs.
  {id:'starter',name:'기본형',cells:[[10,4]],weight:W4},
  {id:'common-south',name:'아래쪽 집중형',cells:[[4,4]],weight:W4},
@@ -50,6 +50,12 @@ export const SLOT_LAYOUTS=[
  {id:'legacy-left',name:'기존 좌측형',cells:[[6,4]]},
  {id:'legacy-twin',name:'기존 대칭형',cells:[[1,3],[7,3]]},
 ];
+export const SLOT_DRAW_MAX_TIER=2;
+export const SLOT_DRAW_LAYOUTS=Object.freeze(BASE_SLOT_LAYOUTS.filter(item=>item.weight>0));
+const promotionSuffix=['','-ascended','-exalted'];
+const layoutIdAtTier=(id,tier)=>id+promotionSuffix[tier];
+export const SLOT_LAYOUTS=[...BASE_SLOT_LAYOUTS,...[1,2].flatMap(tier=>SLOT_DRAW_LAYOUTS.map(item=>({...item,id:layoutIdAtTier(item.id,tier),baseId:item.id,tier,weight:0})))];
+export const slotItemTier=item=>item?.tier??0;
 export const slotCoverage=item=>item?.cells.reduce((n,[,length])=>n+length,0)??0;
 export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
 export const slotCopyKey=(id,copy)=>id+':'+copy;
@@ -73,7 +79,6 @@ const sharedCount=n=>bounded(n,SHARED_SLOT_MAX_STOCK);
 const shardCount=n=>bounded(n,Number.MAX_SAFE_INTEGER);
 const sumShards=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,shardCount(a)+shardCount(b));
 export const getSlotLayout=id=>byId.get(id);
-export const SLOT_DRAW_LAYOUTS=Object.freeze(SLOT_LAYOUTS.filter(item=>item.weight>0));
 // Exact legacy geometry aliases (e.g. balanced / classic-out) are also the same design.
 const slotLayoutSignatures=new Map(SLOT_LAYOUTS.map(item=>[item.id,item.cells.map(([start,length])=>start+':'+length).sort().join(',')]));
 export const sameSlotLayoutType=(a,b)=>slotLayoutSignatures.has(a)&&slotLayoutSignatures.get(a)===slotLayoutSignatures.get(b);
@@ -126,17 +131,20 @@ export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
 export const SLOT_DRAW_MAX_LEVEL=20;
-const gradeUnlocks=[[4,0,1],[6,0,3],[8,0,5],[10,1,5],[12,2,5]];
+const gradeUnlocks=[[4,1],[6,3],[8,5],[10,10],[12,15]];
 const legacyCoverageByTier=[6,8,10,12];
 const slotDrawGate=tier=>SLOT_DRAW_GATES[tier]??SLOT_DRAW_GATES.at(-1);
 function normalizedSlotDraw(raw){
- const tier=bounded(raw?.tier,SLOT_DRAW_GATES.length);
- const gate=slotDrawGate(tier);
- const isLegacy=raw!=null&&raw.schema!==97;
- const draws=isLegacy&&tier===SLOT_DRAW_GATES.length?gate:bounded(raw?.draws,gate);
- const legacyCoverage=isLegacy?legacyCoverageByTier[tier]:
-  (legacyCoverageByTier.includes(raw?.legacyCoverage)?raw.legacyCoverage:0);
- return {schema:97,tier,draws,totalDraws:shardCount(raw?.totalDraws),legacyCoverage};
+ const sourceTier=bounded(raw?.tier,3),tier=Math.min(sourceTier,SLOT_DRAW_MAX_TIER);
+ const gate=slotDrawGate(tier),isV96=raw!=null&&raw.schema!==97&&raw.schema!==100;
+ const draws=isV96&&sourceTier===3?gate:bounded(raw?.draws,gate);
+ const oldLevel=1+Math.floor(draws*(SLOT_DRAW_MAX_LEVEL-1)/gate);
+ const oldCoverage=sourceTier>=3||sourceTier===2&&oldLevel>=5?12:sourceTier>=2||sourceTier===1&&oldLevel>=5?10:sourceTier>=1||oldLevel>=5?8:oldLevel>=3?6:4;
+ const explicit=legacyCoverageByTier.includes(raw?.legacyCoverage)?raw.legacyCoverage:0;
+ // Old players keep what their former draw rules already unlocked until their
+ // next promotion; every new promotion starts at General in the new pool.
+ const legacyCoverage=raw==null||raw.schema===100?explicit:Math.max(explicit,isV96?legacyCoverageByTier[sourceTier]:oldCoverage);
+ return {schema:100,tier,draws,totalDraws:shardCount(raw?.totalDraws),legacyCoverage};
 }
 export function slotDrawStatus(growth){
  const {tier,draws,totalDraws,legacyCoverage}=normalizedSlotDraw(growth?.slotDrawV96);
@@ -146,8 +154,8 @@ export function slotDrawStatus(growth){
  const start=Math.ceil((drawLevel-1)*levelDrawTarget/steps);
  const next=Math.ceil(drawLevel*levelDrawTarget/steps);
  const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
- const finalTier=tier===SLOT_DRAW_GATES.length;
- const maxCoverage=Math.max(legacyCoverage,...gradeUnlocks.filter(([,t,l])=>t<tier||t===tier&&l<=drawLevel).map(([grade])=>grade));
+ const finalTier=tier===SLOT_DRAW_MAX_TIER;
+ const maxCoverage=Math.max(legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
  return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-start,drawXpTarget:atMax?0:next-start,
   drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:levelDrawTarget,levelDrawTarget,maxCoverage};
 }
@@ -207,20 +215,20 @@ const drawPools=new Map(gradeUnlocks.map(([max])=>{
  return [max,{items,weight:items.reduce((sum,item)=>sum+item.weight,0)}];
 }));
 export function slotDrawOdds(growth){
- const {maxCoverage}=slotDrawStatus(growth);
+ const {maxCoverage,drawTier}=slotDrawStatus(growth);
  const {weight}=drawPools.get(maxCoverage);
- return gradeUnlocks.map(([grade,unlockTier,unlockLevel])=>{
+ return gradeUnlocks.map(([grade,unlockLevel])=>{
   const unlocked=grade<=maxCoverage;
   const candidates=drawLayouts.filter(item=>slotCoverage(item)===grade);
   const gradeWeight=candidates.reduce((sum,item)=>sum+item.weight,0);
-  return {grade,unlockTier,unlockLevel,unlocked,probability:unlocked?gradeWeight/weight:0,
-   outcomes:candidates.map(({id,weight:itemWeight})=>({id,probability:unlocked?itemWeight/weight:0,conditionalProbability:unlocked?itemWeight/gradeWeight:0}))};
+  return {grade,unlockTier:drawTier,unlockLevel,unlocked,probability:unlocked?gradeWeight/weight:0,
+   outcomes:candidates.map(({id,weight:itemWeight})=>({id:layoutIdAtTier(id,drawTier),probability:unlocked?itemWeight/weight:0,conditionalProbability:unlocked?itemWeight/gradeWeight:0}))};
  });
 }
 export function rollSlotLayout(random=Math.random,drawState=3){
- const limit=typeof drawState==='number'?slotDrawLimit(drawState):slotDrawStatus(drawState).maxCoverage;
+ const {maxCoverage:limit,drawTier}=typeof drawState==='number'?{maxCoverage:slotDrawLimit(drawState),drawTier:0}:slotDrawStatus(drawState);
  const {items,weight}=drawPools.get(limit);
  let roll=random()*weight;
- for(const item of items){roll-=item.weight;if(roll<0)return item.id;}
- return items.at(-1).id;
+ for(const item of items){roll-=item.weight;if(roll<0)return layoutIdAtTier(item.id,drawTier);}
+ return layoutIdAtTier(items.at(-1).id,drawTier);
 }

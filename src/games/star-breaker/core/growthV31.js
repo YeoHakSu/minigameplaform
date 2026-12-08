@@ -88,6 +88,8 @@ export function equipmentEquippedSummary(raw){
 // Registry ceilings also retain historical values for old-research save migration.
 export const RELIC_LAB=[['quality','장비 최소 품질 보장',30,1],['extra','장비 추가 획득 확률',100,.5],['batch','장비 동시 뽑기 수',20,1],['duration','장비 뽑기 소요 시간 감소',50,1],['capacity','장비 부위별 보관 용량',30,1],['sale','장비 판매 보상 증가',100,2]];
 export const EQUIPMENT_BATCH_RESEARCH_MAX=10,EQUIPMENT_PAID_BATCH_MAX=10;
+export const EQUIPMENT_CAPACITY_BASE=5,EQUIPMENT_CAPACITY_RESEARCH_MAX=10,EQUIPMENT_QUALITY_RESEARCH_MAX=20;
+export const EQUIPMENT_RATE_RESEARCH_MAX=30,EQUIPMENT_SALE_PER_LEVEL=.01,EQUIPMENT_EXTRA_PER_LEVEL=.005;
 export const EQUIPMENT_COOLDOWN_RESEARCH_MAX=15,EQUIPMENT_DRAW_START_MS=3000;
 export const EQUIPMENT_DRAW_STEP_MS=50,EQUIPMENT_DRAW_CURRENT_FLOOR_MS=2250,EQUIPMENT_DRAW_ABSOLUTE_FLOOR_MS=1500;
 const legacyRelicMax={quality:30,extra:100,batch:20,capacity:20,sale:100,drawCooldown:20};
@@ -102,25 +104,24 @@ export function relicLabEffects(raw){
  const l=normalizeRelicLab(raw),old=l.earnedV76;
  const previousDuration=Math.max(EQUIPMENT_DRAW_ABSOLUTE_FLOOR_MS,3000-30*l.duration);
  return {
-  quality:Math.max(Math.round(Math.min(30,l.quality)*20/35),Math.min(20,old.quality)),
-  extra:Math.max(Math.min(30,l.extra)*.10/35,old.extra*.005),
+  quality:Math.min(EQUIPMENT_QUALITY_RESEARCH_MAX,l.quality),
+  extra:Math.min(EQUIPMENT_RATE_RESEARCH_MAX,l.extra)*EQUIPMENT_EXTRA_PER_LEVEL,
   batch:Math.min(EQUIPMENT_PAID_BATCH_MAX,3+Math.max(old.batch,Math.round(l.batch*(EQUIPMENT_PAID_BATCH_MAX-3)/EQUIPMENT_BATCH_RESEARCH_MAX))),
   // Old reductions still apply if they were not faster than this release permits.
   duration:Math.max(EQUIPMENT_DRAW_CURRENT_FLOOR_MS,Math.min(EQUIPMENT_DRAW_START_MS-EQUIPMENT_DRAW_STEP_MS*l.drawCooldown,previousDuration)),
-  capacity:10+Math.max(Math.floor(Math.min(30,l.capacity)*20/35),old.capacity),
-  sale:1+Math.max(Math.min(30,l.sale)*.40/35,old.sale*.02)
+  capacity:EQUIPMENT_CAPACITY_BASE+Math.min(EQUIPMENT_CAPACITY_RESEARCH_MAX,l.capacity),
+  sale:1+Math.min(EQUIPMENT_RATE_RESEARCH_MAX,l.sale)*EQUIPMENT_SALE_PER_LEVEL
  };
 }
 export function normalizeParts(raw){
  const p=raw||{},lab=normalizeRelicLab(p.relicLab);
- // Reducing research capacity must not delete gear already owned.
- const historicalSafeCapacity=10+RELIC_LAB.find(([key])=>key==='capacity')[2];
+ // Preserve full historical lockers even when they exceed the current research allowance.
  let refund=0,serial=nat(p.partSerial);
  const parts=Array.from({length:8},()=>[]),equipped=Array(8).fill(null);
  if(p.partsV48){
   const seen=new Set();
   for(let i=0;i<8;i++){const arr=Array.isArray(p.partInventory?.[i])?p.partInventory[i]:[];for(const item of arr){if(!item||typeof item.id!=='string'||seen.has(item.id)||!optionKeys.includes(item.key))continue;seen.add(item.id);const stars=cap(item.stars,EQUIPMENT_ASCENSION_MAX);parts[i].push({id:item.id,key:item.key,quality:cap(item.quality,100),stars,...(stars&&item.drawRank===true?{drawRank:true}:{}),...(stars>=2?{secondaryKey:secondaryOption(item),...(item.secondaryQuality==null?{}:{secondaryQuality:cap(item.secondaryQuality,100)})}:{})});}
-   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(protectsPart(b))-Number(protectsPart(a))||b.quality-a.quality);parts[i]=parts[i].slice(0,historicalSafeCapacity);equipped[i]=active?.id||null;
+   const active=parts[i].find(item=>item.id===p.partEquipped?.[i]);parts[i].sort((a,b)=>(b.id===active?.id)-(a.id===active?.id)||Number(protectsPart(b))-Number(protectsPart(a))||b.quality-a.quality);equipped[i]=active?.id||null;
   }
  }else if(p.partsV47){refund=Array.from({length:8},(_,i)=>oldKeys.filter(k=>Number(p.partInventory?.[i]?.[k])>0).length).reduce((a,b)=>a+b,0);}
  else {refund=RELIC_TYPES.reduce((sum,[k])=>sum+nat(p.relics?.[k]),0);}
@@ -142,7 +143,12 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
  }
  return p;
 }
-function recyclePart(p){p.partRecycled++;p.partSalesGold+=relicLabEffects(p.relicLab).sale;p.coins+=Math.round(relicLabEffects(p.relicLab).sale*100)/100;}
+function recyclePart(p){
+ const cents=Math.round(relicLabEffects(p.relicLab).sale*100);
+ p.partRecycled++;
+ p.partSalesGold=(Math.round(p.partSalesGold*100)+cents)/100;
+ p.coins=(Math.round(p.coins*100)+cents)/100;
+}
 export function lowQualityEquipmentIds(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);
  return p.partAutoSale?p.partInventory.flatMap((items,i)=>items.filter(item=>item.id!==p.partEquipped[i]&&!protectsPart(item)&&item.quality<p.partSaleQuality).map(item=>item.id)):[];
@@ -173,8 +179,12 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
   summary.last={slot,key,quality,value:equipmentOptions(item)[0].value};
   summary.items.push({...item,slot});
   if(p.partAutoSale&&quality<p.partSaleQuality){recyclePart(p);summary.recycled++;return;}
-  const items=p.partInventory[slot],capacity=Math.max(lab.capacity,items.length);items.push(item);
-  if(items.length>capacity){
+  const items=p.partInventory[slot];
+  // Until the old locker is managed back down to its current allowance, do not
+  // evict any of its earlier holdings to make room for a new draw.
+  if(items.length>lab.capacity){recyclePart(p);summary.recycled++;return;}
+  items.push(item);
+  if(items.length>lab.capacity){
    const low=items.filter(v=>v.id!==p.partEquipped[slot]&&!protectsPart(v)).sort((a,b)=>a.quality-b.quality||a.stars-b.stars||b.id.localeCompare(a.id))[0];
    // A new roll is always eligible, even in a locker full of protected gear.
    p.partInventory[slot]=items.filter(v=>v.id!==low.id);
@@ -185,7 +195,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random){
  };
  for(let i=0;i<n;i++){draw();p.partDraws++;if(lab.extra>0&&roll()<lab.extra){draw();p.partExtra++;}}
  for(const item of summary.items)item.sold=!p.partInventory[item.slot].some(v=>v.id===item.id);
- p.relicTickets-=n*GACHA_COST;summary.gold=summary.recycled*lab.sale;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
+ p.relicTickets-=n*GACHA_COST;summary.gold=summary.recycled*Math.round(lab.sale*100)/100;p.lastPartDraw=summary;p.partDrawUntil=now+lab.duration;return p;
 }
 // ID stride and kind slots are intentionally stable for older saves and counters.
 export const DUNGEON_MAX_LEVEL=100,DUNGEON_DAILY_LIMIT=2;
@@ -403,16 +413,7 @@ export function pickSlotGradeMaterials(p,id,copy,grade,current=[]){
  }
  return {materials,eligibleCount,omittedCount:eligibleCount-fromGrade};
 }
-export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
- const p=normalizeGrowth(raw,now),quote=slotUpgradeQuote(p,id,copy),fail={growth:p,result:null};
- if(!quote?.canUpgrade||!Array.isArray(materials)||!materials.length||materials.length>2000)return fail;
- const drops=new Map(),seen=new Set();let addedXp=0;
- for(const source of materials){
-  const {id:src,copy:index}=source??{},key=slotCopyKey(src,index);
-  if(addedXp>=quote.remainingToMax||seen.has(key)||!isSlotMaterial(p,src,index,id,copy))return fail;
-  if(!drops.has(src))drops.set(src,[]);
-  drops.get(src).push(index);seen.add(key);addedXp+=slotMaterialXp(getSlotLayout(src));
- }
+function consumeSlotCopies(p,drops){
  for(const indices of drops.values())indices.sort((a,b)=>a-b);
  const moveIndex=(layout,index)=>{
   const removed=drops.get(layout);
@@ -430,6 +431,89 @@ export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
  p.slotLocks=moveMetadata(p.slotLocks);
  p.slotReinforcementXp=moveMetadata(p.slotReinforcementXp);
  p.ringCopies=p.ringCopies.map((index,area)=>p.ringLayouts[area]?moveIndex(p.ringLayouts[area],index):0);
+ return moveIndex;
+}
+export const duplicateSlotCost=level=>10*(level+1);
+function slotDuplicateSources(p,id,target){
+ const protectedKeys=new Set();
+ const protect=key=>{
+  if(!key.startsWith(id+':'))return;
+  const copy=Number(key.slice(id.length+1));
+  if(ownsSlot(p,id,copy))protectedKeys.add(copy);
+ };
+ for(const field of [p.slotLevels,p.slotReinforcementXp,p.slotLocks]){
+  for(const [key,value] of Object.entries(field??{}))if(value)protect(key);
+ }
+ for(let i=0;i<2;i++)if(p.ringLayouts?.[i]===id)protect(slotCopyKey(id,p.ringCopies[i]));
+ protect(slotCopyKey(id,target));
+ const stock=p.slotInventory[id];
+ return {stock,protectedKeys,available:stock-protectedKeys.size};
+}
+export function bestDuplicateSlotTarget(p,id){
+ if(!(p.slotInventory?.[id]>0)||!getSlotLayout(id))return null;
+ const area=p.ringLayouts?.indexOf(id)??-1;
+ if(area>=0)return p.ringCopies[area];
+ let target=0,best=-1,bestXp=-1;
+ for(const field of [p.slotLevels,p.slotReinforcementXp])for(const key of Object.keys(field??{})){
+  if(!key.startsWith(id+':'))continue;
+  const copy=Number(key.slice(id.length+1)),level=p.slotLevels?.[key]??0,xp=p.slotReinforcementXp?.[key]??0;
+  if(!ownsSlot(p,id,copy))continue;
+  if(level>best||level===best&&(xp>bestXp||xp===bestXp&&copy<target)){target=copy;best=level;bestXp=xp;}
+ }
+ return target;
+}
+export function duplicateSlotQuote(p,id,copy=bestDuplicateSlotTarget(p,id),all=false){
+ if(!ownsSlot(p,id,copy))return null;
+ const key=slotCopyKey(id,copy),level=p.slotLevels?.[key]??0;
+ const {stock,protectedKeys,available}=slotDuplicateSources(p,id,copy);
+ const needed=level<SLOT_REINFORCE_MAX?duplicateSlotCost(level):0;
+ let nextLevel=level,used=0;
+ while(nextLevel<SLOT_REINFORCE_MAX&&available-used>=duplicateSlotCost(nextLevel)){
+  used+=duplicateSlotCost(nextLevel++);
+  if(!all)break;
+ }
+ const indices=[];
+ for(let i=0;i<stock&&indices.length<used;i++)if(!protectedKeys.has(i))indices.push(i);
+ return {id,copy,level,nextLevel,used,available,needed,indices};
+}
+export function duplicateSlotBatchQuote(p){
+ const rows=Object.keys(p.slotInventory??{}).sort().filter(id=>p.slotInventory[id]>1)
+  .map(id=>duplicateSlotQuote(p,id,undefined,true)).filter(row=>row?.used);
+ return {rows,total:rows.reduce((sum,row)=>sum+row.used,0)};
+}
+function applyDuplicateRows(p,rows){
+ const moveIndex=consumeSlotCopies(p,new Map(rows.map(row=>[row.id,row.indices])));
+ return rows.map(row=>{
+  const nextCopy=moveIndex(row.id,row.copy),key=slotCopyKey(row.id,nextCopy);
+  p.slotLevels[key]=row.nextLevel;
+  if(row.nextLevel>=SLOT_REINFORCE_MAX)delete p.slotReinforcementXp[key];
+  return {...row,copy:nextCopy};
+ });
+}
+const exactDuplicateQuote=(a,b)=>!!(a&&b&&a.id===b.id&&a.copy===b.copy&&a.level===b.level&&a.nextLevel===b.nextLevel
+ &&a.used===b.used&&a.indices?.length===b.indices.length&&b.indices.every((n,i)=>a.indices[i]===n));
+export function reinforceSlotDuplicates(raw,id,copy,expected,now=Date.now()){
+ const p=normalizeGrowth(raw,now),quote=duplicateSlotQuote(p,id,copy);
+ if(!quote?.used||!exactDuplicateQuote(expected,quote))return {growth:p,result:null};
+ return {growth:p,result:applyDuplicateRows(p,[quote])[0]};
+}
+export function batchReinforceSlotDuplicates(raw,expected,now=Date.now()){
+ const p=normalizeGrowth(raw,now),quote=duplicateSlotBatchQuote(p);
+ if(!quote.total||expected?.total!==quote.total||expected?.rows?.length!==quote.rows.length||
+  !quote.rows.every((row,i)=>exactDuplicateQuote(expected.rows[i],row)))return {growth:p,result:null};
+ return {growth:p,result:{rows:applyDuplicateRows(p,quote.rows),total:quote.total}};
+}
+export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
+ const p=normalizeGrowth(raw,now),quote=slotUpgradeQuote(p,id,copy),fail={growth:p,result:null};
+ if(!quote?.canUpgrade||!Array.isArray(materials)||!materials.length||materials.length>2000)return fail;
+ const drops=new Map(),seen=new Set();let addedXp=0;
+ for(const source of materials){
+  const {id:src,copy:index}=source??{},key=slotCopyKey(src,index);
+  if(addedXp>=quote.remainingToMax||seen.has(key)||!isSlotMaterial(p,src,index,id,copy))return fail;
+  if(!drops.has(src))drops.set(src,[]);
+  drops.get(src).push(index);seen.add(key);addedXp+=slotMaterialXp(getSlotLayout(src));
+ }
+ const moveIndex=consumeSlotCopies(p,drops);
  const nextCopy=moveIndex(id,copy),key=slotCopyKey(id,nextCopy);
  let level=quote.level,xp=quote.xp+addedXp;
  while(level<SLOT_REINFORCE_MAX&&xp>=slotEnhanceCost(level)){xp-=slotEnhanceCost(level);level++;}
@@ -462,7 +546,7 @@ export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ri
 export function promoteSlotDraw(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);
  if(!slotDrawStatus(p).canPromote)return p;
- p.slotDrawV96.tier++;p.slotDrawV96.draws=0;
+ p.slotDrawV96.tier++;p.slotDrawV96.draws=0;p.slotDrawV96.legacyCoverage=0;
  return p;
 }
 export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){

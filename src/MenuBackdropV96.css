@@ -11,10 +11,10 @@
 .sr33-home .sr32-command.sr36-facility-active .sr36-facility-page>.sr36-facility-header,
 .sr33-home .sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return{background:transparent}
 .sr96-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.sr96-equipped-effects{text-align:center;justify-self:center;min-width:0;width:min(100%,510px);padding:8px 5px 5px;color:#d8e9fc}
+.sr96-equipped-effects{text-align:start;justify-self:center;min-width:0;width:min(100%,510px);padding:8px 5px 5px;color:#d8e9fc}
 .sr96-equipped-effects>strong{display:block;color:#f0f6ff;font-size:14px;letter-spacing:.02em}
 .sr96-equipped-effects>small{color:#a8bad0;font-size:12px}
-.sr96-equipped-effects ul{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 12px;list-style:none;margin:4px 0 0;padding:0}
-.sr96-equipped-effects li{max-width:100%;font-size:12px;line-height:1.35}
-.sr96-equipped-effects li b{color:var(--effect-ink,#b2e5ff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr96-equipped-effects ul{display:grid;gap:3px;list-style:none;margin:5px 0 0;padding:0}
+.sr96-equipped-effects li{max-width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:12px;line-height:1.35}
+.sr96-equipped-effects li b{justify-self:end;color:var(--effect-ink,#b2e5ff);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sr95-hangar .sr95-draw-panel .sr95-draw-controls [data-follower-egg-draw]{width:max-content;max-width:100%;padding-inline:clamp(10px,4vw,22px)}

@@ -33,11 +33,11 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,children}){
   },[]);
 
   return <div className="sr67-home-battle-prefs sr70-battle-launch" data-battle-preferences>
-    <div className="sr74-home-boss-controls">
+    <div className="sr74-home-boss-controls" data-short-copy={locale==='ko'||undefined}>
       <button type="button" className="sr67-home-boss-auto" aria-label="보스 자동 소환" aria-pressed={bossAuto} disabled={disabled}
-        onClick={()=>setBossAuto(writeBossAutoPreference(!bossAuto))}><span>보스 자동 소환</span><b>{bossAuto?'ON':'OFF'}</b></button>
+        onClick={()=>setBossAuto(writeBossAutoPreference(!bossAuto))}><span>{locale==='ko'?'자동 소환':'보스 자동 소환'}</span><b>{bossAuto?'ON':'OFF'}</b></button>
       <button type="button" className="sr74-home-boss-priority" aria-label={targeting} aria-pressed={bossPriority} disabled={disabled}
-        onClick={()=>setBossPriority(writeBossPriorityPreference(!bossPriority))}><span>{targeting}</span><b>{bossPriority?'ON':'OFF'}</b></button>
+        onClick={()=>setBossPriority(writeBossPriorityPreference(!bossPriority))}><span>{locale==='ko'?'보스 우선':targeting}</span><b>{bossPriority?'ON':'OFF'}</b></button>
     </div>
     {children}
     <div className="sr84-home-upgrade-controls" data-upgrade-mode={upgradeSettings.mode}>

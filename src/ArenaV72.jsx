@@ -175,7 +175,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
  const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?league(r.league):'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  return <main className="sr72-arena">
-  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong><button type="button" className="sr77-main-menu-return" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></header>
+  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong></header>
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
@@ -195,5 +195,6 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    {!session&&data&&<button type="button" onClick={onSignIn}>게임 계정 로그인</button>}
    {session&&data&&!data.me&&<form className="sr72-arena-register" onSubmit={register}><label htmlFor="arena-nickname">공개 닉네임</label><input id="arena-nickname" value={form} onChange={e=>setForm(e.target.value)} minLength={2} maxLength={18} required/><button type="submit" disabled={busy}>랭킹 참가</button><small>등록하면 닉네임·장착 배치·순위가 공개됩니다.</small></form>}
    </section><div className="sr72-arena-actions sr72-arena-footer">{board==='arena'&&<button type="button" onClick={practice} disabled={busy}>연습 대결</button>}{board==='arena'&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy}>랭킹 대결 찾기</button>}</div></>}
+  <footer className="sr100-arena-return"><button type="button" className="sr77-main-menu-return" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></footer>
  </main>;
 }

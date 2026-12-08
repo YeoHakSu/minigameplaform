@@ -4,7 +4,7 @@ import {drawParts,normalizeGrowth} from '../src/games/star-breaker/core/growthV3
 import {gearResultOptions,gearMetric,gearOptionChanges,GEAR_RESULT_PAGE_SIZE} from '../src/equipmentResultsV66.js';
 
 test('draw retains individual duplicate rolls in order and identifies versions auto-sold',()=>{
- const seed=normalizeGrowth({relicTickets:10,partSaleQuality:70,partAutoSale:true,relicLab:{batch:7}},0);
+ const seed=normalizeGrowth({relicTickets:10,partSaleQuality:70,partAutoSale:true,relicLab:{batch:7,capacity:5}},0);
  const values=Array.from({length:10},(_,i)=>[0,.8,i===0?.5:.99]).flat();let at=0;
  const drawn=drawParts(seed,10,3000,()=>values[at++]);
  assert.equal(GEAR_RESULT_PAGE_SIZE,10);

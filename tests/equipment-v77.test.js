@@ -25,13 +25,13 @@ test('V77 ten paid draws leave optional bonuses intact and never charge for the 
  assert.equal(relicLabEffects(buildLab({batch:0})).batch,3);
 });
 
-test('V77 ordinary gear research follows /35 and retains inherited capacity, quality and sale benefits',()=>{
+test('V100 equipment research uses fixed per-level rates without deleting inherited overflow',()=>{
  const fresh=relicLabEffects(buildLab({quality:30,extra:30,capacity:30,sale:30}));
- assert.deepEqual([fresh.quality,fresh.capacity],[17,27]);
- assert.ok(Math.abs(fresh.sale-(1+.40*30/35))<1e-12);
- assert.ok(Math.abs(fresh.extra-(.10*30/35))<1e-12);
+ assert.deepEqual([fresh.quality,fresh.capacity],[20,15]);
+ assert.ok(Math.abs(fresh.sale-1.30)<1e-12);
+ assert.ok(Math.abs(fresh.extra-.15)<1e-12);
  const saved=normalizeRelicLab({quality:20,capacity:20,extra:20,batch:5,sale:20});
- assert.deepEqual(relicLabEffects(saved),{quality:20,extra:.10,batch:8,duration:3000,capacity:30,sale:1.4});
+ assert.deepEqual(relicLabEffects(saved),{quality:20,extra:.10,batch:8,duration:3000,capacity:15,sale:1.2});
  const partInventory=[Array.from({length:30},(_,i)=>({id:'owned'+i,key:'guard',quality:i}))];
  assert.equal(normalizeGrowth({relicLab:saved,partsV48:true,partInventory},now).partInventory[0].length,30);
 });

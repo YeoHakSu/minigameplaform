@@ -21,7 +21,7 @@ import {afterAudioFade} from './audioFadeV99.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 // The first training stage keeps the normal per-hit damage, but lets a
@@ -767,25 +767,7 @@ export default class GameEngine {
 
     ctx.clearRect(0, 0, this.width, this.height);
 
-    const ch=this.campaignStage,palette=chapterPalette(ch);
-    const bg=ctx.createRadialGradient(this.width*.6,this.height*.38,0,this.width*.5,this.height*.5,Math.max(this.width,this.height)*.75);bg.addColorStop(0,palette.glow);bg.addColorStop(1,palette.base);ctx.fillStyle=bg;ctx.fillRect(0,0,this.width,this.height);if(ch>1){ctx.fillStyle='rgba(8,15,32,.55)';ctx.fillRect(0,0,this.width,this.height);}
-    ctx.fillStyle=palette.star;for(let i=0;i<45;i++){const x=((i*137.51+ch*89)%997)/997*this.width,y=((i*251.37+ch*53)%991)/991*this.height;ctx.fillRect(x,y,2+(i%3),2+(i%3));}
-    ctx.strokeStyle = palette.grid;
-
-    for (let x = 0; x < this.width; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
-      ctx.stroke();
-    }
-
-    for (let y = 0; y < this.height; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
-      ctx.stroke();
-    }
-
+    // The transparent canvas reveals the same sky as the upper and lower HUD.
     this.fleet.positionUnits();drawBase(ctx,this);drawCore(ctx,this);if(this.relicShield>0){ctx.save();ctx.strokeStyle='#72baff';ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,58,0,Math.PI*2);ctx.stroke();ctx.restore();}if(this.evolutionAt){const f=(performance.now()-this.evolutionAt)/1000;if(f<1){ctx.save();ctx.globalAlpha=1-f;ctx.strokeStyle='#b9f5ff';ctx.lineWidth=8*(1-f)+2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+f*180,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#e7faff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(this.locale==='ko'?'본체 '+this.coreTier+'차 진화! · 기본 최대 체력 +100':'CORE EVOLVED! · BASE HP +100',this.player.x,this.player.y-90-f*30);ctx.restore();}}
     const renderNow=performance.now(),threat=this.finalThreatLevel;this.enemies.forEach((enemy) => { enemy.draw(ctx,renderNow,threat); });
 

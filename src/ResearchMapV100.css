@@ -1,0 +1,58 @@
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=research]>.sr36-facility-content{
+ overflow:hidden;display:flex;min-height:0;
+}
+.sr100-lab{width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;color:#f1f8ff;gap:6px}
+.sr100-lab-top{z-index:1;flex:0 0 auto;display:grid;gap:8px}
+.sr100-lab-status{display:grid;gap:5px;padding:8px 10px;border:1px solid #4d7495;border-radius:11px;background:linear-gradient(135deg,#172d49,#101c36);box-shadow:inset 0 1px #8bc4ed27}
+.sr100-lab-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:11px;line-height:1.3}
+.sr100-lab-line>span{font-size:10px;color:#77f1ff;font-weight:800}
+.sr100-lab-line>b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sr100-lab-line small{font-size:10px;color:#c4d5ec}
+.sr100-lab-queue>span{color:#d7baff}
+.sr100-lab-status .sr100-status-link{border:0;box-shadow:none;text-align:left;padding:1px 0;color:#f4f9ff;font-size:11px;background:none;min-height:25px;white-space:normal}
+.sr100-lab-status .sr100-lab-small{min-height:26px;padding:2px 6px;font-size:10px;white-space:nowrap}
+.sr100-lab-status progress{appearance:none;width:100%;height:4px;border:0;border-radius:5px;background:#2e4464;overflow:hidden}
+.sr100-lab-status progress::-webkit-progress-bar{background:#2e4464}
+.sr100-lab-status progress::-webkit-progress-value{background:linear-gradient(90deg,#4379ff,#50eeff)}
+.sr100-lab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sr100-lab-tabs button{font-size:11px;min-height:36px;padding:3px;border-radius:8px;border:1px solid #394f78;background:linear-gradient(#202f4c,#101a30);color:#c7d7ec}
+.sr100-lab-tabs button[aria-pressed=true]{background:linear-gradient(#20567f,#122b4c);border-color:#5eefff;color:white;box-shadow:inset 0 1px #9eeaff66,0 0 8px #20b6ff55}
+.sr100-lab-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+.sr100-lab-map{position:relative;isolation:isolate;background:radial-gradient(ellipse at 45% 31%,#16335662,transparent 67%)}
+.sr100-lab-credit{display:block;text-align:center;color:#adcae6;font-size:10px;margin:3px}
+.sr100-lab-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sr100-lab-links path{stroke:#67e6ff;stroke-width:1.6}
+.sr100-lab-links path[data-locked=true]{stroke:#738aae;stroke-dasharray:3 5;opacity:.75}
+.sr100-lab-map .sr100-lab-node{position:absolute;max-width:44%;width:138px;transform:translate(-50%,-24px);display:grid;justify-items:center;gap:2px;color:#f4f8ff;background:none;border:0;box-shadow:none;padding:0 4px 4px;line-height:1.18}
+.sr100-lab-map .sr100-lab-node:active{transform:translate(-50%,-22px)}
+.sr100-lab-node strong,.sr100-lab-node small{background:#101b31;border-radius:4px;padding:2px 4px;white-space:normal;overflow-wrap:anywhere}
+.sr100-lab-node strong{font-size:11px}
+.sr100-lab-node small{font-size:10px;color:#a9bed9}
+.sr100-lab-node .sr100-node-icon{width:48px;height:48px;border:1.5px solid var(--research-ink);border-radius:12px;position:relative;display:grid;place-items:center;background:linear-gradient(147deg,#2c4562,#0c162b 75%);color:var(--research-ink);box-shadow:inset 0 1px #c3eeff55,inset 0 -2px 4px #050a19,0 0 13px color-mix(in srgb,var(--research-ink) 34%,transparent);font-size:22px}
+.sr100-lab-node .sr100-node-icon i{position:absolute;right:-4px;top:-4px;font:800 10px/14px sans-serif;border-radius:50%;width:15px;height:15px;background:#8effdf;color:#092c38;border:1px solid #254457}
+.sr100-lab-node[data-state=locked]{color:#aebdd2}
+.sr100-lab-node[data-state=locked] .sr100-node-icon{--research-ink:#657c9b;box-shadow:none;background:#152139;font-size:16px}
+.sr100-lab-node[data-state=active] .sr100-node-icon{outline:2px solid #a8fbff;outline-offset:2px}
+.sr100-lab-node[data-state=queued] .sr100-node-icon{outline:2px dotted #d7a7ff;outline-offset:2px}
+.sr100-lab-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:10px;color:#bfd1e9;flex:none}
+.sr100-lab-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:4px;background:#67e6ff}
+.sr100-lab-legend [data-state=completed] i{background:#95f5db}
+.sr100-lab-legend [data-state=locked] i{background:#8395ac}
+.sr100-lab-detail{box-sizing:border-box;width:min(100%,510px);max-height:min(75dvh,460px);margin:auto auto 0;inset:auto 0 0;padding:0;border-radius:18px 18px 0 0;color:#f0f6ff;background:linear-gradient(135deg,#1c2e4f,#111b31 65%);border:1px solid #6b86a6;box-shadow:0 -12px 30px #0008;overflow:auto}
+.sr100-lab-detail::backdrop{background:#04091868}
+.sr100-lab-sheet{padding:9px 15px max(14px,env(safe-area-inset-bottom));font-size:12px}
+.sr100-sheet-handle{width:28px;height:3px;border-radius:4px;margin:0 auto 6px;background:#8193b0}
+.sr100-lab-sheet header{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:left}
+.sr100-lab-sheet header>span{font-size:21px;border-radius:8px;text-align:center;padding:3px 0;border:1px solid #5d8db0;background:#1b3a58}
+.sr100-lab-sheet h2{font-size:17px;line-height:1.15;margin:0}
+.sr100-lab-sheet small,.sr100-lab-sheet p{color:#c3d5ef;font-size:11px}
+.sr100-lab-compare{display:flex;justify-content:space-evenly;align-items:center;gap:8px;border-block:1px solid #466182;margin:9px 0;padding:7px 0;text-align:center}
+.sr100-lab-compare>div{flex:1;color:#ccdaee;font-size:11px}
+.sr100-lab-compare b{display:block;color:#fff;font-size:17px;font-variant-numeric:tabular-nums;margin-top:4px}
+.sr100-lab-compare [data-lab-effect=target]{color:#89f5fc}
+.sr100-lab-compare>span,.sr100-lab-sheet .sr100-lab-prereq{color:#94f1ec}
+.sr100-lab-sheet-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sr100-lab-sheet-actions small{margin-right:auto}
+.sr100-lab-sheet button{min-height:36px;min-width:44px;padding:4px 8px;border:1px solid #557aa0;border-radius:8px;color:#edf8ff;background:#203957;font-size:11px}
+.sr100-lab-sheet .sr100-lab-primary{background:linear-gradient(#217fa6,#154467);border-color:#72dafa;min-width:113px}
+.sr100-lab-sheet button:disabled{opacity:.57}

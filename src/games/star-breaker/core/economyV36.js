@@ -3,10 +3,10 @@ import {GACHA_COST,BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV
 import {readLabSchedule,labTechLevel} from './labV50.js';
 const HOUR=3600000,MINUTE=60000;
 const PERIOD={gold:MINUTE,bonusGold:5*MINUTE,relic:MINUTE};
+export const STORAGE_BASE_HOURS=8,STORAGE_MINUTES_PER_LEVEL=30;
 export const storageHours=p=>{
  const level=Math.max(0,Math.min(30,Math.floor(Number(p?.storageLevel)||0)));
- const legacy=Math.max(0,Math.min(20,Math.floor(Number(p?.labEffectsV77?.storage??(p?.labEffectsV77?0:p?.storageLevel))||0)));
- return 8+Math.max(legacy,level*20/35);
+ return STORAGE_BASE_HOURS+level*STORAGE_MINUTES_PER_LEVEL/60;
 };
 const mark=(p,k,now)=>{const n=p.production?.[k]??(k==='bonusGold'?p.production?.research:undefined)??p.growth?.timeMark??now;return Number.isFinite(n)?Math.min(n,now):now;};
 export function productionInfo(raw,now=Date.now()){

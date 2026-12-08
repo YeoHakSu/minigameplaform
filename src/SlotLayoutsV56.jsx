@@ -1,14 +1,15 @@
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
-import {SLOT_LAYOUTS,SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,slotMultiplier,SLOT_REINFORCE_MAX} from './games/star-breaker/core/slotLayouts.js';
+import {SLOT_LAYOUTS,SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,slotMultiplier,SLOT_REINFORCE_MAX,slotItemTier,sameSlotLayoutType} from './games/star-breaker/core/slotLayouts.js';
 import './SlotLayoutsV56.css';
 import useAndroidBack from './useAndroidBack.js';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {slotInventoryPage} from './slotInventoryUiV85.js';
 
 const TAU=2*Math.PI;
-export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false,faceOnly=false,followerColors=null}){
+const collectionTints=['#91acce','#829ab9','#a0b8d3'];
+export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false,faceOnly=false,followerColors=null,collectionTint=false}){
  const point=(r,a)=>[120+r*Math.cos(a),110+r*Math.sin(a)].join(',');
  return <svg className={numbered?'sr41-orbit-map':'sr56-preview-map'} viewBox="0 0 240 220" aria-hidden="true">
   {(layer===null?[0,1]:[layer]).map(i=>{
@@ -16,7 +17,7 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false,faceO
    return <g key={i}>
     <circle cx="120" cy="110" r={r} fill="none" stroke="#8997ad" strokeOpacity=".55" strokeWidth="2.5" strokeDasharray="5 5"/>
     {layoutArcs(ids,i).map(({slot,lo,hi,angle,length})=>{
-     const start=lo+.014,end=hi-.014,large=length>6?1:0,c=followerColors?(followerColors[slot]||'#698299'):slotLayoutColor(slot);
+     const start=lo+.014,end=hi-.014,large=length>6?1:0,c=collectionTint?collectionTints[slot%3]:followerColors?(followerColors[slot]||'#698299'):slotLayoutColor(slot);
      const d='M'+point(outer,start)+' A'+outer+','+outer+' 0 '+large+' 1 '+point(outer,end)
       +' L'+point(inner,end)+' A'+inner+','+inner+' 0 '+large+' 0 '+point(inner,start)+' Z';
      return <g key={slot} data-formation-slot={numbered?slot+1:undefined} data-sector-color={c}>
@@ -70,8 +71,9 @@ const oddsCopy={
  pt:['Ver probabilidades','Probabilidades por grau','Requisito','Próximo desbloqueio','Próxima promoção','Nível máximo'],
 };
 function LockGlyph({unlocked=false}){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d={unlocked?"M5 7V5a3 3 0 0 1 6 0":"M5 7V5a3 3 0 0 1 6 0v2"} stroke="currentColor" strokeWidth="1.6"/></svg>;}
-function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],getUpgradeQuote,onEquip,canEquip,onUnequip,pickGradeMaterials,equipDisplaces,onToggleLock,onDraw,onPromote,onReinforce,followerColors,disabled,drawCost=GACHA_COST}){
+function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],getUpgradeQuote,duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,pickGradeMaterials,equipDisplaces,onToggleLock,onDraw,onPromote,onReinforce,followerColors,disabled,drawCost=GACHA_COST}){
  const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
+ const [quick,setQuick]=useState(null),[bulkReview,setBulkReview]=useState(null),[bulkStatus,setBulkStatus]=useState(null);
  const [groupId,setGroupId]=useState(null),[copyPage,setCopyPage]=useState(0),[targetArea,setTargetArea]=useState(null),[gradeHint,setGradeHint]=useState(null);
  const [picking,setPicking]=useState(false),[materials,setMaterials]=useState([]),[confirmMaterials,setConfirmMaterials]=useState(false),[materialPage,setMaterialPage]=useState(0);
  const [gradeOpen,setGradeOpen]=useState(false),[oddsOpen,setOddsOpen]=useState(false);
@@ -84,6 +86,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const percent=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:9});
  const probability=value=>percent.format(value||0);
  const unlockInfo=row=>c.tier(row.unlockTier)+' · Lv.'+count(row.unlockLevel);
+ const itemText=item=>t(item.name)+(slotItemTier(item)?' · '+c.tier(slotItemTier(item)):'');
  const closeFilter=()=>{setGradeOpen(false);filterButton.current?.focus({preventScroll:true});};
  useAndroidBack(49,()=>{if(!open||!gradeOpen)return false;closeFilter();return true;});
  const closeOdds=()=>{setOddsOpen(false);requestAnimationFrame(()=>oddsButton.current?.focus({preventScroll:true}));};
@@ -92,11 +95,11 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const pinned=[0,1].map(i=>({item:current[i]&&isOwned(inventory,current[i],copies[i]??0)?getSlotLayout(current[i]):null,copy:copies[i]??0}));
  const omit=pinned.flatMap(({item,copy})=>item?[{id:item.id,copy}]:[]);
  const groups=SLOT_LAYOUTS.filter(item=>inventory[item.id]>0&&(grade===null||slotCoverage(item)===grade))
-  .sort((a,b)=>slotCoverage(b)-slotCoverage(a));
+  .sort((a,b)=>slotItemTier(b)-slotItemTier(a)||slotCoverage(b)-slotCoverage(a));
  const groupedCopies=groupId?slotInventoryPage({[groupId]:inventory[groupId]},copyPage):null;
  const ko=locale==='ko';
  const canUseArea=(i,id,copy)=>typeof canEquip!=='function'||canEquip(i,id,copy);
- const lockedByOtherArea=(i,id)=>current[1-i]&&current[1-i]===id;
+ const lockedByOtherArea=(i,id)=>sameSlotLayoutType(current[1-i],id);
  const levelFor=(id,copy)=>levels?.[slotCopyKey(id,copy)]??0;
  const bestLevels=new Map();
  for(const [key,value] of Object.entries(levels??{})){
@@ -106,6 +109,8 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const beginChoose=i=>{setDetail(null);setConfirmArea(null);setTargetArea(i);setGrade(null);listRef.current?.focus({preventScroll:true});};
  const closeGroup=()=>{setGroupId(null);requestAnimationFrame(()=>lastFocus.current?.focus({preventScroll:true}));};
  useAndroidBack(46,()=>{if(!open||targetArea===null)return false;setTargetArea(null);return true;});
+ const quickItem=quick?getSlotLayout(quick.id):null,quickQuote=quickItem?duplicateQuote?.(quick.id,quick.copy):null;
+ const closeQuick=()=>{setQuick(null);requestAnimationFrame(()=>lastFocus.current?.focus({preventScroll:true}));};
  const isLocked=(id,copy)=>locks?.[slotCopyKey(id,copy)]===true;
  const detailItem=detail&&isOwned(inventory,detail.id,detail.copy)?getSlotLayout(detail.id):null;
  const detailKey=detailItem?slotCopyKey(detail.id,detail.copy):null;
@@ -134,7 +139,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   }},[open,detailItem]);
  useLayoutEffect(()=>{if(!open&&detail)setDetail(null);},[open,detail]);
  useEffect(()=>{
-  if(!open){setGradeOpen(false);setOddsOpen(false);setGroupId(null);setTargetArea(null);}
+  if(!open){setGradeOpen(false);setOddsOpen(false);setGroupId(null);setTargetArea(null);setQuick(null);setBulkReview(null);setBulkStatus(null);}
  },[open]);
  useEffect(()=>{
   if(!open||!gradeOpen)return;
@@ -167,7 +172,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      style={item?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item?slotCoverage(item):undefined}
      aria-haspopup={item?'dialog':undefined} aria-pressed={targetArea===i} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} onClick={e=>{if(item){setTargetArea(null);viewDetail(e,item,copy);}else beginChoose(i);}}>
       {item&&<SlotLayoutMap ids={[item.id,item.id]} layer={i} faceOnly followerColors={followerColors??[]}/>}
-      <span><b>{area[i]}</b><small>{item?t(item.name):ko?'+ 장착':'+ Equip'}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
+      <span><b>{area[i]}</b><small>{item?itemText(item):ko?'+ 장착':'+ Equip'}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
       {item&&isLocked(item.id,copy)&&<LockGlyph/>}
     </button>)}
    </div>
@@ -182,12 +187,16 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
    </div>
    <div className="sr94-slot-list" ref={listRef} tabIndex={-1} aria-label={t('보유 슬롯')}>
     <div className="sr99-slot-catalog">
-    {groups.map(item=>{const id=item.id,g=slotGrade(item),total=inventory[id],representative=bestLevels.get(id)??{copy:0,level:0},rank=representative.level,progress=getUpgradeQuote?.(id,representative.copy),mounted=pinned.findIndex(p=>p.item?.id===id),blocked=targetArea!==null&&(lockedByOtherArea(targetArea,id)||Array.from({length:Math.min(total,2)},(_,i)=>i).every(copy=>!canUseArea(targetArea,id,copy)));
-     return <button key={id} type="button" data-slot-group={id} style={{'--layout-ink':g.color}}
-      aria-label={t(g.name)+' · '+t(item.name)+' · ×'+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
-      disabled={blocked} onClick={e=>{lastFocus.current=e.currentTarget;setCopyPage(0);if(total===1)viewDetail(e,item,0);else setGroupId(id);}}>
-       <span className="sr99-slot-disc"><SlotLayoutMap ids={[id,id]} layer={0} faceOnly followerColors={[]}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}</span>
-       <span className="sr99-slot-meta"><span>Lv.{rank}</span><b>×{count(total)}</b>{progress&&<progress aria-label={c.xp} value={progress.cost?progress.xp:1} max={progress.cost||1}/>}</span>
+    {groups.map(item=>{const id=item.id,g=slotGrade(item),total=inventory[id],upgrade=duplicateQuote?.(id),rank=upgrade?.level??bestLevels.get(id)?.level??0,mounted=pinned.findIndex(p=>p.item?.id===id),tier=slotItemTier(item),blocked=targetArea!==null&&(lockedByOtherArea(targetArea,id)||Array.from({length:Math.min(total,2)},(_,i)=>i).every(copy=>!canUseArea(targetArea,id,copy)));
+     const available=upgrade?.available??0,needed=upgrade?.needed??0;
+     return <button key={id} type="button" data-slot-group={id} data-slot-tier={tier} style={{'--layout-ink':g.color}}
+      aria-label={t(g.name)+' · '+itemText(item)+' · '+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
+      disabled={blocked} onClick={e=>{lastFocus.current=e.currentTarget;setCopyPage(0);
+       if(targetArea===null&&upgrade){setQuick({id,copy:upgrade.copy,message:null});return;}
+       if(total===1)viewDetail(e,item,0);else setGroupId(id);
+      }}>
+       <span className="sr99-slot-disc"><SlotLayoutMap ids={[id,id]} layer={0} faceOnly collectionTint/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}{tier>0&&<b className="sr100-slot-tier" aria-label={c.tier(tier)}>{tier===2?'Ⅱ':'Ⅰ'}</b>}</span>
+       <span className="sr99-slot-meta"><span>Lv.{rank}</span><b data-slot-held-needed title={ko?'보유 개수 / 강화에 필요한 개수':'Owned / needed to reinforce'}>{count(total)+'/'+(needed?count(needed):'MAX')}</b>{!!needed&&<progress aria-label={ko?'사용 가능한 강화 재료':'Eligible duplicate materials'} value={Math.min(available,needed)} max={needed}/>}</span>
      </button>;
     })}
     </div>
@@ -203,6 +212,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      {drawStatus&&<small data-slot-next-unlock>{nextGrade?nextLabel+' · '+gradeName(nextGrade.grade)+' · '+unlockInfo(nextGrade):drawStatus.finalTier?c.max:promotionLabel+' · '+count(drawStatus.tierDraws)+' / '+count(drawStatus.promotionTarget)}</small>}
      {drawOdds.length>0&&<button type="button" data-slot-view-odds ref={oddsButton} aria-haspopup="dialog" onClick={()=>setOddsOpen(true)}>{oddsLabel}</button>}
     </div>
+    {batchQuote&&<button type="button" className="sr100-slot-batch" data-slot-batch-reinforce disabled={disabled} onClick={()=>{setBulkStatus(null);setBulkReview(batchQuote());}}>{ko?'일괄 강화':'Batch reinforce'}</button>}
     <div className="sr96-slot-draw-controls">
      <b aria-label={t('부하 슬롯 조각')}>◇ {count(shards)}</b>
      <FollowerBulkControls locale={locale} balance={shards} price={drawCost} count={batch} onCount={setBatch} disabled={disabled}/>
@@ -217,10 +227,37 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      {!row.unlocked&&<small>{unlockLabel}: {unlockInfo(row)}</small>}
      <ul>{row.outcomes.map(item=><li key={item.id} data-slot-odds-layout={item.id}>
       <SlotLayoutMap ids={[item.id,item.id]} layer={0} faceOnly followerColors={[]}/>
-      <span>{t(getSlotLayout(item.id)?.name??item.id)}</span><strong>{probability(item.probability)}</strong>
+      <span>{itemText(getSlotLayout(item.id))}</span><strong>{probability(item.probability)}</strong>
      </li>)}</ul>
     </section>)}
    </div>
+  </FacilityQuickDialog>
+  <FacilityQuickDialog open={open&&Boolean(quickItem)} onClose={closeQuick} title={quickItem?itemText(quickItem):c.reinforce} locale={locale} hideHeaderClose>
+   {quickItem&&quickQuote&&<div className="sr100-slot-quick" data-slot-quick-reinforce>
+    <div className="sr99-slot-disc sr100-slot-quick-icon" style={{'--layout-ink':slotGrade(quickItem).color}}>
+     <SlotLayoutMap ids={[quick.id,quick.id]} layer={0} faceOnly followerColors={[]}/>
+    </div>
+    <b>Lv.{quickQuote.level}{quickQuote.used>0?' → Lv.'+quickQuote.nextLevel:''}</b>
+    <small>{quickQuote.needed?(ko?'사용 가능 ':'Available ')+count(quickQuote.available)+' / '+count(quickQuote.needed):(ko?'최대 강화':'Max reinforcement')}</small>
+    {quick.message&&<small role="status" data-slot-quick-result>{quick.message}</small>}
+    <button type="button" className="sr100-slot-commit" data-slot-quick-commit autoFocus disabled={disabled||!quickQuote.used||!onDuplicateReinforce} onClick={()=>{
+     const next=onDuplicateReinforce(quick.id,quick.copy,quickQuote);
+     if(next)setQuick({id:quick.id,copy:next.copy,message:ko?count(next.used)+'개 사용 · Lv.'+next.nextLevel:'Used '+count(next.used)+' · Lv.'+next.nextLevel});
+    }}>{c.reinforce}</button>
+    <button type="button" className="sr100-slot-close" onClick={closeQuick}>{t('닫기')}</button>
+   </div>}
+  </FacilityQuickDialog>
+  <FacilityQuickDialog open={open&&Boolean(bulkReview)} onClose={()=>setBulkReview(null)} title={ko?'일괄 강화':'Batch reinforce'} locale={locale} hideHeaderClose>
+   {bulkReview&&<div className="sr100-slot-quick sr100-slot-batch-sheet">
+    {bulkStatus?<b role="status">{bulkStatus}</b>:bulkReview.total>0?<><b>{ko?'슬롯 '+count(bulkReview.rows.length)+'종 · 재료 '+count(bulkReview.total)+'개 사용':count(bulkReview.rows.length)+' designs · Use '+count(bulkReview.total)+' materials'}</b>
+     <div className="sr100-slot-batch-preview">{bulkReview.rows.map(row=><div key={row.id}><span>{itemText(getSlotLayout(row.id))}</span><b>Lv.{row.level} → {row.nextLevel} · −{count(row.used)}</b></div>)}</div>
+     <button type="button" className="sr100-slot-commit" data-slot-batch-commit disabled={disabled||!onBatchReinforce} onClick={()=>{
+      const result=onBatchReinforce(bulkReview);
+      if(result)setBulkStatus(ko?count(result.rows.length)+'종 강화 완료 · '+count(result.total)+'개 사용':'Reinforced '+count(result.rows.length)+' designs · Used '+count(result.total));
+      else {setBulkReview(batchQuote());}
+     }}>{c.reinforce}</button></>:<small>{ko?'강화할 수 있는 슬롯이 없습니다.':c.noMaterials}</small>}
+    <button type="button" className="sr100-slot-close" onClick={()=>setBulkReview(null)}>{t('닫기')}</button>
+   </div>}
   </FacilityQuickDialog>
   <FacilityQuickDialog open={open&&Boolean(groupId)} onClose={closeGroup} title={t(getSlotLayout(groupId)?.name??'부하 슬롯')} locale={locale}>
    {groupedCopies&&<><p className="sr99-slot-copy-heading">{ko?'장착하거나 강화할 슬롯을 선택하세요.':'Select an individual slot to equip or reinforce.'}</p>{pager(groupedCopies)}

@@ -1,0 +1,66 @@
+/* One unbroken sky behind the transparent canvas and both HUDs. */
+.tower-screen.sr100-battle {
+  background:
+    radial-gradient(circle at 17% 24%,#fff9 0 .65px,transparent 1.45px) 0 0/137px 159px,
+    radial-gradient(circle at 71% 63%,#cfe3ffd0 0 .65px,transparent 1.25px) 0 0/171px 127px,
+    radial-gradient(circle at 89% 31%,#fff9 0 .45px,transparent 1.15px) 0 0/111px 193px,
+    radial-gradient(circle at 31% 83%,#a6b1ffd0 0 .7px,transparent 1.5px) 0 0/203px 161px,
+    radial-gradient(ellipse at 33% 59%,#142345 0%,transparent 57%),
+    radial-gradient(ellipse at 76% 34%,#1b193a,#080b18 73%,#050713);
+}
+.tower-screen.sr100-battle .tower-shell,
+.tower-screen.sr100-battle .tower-top,
+.tower-screen.sr100-battle .tower-arena,
+.tower-screen.sr100-battle .fleet-controls {
+  background:transparent;
+  border-block:0;
+  box-shadow:none;
+}
+.tower-screen.sr100-battle .tower-top .tower-vitals.sr93-vitals {
+  grid-template-columns:minmax(0,1fr) auto 38px;
+  gap:5px;
+}
+.tower-screen.sr100-battle .tower-speed {gap:4px;}
+.sr100-battle .sr100-speed-cycle {
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  width:60px;min-height:34px;padding:2px 5px;box-sizing:border-box;
+  border:1px solid #5bc7ff;border-radius:7px;background:linear-gradient(145deg,#234a7b,#132446 70%);
+  color:#fff;box-shadow:inset 0 1px #d0f3ff75,inset 0 -2px #071124,0 2px 6px #02050db3;
+  font-weight:850;font-size:13px;font-variant-numeric:tabular-nums;touch-action:manipulation;
+}
+.sr100-battle .sr100-speed-cycle svg {width:13px;height:13px;color:#8ce9ff;pointer-events:none;}
+.sr100-battle .sr100-speed-cycle:disabled {opacity:.65;}
+.tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle[aria-pressed=false] {
+  background:linear-gradient(167deg,#26354e,#111a2f 75%);
+  box-shadow:inset 0 1px #c4d8fc30,inset 0 -2px #040611a0,0 2px 5px #03050ab0;
+  border-color:#56627c;
+}
+.tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle[aria-pressed=true],
+.tower-screen.sr100-battle .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] {
+  background:linear-gradient(165deg,#ffffff4a,transparent 52%,#03050eb0),var(--sr99-toggle-fill);
+  border-color:var(--sr99-toggle-rim);
+  box-shadow:inset 0 1px #fff8,inset 0 -3px #030510be,0 3px 6px #03050ba0,0 0 9px color-mix(in srgb,var(--sr99-toggle-rim) 45%,transparent);
+}
+.tower-screen.sr100-battle .sr72-auto-upgrade-group>button.sr72-auto-upgrade-settings {
+  background:linear-gradient(155deg,#ffffff25,#02040b35);
+  box-shadow:inset 0 1px #fff4,inset 0 -2px #02040b9c;
+}
+.tower-screen.sr100-battle .sr72-auto-upgrade-group[data-upgrade-mode=ai]>button.sr72-auto-upgrade-settings {
+  background:linear-gradient(161deg,#a757dc65,#291447 82%);
+}
+.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg {filter:drop-shadow(0 2px 0 #030613) drop-shadow(0 0 5px currentColor);}
+.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg>circle:first-child {fill:#253152;stroke-opacity:.82;}
+.tower-screen.sr100-battle :is(.sr100-speed-cycle,.sr72-auto-upgrade-group>button,.sr32-boss-ring),
+.tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle {
+  transition:transform 110ms ease,box-shadow 110ms ease,filter 110ms ease;
+}
+.tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle:active:not(:disabled),
+.tower-screen.sr100-battle :is(.sr100-speed-cycle,.sr72-auto-upgrade-group>button,.sr32-boss-ring):active:not(:disabled) {
+  transform:translateY(1px) scale(.95);
+  box-shadow:inset 0 2px 4px #020511c9;
+  filter:brightness(.86);
+}
+@media (prefers-reduced-motion:reduce) {
+  .tower-screen.sr100-battle :is(.sr100-speed-cycle,.sr72-auto-upgrade-group>button,.sr32-boss-ring),
+  .tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle {transition:none;}
+}

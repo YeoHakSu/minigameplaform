@@ -302,3 +302,17 @@
 .sr96-slot-window .sr96-slot-draw-controls > b {white-space:normal;}
 .sr72-quick-pane .sr85-slot-copy-grid {max-height:min(52dvh,420px);overflow:auto;}
 .sr72-quick-pane .sr85-slot-copy {position:relative;}
+
+/* V100: show promotion independently of grade; grade always owns the frame. */
+.sr100-slot-tier{position:absolute;top:-4px;right:-2px;min-width:15px;padding:1px 2px;border-radius:6px;border:1px solid #c9b8ff;background:#24194c;color:#fff;font:700 9px/12px system-ui}
+.sr99-slot-meta [data-slot-held-needed]{font-size:10px;letter-spacing:-.025em}
+.sr96-slot-draw .sr100-slot-batch{font-size:11px;min-height:28px;padding:3px 12px;align-self:center;justify-self:center}
+.sr72-quick-dialog:has(.sr100-slot-quick){width:min(305px,calc(100vw - 32px));max-height:calc(100dvh - 26px)}
+.sr72-quick-dialog:has(.sr100-slot-quick) header{justify-content:center}
+.sr100-slot-quick{display:grid;gap:7px;justify-items:center;text-align:center;color:#fff;padding:3px 4px 9px;font-variant-numeric:tabular-nums}
+.sr100-slot-quick .sr100-slot-quick-icon{width:min(124px,38vw);margin:2px 0 3px}
+.sr100-slot-quick small{font-size:12px;color:#d5e7ff}
+.sr100-slot-quick .sr100-slot-commit{min-height:42px;width:min(100%,192px);margin-top:4px}
+.sr100-slot-quick .sr100-slot-close{min-height:36px;min-width:84px;font-size:12px}
+.sr100-slot-batch-preview{max-height:min(34dvh,224px);width:100%;overflow:auto;font-size:11px}
+.sr100-slot-batch-preview>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #39486a}
