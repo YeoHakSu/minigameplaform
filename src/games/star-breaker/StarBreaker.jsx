@@ -1,3 +1,4 @@
+import {finalThreatWarning} from './core/finalThreatV90.js';
 import SkillPanelV88 from './SkillPanelV88.jsx';
 import useAndroidBack from '../../useAndroidBack.js';
 import {nativeAndroidApp, watchAppBackground} from '../../androidLifecycle.js';
@@ -56,6 +57,9 @@ const ONBOARDING=[
 export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const damageFlashRef=useRef(null);
+  const threatTimer=useRef(null);
+  const [threatNotice,setThreatNotice]=useState(null);
+  useEffect(()=>()=>clearTimeout(threatTimer.current),[]);
   const seenHitRef=useRef(-Infinity);
   const screenRef = useRef(null);
   const arenaRef = useRef(null);
@@ -373,6 +377,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
     setMaxHp(Math.ceil(engine.player.maxHp));
     setWave(1+Math.floor(engine.state.elapsedTime/30));
 
+    clearTimeout(threatTimer.current);threatTimer.current=null;setThreatNotice(null);
     clearTimeout(tutorialTimer.current);tutorialTimer.current=null;tutorialQueue.current=[];tutorialCurrent.current='';guideReading.current=false;setTutorial('');guideSteps.current.clear();guideAction.current=null;
     guideSkipped.current=!firstGuide;setGuideRunUsed(!firstGuide);guideRunStarted.current=true;setGuideEnded(false);
     introUntil.current=0;introStage.current=0;introAimUsed.current=false;
@@ -503,6 +508,14 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
 
       if (!engine) return;
       if(guideReading.current&&!engine.state.paused&&!engine.state.gameOver){engine.pause();engine.planning=false;}
+      if(!openGuideRef.current&&!guideReading.current){
+        const level=engine.takeFinalThreatWarning();
+        if(level){
+          setThreatNotice({level,purpleAlive:engine.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='purple')});
+          clearTimeout(threatTimer.current);
+          threatTimer.current=setTimeout(()=>setThreatNotice(null),3600);
+        }
+      }
       if(!openGuideRef.current&&guided&&!guideSkipped.current&&introStage.current===2&&!engine.state.paused&&!engine.state.gameOver){const left=(introUntil.current-engine.state.elapsedTime)/engine.speed;if(left<=0){introStage.current=3;tutorialCurrent.current='';setTutorial('');}else setTutorial('화면을 누른 채 움직여 수동으로 조준해 보세요. · '+Math.ceil(left)+'초');}
       if(introStage.current===4&&engine.state.elapsedTime>=introUntil.current)introStage.current=3;
       // Stage-entry tutorials only; no forced button actions or trial tutorial.
@@ -597,6 +610,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
 
         </header>
         <div ref={arenaRef} className="tower-arena">
+          {threatNotice&&!gameOver&&<><span className="sr90-threat-tint" aria-hidden="true"/><div className="sr90-threat-warning" role="status">{finalThreatWarning(locale,threatNotice.level,threatNotice.purpleAlive)}</div></>}
           {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" style={{position:'absolute',bottom:8,right:8,zIndex:guideReading.current?9001:12,padding:'7px 10px',border:'1px solid #8194ad',borderRadius:8,background:'#182638',color:'#fff',fontSize:12}} onClick={()=>{const reading=guideReading.current;guideSkipped.current=true;guideReading.current=false;introUntil.current=0;introStage.current=0;finishGuide();clearTimeout(tutorialTimer.current);tutorialTimer.current=null;tutorialQueue.current=[];tutorialCurrent.current='';setTutorial('');setGuideEnded(true);try{localStorage.setItem('super-rush-v30-guide-'+stageNumber,'1');}catch{}const e=engineRef.current;if(reading&&e&&!e.state.gameOver&&!e.rewardOptions&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen){e.planning=false;e.resume();}}}>튜토리얼 종료</button>}{started&&tutorial&&<div className="v42-tutorial sr60-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation',fontSize:17,fontWeight:800,lineHeight:1.5,background:'#07111dee',whiteSpace:'pre-line',wordBreak:'keep-all',overflowWrap:'break-word',textWrap:'pretty',maxHeight:'none',overflow:'visible'}}><div className="sr60-tutorial-body">{(()=>{const message=tutorial;if(locale!=='ko')return message;const lines=message.replace(/([.!?])\s+/g,'$1\n').replace('다음 목표: ','다음 목표:\n');const keywords=/(잘하셨습니다!|화면을 누른 채 움직여|화면을 누른 채 움직이면|수동으로 조준|자동으로 적을 공격|골드를 모아|‘보스 우선’ 버튼|보스 우선 공격|즉시 소환 버튼|하단 강화 버튼|강화 한 번|모듈 획득|최대 3개|체력과 제한 시간|공격 1회마다 보호막 1 감소|보호막을 없애야|전투 통계|골드를 얻습니다)/g;return lines.split(keywords).map((part,i)=>i%2?<span key={i} style={{color:'#ffdf82',fontWeight:800}}>{part}</span>:part);})()}</div>{guideReading.current&&<span className="sr60-tutorial-next">화면 어디든 터치하여 계속</span>}</div>}
           {false&&started&&guideAction.current==='summon'&&<div role="button" aria-label="화면 아무 곳이나 터치하여 즉시 소환하고 계속하기" onClick={quickBoss} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation'}}/>}{started&&lockToast&&<div className="v37-lock-toast" role="status">{lockToast}</div>}
 

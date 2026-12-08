@@ -30,3 +30,10 @@
  .tower-screen .fleet-controls .sr89-battle-dock{margin-block:1px}
 }
 .tower-screen .sr72-battle-controls > .v56-hud-cell > span{word-break:keep-all}
+
+/* Brief, unobtrusive danger cue. Never intercept aim, buttons, or pauses. */
+.sr90-threat-tint{position:absolute;inset:0;z-index:8;pointer-events:none;box-shadow:inset 0 0 45px 6px #f3415073;animation:sr90-threat-fade 1s ease-out both}
+@keyframes sr90-threat-fade{from{opacity:.55}to{opacity:0}}
+.tower-arena>.sr90-threat-warning{position:absolute;z-index:10;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:5px 9px;border:1px solid #dc7276;border-radius:7px;background:#311e32eb;color:#ffd7d5;font-size:clamp(11px,3.3vw,15px);font-weight:780;line-height:1.25;pointer-events:none;text-wrap:balance}
+@media (orientation:landscape) and (max-height:480px){.tower-arena>.sr90-threat-warning{top:9px;max-width:calc(100% - 220px)}}
+@media (prefers-reduced-motion:reduce){.sr90-threat-tint{animation:none;opacity:0}}

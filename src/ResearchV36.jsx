@@ -99,7 +99,7 @@ function effectLabel(campaign, tech, level, locale) {
     const values=battleSkillEffects({[tech.id.slice(6)]:level}),number=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
     if(tech.id==='skill:shockwave')return number(values.distance)+' px';
     if(tech.id==='skill:gravity')return values.duration.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
-    return '×'+number(values.multiplier);
+    return number(values.projectiles)+(locale==='ko'?'발':'');
   }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);

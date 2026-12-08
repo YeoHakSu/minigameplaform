@@ -128,13 +128,13 @@ export default class Enemy {
     this.updateStatusEffects(deltaTime);
   }
 
-  takeDamage(amount) {
+  takeDamage(amount,{exact=false}={}) {
     if (this.isComet || this.recruitShield>0 || !this.alive || amount <= 0) return false;
 
     if(this.trialArmor>0){this.trialArmor--;this.hitAt=performance.now();this.lastDamage=1;return false;}
-    let damage = amount * (this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
+    let damage = amount * (!exact && this.fleetVulnerable > 0 ? 1 + (this.fleetVulnerability || 0) : 1);
 
-    for (const effect of this.statusEffects) {
+    if(!exact)for (const effect of this.statusEffects) {
       if (effect.id === "weaken") {
         damage *= 1 - (effect.value ?? 0);
       }
@@ -187,7 +187,7 @@ export default class Enemy {
     };
   }
 
-  draw(ctx,displayTime=performance.now()) {
+  draw(ctx,displayTime=performance.now(),threatTier=0) {
     ctx.save();
     if(this.isComet){
       const speed=Math.hypot(this.vx,this.vy)||1, dx=this.vx/speed,dy=this.vy/speed;
@@ -227,9 +227,9 @@ export default class Enemy {
       ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=4;ctx.shadowColor='#ffe49c';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#091323';ctx.fillStyle='#ffe49c';const label='◎ '+Math.ceil(this.recruitShield)+'s';ctx.strokeText(label,this.x,this.y-this.radius-24);ctx.fillText(label,this.x,this.y-this.radius-24);ctx.restore();
     }
-    // Stronger enemies gain visible armor rings without changing their collision radius.
-    const tier=this.threatTier||0;
-    if(tier>0){ctx.save();ctx.strokeStyle=['#b8d8ff','#8bdcff','#ffc96e','#ff9376','#e3a0ff','#ff5c82'][tier];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+    // Late-battle threat is an attack warning, not an absorption shield.
+    const tier=threatTier;
+    if(tier>0){ctx.save();ctx.strokeStyle=['#ffad9a','#ffa080','#ff9376','#ff7990','#ff5c82'][Math.min(tier,5)-1];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
     if(this.trialArmor>0){ctx.save();ctx.strokeStyle='#7eeaff';ctx.shadowColor='#7eeaff';ctx.shadowBlur=12;ctx.fillStyle='rgba(95,225,255,.15)';ctx.beginPath();ctx.arc(this.x,this.y,this.radius+10,0,Math.PI*2);ctx.fill();ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7eeaff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';const sx=this.x-17,sy=this.y+this.radius+16;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(sx-7,sy-7);ctx.lineTo(sx,sy-10);ctx.lineTo(sx+7,sy-7);ctx.lineTo(sx+7,sy);ctx.quadraticCurveTo(sx+5,sy+6,sx,sy+9);ctx.quadraticCurveTo(sx-5,sy+6,sx-7,sy);ctx.closePath();ctx.fillStyle='#15394d';ctx.fill();ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#7eeaff';ctx.fillText(String(this.trialArmor),this.x+5,sy+5);ctx.restore();}
     const hitAge=displayTime-(this.hitAt??-1e9);
     if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
