@@ -34,7 +34,7 @@ test('save migration preserves six original assignments; replacing one ring neve
  assert.deepEqual(setFollowerSlot(next,p.followers[4].id,5).formation,next.formation);
  assert.deepEqual(normalizeGrowth(JSON.parse(JSON.stringify(next))).ringLayouts,next.ringLayouts);
  assert.deepEqual(equipSlotLayout(next,0,'starter').ringLayouts,next.ringLayouts);
- const migrated=normalizeGrowth({version:31,slotLayout:'03',slotInventory:{'legacy-twin':2}});assert.deepEqual(migrated.ringLayouts,['legacy-twin','legacy-twin']);assert.equal(migrated.slotInventory['legacy-twin'],2);assert.deepEqual(migrated.ringCopies,[0,1]);
+ const migrated=normalizeGrowth({version:31,slotLayout:'03',slotInventory:{'legacy-twin':2}});assert.deepEqual(migrated.ringLayouts,['legacy-twin',null]);assert.equal(migrated.slotInventory['legacy-twin'],2);assert.deepEqual(migrated.ringCopies,[0,0]);
 });
 
 test('draw consumes fifty fragments, empty stock is rejected, and rarity is based on coverage',()=>{
@@ -58,9 +58,9 @@ test('combat conversion recognizes wraparound and leaves non-deployable clock ce
 });
 
 test('copy upgrades require explicit materials and never charge gold or change the other copy',()=>{
- let p=normalizeGrowth({...normalizeGrowth(),slotInventory:{full:4},coins:100000});
+ let p=normalizeGrowth({...normalizeGrowth(),slotInventory:{full:4,'full-pair':2},coins:100000});
  p=equipSlotLayout(p,0,'full',Date.now(),0);
- p=equipSlotLayout(p,1,'full',Date.now(),1);
+ p=equipSlotLayout(p,1,'full-pair',Date.now(),1);
  assert.deepEqual(upgradeFollowerSlot(p,'full',0,0),p);
  const fresh=reinforceSlot(p,'full',0,[{id:'full',copy:2}]);
  assert.equal(fresh.result.level,2);
@@ -74,7 +74,7 @@ test('copy upgrades require explicit materials and never charge gold or change t
 });
 
 test('two upgraded rings multiply mounted-follower potency once; empty slots give no bonus',()=>{
- const p=normalizeGrowth({ringLayouts:['full','full'],ringCopies:[0,1],slotInventory:{full:2},slotLevels:{'full:0':10,'full:1':10}});
+ const p=normalizeGrowth({slotPoolV96:true,ringLayouts:['full','full-pair'],ringCopies:[0,1],slotInventory:{full:2,'full-pair':2},slotLevels:{'full:0':10,'full-pair:1':10}});
  const shot={x:0,y:-160,dx:0,dy:-1,damage:10,radius:3,sectorPending:true};
  const e={campaign:{growth:p},player:{x:0,y:0},fleet:{units:[{slot:0,colorId:'homing'},{slot:3,colorId:'homing'}]},state:{elapsedTime:2},weaponManager:{projectiles:[shot]}};
  convertSectorShots(e);assert.equal(shot.damage,40);

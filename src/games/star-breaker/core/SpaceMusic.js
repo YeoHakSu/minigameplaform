@@ -14,7 +14,7 @@ const leadPhrases=[
  [3,null,2,1,null,0,2,null,1,null,0,null,2,1,0,null]
 ];
 export default class SpaceMusic{
- constructor(ctx,status,volume=.65){this.ctx=ctx;this.status=status;this.master=ctx.createGain();this.master.gain.value=.0001;this.master.connect(ctx.destination);this.volume=volume;this.step=0;this.next=ctx.currentTime+.08;this.sources=new Set();this.running=false;this.noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.5),ctx.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;}
+ constructor(ctx,status,volume=.65,destination=ctx.destination){this.ctx=ctx;this.status=status;this.master=ctx.createGain();this.master.gain.value=.0001;this.master.connect(destination);this.volume=volume;this.step=0;this.next=ctx.currentTime+.08;this.sources=new Set();this.running=false;this.noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.5),ctx.sampleRate);const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;}
  setVolume(v){this.volume=v;this.master.gain.setTargetAtTime(Math.max(.0001,v*.28),this.ctx.currentTime,.08);}
  start(){if(this.running)return;this.running=true;this.setVolume(this.volume);this.timer=setInterval(()=>this.schedule(),45);this.schedule();}
  pause(){this.running=false;clearInterval(this.timer);this.timer=null;}

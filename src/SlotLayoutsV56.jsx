@@ -1,7 +1,7 @@
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
-import {SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,slotMultiplier,SLOT_REINFORCE_MAX} from './games/star-breaker/core/slotLayouts.js';
+import {SLOT_LAYOUTS,SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,slotMultiplier,SLOT_REINFORCE_MAX} from './games/star-breaker/core/slotLayouts.js';
 import './SlotLayoutsV56.css';
 import useAndroidBack from './useAndroidBack.js';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
@@ -70,8 +70,9 @@ const oddsCopy={
  pt:['Ver probabilidades','Probabilidades por grau','Requisito','Próximo desbloqueio','Próxima promoção','Nível máximo'],
 };
 function LockGlyph({unlocked=false}){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d={unlocked?"M5 7V5a3 3 0 0 1 6 0":"M5 7V5a3 3 0 0 1 6 0v2"} stroke="currentColor" strokeWidth="1.6"/></svg>;}
-function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],getUpgradeQuote,onEquip,equipDisplaces,onToggleLock,onDraw,onPromote,onReinforce,followerColors,disabled,drawCost=GACHA_COST}){
- const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[page,setPage]=useState(0),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
+function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],getUpgradeQuote,onEquip,canEquip,onUnequip,pickGradeMaterials,equipDisplaces,onToggleLock,onDraw,onPromote,onReinforce,followerColors,disabled,drawCost=GACHA_COST}){
+ const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
+ const [groupId,setGroupId]=useState(null),[copyPage,setCopyPage]=useState(0),[targetArea,setTargetArea]=useState(null),[gradeHint,setGradeHint]=useState(null);
  const [picking,setPicking]=useState(false),[materials,setMaterials]=useState([]),[confirmMaterials,setConfirmMaterials]=useState(false),[materialPage,setMaterialPage]=useState(0);
  const [gradeOpen,setGradeOpen]=useState(false),[oddsOpen,setOddsOpen]=useState(false);
  const filterRef=useRef(null),filterButton=useRef(null),oddsButton=useRef(null),filterId=useId();
@@ -90,7 +91,21 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const inventory=stock??{};
  const pinned=[0,1].map(i=>({item:current[i]&&isOwned(inventory,current[i],copies[i]??0)?getSlotLayout(current[i]):null,copy:copies[i]??0}));
  const omit=pinned.flatMap(({item,copy})=>item?[{id:item.id,copy}]:[]);
- const sheet=slotInventoryPage(inventory,page,grade,omit);
+ const groups=SLOT_LAYOUTS.filter(item=>inventory[item.id]>0&&(grade===null||slotCoverage(item)===grade))
+  .sort((a,b)=>slotCoverage(b)-slotCoverage(a));
+ const groupedCopies=groupId?slotInventoryPage({[groupId]:inventory[groupId]},copyPage):null;
+ const ko=locale==='ko';
+ const canUseArea=(i,id,copy)=>typeof canEquip!=='function'||canEquip(i,id,copy);
+ const lockedByOtherArea=(i,id)=>current[1-i]&&current[1-i]===id;
+ const levelFor=(id,copy)=>levels?.[slotCopyKey(id,copy)]??0;
+ const bestLevels=new Map();
+ for(const [key,value] of Object.entries(levels??{})){
+  const [id,copy]=key.split(':');
+  if(isOwned(inventory,id,Number(copy))&&value>(bestLevels.get(id)?.level??0))bestLevels.set(id,{copy:Number(copy),level:value});
+ }
+ const beginChoose=i=>{setDetail(null);setConfirmArea(null);setTargetArea(i);setGrade(null);listRef.current?.focus({preventScroll:true});};
+ const closeGroup=()=>{setGroupId(null);requestAnimationFrame(()=>lastFocus.current?.focus({preventScroll:true}));};
+ useAndroidBack(46,()=>{if(!open||targetArea===null)return false;setTargetArea(null);return true;});
  const isLocked=(id,copy)=>locks?.[slotCopyKey(id,copy)]===true;
  const detailItem=detail&&isOwned(inventory,detail.id,detail.copy)?getSlotLayout(detail.id):null;
  const detailKey=detailItem?slotCopyKey(detail.id,detail.copy):null;
@@ -108,10 +123,10 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const materialTotal=chosen.reduce((sum,m)=>sum+slotMaterialXp(getSlotLayout(m.id)),0);
  const projected=quote&&picking?{level:quote.level,xp:quote.xp+materialTotal}:null;
  for(;projected&&projected.level<SLOT_REINFORCE_MAX&&projected.xp>=slotEnhanceCost(projected.level);projected.level++)projected.xp-=slotEnhanceCost(projected.level);
- const viewDetail=(event,item,copy)=>{lastFocus.current=event.currentTarget;setDetail({id:item.id,copy});setConfirmArea(null);setPicking(false);setMaterials([]);setConfirmMaterials(false);};
- const back=()=>{if(detail)returnToList.current=true;setDetail(null);setConfirmArea(null);setPicking(false);setMaterials([]);setConfirmMaterials(false);};
+ const viewDetail=(event,item,copy)=>{if(event?.currentTarget)lastFocus.current=event.currentTarget;setGroupId(null);setDetail({id:item.id,copy});setConfirmArea(null);setPicking(false);setMaterials([]);setGradeHint(null);setConfirmMaterials(false);};
+ const back=()=>{if(detail)returnToList.current=true;setDetail(null);setConfirmArea(null);setPicking(false);setMaterials([]);setGradeHint(null);setConfirmMaterials(false);};
  const goBack=()=>{if(confirmArea!==null)setConfirmArea(null);else if(confirmMaterials)setConfirmMaterials(false);else if(picking){setPicking(false);setMaterials([]);}else back();};
- const equip=layer=>{onEquip(layer,detail.id,detail.copy);back();};
+ const equip=layer=>{if(!canUseArea(layer,detail.id,detail.copy))return;onEquip(layer,detail.id,detail.copy);setTargetArea(null);back();};
  const requestEquip=layer=>{if(equipDisplaces?.(layer,detail.id,detail.copy))setConfirmArea(layer);else equip(layer);};
  useLayoutEffect(()=>{if(open&&!detailItem&&returnToList.current){returnToList.current=false;
    const node=lastFocus.current;
@@ -119,7 +134,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   }},[open,detailItem]);
  useLayoutEffect(()=>{if(!open&&detail)setDetail(null);},[open,detail]);
  useEffect(()=>{
-  if(!open){setGradeOpen(false);setOddsOpen(false);}
+  if(!open){setGradeOpen(false);setOddsOpen(false);setGroupId(null);setTargetArea(null);}
  },[open]);
  useEffect(()=>{
   if(!open||!gradeOpen)return;
@@ -129,18 +144,18 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   document.addEventListener('keydown',escape,true);
   return ()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);};
  },[open,gradeOpen]);
- const selectGrade=key=>{closeFilter();setGrade(key);setPage(0);if(listRef.current)listRef.current.scrollTop=0;};
- const pageTo=(next,material=false)=>{(material?setMaterialPage:setPage)(next);const el=material?materialList.current:listRef.current;if(el)el.scrollTop=0;};
+ const selectGrade=key=>{closeFilter();setGrade(key);if(listRef.current)listRef.current.scrollTop=0;};
+ const pageTo=(next,material=false)=>{(material?setMaterialPage:setCopyPage)(next);const el=material?materialList.current:listRef.current;if(el)el.scrollTop=0;};
  const pager=(s,material=false)=>s.pages>1&&<div className="sr72-pager"><button type="button" disabled={s.index===0} onClick={()=>pageTo(s.index-1,material)} aria-label={t('이전')}>‹</button><span>{s.index+1} / {s.pages}</span><button type="button" disabled={s.index+1===s.pages} onClick={()=>pageTo(s.index+1,material)} aria-label={t('다음')}>›</button></div>;
  const tile=({item,copy,key},material=false)=>{
   const {id,name}=item,g=slotGrade(item),locked=isLocked(id,copy),selected=material&&chosen.some(v=>v.id===id&&v.copy===copy);
-  const xp=material?slotMaterialXp(item):0,level=material?(levels?.[key]??0):0;
+  const xp=material?slotMaterialXp(item):0,level=levels?.[key]??0,areaIndex=pinned.findIndex(p=>p.item?.id===id&&p.copy===copy);
   return <button type="button" key={key} className="sr85-slot-copy sr96-slot-frame" data-slot-layout={id} data-slot-copy={copy} data-slot-grade={slotCoverage(item)} data-slot-locked={locked||undefined}
    aria-pressed={material?selected:undefined} style={{'--layout-ink':g.color}}
    aria-label={t(g.name)+' · '+t(name)+' · #'+(copy+1)+(locked?' · '+c.lock:'')+(material?' · +'+xp+' XP'+(level?' · Lv.'+level:''):'')}
    aria-haspopup={!material?'dialog':undefined} disabled={material&&!canMaterial(id,copy)}
-   onClick={e=>material?setMaterials(values=>selected?values.filter(m=>m.id!==id||m.copy!==copy):[...values,{id,copy}]):viewDetail(e,item,copy)}>
-   <SlotLayoutMap ids={[id,id]} layer={0} faceOnly followerColors={[]}/>{locked&&<LockGlyph/>}{material&&<span className="sr96-material-xp">+{xp}</span>}{level>0&&<span className="sr96-material-level">Lv.{level}</span>}
+   onClick={e=>{if(material){setGradeHint(null);setMaterials(values=>selected?values.filter(m=>m.id!==id||m.copy!==copy):values.length<2000?[...values,{id,copy}]:values);}else viewDetail(null,item,copy);}}>
+   <SlotLayoutMap ids={[id,id]} layer={0} faceOnly followerColors={[]}/>{locked&&<LockGlyph/>}{material&&<span className="sr96-material-xp">+{xp}</span>}{(!material||level>0)&&<span className="sr96-material-level">Lv.{level}{!material&&areaIndex>=0?' · '+(areaIndex+1):''}</span>}
   </button>;
  };
  const hasMaterial=Boolean(quote?.canUpgrade);
@@ -150,13 +165,14 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
    <div className="sr94-slot-equipped" role="group" aria-label={c.equipped}>
     {pinned.map(({item,copy},i)=><button type="button" key={i} className={item?'sr96-slot-frame':undefined} data-slot-pinned={i+1}
      style={item?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item?slotCoverage(item):undefined}
-     aria-haspopup={item?'dialog':undefined} disabled={!item} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} onClick={e=>item&&viewDetail(e,item,copy)}>
+     aria-haspopup={item?'dialog':undefined} aria-pressed={targetArea===i} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} onClick={e=>{if(item){setTargetArea(null);viewDetail(e,item,copy);}else beginChoose(i);}}>
       {item&&<SlotLayoutMap ids={[item.id,item.id]} layer={i} faceOnly followerColors={followerColors??[]}/>}
-      <span><b>{area[i]}</b><small>{item?t(item.name):c.empty}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
+      <span><b>{area[i]}</b><small>{item?t(item.name):ko?'+ 장착':'+ Equip'}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
       {item&&isLocked(item.id,copy)&&<LockGlyph/>}
     </button>)}
    </div>
    <div className="sr97-slot-filter-line">
+    {targetArea!==null&&<div className="sr99-slot-choose" role="status"><b>{area[targetArea]} {ko?'장착할 슬롯 선택':'· Choose a slot'}</b><button type="button" onClick={()=>setTargetArea(null)}>{t('취소')}</button></div>}
     <div className="sr97-slot-filter" ref={filterRef}>
      <button type="button" data-slot-filter ref={filterButton} aria-expanded={gradeOpen} aria-controls={filterId} aria-label={t('등급')+' · '+gradeName(grade)} onClick={()=>setGradeOpen(v=>!v)}>{gradeName(grade)} <span aria-hidden="true">▾</span></button>
      {gradeOpen&&<div className="sr97-slot-filter-menu" id={filterId} role="group" aria-label={t('등급')}>
@@ -165,8 +181,17 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     </div>
    </div>
    <div className="sr94-slot-list" ref={listRef} tabIndex={-1} aria-label={t('보유 슬롯')}>
-    {pager(sheet)}
-    <div className="sr85-slot-copy-grid">{sheet.copies.map(entry=>tile(entry))}</div>
+    <div className="sr99-slot-catalog">
+    {groups.map(item=>{const id=item.id,g=slotGrade(item),total=inventory[id],representative=bestLevels.get(id)??{copy:0,level:0},rank=representative.level,progress=getUpgradeQuote?.(id,representative.copy),mounted=pinned.findIndex(p=>p.item?.id===id),blocked=targetArea!==null&&(lockedByOtherArea(targetArea,id)||Array.from({length:Math.min(total,2)},(_,i)=>i).every(copy=>!canUseArea(targetArea,id,copy)));
+     return <button key={id} type="button" data-slot-group={id} style={{'--layout-ink':g.color}}
+      aria-label={t(g.name)+' · '+t(item.name)+' · ×'+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
+      disabled={blocked} onClick={e=>{lastFocus.current=e.currentTarget;setCopyPage(0);if(total===1)viewDetail(e,item,0);else setGroupId(id);}}>
+       <span className="sr99-slot-disc"><SlotLayoutMap ids={[id,id]} layer={0} faceOnly followerColors={[]}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}</span>
+       <span className="sr99-slot-meta"><span>Lv.{rank}</span><b>×{count(total)}</b>{progress&&<progress aria-label={c.xp} value={progress.cost?progress.xp:1} max={progress.cost||1}/>}</span>
+     </button>;
+    })}
+    </div>
+    {groups.length===0&&<small className="sr99-slot-empty">{ko?'보유한 슬롯이 없습니다.':'No slots owned.'}</small>}
    </div>
    <div className="sr96-slot-draw">
     {drawStatus&&<div className="sr96-slot-draw-progress">
@@ -197,6 +222,10 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     </section>)}
    </div>
   </FacilityQuickDialog>
+  <FacilityQuickDialog open={open&&Boolean(groupId)} onClose={closeGroup} title={t(getSlotLayout(groupId)?.name??'부하 슬롯')} locale={locale}>
+   {groupedCopies&&<><p className="sr99-slot-copy-heading">{ko?'장착하거나 강화할 슬롯을 선택하세요.':'Select an individual slot to equip or reinforce.'}</p>{pager(groupedCopies)}
+    <div className="sr85-slot-copy-grid">{groupedCopies.copies.map(entry=>tile(entry))}</div></>}
+  </FacilityQuickDialog>
   <FacilityQuickDialog open={open&&Boolean(detailItem)} onClose={goBack} title={title} locale={locale}>
   {detailItem&&<article className="sr96-slot-detail" data-slot-detail={detailKey} data-equipped={equippedArea>=0} data-slot-grade={slotCoverage(detailItem)} style={{'--layout-ink':detailGrade.color}}>
    {!picking&&<>
@@ -207,7 +236,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <div className="sr96-slot-grade-label"><b>{t(detailGrade.name)}</b>{equippedArea>=0&&<small>{area[equippedArea]} · {t('장착 중')}</small>}</div>
     {!!quote&&<div className="sr96-slot-reinforce">
      <span>Lv.{detailLevel} · ×{slotMultiplier(detailLevel).toFixed(1)} <small>{quote.cost>0?count(quote.xp)+' / '+count(quote.cost)+' XP':'MAX'}</small></span>
-     <button type="button" data-slot-reinforce disabled={disabled||!hasMaterial||!onReinforce||!(quote.cost>0)} onClick={()=>{setMaterials([]);setMaterialPage(0);setPicking(true);}}>{c.reinforce}</button>
+     <button type="button" data-slot-reinforce disabled={disabled||!hasMaterial||!onReinforce||!(quote.cost>0)} onClick={()=>{setMaterials([]);setGradeHint(null);setMaterialPage(0);setPicking(true);}}>{c.reinforce}</button>
     </div>}
    </>}
    {confirmArea!==null?<div className="sr94-slot-confirm" role="group" aria-label={t('부하 슬롯 교체')}>
@@ -215,15 +244,27 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <button type="button" onClick={()=>setConfirmArea(null)}>{t('취소')}</button>
     <button type="button" data-slot-equip-confirm disabled={disabled} onClick={()=>equip(confirmArea)}>{t('교체')}</button>
    </div>:!picking&&<div className="sr96-slot-detail-actions">
-    {[0,1].map(i=><button type="button" key={i} data-slot-equip={i+1} disabled={disabled||equippedArea>=0} onClick={()=>requestEquip(i)}>{i===equippedArea?t('장착 중'):c.equip(i+1)}</button>)}
+    {equippedArea>=0?<><button type="button" data-slot-replace onClick={()=>beginChoose(equippedArea)}>{t('교체')}</button>
+     <button type="button" data-slot-unequip disabled={disabled||!onUnequip} onClick={()=>{onUnequip(equippedArea);back();}}>{ko?'장착 해제':'Unequip'}</button></>:
+    (targetArea===null?[0,1]:[targetArea]).map(i=><button type="button" key={i} data-slot-equip={i+1} disabled={disabled||!canUseArea(i,detail.id,detail.copy)} onClick={()=>requestEquip(i)}>
+     {!canUseArea(i,detail.id,detail.copy)?(ko?(2-i)+'번에 같은 종류 장착 중':'Same type in area '+(2-i)):c.equip(i+1)}
+    </button>)}
    </div>}
    {picking&&<>
     <div className="sr96-reinforce-summary"><b>{c.selected} {count(chosen.length)}</b><span>{c.xp} +{count(materialTotal)}</span></div>
-    {!confirmMaterials&&<div className="sr96-material-list" ref={materialList} tabIndex={-1}>
+    {!confirmMaterials&&<><div className="sr99-material-grades" role="group" aria-label={ko?'등급별 재료 선택':'Select materials by grade'}>
+     {Object.keys(SLOT_GRADES).map(Number).map(g=>{const active=chosen.some(m=>slotCoverage(getSlotLayout(m.id))===g);
+      return <button type="button" key={g} aria-pressed={active} disabled={!pickGradeMaterials} onClick={()=>{
+       if(active){setMaterials(values=>values.filter(m=>slotCoverage(getSlotLayout(m.id))!==g));setGradeHint(null);return;}
+       const result=pickGradeMaterials(detail.id,detail.copy,g,chosen);
+       setMaterials(result.materials);
+       setGradeHint(result.omittedCount?ko?'최대 강화에 필요한 재료까지만 선택했습니다.':'Only materials needed for max level were selected.':!result.eligibleCount?c.noMaterials:null);
+      }}>{gradeName(g)}</button>;})}
+    </div>{gradeHint&&<small className="sr99-material-hint" role="status">{gradeHint}</small>}<div className="sr96-material-list" ref={materialList} tabIndex={-1}>
       {pager(materialSheet,true)}
       <div className="sr85-slot-copy-grid">{materialSheet.copies.filter(entry=>canMaterial(entry.item.id,entry.copy)).map(entry=>tile(entry,true))}</div>
       {!hasMaterial&&<p>{c.noMaterials}</p>}
-    </div>}
+    </div></>}
     {confirmMaterials?<div className="sr94-slot-confirm" role="group" aria-label={c.confirm}>
      <p role="status">{c.pending}{projected&&<strong data-slot-reinforce-preview>Lv.{detailLevel} · ×{slotMultiplier(detailLevel).toFixed(1)} → Lv.{projected.level} · ×{slotMultiplier(projected.level).toFixed(1)}{projected.level<SLOT_REINFORCE_MAX&&<small> {count(projected.xp)}/{count(slotEnhanceCost(projected.level))} XP</small>}</strong>}</p>
      <button type="button" onClick={()=>setConfirmMaterials(false)}>{t('취소')}</button>

@@ -1,5 +1,5 @@
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
-import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus} from './slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,sameSlotLayoutType} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
 export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
@@ -284,6 +284,9 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);
  const types=new Map(followers.map(u=>[u.id,u.type])),placed=new Set(),claimed=new Set(),ringTypes=[new Set(),new Set()];
+ // Do not silently move a follower to the other ring when a duplicate
+ // layout is removed during migration.
+ if(slotState.ringLayouts[1]===null)for(const id of p.formation?.slice?.(3)??[])if(id)claimed.add(id);
  // Keep legal saved placements. Old same-ring duplicates stay owned, but are not auto-moved.
  for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
  for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
@@ -329,16 +332,28 @@ export function setFollowerSlot(raw,id,slot,now=Date.now()){
 const validRing=area=>area===0||area===1;
 const ownsSlot=(p,id,copy)=>Boolean(getSlotLayout(id)&&Number.isInteger(copy)&&copy>=0&&copy<(p.slotInventory?.[id]??0));
 const equippedSlot=(p,id,copy)=>p.ringLayouts?.some((value,ring)=>value===id&&p.ringCopies?.[ring]===copy);
-export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
- const p=normalizeGrowth(raw,now);
- if(!validRing(layer)||!getSlotLayout(id))return p;
- const other=1-layer;
- const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:p.ringLayouts[other]===id&&p.ringCopies[other]===0?1:0);
- if(!ownsSlot(p,id,next)||p.ringLayouts[other]===id&&p.ringCopies[other]===next)return p;
- p.ringLayouts[layer]=id;p.ringCopies[layer]=next;
+export function canEquipSlotLayout(p,layer,id,copy=null){
+ if(!validRing(layer)||sameSlotLayoutType(id,p.ringLayouts?.[1-layer]))return false;
+ const next=copy??(p.ringLayouts?.[layer]===id?p.ringCopies?.[layer]:0);
+ return ownsSlot(p,id,next);
+}
+function pruneFormation(p){
  p.formation=p.formation.map((follower,slot)=>layoutArc(p.ringLayouts,slot)?follower:null);
  p.equipped=p.formation.filter(Boolean);
  return p;
+}
+export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
+ const p=normalizeGrowth(raw,now);
+ if(!canEquipSlotLayout(p,layer,id,copy))return p;
+ const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:0);
+ p.ringLayouts[layer]=id;p.ringCopies[layer]=next;
+ return pruneFormation(p);
+}
+export function unequipSlotLayout(raw,layer,now=Date.now()){
+ const p=normalizeGrowth(raw,now);
+ if(!validRing(layer)||!p.ringLayouts[layer])return p;
+ p.ringLayouts[layer]=null;p.ringCopies[layer]=0;
+ return pruneFormation(p);
 }
 export function isSlotMaterial(p,id,copy,targetId,targetCopy){
  return ownsSlot(p,id,copy)&&!(id===targetId&&copy===targetCopy)&&!equippedSlot(p,id,copy)&&p.slotLocks?.[slotCopyKey(id,copy)]!==true;
@@ -355,13 +370,46 @@ export function slotUpgradeQuote(p,id,copy){
  const remainingToMax=Array.from({length:Math.max(0,SLOT_REINFORCE_MAX-level)},(_,i)=>slotEnhanceCost(level+i)).reduce((a,b)=>a+b,0)-xp;
  return {grade:slotCoverage(item),level,xp,cost,remaining:cost-xp,remainingToMax,maxed,available,eligible,canUpgrade:!maxed&&eligible>0};
 }
+// Return a safe exact-material preview: never spend more copies than would
+// usefully raise the target to its cap, even if inventory is very large.
+export function pickSlotGradeMaterials(p,id,copy,grade,current=[]){
+ const quote=slotUpgradeQuote(p,id,copy),materials=[],seen=new Set();
+ if(!quote?.canUpgrade)return {materials,eligibleCount:0,omittedCount:0};
+ let selectedXp=0,eligibleCount=0,fromGrade=0;
+ for(const source of current){
+  const key=slotCopyKey(source.id,source.copy),layout=getSlotLayout(source.id);
+  if(selectedXp>=quote.remainingToMax||slotCoverage(layout)===grade||seen.has(key)||!isSlotMaterial(p,source.id,source.copy,id,copy))continue;
+  materials.push(source);seen.add(key);selectedXp+=slotMaterialXp(layout);
+ }
+ const protectedByType=new Map();
+ const protect=(layout,index)=>{
+  if(!Number.isInteger(index)||index<0||index>=(p.slotInventory?.[layout]??0))return;
+  if(!protectedByType.has(layout))protectedByType.set(layout,new Set());
+  protectedByType.get(layout).add(index);
+ };
+ protect(id,copy);
+ for(const [key,value] of Object.entries(p.slotLocks??{}))if(value===true){const [type,index]=key.split(':');protect(type,Number(index));}
+ for(const [i,type] of (p.ringLayouts??[]).entries())if(type)protect(type,p.ringCopies?.[i]);
+ for(const [type,stock] of Object.entries(p.slotInventory??{})){
+  const layout=getSlotLayout(type);
+  if(slotCoverage(layout)!==grade)continue;
+  const blocked=protectedByType.get(type);
+  eligibleCount+=stock-(blocked?.size??0);
+  const xp=slotMaterialXp(layout);
+  for(let index=0;index<stock&&selectedXp<quote.remainingToMax;index++){
+   if(blocked?.has(index))continue;
+   materials.push({id:type,copy:index});selectedXp+=xp;fromGrade++;
+  }
+ }
+ return {materials,eligibleCount,omittedCount:eligibleCount-fromGrade};
+}
 export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
  const p=normalizeGrowth(raw,now),quote=slotUpgradeQuote(p,id,copy),fail={growth:p,result:null};
  if(!quote?.canUpgrade||!Array.isArray(materials)||!materials.length||materials.length>2000)return fail;
  const drops=new Map(),seen=new Set();let addedXp=0;
  for(const source of materials){
   const {id:src,copy:index}=source??{},key=slotCopyKey(src,index);
-  if(seen.has(key)||!isSlotMaterial(p,src,index,id,copy))return fail;
+  if(addedXp>=quote.remainingToMax||seen.has(key)||!isSlotMaterial(p,src,index,id,copy))return fail;
   if(!drops.has(src))drops.set(src,[]);
   drops.get(src).push(index);seen.add(key);addedXp+=slotMaterialXp(getSlotLayout(src));
  }
@@ -496,7 +544,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
- if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]){p.ringLayouts[1]='starter';p.ringCopies[1]=p.slotInventory.starter;}p.slotInventory.starter++;}}
+ if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=p.slotInventory.starter;}p.slotInventory.starter++;}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);

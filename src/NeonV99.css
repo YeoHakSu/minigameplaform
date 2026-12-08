@@ -1,0 +1,267 @@
+/* Super Rush neon finish. Real controls retain their geometry and semantics;
+   the ship SVG/canvas and combat effect colors are deliberately untouched. */
+:root {
+  --sr99-white: #fff;
+  --sr99-yellow: #ffe600;
+  --sr99-blue: #245bff;
+  --sr99-violet: #a020ff;
+  --sr99-cyan: #00edff;
+  --sr99-pink: #ff2c9d;
+  --sr99-green: #39f0a0;
+  --sr99-text: #c9d8ee;
+  --sr99-default-metal: #466694;
+  --sr99-panel: linear-gradient(165deg,#142542 0%,#0a1429 43%,#080f21 100%);
+}
+.sr33-home {
+  --sr96-space:
+    radial-gradient(circle at 17% 16%,#d2edffbf 0 .6px,transparent 1.25px) 0 0/127px 153px,
+    radial-gradient(circle at 74% 62%,#a9d6ffab 0 .65px,transparent 1.4px) 0 0/169px 129px,
+    radial-gradient(circle at 84% 19%,#8266f1a6 0 .65px,transparent 1.5px) 0 0/191px 174px,
+    radial-gradient(ellipse at 50% 41%,#16284e 0%,#080e20 55%,#040611 100%);
+  color:var(--sr99-white);
+}
+.sr33-home .sr33-brand strong,
+.sr33-home .sr36-facility-header h1,
+.sr33-home .sr36-facility-header strong,
+.sr72-arena .sr72-arena-header strong,
+.v20-overlay .v20-modal h2,
+.sr72-quick-dialog strong {
+  color:var(--sr99-white);
+  text-shadow:0 1px 3px #000,0 0 12px #2a83ff47;
+}
+.sr33-home .sr33-brand strong {
+  text-shadow:0 1px 0 #06122b,0 0 12px #00edff66,0 0 28px #245bff9c;
+}
+.sr33-home .sr32-hub-art [data-hub-link] {
+  stroke:#689dff; opacity:.85;
+  filter:drop-shadow(0 0 2px #245bff);
+}
+.sr33-home .sr32-hub-art [data-hub-orbit] { stroke:#7196f9; opacity:.94; }
+.sr33-home .sr32-facility[data-facility-tile=research] { --sr99-accent:var(--sr99-cyan); }
+.sr33-home .sr32-facility[data-facility-tile=trial] { --sr99-accent:var(--sr99-pink); }
+.sr33-home .sr32-facility[data-facility-tile=relics] { --sr99-accent:var(--sr99-violet); }
+.sr33-home .sr32-facility[data-facility-tile=shop] { --sr99-accent:var(--sr99-yellow); }
+.sr33-home .sr32-facility[data-facility-tile=followers] { --sr99-accent:var(--sr99-green); }
+.sr33-home .sr32-facility[data-facility-tile=arena] { --sr99-accent:#5977ff; }
+.sr33-home .sr32-facility [data-hub-port] {
+  filter:drop-shadow(0 0 4px color-mix(in srgb,var(--sr99-accent) 50%,transparent));
+}
+.sr33-home .sr32-facility [data-hub-port] polygon { stroke:var(--sr99-accent); }
+.sr33-home .sr32-facility [data-hub-port] polygon:first-child {
+  fill:#0a1531; fill:color-mix(in srgb,var(--sr99-accent) 14%,#080e22);
+}
+.sr33-home .sr32-facility [data-hub-port] text {
+  fill:var(--sr99-accent); paint-order:stroke fill; stroke:#071128; stroke-width:.5px;
+}
+.sr33-home .sr32-facility > span {
+  background:linear-gradient(#202e57,#0c1428);
+  border-color:var(--sr99-accent);
+  color:var(--sr99-white);
+  box-shadow:inset 0 1px 0 #ffffff39, inset 0 -2px 0 #010413,0 2px 4px #000a;
+}
+
+/* Dimensional controls. Apply only to known chrome, never to artwork hit areas. */
+:is(.sr33-home,.tower-screen,.sr72-arena,.sr72-order,.v20-overlay)
+:is(.sr33-header-actions button,.sr61-home-quick>button,.sr61-home-production>summary,.sr32-stage-select>button,
+    .sr74-home-boss-controls>button,.sr84-home-upgrade-controls>button,.sr36-stage-jump>button,
+    .sr36-stage-grid>button,.sr32-subtabs>button,.sr74-lab-category,.sr67-lab-action,
+    .sr84-preview-nav>button,.sr72-arena-tabs>button,.sr93-settings-row,.sr93-settings-secondary,
+    .sr89-top-button,.sr32-pause-compact,.v56-status-grid>button,.sr93-battle-menu>button,
+    .sr72-result-primary,.sr72-result-alternates>button,.sr72-stage-result .sr72-result-menu) {
+  background-color:#11203a;
+  background-image:linear-gradient(170deg,#ffffff24 0%,#ffffff03 42%,#0007 100%);
+  border-color:var(--sr99-button-rim,var(--sr99-default-metal));
+  box-shadow:inset 0 1px #ffffff35,inset 0 -2px #020510b3,0 2px 4px #0007;
+  color:var(--sr99-white);
+}
+:is(.sr33-home,.tower-screen,.sr72-arena,.sr72-order,.v20-overlay) button:focus-visible,
+.sr33-home summary:focus-visible {
+  outline:2px solid #8df5ff;
+  outline-offset:1px;
+}
+:is(.sr33-home,.tower-screen,.sr72-arena,.sr72-order,.v20-overlay)
+:is(.sr33-header-actions button,.sr61-home-quick>button,.sr32-stage-select>button,
+    .sr74-home-boss-controls>button,.sr84-home-upgrade-controls>button,.sr36-stage-grid>button,
+    .sr74-lab-category,.sr67-lab-action,.sr84-preview-nav>button,.sr72-arena-tabs>button,
+    .sr93-settings-row,.sr93-settings-secondary,.sr89-top-button,.sr32-pause-compact,
+    .v56-status-grid>button,.sr93-battle-menu>button):active:not(:disabled) {
+  filter:brightness(.88);
+  box-shadow:inset 0 2px 4px #000a,inset 0 -1px #ffffff22;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start {
+  border-color:#8aaaff;
+  background:linear-gradient(180deg,#4d78ff 0%,var(--sr99-blue) 32%,#15297e 78%,#090f3d 100%);
+  color:var(--sr99-white);
+  box-shadow:inset 0 1px 0 #e3f0ffbf,inset 0 -3px #080f3f,0 3px 0 #030722,0 0 18px #245bff55;
+  text-shadow:0 1px 2px #091646;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start::before {
+  background:linear-gradient(120deg,transparent,#c8dbff4d,transparent);
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch>.sr61-start:active:not(:disabled) {
+  box-shadow:inset 0 2px 6px #01113bab,0 0 9px #245bff6d;
+}
+:is(.sr33-home,.tower-screen,.sr72-arena,.v20-overlay) button.sr77-main-menu-return {
+  --sr77-return-top:var(--sr99-blue);
+  --sr77-return-bottom:#16256e;
+  color:var(--sr99-white);
+  background-image:linear-gradient(var(--sr77-return-top),var(--sr77-return-bottom));
+  border-color:#7e9cff;
+  box-shadow:inset 0 1px 1px #d8e2ff9e,inset 0 -2px #090e4e,0 2px 4px #0008;
+}
+
+/* Panels recede behind content; selected tabs stay lit, ordinary presses do not. */
+:is(.sr33-home,.tower-screen,.sr72-arena,.v20-overlay,.sr72-order)
+:is(.sr83-stage-chapter,.sr67-lab-item,.sr76-crystal-packs>li,
+    .sr93-settings-shell,.v20-modal,.sr72-stage-result,.sr72-quick-pane,.sr72-quick-dialog) {
+  background:var(--sr99-panel);
+  border-color:#3e5986;
+  box-shadow:inset 0 1px #ffffff1f,0 4px 12px #0006;
+}
+.sr33-home .sr32-command.sr36-facility-active .sr36-facility-page > .sr36-facility-header {
+  border-block-end-color:#3c5798;
+}
+.sr33-home .sr36-stage-grid>button:disabled:not([aria-pressed=true]) {
+  background:#0f172b; border-color:#344356; color:#a3afc4; box-shadow:none;
+}
+.sr33-home .sr36-stage-grid>button[data-cleared=true]:not([aria-pressed=true]) {
+  --sr99-button-rim:#43dca0;
+}
+:is(.sr33-home,.sr72-arena,.v20-overlay,.sr72-order)
+:is(.sr84-preview-nav>button,.sr72-arena-tabs>button,.sr32-subtabs>button,
+    .sr74-lab-category,.sr93-settings-row,.sr92-ai-choices button)[aria-pressed=true],
+.sr33-home .sr36-stage-grid>button[aria-pressed=true] {
+  --sr99-selected:#41dfff;
+  background-color:#143266;
+  background-image:linear-gradient(180deg,#2b56a2,#102554);
+  border-color:var(--sr99-selected);
+  color:var(--sr99-white);
+  box-shadow:inset 0 1px #d4f6ff80,inset 0 -2px #071744,0 0 8px #00d9ff31;
+}
+.sr33-home .sr67-lab-item[data-lab-active=true] {
+  border-color:#30cbff; box-shadow:inset 0 1px #c8f3ff45,0 0 10px #00baff34;
+}
+.sr33-home .sr67-lab-item .sr67-lab-action.sr54-lab-primary:not(:disabled) {
+  background:linear-gradient(#a756f0,#6125ac 49%,#261348 100%);
+  border-color:#b86aff;
+  color:var(--sr99-white);
+  box-shadow:inset 0 1px #eac6ff91,inset 0 -2px #1d0a3d,0 2px 4px #0009;
+}
+.sr33-home .sr70-lab-level,
+.sr33-home .sr84-preview-price { color:var(--sr99-white); font-variant-numeric:tabular-nums; }
+.sr72-order .sr92-ai-choices button[aria-pressed=true] {
+  background:linear-gradient(#6328ad,#32165f);border-color:#c367ff;color:var(--sr99-white);
+  box-shadow:inset 0 1px #f4cfff7d,inset 0 -2px #240941,0 0 10px #a020ff45;
+}
+.sr72-order .sr97-ai-selected { background:#d98cff;color:#21083a; }
+
+/* Battle shell: luminous readable HUD, quieter field behind the unchanged canvas. */
+.tower-screen .tower-top {
+  background:linear-gradient(158deg,#182747,#070d20 74%);
+  border-bottom-color:#3f5da5;
+  box-shadow:0 2px 10px #192a7566;
+}
+.tower-screen .tower-arena {
+  background:radial-gradient(ellipse at 50% 45%,#0d1630 0%,#070d20 58%,#050818 100%);
+}
+.tower-screen .fleet-controls {
+  background:linear-gradient(180deg,#111c37,#080e21);
+  border-top-color:#4063a2;
+}
+.tower-screen .tower-vitals .tower-hp {
+  background:#430d33; border-color:#ff65b0;
+  box-shadow:inset 0 1px 0 #ffd2ef57,0 0 10px #ff2c9d50;
+}
+.tower-screen .tower-vitals .tower-hp>div {
+  background:linear-gradient(#ff79c0,var(--sr99-pink) 55%,#8c0f66);
+}
+.tower-screen .tower-hp .v52-hp-value {
+  color:var(--sr99-white);text-shadow:0 1px 3px #330025,0 0 3px #330025;
+}
+.tower-screen .sr93-hp-time time,
+.tower-screen .sr89-cap strong,
+.tower-screen .v48-compact-button strong {
+  color:var(--sr99-white);font-variant-numeric:tabular-nums;
+}
+.tower-screen .sr89-gold {
+  background:linear-gradient(#473615,#221a0b);border-color:#d2a921;
+  color:var(--sr99-yellow);box-shadow:inset 0 1px #ffe55c59,inset 0 -2px #150f04;
+}
+.tower-screen .sr89-gold>strong,
+.tower-screen .sr89-gold>small {color:var(--sr99-yellow);text-shadow:0 0 8px #ffe6004c;}
+.tower-screen .tower-vitals .tower-speed .sr59-speed-button[data-current=true] {
+  color:var(--sr99-white);border-color:var(--sr99-cyan);
+  background:#163e74;box-shadow:inset 0 1px #bdffff7d;
+}
+
+/* One color per meaningful toggle, shared by home and battle. */
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls>button.sr74-home-boss-priority,
+.tower-screen .sr72-battle-controls.v56-status-grid>button.v43-toggle:not(.v58-auto-summon) {
+  --sr99-toggle-rim:#ff55b1;--sr99-toggle-fill:#5e154d;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls>button.sr67-home-boss-auto,
+.tower-screen .sr72-battle-controls.v56-status-grid>button.v58-auto-summon {
+  --sr99-toggle-rim:var(--sr99-cyan);--sr99-toggle-fill:#0b5266;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls,
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group {
+  --sr99-toggle-rim:var(--sr99-green);--sr99-toggle-fill:#12523d;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai],
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group[data-upgrade-mode=ai] {
+  --sr99-toggle-rim:#c565ff;--sr99-toggle-fill:#5c1a9b;
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls>button:is(.sr74-home-boss-priority,.sr67-home-boss-auto)[aria-pressed=true],
+.tower-screen .sr72-battle-controls.v56-status-grid>button.v43-toggle[aria-pressed=true],
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls>button.sr84-home-auto-upgrade[aria-pressed=true],
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai]>button.sr67-home-upgrade-order,
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] {
+  background:linear-gradient(170deg,#ffffff25,transparent 50%,#0007),var(--sr99-toggle-fill);
+  border-color:var(--sr99-toggle-rim);
+  color:var(--sr99-white);
+  box-shadow:inset 0 1px #fff6,inset 0 -2px #040614aa,0 0 7px color-mix(in srgb,var(--sr99-toggle-rim) 30%,transparent);
+}
+.sr33-home .sr70-battle-launch .sr74-home-boss-controls>button[aria-pressed=true]>b,
+.tower-screen .sr72-battle-controls.v56-status-grid>button.v43-toggle[aria-pressed=true]>b,
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls>button.sr84-home-auto-upgrade[aria-pressed=true]>b,
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true]>button.sr72-auto-upgrade-toggle>b {
+  color:var(--sr99-toggle-rim);border-color:var(--sr99-toggle-rim);
+}
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group[data-upgrade-mode=ai] button.sr72-auto-upgrade-settings {
+  border-color:#c565ffb3;color:var(--sr99-white);background:#321950;
+}
+.tower-screen .sr72-battle-controls .sr72-auto-upgrade-group[data-upgrade-mode=ai] button.sr72-auto-upgrade-settings span {
+  color:#e2aeff;
+}
+:is(.sr33-home,.tower-screen,.sr72-arena,.sr72-order,.v20-overlay) button {
+  -webkit-tap-highlight-color:transparent;
+}
+@media (prefers-reduced-motion:reduce) {
+  .sr33-home .sr32-facility,
+  .tower-screen .sr72-battle-controls button,
+  .sr93-battle-menu>button { transition:none; }
+}
+
+.sr33-home .sr63-production-claim:not(:disabled) {
+  color:#171302;border-color:#ffe96e;
+  background:linear-gradient(#fff37a,var(--sr99-yellow) 48%,#b38200);
+  box-shadow:inset 0 1px #fffed4,inset 0 -2px #6b4700,0 2px 4px #0009;
+}
+.sr33-home .sr63-production-claim:not(:disabled) :is(small,span,b,strong) {color:inherit;}
+.sr33-home .sr70-lab-level {
+  background:linear-gradient(#51432b,#292419);border-color:#bf9850;
+}
+.tower-screen .sr88-skills>button {
+  background:linear-gradient(160deg,#ffffff19,#050818a6),#111c38;
+  box-shadow:inset 0 1px #ffffff5c,inset 0 -2px #020614bf,0 2px 4px #0008;
+}
+.tower-screen .sr88-skills>button[data-ready=true]:not(:disabled) {
+  box-shadow:inset 0 1px #ffffff5c,inset 0 -2px #020614bf,0 0 7px color-mix(in srgb,var(--skill-ink) 40%,transparent);
+}
+.tower-screen .v48-compact-button:not([data-locked=true]) .v43-orb-icon {
+  filter:drop-shadow(0 0 4px currentColor);
+}
+.sr33-home .sr66-dungeon-detail > .sr77-dungeon-actions button.sr77-dungeon-start:not(:disabled) {
+  background:linear-gradient(#3f68ed,#1b358e 69%,#111a57);border-color:#819dff;
+  box-shadow:inset 0 1px #ecf4ff7f,inset 0 -2px #111951,0 2px 4px #000a;
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {addFollower,canSetFollowerSlot,equipFollower,normalizeGrowth,setFollowerSlot} from '../src/games/star-breaker/core/growthV31.js';
 
 const now=Date.UTC(2026,11,6), base={
- slotGachaV65:true,slotOuterUnlocked:true,ringLayouts:['balanced','balanced'],
+ slotGachaV65:true,slotOuterUnlocked:true,ringLayouts:['balanced','mythic-cross'],
  followers:[{id:'r1',type:'red'},{id:'r2',type:'red'},{id:'r3',type:'red'},
  {id:'o1',type:'orange'},{id:'o2',type:'orange'},{id:'y1',type:'yellow'}],
  equipped:['r1','o1','y1','r2','o2'],formation:['r1','o1','y1','r2','o2',null]

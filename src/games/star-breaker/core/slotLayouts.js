@@ -1,5 +1,5 @@
 // One clock cell is 30 degrees, clockwise from twelve o'clock.
-// Ring inventory is separated by area; layouts share a catalog.
+// Both areas use a shared inventory with per-copy enhancement metadata.
 export const SLOT_COLORS=Object.freeze(['#75a9ed','#e6b96c','#c3a0eb','#63bbb0','#e18a9c','#bbce77']);
 export const START_SLOT_TICKETS=3;
 export const GACHA_COST=50,SLOT2_DUNGEON_TIER=4;
@@ -10,20 +10,17 @@ export const SLOT_GRADES={
 };
 // Keep the total probability mass of each V93 grade. Each eligible
 // orientation within a grade now has the same chance.
-const W4=54/6,W6=27/5,W8=11/4,W10=5/3,W12=2.5/2;
+const W4=54/4,W6=27/4,W8=11/4,W10=5/4,W12=2.5/4;
 export const SLOT_LAYOUTS=[
- // General: one four-cell arc in any cardinal direction, or two opposed arcs.
+ // General: a concentrated upper/lower arc, or left/right and top/bottom arcs.
  {id:'starter',name:'기본형',cells:[[10,4]],weight:W4},
- {id:'common-east',name:'오른쪽 집중형',cells:[[1,4]],weight:W4},
  {id:'common-south',name:'아래쪽 집중형',cells:[[4,4]],weight:W4},
- {id:'common-west',name:'왼쪽 집중형',cells:[[7,4]],weight:W4},
  {id:'twin',name:'좌우 대칭형',cells:[[2,2],[8,2]],weight:W4},
  {id:'common-polar',name:'상하 대칭형',cells:[[11,2],[5,2]],weight:W4},
- // Rare: three arc shapes plus staggered and opposed choices.
+ // Rare: half coverage, two-way concentration, or balanced distribution.
  {id:'rare-half',name:'반원 집중형',cells:[[9,6]],weight:W6},
  {id:'rare-split',name:'기울어진 양방형',cells:[[10,4],[4,2]],weight:W6},
  {id:'diagonal',name:'대각 교차형',cells:[[6,3],[0,3]],weight:W6},
- {id:'rare-stagger',name:'엇갈린 삼각형',cells:[[10,3],[2,3]],weight:W6},
  {id:'rare-three',name:'삼방형',cells:[[11,2],[3,2],[7,2]],weight:W6},
  // Epic and legendary arcs never overlap, even when they adjoin.
  {id:'epic-pair',name:'양방 광역형',cells:[[10,4],[4,4]],weight:W8},
@@ -32,10 +29,16 @@ export const SLOT_LAYOUTS=[
  {id:'epic-three',name:'삼방 광역형',cells:[[10,3],[2,3],[6,2]],weight:W8},
  {id:'legend-pair',name:'양방 집중형',cells:[[10,6],[5,4]],weight:W10},
  {id:'legend-twin',name:'이중 광역형',cells:[[11,5],[4,5]],weight:W10},
+ {id:'legend-flank',name:'측면 분산형',cells:[[1,4],[6,2],[9,4]],weight:W10},
  {id:'tri',name:'삼중 혼합형',cells:[[0,3],[3,3],[7,4]],weight:W10},
  {id:'balanced',name:'균등 광역형',cells:[[0,4],[4,4],[8,4]],weight:W12},
  {id:'full-pair',name:'반원 대칭형',cells:[[0,6],[6,6]],weight:W12},
- // These IDs remain readable/equippable; no V94 draw yields them.
+ {id:'mythic-anchor',name:'축 집중형',cells:[[9,6],[3,4],[7,2]],weight:W12},
+ {id:'mythic-cross',name:'교차 지원형',cells:[[2,5],[7,5],[0,2]],weight:W12},
+ // Retired designs remain viewable/equippable and preserve all copy metadata.
+ {id:'common-east',name:'오른쪽 집중형',cells:[[1,4]],weight:0},
+ {id:'common-west',name:'왼쪽 집중형',cells:[[7,4]],weight:0},
+ {id:'rare-stagger',name:'엇갈린 삼각형',cells:[[10,3],[2,3]],weight:0},
  {id:'near',name:'인접형',cells:[[11,2],[2,2]],weight:0},
  {id:'offset',name:'엇갈림형',cells:[[11,2],[4,4]],weight:0},
  {id:'wide',name:'전방 집중형',cells:[[8,8]],weight:0},
@@ -70,6 +73,10 @@ const sharedCount=n=>bounded(n,SHARED_SLOT_MAX_STOCK);
 const shardCount=n=>bounded(n,Number.MAX_SAFE_INTEGER);
 const sumShards=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,shardCount(a)+shardCount(b));
 export const getSlotLayout=id=>byId.get(id);
+export const SLOT_DRAW_LAYOUTS=Object.freeze(SLOT_LAYOUTS.filter(item=>item.weight>0));
+// Exact legacy geometry aliases (e.g. balanced / classic-out) are also the same design.
+const slotLayoutSignatures=new Map(SLOT_LAYOUTS.map(item=>[item.id,item.cells.map(([start,length])=>start+':'+length).sort().join(',')]));
+export const sameSlotLayoutType=(a,b)=>slotLayoutSignatures.has(a)&&slotLayoutSignatures.get(a)===slotLayoutSignatures.get(b);
 export const slotLayoutColor=slot=>SLOT_COLORS[slot];
 export const layoutForRing=(ids,layer)=>ids?.[layer]===null?null:getSlotLayout(ids?.[layer])??getSlotLayout(classic[layer]);
 const emptyInventory=()=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,0]));
@@ -153,14 +160,10 @@ export function normalizeSlotState(raw={}){
  let inventory,levels,locks,ringLayouts,ringCopies,unlocked,balance;
  if(raw.slotPoolV96===true){
   inventory=inventoryFrom(raw.slotInventory,sharedCount);
-  ringLayouts=[getSlotLayout(raw.ringLayouts?.[0])?.id??'starter',getSlotLayout(raw.ringLayouts?.[1])?.id??null];
-  inventory[ringLayouts[0]]=Math.max(1,inventory[ringLayouts[0]]);
+  ringLayouts=[raw.ringLayouts?.[0]===null?null:getSlotLayout(raw.ringLayouts?.[0])?.id??'starter',getSlotLayout(raw.ringLayouts?.[1])?.id??null];
+  if(ringLayouts[0])inventory[ringLayouts[0]]=Math.max(1,inventory[ringLayouts[0]]);
   ringCopies=ringLayouts.map((id,i)=>id?Math.min(sharedCount(raw.ringCopies?.[i]),Math.max(0,inventory[id]-1)):0);
-  // Reject a malformed duplicate without stealing the inner ring's item.
-  if(ringLayouts[1]&&(!inventory[ringLayouts[1]]||ringLayouts[0]===ringLayouts[1]&&ringCopies[0]===ringCopies[1])){
-   if(ringLayouts[0]===ringLayouts[1]&&inventory[ringLayouts[1]]>1)ringCopies[1]=ringCopies[0]===0?1:0;
-   else{ringLayouts[1]=null;ringCopies[1]=0;}
-  }
+  if(ringLayouts[1]&&!inventory[ringLayouts[1]]){ringLayouts[1]=null;ringCopies[1]=0;}
   levels=levelsFrom(raw.slotLevels,inventory);locks=locksFrom(raw.slotLocks,inventory);
   unlocked=Boolean(raw.slotOuterUnlocked);balance=shardCount(raw.slotShards);
  }else{
@@ -176,6 +179,9 @@ export function normalizeSlotState(raw={}){
   for(const id of Object.keys(inventory))inventory[id]+=legacy.outerSlotInventory[id];
   unlocked=legacy.slotOuterUnlocked;balance=sumShards(legacy.slot1Shards,legacy.slot2Shards);
  }
+ // Same-design old loadouts keep ring 1. Ring 2's item stays in stock at its
+ // original copy key, so its lock, level, and accrued XP are untouched.
+ if(sameSlotLayoutType(ringLayouts[0],ringLayouts[1])){ringLayouts[1]=null;ringCopies[1]=0;}
  const xp=Object.fromEntries(Object.entries(raw.slotPoolV96===true?raw.slotReinforcementXp??{}:{}).flatMap(([key,value])=>{
   const level=levels[key]??0,x=bounded(value,slotEnhanceCost(level)-1);
   return level<SLOT_REINFORCE_MAX&&x>0&&validCopyKey(key,inventory)?[[key,x]]:[];
@@ -195,7 +201,7 @@ export function layoutSlotAt(ids,angle,layer){
  const cell=mod(Math.floor((angle+Math.PI/2)/TAU*12+1e-10),12);
  return layoutArcs(ids,layer).find(arc=>mod(cell-arc.start,12)<arc.length)?.slot;
 }
-const drawLayouts=SLOT_LAYOUTS.filter(item=>item.weight>0);
+const drawLayouts=SLOT_DRAW_LAYOUTS;
 const drawPools=new Map(gradeUnlocks.map(([max])=>{
  const items=drawLayouts.filter(item=>slotCoverage(item)<=max);
  return [max,{items,weight:items.reduce((sum,item)=>sum+item.weight,0)}];

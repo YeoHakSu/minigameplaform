@@ -11,7 +11,7 @@ test('50 identical draws are 50 individual visible keys instead of one grouped t
  assert.equal(page.pages,1);
  assert.equal(page.total,50);
  assert.deepEqual(page.copies.map(x=>x.key),Array.from({length:50},(_,i)=>`starter:${i+1}`));
- const next=equipSlotLayout(growth,1,'starter',0,25);
+ const next=equipSlotLayout({...growth,ringLayouts:[null,null]},1,'starter',0,25);
  assert.equal(next.ringCopies[1],25);
  const unchanged=dismantleRingLayout(next,'starter',1,0,20);
  assert.equal(unchanged.slotInventory.starter,51);

@@ -44,13 +44,17 @@
 .tower-top .sr93-vitals .sr93-menu-button{width:38px;min-width:38px;height:36px}
 .tower-top .sr93-vitals .sr32-speed-cycle button{font-size:clamp(9px,2.55vw,12px)}
 .sr93-dungeon-line{display:flex;justify-content:center;margin-block:1px}
-.v20-modal.sr93-battle-menu{position:relative;padding-block-end:48px}
-.sr93-battle-menu h2{height:1.4em;display:flex;align-items:center;justify-content:center}
-.sr93-battle-menu[data-exit-confirm=true] .sr93-battle-menu-slot{visibility:hidden;pointer-events:none}
-.sr93-battle-menu .sr93-exit-message{position:absolute;inset:49% 18px auto;transform:translateY(-50%);text-align:center;pointer-events:none}
+.v20-modal.sr93-battle-menu{position:relative}
+.sr93-battle-menu h2{min-height:1.4em;display:flex;align-items:center;justify-content:center;line-height:1.32}
+.v20-modal.sr93-battle-menu[data-exit-confirm=true]{
+ width:min(100%,320px);max-height:calc(100dvh - 64px);padding:18px 16px 14px;gap:12px;
+ transform:translateY(clamp(8px,4dvh,32px));
+}
+.sr93-battle-menu[data-exit-confirm=true] .sr93-battle-menu-slot,.sr93-battle-menu .sr93-exit-cancel[hidden]{display:none}
+.sr93-battle-menu[data-exit-confirm=true] h2{font-size:clamp(15px,4.5vw,18px);word-break:keep-all}
+.sr93-battle-menu .sr93-exit-message{text-align:center;word-break:keep-all}
 .sr93-battle-menu .sr93-exit-message span{display:block;color:#ffb4b6;margin-top:4px}
-.sr93-battle-menu .sr93-exit-cancel{position:absolute;inset:auto auto 7px 50%;transform:translateX(-50%);width:min(110px,60%);min-height:34px;padding:3px 8px;font-size:.79rem}
-.sr93-battle-menu .sr93-exit-cancel[hidden]{display:none}
-@media(max-height:560px){.v20-modal.sr93-battle-menu{padding-block-end:43px}}
+.sr93-battle-menu[data-exit-confirm=true] .sr77-main-menu-return{min-height:44px;margin-top:2px}
+.sr93-battle-menu .sr93-exit-cancel{justify-self:center;width:min(110px,60%);min-height:44px;margin-top:3px;padding:4px 8px;font-size:.83rem}
 .sr93-hp-time{display:grid;min-width:0;gap:1px}
 .sr93-hp-time time{margin-inline-start:3px;color:#c1d5ef;font-size:.63rem;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}

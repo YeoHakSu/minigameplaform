@@ -260,3 +260,45 @@
  .sr97-slot-filter button,.sr97-slot-draw-odds button{min-height:26px}
  .sr97-slot-filter-menu{grid-template-columns:repeat(2,minmax(70px,auto))}
 }
+
+/* V99: The two equipped slots stay above the scrollable collection. */
+.sr96-slot-window .sr99-slot-catalog {
+ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px 6px; padding:7px 4px 10px;
+}
+.sr99-slot-catalog > button {
+ display:grid; justify-items:center; align-content:start; min-width:0; padding:1px; gap:4px;
+ color:#fff; background:transparent; border:none; box-shadow:none; font-variant-numeric:tabular-nums;
+}
+.sr99-slot-catalog > button:disabled { opacity:.48; }
+.sr99-slot-catalog > button:focus-visible { outline:2px solid #fff; outline-offset:2px; border-radius:8px; }
+.sr99-slot-disc {
+ position:relative; width:min(100%,64px); aspect-ratio:1; display:grid; place-items:center; border-radius:50%;
+ border:2px solid var(--layout-ink);
+ background:
+ radial-gradient(ellipse at 40% 4%,color-mix(in srgb,var(--layout-ink) 29%,#081020),transparent 68%),
+ radial-gradient(circle at 50% 52%,#121c32,#070a16 75%);
+ box-shadow:inset 0 2px 3px #ffffff60,inset 0 -3px 4px #000d,0 0 8px color-mix(in srgb,var(--layout-ink) 42%,transparent);
+}
+.sr99-slot-disc svg { width:94%; height:94%; display:block; filter:drop-shadow(0 0 4px color-mix(in srgb,var(--layout-ink) 64%,transparent)); }
+.sr99-slot-mounted {
+ position:absolute; right:-3px; bottom:0; color:#071523; background:#8dffdd; border:1px solid #122540;
+ padding:1px 3px; border-radius:5px; font-size:8px; line-height:1.2; white-space:nowrap;
+}
+.sr99-slot-meta { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:2px 3px; max-width:100%; font-size:10px; line-height:1.1; }
+.sr99-slot-meta b { color:#d5e7ff; overflow-wrap:anywhere; }
+.sr99-slot-meta progress { width:83%; height:3px; accent-color:var(--layout-ink); }
+.sr99-slot-choose { display:flex; align-items:center; gap:7px; margin-right:auto; font-size:11px; color:#fff; }
+.sr99-slot-choose button { padding:4px 7px; }
+.sr99-slot-empty,.sr99-slot-copy-heading,.sr99-material-hint { display:block; color:#dae8f8; text-align:center; font-size:12px; margin:6px 0; }
+.sr99-material-grades { display:flex; gap:4px; flex-wrap:wrap; }
+.sr99-material-grades button { flex:1 0 auto; padding:6px 4px; font-size:11px; }
+.sr99-material-grades [aria-pressed=true] { border-color:#50f5ff; background:#1d4866; color:white; }
+.sr96-slot-window [data-slot-pinned][aria-pressed=true] { outline:2px solid #54f5ff; outline-offset:-2px; }
+.sr96-slot-window .sr96-slot-draw-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:4px;}
+.sr96-slot-window .sr96-slot-draw-controls [data-slot-draw] {grid-column:2;grid-row:1;min-width:min(38vw,160px);padding-inline:9px;}
+.sr96-slot-window .sr96-slot-draw-controls > b {grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;justify-self:start;}
+.sr96-slot-window .sr96-slot-draw-controls > [data-draw-count] {grid-column:3;grid-row:1;min-width:0;justify-self:end;}
+.sr96-slot-window .sr96-slot-draw-controls > .sr85-draw-shortfall {grid-column:1/-1;grid-row:2;}
+.sr96-slot-window .sr96-slot-draw-controls > b {white-space:normal;}
+.sr72-quick-pane .sr85-slot-copy-grid {max-height:min(52dvh,420px);overflow:auto;}
+.sr72-quick-pane .sr85-slot-copy {position:relative;}

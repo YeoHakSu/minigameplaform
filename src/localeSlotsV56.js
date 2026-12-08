@@ -78,3 +78,9 @@ slotLayoutRows.push(
  ['삼방 광역형','Three-Way Coverage','三方向広域型','三向广域型','Cobertura triple','Couverture triple','Dreifache Abdeckung','Cobertura tripla'],
  ['이중 광역형','Twin Coverage','二重広域型','双区广域型','Cobertura gemela','Couverture jumelle','Zwillingsabdeckung','Cobertura gêmea'],
 );
+
+slotLayoutRows.push(
+ ['측면 분산형','Flank Spread','側面分散型','侧翼分散型','Flancos amplios','Flancs répartis','Flankenstreuung','Flancos dispersos'],
+ ['축 집중형','Axial Focus','軸集中型','轴线集中型','Foco axial','Focalisation axiale','Achsenfokus','Foco axial'],
+ ['교차 지원형','Cross Support','交差支援型','交叉支援型','Apoyo cruzado','Soutien croisé','Kreuzunterstützung','Suporte cruzado'],
+);

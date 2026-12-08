@@ -43,13 +43,24 @@ test('arena publication leaks no save IDs, arbitrary fields, or unequipped equip
 });
 
 test('shared slot indexing preserves equipped ranks without leaking inventory, locks or currency',()=>{
- const source={campaign:{growth:{slotPoolV96:true,slotGachaV65:true,slotShards:999999,ringLayouts:['starter','starter'],ringCopies:[2,4],
-  slotInventory:{starter:8},slotLevels:{'starter:2':3,'starter:4':7,'starter:5':9},slotLocks:{'starter:5':true},slotReinforcementXp:{'starter:2':7}}}};
+ const source={campaign:{growth:{slotPoolV96:true,slotGachaV65:true,slotShards:999999,ringLayouts:['starter','twin'],ringCopies:[2,4],
+  slotInventory:{starter:8,twin:6},slotLevels:{'starter:2':3,'twin:4':7,'starter:5':9},slotLocks:{'starter:5':true},slotReinforcementXp:{'starter:2':7}}}};
  const snapshot=snapshotFor(source),growth=normalizeCampaign(snapshot).growth;
- assert.deepEqual(growth.ringCopies,[0,1]);
+ assert.deepEqual(growth.ringCopies,[0,0]);
  assert.deepEqual([ringSlotLevel(growth,0),ringSlotLevel(growth,1)],[3,7]);
- assert.equal(growth.slotInventory.starter,2);
+ assert.equal(growth.slotInventory.starter,1);
+ assert.equal(growth.slotInventory.twin,1);
  for(const key of ['slotLocks','slotShards','slotReinforcementXp'])assert.equal(snapshot.growth[key],undefined);
+});
+
+test('public arena snapshot preserves an intentionally empty inner ring and an upgraded outer ring',()=>{
+ const team={campaign:{growth:{slotPoolV96:true,ringLayouts:[null,'mythic-cross'],ringCopies:[0,1],
+  slotOuterUnlocked:true,slotInventory:{starter:10,'mythic-cross':3},slotLevels:{'mythic-cross:1':7}}}};
+ const g=normalizeCampaign(snapshotFor(team)).growth;
+ assert.deepEqual(g.ringLayouts,[null,'mythic-cross']);
+ assert.equal(g.slotInventory.starter,0);
+ assert.equal(g.slotInventory['mythic-cross'],1);
+ assert.equal(ringSlotLevel(g,1),7);
 });
 
 test('native origin preflights and missing arena backend fails closed',async()=>{

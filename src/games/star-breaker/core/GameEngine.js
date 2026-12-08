@@ -17,6 +17,7 @@ import {emptyBossBuffs,rollBossReward,applyBossBuff,normalizeBossBuffs} from './
 import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} from './achievements.js';
 import {normalizeBetaStartingGold,RECRUIT_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
 import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
+import {afterAudioFade} from './audioFadeV99.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
@@ -295,7 +296,12 @@ export default class GameEngine {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
-      this.audioContext = this.audioContext || new AudioContextClass();
+      if (!this.audioContext) {
+        this.audioContext = new AudioContextClass();
+        this.audioOutput = this.audioContext.createGain();
+        this.audioOutput.gain.value = 1;
+        this.audioOutput.connect(this.audioContext.destination);
+      }
       if (this.musicInBackground) this.suspendAudio();
       else if (this.audioContext.state !== "running" && this.audioContext.state !== "closed") this.audioContext.resume().catch(() => {});
       this.audioEnabled = true;
@@ -316,7 +322,7 @@ export default class GameEngine {
       gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       oscillator.connect(gain);
-      gain.connect(this.audioContext.destination);
+      gain.connect(this.audioOutput);
       oscillator.start(now);
       oscillator.stop(now + duration + 0.01);
     } catch { /* Audio is optional; never interrupt gameplay. */ }
@@ -329,7 +335,7 @@ export default class GameEngine {
 
   startBackgroundMusic() {
     if(!this.audioEnabled||!this.audioContext||this.spaceMusic||this.musicMuted||this.musicInBackground)return;
-    try{this.spaceMusic=new SpaceMusic(this.audioContext,()=>({chapter:chapterNumber(this.bossKills),boss:this.enemies.some(v=>v.alive&&v.isBoss),revives:Number(this.relicReviveUsed)}),this.musicVolume);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
+    try{this.spaceMusic=new SpaceMusic(this.audioContext,()=>({chapter:chapterNumber(this.bossKills),boss:this.enemies.some(v=>v.alive&&v.isBoss),revives:Number(this.relicReviveUsed)}),this.musicVolume,this.audioOutput);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
   }
   stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
 
@@ -878,11 +884,19 @@ export default class GameEngine {
   destroy() {
     this.stopTrialClock();
     this.running = false;
-    this.stopBackgroundMusic();
-    if (this.audioContext && this.audioContext.state !== "closed") {
-      this.audioContext.close().catch(() => {});
-    }
+    const context = this.audioContext, output = this.audioOutput, score = this.spaceMusic;
+    this.spaceMusic = null;
     this.audioContext = null;
+    this.audioOutput = null;
+    score?.pause();
+    if (context && context.state !== "closed") {
+      const close = () => {
+        score?.stop();
+        context.close().catch(() => {});
+      };
+      if (output) afterAudioFade(context, output.gain, close);
+      else close();
+    }
     this.audioEnabled = false;
 
     if (this.animationId !== null) {

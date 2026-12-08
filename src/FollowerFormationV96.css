@@ -73,3 +73,37 @@
 }
 .sr97-material-exchange .sr97-exchange-items {grid-template-columns:repeat(4,minmax(0,1fr));}
 .sr97-exchange-items button[aria-pressed="true"] {outline:2px solid #b293eb; outline-offset:-2px;}
+
+/* Unmounted cards carry the same type color. Only mounted ones have the check. */
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank][data-equipped=false]:disabled{
+ opacity:1;filter:none;color:#e6eefb;
+}
+.sr94-shared-materials.sr95-area-followers button[data-equipped=false]>svg{filter:none}
+.sr95-area-followers button b{font-size:clamp(8px,2.5vw,11px);overflow-wrap:anywhere}
+.sr99-mounted-mark{
+ position:absolute;top:3px;right:3px;display:grid;place-items:center;width:14px;height:14px;
+ border-radius:50%;border:1px solid #6cf1a1;background:#0b3227;color:#a3ffbf;font-size:10px;font-weight:900;
+}
+.sr99-follower-upgrade{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.sr99-follower-upgrade small:last-child:not(:first-child){grid-column:1 / -1}
+.sr99-follower-upgrade button{
+ min-height:42px;padding:5px 11px;border:1px solid #699cb5;border-radius:7px;color:white;background:#234962;
+}
+.sr99-follower-upgrade button:disabled{opacity:.52}
+.sr99-follower-confirm>strong{grid-column:1 / -1;font-size:14px;color:#d4fbff;margin:3px 0 5px}
+.sr99-follower-confirm button:last-child{background:#164697;border-color:#7a9fff}
+
+/* A brighter inside ridge per promotion; the grade stays on the outside rim. */
+.sr96-formation .sr93-wedge[data-sector-rank="1"]{--rank-glow:2.5px;--rank-ridge-opacity:.48}
+.sr96-formation .sr93-wedge[data-sector-rank="2"]{--rank-glow:4px;--rank-ridge-opacity:.61}
+.sr96-formation .sr93-wedge[data-sector-rank="3"]{--rank-glow:5.5px;--rank-ridge-opacity:.75}
+.sr96-formation .sr93-wedge:not([data-sector-rank="0"])>.sr99-sector-face{
+ filter:drop-shadow(0 0 var(--rank-glow) var(--follower-sector));
+}
+.sr96-formation .sr93-wedge .sr99-promotion-bevel :is(path,circle){
+ pointer-events:none;fill:none;stroke:var(--follower-sector);stroke-width:1.2;stroke-opacity:var(--rank-ridge-opacity);filter:none;
+}
+.sr96-formation .sr93-wedge .sr99-promotion-bevel .sr99-bevel-highlight{
+ stroke:color-mix(in srgb,var(--follower-sector) 65%,white);stroke-width:1.8;
+}
+.sr96-formation [data-ring-state=secondary] .sr99-promotion-bevel{opacity:.45}

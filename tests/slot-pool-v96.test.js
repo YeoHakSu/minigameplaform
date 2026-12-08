@@ -16,8 +16,9 @@ test('V95 split saves merge each physical copy, tier and lock at 1:1 without dou
   slotLocks:{'starter:0':true,'starter:2':true},outerSlotLocks:{'starter:1':true,'balanced:0':true}});
  assert.equal(p.slotShards,1136);
  assert.equal(p.slotInventory.starter,7);assert.equal(p.slotInventory.balanced,3);
- assert.deepEqual(p.ringCopies,[1,4]);
- assert.deepEqual([ringSlotLevel(p,0),ringSlotLevel(p,1)],[4,6]);
+ assert.deepEqual(p.ringCopies,[1,0]);
+ assert.deepEqual(p.ringLayouts,['starter',null]);
+ assert.deepEqual([ringSlotLevel(p,0),p.slotLevels['starter:4']],[4,6]);
  assert.deepEqual(p.slotLocks,{'starter:0':true,'starter:2':true,'starter:4':true,'balanced:2':true});
  assert.equal(p.slotLevels['balanced:2'],8);
  assert.equal(p.outerSlotInventory,undefined);assert.equal(p.outerSlotLevels,undefined);
@@ -29,18 +30,18 @@ test('V95 split saves merge each physical copy, tier and lock at 1:1 without dou
  assert.equal(save(limit).slotInventory.starter,SHARED_SLOT_MAX_STOCK);
 });
 
-test('equipping inventory is shared but an individual locked or unlocked copy cannot be equipped twice',()=>{
- let p=save({...save(),slotInventory:{starter:3}});
+test('distinct layouts may be equipped together but not separate copies of the same type',()=>{
+ let p=save({...save(),slotInventory:{starter:3,twin:2}});
  assert.deepEqual(equipSlotLayout(p,1,'starter',now,0),p);
  p=setRingLayoutLock(p,1,'starter',1,true,now);
- p=equipSlotLayout(p,1,'starter',now,1);
+ assert.deepEqual(equipSlotLayout(p,1,'starter',now,1),p);
+ p=equipSlotLayout(p,1,'twin',now,1);
+ assert.deepEqual(p.ringLayouts,['starter','twin']);
  assert.deepEqual(p.ringCopies,[0,1]);
  assert.equal(slotCopyLocked(p,0,'starter',1),true);
- assert.deepEqual(equipSlotLayout(p,0,'starter',now,1),p);
+ assert.deepEqual(equipSlotLayout(p,0,'twin',now,0),p);
  p=equipSlotLayout(p,0,'starter',now,2);
  assert.deepEqual(p.ringCopies,[2,1]);
- p=equipSlotLayout(p,1,'starter',now,0);
- assert.deepEqual(p.ringCopies,[2,0]);
  assert.equal(slotCopyLocked(save(p),1,'starter',1),true);
  const bad=save({...save(),ringLayouts:['starter','starter'],ringCopies:[0,0]});
  assert.equal(bad.ringLayouts[1],null);
@@ -120,9 +121,9 @@ test('V96 progression migration retains previously unlocked grades, draws, stock
 });
 
 test('reinforcement consumes only selected spare slots across grades and retains fractional progress',()=>{
- const base=save({...save(),ringLayouts:['starter','starter'],ringCopies:[0,3],
-  slotInventory:{starter:5,'rare-three':2,'epic-pair':1,'legend-pair':1,'full-pair':1},
-  slotLevels:{'starter:3':3,'starter:4':1},slotLocks:{'rare-three:0':true,'starter:3':true},coins:77});
+ const base=save({...save(),ringLayouts:['starter','twin'],ringCopies:[0,0],
+  slotInventory:{starter:5,twin:1,'rare-three':2,'epic-pair':1,'legend-pair':1,'full-pair':1},
+  slotLevels:{'twin:0':3,'starter:3':3,'starter:4':1},slotLocks:{'rare-three:0':true,'starter:3':true},coins:77});
  for(const type of ['starter','rare-three','epic-pair','legend-pair','full-pair'])
   assert.equal(slotMaterialXp(getSlotLayout(type)),2**['starter','rare-three','epic-pair','legend-pair','full-pair'].indexOf(type));
  assert.deepEqual([0,1,2].map(slotEnhanceCost),[4,8,12]);
@@ -138,7 +139,7 @@ test('reinforcement consumes only selected spare slots across grades and retains
  assert.deepEqual(mixed.result,{id:'starter',copy:3,level:2,xp:7,consumed:3,addedXp:13});
  assert.equal(mixed.growth.slotInventory.starter,4); assert.equal(mixed.growth.slotInventory['full-pair'],1);
  assert.equal(mixed.growth.coins,77);assert.equal(slotUpgradeQuote(mixed.growth,'starter',3).xp,7);
- assert.deepEqual(mixed.growth.ringCopies,[0,2]);assert.equal(ringSlotLevel(mixed.growth,1),3);
+ assert.deepEqual(mixed.growth.ringCopies,[0,0]);assert.equal(ringSlotLevel(mixed.growth,1),3);
  assert.equal(slotCopyLocked(mixed.growth,0,'starter',2),true);
  assert.equal(slotCopyLocked(mixed.growth,1,'rare-three',0),true);
  assert.deepEqual(upgradeFollowerSlot(mixed.growth,'starter',3,2,now,0),mixed.growth);
@@ -150,6 +151,7 @@ test('training rewards earn their full former two-area amount into the unified p
  const r=rewardDungeon(start,d.id,'v96-slot',now);
  assert.equal(r.growth.slotShards,12+d.slot1Amount+d.slot2Amount);
  assert.equal(r.growth.slotOuterUnlocked,true);
- assert.deepEqual(r.growth.ringCopies,[0,1]);
+ assert.deepEqual(r.growth.ringLayouts,['starter',null]);
+ assert.deepEqual(r.growth.ringCopies,[0,0]);
  assert.equal(r.growth.slotInventory.starter,2);
 });

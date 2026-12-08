@@ -7,7 +7,7 @@ const catalog=SLOT_LAYOUTS.filter(i=>i.weight>0);
 const now=Date.UTC(2026,11,8,11);
 const normalise=p=>normalizeGrowth(p,now);
 
-test('V94 has 20 distinct obtainable layouts, always at least two occupied cells per sector',()=>{
+test('V99 has 20 distinct obtainable layouts, four per grade and at least two cells per sector',()=>{
  assert.equal(catalog.length,20);
  assert.equal(new Set(catalog.map(i=>i.id)).size,20);
  assert.equal(new Set(catalog.map(i=>JSON.stringify(i.cells))).size,20);
@@ -24,14 +24,14 @@ test('V94 has 20 distinct obtainable layouts, always at least two occupied cells
   assert.equal(covered.size,n);
   counts.set(n,(counts.get(n)??0)+1);weights.set(n,(weights.get(n)??0)+layout.weight);
  }
- assert.deepEqual([...counts],[[4,6],[6,5],[8,4],[10,3],[12,2]]);
+ assert.deepEqual([...counts],[[4,4],[6,4],[8,4],[10,4],[12,4]]);
  assert.deepEqual([...weights].map(([n,w])=>[n,Math.round(w*1e6)/1e6]),[[4,54],[6,27],[8,11],[10,5],[12,2.5]]);
- assert.deepEqual(catalog.filter(i=>slotCoverage(i)===4&&i.cells.length===1).map(i=>(i.cells[0][0]+2)%12),[0,3,6,9]);
+ assert.deepEqual(catalog.filter(i=>slotCoverage(i)===4&&i.cells.length===1).map(i=>(i.cells[0][0]+2)%12),[0,6]);
  assert.deepEqual(catalog.filter(i=>slotCoverage(i)===4&&i.cells.length===2).map(i=>i.cells.map(([start])=>(start+1)%12)),[[3,9],[0,6]]);
  const fresh=normalise({});
  assert.deepEqual(fresh.ringLayouts,['starter',null]);
  assert.equal(fresh.slotInventory.starter,1);
- assert.deepEqual(catalog.filter(i=>slotCoverage(i)===12).map(i=>i.cells.map(([,n])=>n)),[[4,4,4],[6,6]]);
+ assert.deepEqual(catalog.filter(i=>slotCoverage(i)===12).map(i=>i.cells.map(([,n])=>n)),[[4,4,4],[6,6],[6,4,2],[5,5,2]]);
 });
 
 test('each layout can roll and deployment preserves old inventory geometry and upgrades',()=>{
@@ -43,7 +43,7 @@ test('each layout can roll and deployment preserves old inventory geometry and u
  assert.equal(ringSlotLevel(old,0),8);
  assert.equal(ringSlotLevel(old,1),6);
  const draw=drawRingLayout({...old,slotDrawV96:{tier:3}},()=>.999,now,0);
- assert.equal(draw.id,'full-pair');
+ assert.equal(draw.id,'mythic-cross');
  assert.equal(draw.growth.slotInventory.wide,2);
  assert.equal(draw.growth.slotInventory.full,1);
 });

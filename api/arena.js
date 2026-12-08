@@ -88,8 +88,10 @@ export function snapshotFor(profile) {
     growth: {
       version:31, slotGachaV65:true, slotOuterUnlocked:!!outer,
       ringLayouts:[inner,outer], ringCopies:[0,0],
-      slotInventory:inner?{[inner]:1}:{}, outerSlotInventory:outer?{[outer]:1}:{},
-      slotLevels:safeLevels(inner,0), outerSlotLevels:safeLevels(outer,1),
+      ...(inner===null
+        ? {slotPoolV96:true,slotInventory:outer?{[outer]:1}:{},slotLevels:safeLevels(outer,1)}
+        : {slotInventory:{[inner]:1},outerSlotInventory:outer?{[outer]:1}:{},
+          slotLevels:safeLevels(inner,0),outerSlotLevels:safeLevels(outer,1)}),
       formation, followers, equipped:formation.filter(Boolean),
       partsV48:true,equipmentGachaV65:true,partInventory,
       partEquipped:partInventory.map(items=>items[0]?.id ?? null),

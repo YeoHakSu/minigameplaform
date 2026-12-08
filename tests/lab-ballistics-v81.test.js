@@ -8,7 +8,7 @@ import {sectorBands} from '../src/games/star-breaker/core/combatModules.js';
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 function game({pierceChance=30,outerIntercept=30,outerRing=false}={}){
  const g=new GameEngine({width:520,height:900,getContext:()=>({})},{campaignStage:200,campaign:{
-  growth:{slotGachaV65:true,slotOuterUnlocked:outerRing,ringLayouts:['starter',outerRing?'starter':null]},
+  growth:{slotGachaV65:true,slotOuterUnlocked:outerRing,ringLayouts:['starter',outerRing?'twin':null]},
   labV50:{pierceChance,outerIntercept},
  }});
  g.state.start();g.running=true;return g;

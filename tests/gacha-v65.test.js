@@ -14,9 +14,9 @@ test('new profile starts with only a ring-1 item, and v64 migration never loses 
   followers:[{id:'pilot',type:'homing'}],equipped:['pilot'],formation:[null,null,null,'pilot']};
  const migrated=save(raw);
  assert.equal(migrated.relicTickets,350);assert.equal(migrated.slotShards,250);
- assert.equal(migrated.formation[3],'pilot');assert.deepEqual(migrated.ringCopies,[0,2]);
+ assert.equal(migrated.formation[3],null);assert.equal(migrated.followers[0].id,'pilot');assert.deepEqual(migrated.ringCopies,[0,0]);
  assert.equal(migrated.slotInventory.full,3);assert.equal(migrated.outerSlotInventory,undefined);
- assert.equal(ringSlotLevel(migrated,0),5);assert.equal(ringSlotLevel(migrated,1),4);
+ assert.equal(ringSlotLevel(migrated,0),5);assert.equal(migrated.slotLevels['full:2'],4);
  assert.equal(migrated.slotLevels['full:1'],8);assert.deepEqual(save(migrated),migrated);
 });
 test('outer-ring draw and equip require inventory or fragments only; tier four still grants a starter',()=>{
@@ -30,7 +30,7 @@ test('outer-ring draw and equip require inventory or fragments only; tier four s
  assert.equal(exchangeSlotShards(p,'toOuter',1,now).slotShards,90);
  assert.equal(rewardDungeon(p,18,'cannot-sweep',now,true).awarded,false);
  const result=rewardDungeon(p,18,'first4',now);
- assert.equal(result.reward.outerUnlocked,true);assert.equal(result.growth.ringLayouts[1],'starter');
+ assert.equal(result.reward.outerUnlocked,true);assert.equal(result.growth.ringLayouts[1],null);
  assert.equal(result.growth.slotInventory.starter,2);
  assert.equal(result.growth.slotShards,116);
  assert.equal(rewardDungeon(result.growth,18,'duplicate',now,true).reward.outerUnlocked,false);

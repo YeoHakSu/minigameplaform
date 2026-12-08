@@ -1,4 +1,5 @@
 import {useLayoutEffect,useRef} from 'react';
+import {afterAudioFade,holdAudioGain} from './games/star-breaker/core/audioFadeV99.js';
 import SpaceMusic from './games/star-breaker/core/SpaceMusic.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
@@ -44,24 +45,29 @@ export function watchMenuAudioActivation(win,unlock){
  return ()=>{for(const event of events)win.removeEventListener(event,activate,true);};
 }
 
-export function createMenuMusicController({createContext,createScore,readPreferences}){
+export function createMenuMusicController({createContext,createScore,readPreferences,schedule=setTimeout,cancel=clearTimeout}){
  let current=null, background=false, disposed=false;
  const allowed=()=>{
   const {enabled,volume,pause}=readPreferences();
   return enabled&&volume>0&&(!pause||!background);
  };
- const silence=({score,ctx})=>{
+ const cancelSilence=state=>{
+  if(state.silenceTimer!=null){cancel(state.silenceTimer);state.silenceTimer=null;}
+ };
+ const silence=state=>{
+  const {score,ctx}=state;
   score.pause();
-  score.master.gain.cancelScheduledValues(ctx.currentTime);
-  score.master.gain.setValueAtTime(0,ctx.currentTime);
-  const state=current;
-  if(!state.suspending&&ctx.state!=='suspended'&&ctx.state!=='closed'){
+  if(state.suspending||state.silenceTimer!=null||ctx.state!=='running')return;
+  state.fading=true;
+  state.silenceTimer=afterAudioFade(ctx,score.master.gain,()=>{
+   state.silenceTimer=null;
+   if(disposed||current!==state||allowed()||ctx.state!=='running')return;
    state.suspending=true;
    void ctx.suspend().then(()=>{
     state.suspending=false;
     if(!disposed&&current===state&&allowed())sync();
    }).catch(()=>{state.suspending=false;});
-  }
+  },schedule);
  };
  const sync=(activation=false)=>{
   if(disposed)return;
@@ -83,8 +89,14 @@ export function createMenuMusicController({createContext,createScore,readPrefere
    if(disposed||current!==state)return;
    if(ctx.state==='running')state.unlocked=true;
    if(!allowed()){silence(state);return;}
-   if(ctx.state==='running'){score.setVolume(readPreferences().volume);score.start();}
+   cancelSilence(state);
+   if(ctx.state==='running'){
+    if(state.fading){holdAudioGain(score.master.gain,ctx.currentTime);state.fading=false;}
+    score.setVolume(readPreferences().volume);score.start();
+   }
   };
+  if(allowed())cancelSilence(state);
+  if(state.suspending)return;
   if(ctx.state==='running'){finish();return;}
   if(ctx.state!=='closed')void ctx.resume().then(finish).catch(()=>{});
  };
@@ -95,7 +107,14 @@ export function createMenuMusicController({createContext,createScore,readPrefere
   dispose(){
    disposed=true;
    const state=current;current=null;
-   if(state){state.score.stop();void state.ctx.close().catch(()=>{});}
+   if(state){
+    cancelSilence(state);
+    state.score.pause();
+    afterAudioFade(state.ctx,state.score.master.gain,()=>{
+     state.score.stop();
+     void state.ctx.close().catch(()=>{});
+    },schedule);
+   }
   },
  };
 }
