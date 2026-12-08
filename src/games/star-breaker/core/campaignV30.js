@@ -5,7 +5,7 @@ import { LAB_RESEARCH_MAX_LEVEL, migrateLabSpeedState, normalizeUpgradeCapResear
 // Persistent progression, stage difficulty, and attack module definitions.
 export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=true;
 export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산'],['goldGain','골드 획득']];
-export const STAT_RESEARCH={damage:[100,.02],attackSpeed:[100,.01],critDamage:[100,.01],crit:[50,.004],maxHp:[100,.02],regen:[100,.01],goldRate:[100,.02],goldGain:[30,.02]};
+export const STAT_RESEARCH={damage:[100,.01],attackSpeed:[100,.01],critDamage:[100,.01],crit:[50,.004],maxHp:[100,.02],regen:[100,.01],goldRate:[100,.02],goldGain:[30,.02]};
 export const MODULES=FOLLOWERS;
 export const MODULE_BY_ID=Object.fromEntries(MODULES.map(m=>[m.id,m]));
 export const GRADES=['일반','고급','희귀','영웅','전설','신화'];
@@ -24,9 +24,10 @@ function legacyLabEffects(profile){
   storage:cap(legacy ? legacy.storage : profile.storageLevel,20),
  };
 }
-// Store earned V76 bonuses as a floor rather than nerfing a live save.
+// Research keeps historical bonuses unless the track has an explicit retune.
 export function statResearchBonus(profile,key,level=profile?.permanent?.[key]){
  const row=STAT_RESEARCH[key];if(!row)return 0;
+ if(key==='damage')return cap(level,row[0])/100;
  if(key==='critDamage')return Math.max(cap(level,LAB_RESEARCH_MAX_LEVEL)*.10,cap(profile?.labEffectsV77?.stats?.[key]??profile?.permanent?.[key],row[0])*row[1]);
  const legacy=key==='goldGain'?0:(profile?.labEffectsV77?.stats?.[key]??(!profile?.labEffectsV77 ? profile?.permanent?.[key] : 0));
  return Math.max(cap(level,row[0])*20/35,cap(legacy,row[0]))*row[1];

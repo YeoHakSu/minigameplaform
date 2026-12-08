@@ -1,16 +1,18 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import useAndroidBack from './useAndroidBack.js';
+import {backdropDismiss} from './backdropDismissV101.js';
+import {ResearchGlyph,ResearchLock,researchInk} from './ResearchGlyphsV101.jsx';
 import './ResearchMapV100.css';
 import {CRAFT_BASE_DIAMETER} from './games/star-breaker/core/StationaryBase.js';
 import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { statResearchBonus } from './games/star-breaker/core/campaignV30.js';
-import {battleSkillEffects,BATTLE_SKILLS} from './games/star-breaker/core/battleSkillsV88.js';
+import {battleSkillEffects,battleSkillEffectAt,BATTLE_SKILLS} from './games/star-breaker/core/battleSkillsV88.js';
 import {skillCopyV88,getSkillCopy} from './games/star-breaker/SkillPanelV88.jsx';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TECHS, LAB_TREE, labPrerequisites, labMissingPrerequisites, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
+  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TREE, labPrerequisites, labMissingPrerequisites, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
@@ -64,17 +66,7 @@ const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
   outerIntercept: ['장착한 가장 바깥 부하 영역 밖에서 기본탄 피해만 증가','Boosts only basic-shot damage outside the outermost equipped follower ring','装備した最外周の部下エリアより外側で、通常弾のダメージのみ増加','仅提升已装备的最外层随从区域外的基础弹伤害','Solo aumenta el daño del disparo básico fuera del anillo equipado más externo','Augmente uniquement les dégâts du tir de base au-delà du dernier anneau équipé','Erhöht nur den Basisschaden außerhalb des äußersten ausgerüsteten Begleiterrings','Aumenta somente o dano básico fora do anel equipado mais externo']
 };
-const labFirst = [
-  'stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept',
-  'stat:maxHp','stat:regen','startGold','stat:goldRate','stat:goldGain','battleSpeed','upgradeCap',
-  'relic:quality','relic:extra','relic:batch','relic:drawCooldown','relic:capacity','relic:sale',
-  'time','storage'
-];
 const categories = ['categoryCombat','categoryGear','categorySkills','categoryOperations'];
-const categoryFor = id => id.startsWith('relic:') ? 'categoryGear'
-  : id.startsWith('skill:') ? 'categorySkills'
-  : ['storage','time'].includes(id) ? 'categoryOperations' : 'categoryCombat';
-const labList = [...labFirst.map(getLabTech), ...LAB_TECHS.filter(tech=>!labFirst.includes(tech.id))];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
 const techName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
@@ -90,18 +82,25 @@ const clock = (millis, locale) => {
   }
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
-const names = {
-  ...Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,[skill.glyph,skill.ink]])),
-  pierceChance: ['➳','#e7afff'], outerIntercept: ['◉','#8fdcff'],
-  damage: ['⚔','#75d9ff'], attackSpeed: ['⚡','#75d9ff'], critDamage: ['✦','#d5a5ff'],
-  crit: ['◎','#d5a5ff'], maxHp: ['⬟','#79e4ad'], regen: ['✚','#79e4ad'],
-  upgradeCap: ['↑','#90dffc'], goldRate: ['◇','#ffd47c'], goldGain: ['◇','#f7ca86'], startGold: ['◇','#ffd47c'], battleSpeed: ['⏩','#75d9ff'], storage: ['▤','#6edfd5'], time: ['◷','#a6d3ff']
+const secondsLabel=(number,locale)=>number.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
+const skillDescriptions={
+ barrier:['지속시간 동안 받는 피해를 막습니다.','Blocks incoming damage for the duration.'],
+ repair:['10초에 걸쳐 최대 체력의 일정 비율을 회복합니다.','Restores a share of maximum health over 10 seconds.'],
+ amplify:['지속시간 동안 공격력이 올라갑니다.','Increases attack damage for the duration.'],
+ rapid:['지속시간 동안 공격속도가 빨라집니다.','Increases attack speed for the duration.'],
 };
 function effectLabel(campaign, tech, level, locale) {
   if(tech.id.startsWith('skill:')){
-    const values=battleSkillEffects({[tech.id.slice(6)]:level}),number=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
-    if(tech.id==='skill:shockwave')return number(values.distance/CRAFT_BASE_DIAMETER)+(locale==='ko'?' × 기체 지름':' × craft diameter');
-    if(tech.id==='skill:gravity')return values.duration.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
+    const id=tech.id.slice(6),timed=battleSkillEffectAt(id,level);
+    const number=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
+    if(timed){
+      if(!level)return locale==='ko'?'미해금':'Not unlocked';
+      const duration=secondsLabel(timed.duration,locale);
+      return timed.rate===undefined?duration:'+'+number(timed.rate*100)+'% · '+duration;
+    }
+    const values=battleSkillEffects({[id]:level});
+    if(id==='shockwave')return number(values.distance/CRAFT_BASE_DIAMETER)+(locale==='ko'?' × 기체 지름':' × craft diameter');
+    if(id==='gravity')return secondsLabel(values.duration,locale);
     return number(values.projectiles)+(locale==='ko'?'발':'');
   }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
@@ -204,14 +203,12 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
-  const fallback=labList.filter(entry=>categoryFor(entry.id)===category);
   const configured=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
   const listed=treeId==='combat'?[
     ['stat:damage'],['stat:attackSpeed','stat:crit'],['stat:critDamage','pierceChance'],['outerIntercept'],
-    ['stat:maxHp'],['stat:regen'],['stat:goldRate','stat:goldGain'],['startGold','battleSpeed']
+    ['stat:maxHp'],['stat:regen'],['stat:goldRate'],['stat:goldGain'],['startGold','battleSpeed']
   ]:configured.flatMap(row=>Array.from({length:Math.ceil(row.length/2)},(_,i)=>row.slice(i*2,i*2+2)));
-  const extras=fallback.filter(entry=>!listed.flat().includes(entry.id)).map(entry=>[entry.id]);
-  const positions=[...listed,...extras].flatMap((row,y)=>row.flatMap((id,i)=>{
+  const positions=listed.flatMap((row,y)=>row.flatMap((id,i)=>{
     const entry=getLabTech(id);if(!entry)return [];
     return [{x:row.length===1?180:row.length===2?(i?267:93):40+(i+.5)*280/row.length,y:58+y*104,entry}];
   }));
@@ -228,7 +225,20 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const requirement=required.length>0;
   const speedGate=entry?.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
   const children=entry?layout.filter(next=>labPrerequisites(next.id).includes(entry.id)):[];
-  const [symbol,ink]=entry?(names[entry.key||entry.id]||['◆','#80dfff']):['','#80dfff'];
+  const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
+  const renderNode=({entry,x,y},chain=false)=>{
+    const st=status(entry),name=techName(entry,locale),ink=researchInk(entry.id,BATTLE_SKILLS);
+    return <button key={entry.id} type="button" className="sr100-lab-node" data-lab-tech={entry.id} data-state={st}
+      style={chain?{'--research-ink':ink}:{left:(x/3.6)+'%',top:y,'--research-ink':ink}} aria-haspopup="dialog" onClick={()=>setSelected(entry.id)}>
+      <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={entry.id}/>
+        {st==='locked'&&<i className="sr101-lock-badge"><ResearchLock/></i>}
+        {['completed','max'].includes(st)&&<i className="sr101-check-badge">✓</i>}
+      </span>
+      <span className="sr101-node-text"><strong>{name}</strong><small data-lab-level={labTechLevel(p,entry.id)} data-lab-max-level={entry.cap}>
+        {st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':capLabel(entry)}
+      </small></span>
+    </button>;
+  };
   const request=id=>{choose(id);closeDetail();};
   const legend=[['completed',ko?'Lv.1 달성':'Lv.1 reached'],['ready',ko?'연구 가능':'Available'],['locked',ko?'잠김':'Locked']];
   return <section className="sr100-lab" aria-label={get('list',locale)}>
@@ -251,7 +261,16 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     </div>
     <div ref={mapScroll} className="sr100-lab-scroll">
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
-      <div className="sr100-lab-map" style={{minHeight:mapHeight}}>
+      {treeId==='skills'?<div className="sr101-skill-chain">
+        {positions.map((node,i)=>{
+          const parent=positions[i-1]?.entry.id;
+          const linked=labPrerequisites(node.entry.id).includes(parent);
+          return <React.Fragment key={node.entry.id}>
+            {linked&&<span className="sr101-skill-edge" aria-hidden="true" data-lab-edge={node.entry.id} data-locked={labMissingPrerequisites(p,node.entry.id).includes(parent)}/>}
+            {renderNode(node,true)}
+          </React.Fragment>;
+        })}
+      </div>:<div className="sr100-lab-map" style={{minHeight:mapHeight}}>
         <svg className="sr100-lab-links" viewBox={'0 0 360 '+mapHeight} preserveAspectRatio="none" aria-hidden="true">
           {Array.from({length:65},(_,i)=><circle key={i} cx={(i*157+23)%360} cy={(i*i*11+i*41+27)%mapHeight} r={i%9===0?1.15:.55} opacity={i%9===0?.68:.25} fill={i%7===0?'#b295ff':'#d5ecff'}/>)}
           {positions.flatMap(({entry,x,y})=>labPrerequisites(entry.id).map(parentId=>{
@@ -263,28 +282,22 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
               d={`M ${parent.x} ${parent.y} V ${midpoint} H ${x} V ${y}`}/>;
           }))}
         </svg>
-        {positions.map(({entry,x,y})=>{
-          const [glyph,color]=names[entry.key||entry.id]||['◆','#80dfff'];
-          const st=status(entry),name=techName(entry,locale);
-          return <button key={entry.id} type="button" className="sr100-lab-node" data-lab-tech={entry.id} data-state={st}
-            style={{left:(x/3.6)+'%',top:y,'--research-ink':color}} aria-haspopup="dialog" onClick={()=>setSelected(entry.id)}>
-             <span className="sr100-node-icon" aria-hidden="true">{st==='locked'?'🔒':glyph}{['completed','max'].includes(st)&&<i>✓</i>}</span>
-             <strong>{name}</strong><small data-lab-level={labTechLevel(p,entry.id)} data-lab-max-level={entry.cap}>{st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':capLabel(entry)}</small>
-          </button>;
-        })}
-      </div>
+        {positions.map(node=>renderNode(node))}
+      </div>}
     </div>
     <div className="sr100-lab-legend">{legend.map(([id,label])=><span key={id} data-state={id}><i/>{label}</span>)}</div>
     {entry&&<dialog className="sr100-lab-detail" ref={dialog} aria-labelledby="sr100-research-title"
-      onCancel={event=>{event.preventDefault();closeDetail();}} onClick={event=>{if(event.target===event.currentTarget)closeDetail();}}>
+      onCancel={event=>{event.preventDefault();closeDetail();}} {...backdropDismiss(closeDetail,true)}>
       <div className="sr100-lab-sheet">
-        <div className="sr100-sheet-handle" aria-hidden="true"/>
-        <header><span style={{color:ink}} aria-hidden="true">{symbol}</span><div><h2 id="sr100-research-title">{techName(entry,locale)}</h2>
+        <header><span style={{'--research-ink':researchInk(entry.id,BATTLE_SKILLS)}} aria-hidden="true"><ResearchGlyph id={entry.id}/></span><div><h2 id="sr100-research-title">{techName(entry,locale)}</h2>
         <small>{capLabel(entry)}</small></div><button type="button" autoFocus onClick={closeDetail}>{translate('닫기',locale)}</button></header>
         <div className="sr100-lab-compare">
           <div>{get('current',locale)}<b data-lab-effect="current">{effectLabel(p,entry,current,locale)}</b></div>
           {target>current&&<><span aria-hidden="true">→</span><div>{get(running?'runningEffect':isQueued?'reservedEffect':'nextEffect',locale)}<b data-lab-effect="target">{effectLabel(p,entry,target,locale)}</b></div></>}
         </div>
+        {skill&&<p>{getSkillCopy('cooldown',locale)} · <b>{secondsLabel(skill.cooldown,locale)}</b>
+          {skillDescriptions[skill.id]&&<><br/>{skillDescriptions[skill.id][ko?0:1]}</>}
+        </p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {requirement&&<p className="sr100-lab-prereq">{ko?'해금 조건: ':'Unlock: '}{required.map(id=>nameFor(id)+' Lv.1').join(' · ')} {ko?'완료':'required'}</p>}
         {speedGate&&<p className="sr100-lab-prereq">{get('speedGate',locale).replace('{n}',labSpeedDungeonProgress(p))}</p>}

@@ -1,3 +1,4 @@
+import {backdropDismiss} from '../../backdropDismissV101.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerText} from '../../FollowerStringsV54.js';
 import FollowerCombinations from '../../FollowerCombinationsV67.jsx';
@@ -44,7 +45,7 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
   const next=tabs[key==='Home'?0:key==='End'?tabs.length-1:(index+(key==='ArrowLeft'?tabs.length-1:1))%tabs.length][0];
   setTab(next);tabElements.current[next]?.focus();
  };
- return localizeTree(<div className="v20-overlay">
+ return localizeTree(<div className="v20-overlay" {...backdropDismiss(onClose)}>
   <div className="v20-modal sr60-guide" ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={guideId+'-title'}>
    <h2 id={guideId+'-title'}>슈퍼 러시 가이드</h2>
    <div className="sr60-guide-tabs" role="tablist" aria-label="가이드">

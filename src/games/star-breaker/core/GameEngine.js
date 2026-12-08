@@ -3,7 +3,7 @@ import {campaignContactRecovery} from './contactRecoveryV80.js';
 import {BATTLE_UPGRADE_BASES,campaignBossContactDamage,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
 import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
-import {activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills} from './battleSkillsV88.js';
+import {BATTLE_SKILLS,activeBattleSkill,activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills} from './battleSkillsV88.js';
 import {labTechLevel} from './labV50.js';
 import {bossSideSpawn} from './bossSpawnV64.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
@@ -53,7 +53,7 @@ export default class GameEngine {
     this.betaMode=false;this.legacySlots=0;this.campaignStage=stageNumber(config.campaignStage);this.campaignTrial=Number(config.campaignTrial)||0;this.campaign=normalizeCampaign(config.campaign);this.permanent=bonuses(this.campaign);this.attackResearch=labAttackResearch(this.campaign);this.campaignWon=false;this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun={id:null,captures:[],xp:{}};this.moduleSeen=new Set();this.comboSeen=new Set();
     this.state = new GameState(this.config.duration);
     this.skills=freshBattleSkills();
-    this.skillEffects=battleSkillEffects({shockwave:labTechLevel(this.campaign,'skill:shockwave'),gravity:labTechLevel(this.campaign,'skill:gravity'),orbital:labTechLevel(this.campaign,'skill:orbital')});
+    this.skillEffects=battleSkillEffects(Object.fromEntries(BATTLE_SKILLS.map(({id,tech})=>[id,labTechLevel(this.campaign,tech)])));
     this.player = new Player(this.width / 2, this.height / 2);
     this.runId=globalThis.crypto?.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2));this.achievementLevels={...(config.achievementLevels||{})};this.achievements=new Set(config.achievements||[]);this.achievementStats=achievementBonuses([],{});this.hpAchievementFactor=1+this.achievementStats.hp;this.player.maxHp*=this.hpAchievementFactor;this.player.maxHp*=1+this.permanent.maxHp+this.permanent.mastery+growthRelics(this.campaign.growth).hp;this.player.hp=this.player.maxHp;this.relicReviveUsed=false;this.relicShield=this.player.maxHp*growthRelics(this.campaign.growth).shield;this.relicShieldAt=30;
     this.weaponManager = new WeaponManager();
@@ -110,7 +110,8 @@ export default class GameEngine {
   get relicEffects(){const r=growthRelics(this.campaign.growth),a=this.achievementStats,b=emptyBossBuffs();return {...r,damage:r.damage*(1+a.damage)*(1+b.damage),speed:r.speed+a.speed+b.speed,crit:r.crit+a.crit+b.crit,critDamage:r.critDamage+a.critDamage+b.critDamage,gold:r.gold*(1+a.gold)*(1+b.gold)};}
   get hpBuffFactor(){return 1+(this.bossBuffs.hp||0);}
   get healPerRegenLevel(){return .3+this.permanent.regen;}
-  get healRate(){return (this.shopLevels.regen||0)*this.healPerRegenLevel;}
+  get passiveHealRate(){return (this.shopLevels.regen||0)*this.healPerRegenLevel;}
+  get healRate(){return this.passiveHealRate+this.player.maxHp*(activeBattleSkill(this,'repair')?.rate||0);}
   get skillStatus(){return battleSkillStatus(this);}
   activateSkill(id){return activateBattleSkill(this,id,this.skillEffects);}
   get finalThreatLevel(){return finalThreatLevel({elapsedTime:this.state.elapsedTime,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,campaignTrial:this.campaignTrial});}
@@ -128,8 +129,8 @@ export default class GameEngine {
     return level/10;
   }
   get goldRate(){return this.passiveGoldBaseRate()*(1+this.permanent.goldRate);}
-  coreDamageFor(base){return coreHitDamage(base,this.damageBonus*this.relicEffects.damage,this.lifeMultiplier)*(1+this.fleet.bonuses.damage+this.permanent.damage+this.permanent.mastery);}
-  get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:this.coreDamageFor(w.damage),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed)/(w.cooldown*slow),crit:Math.min(1,b.crit+this.shopLevels.crit*.01+r.crit+this.permanent.crit),critDamage:1+b.critDamage+this.shopLevels.critDamage*.05+r.critDamage+this.permanent.critDamage,piercing:0,projectileCount:1};}
+  coreDamageFor(base){return coreHitDamage(base,this.damageBonus*this.relicEffects.damage,this.lifeMultiplier)*(1+this.fleet.bonuses.damage+this.permanent.damage+this.permanent.mastery+(activeBattleSkill(this,'amplify')?.rate||0));}
+  get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:this.coreDamageFor(w.damage),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed+(activeBattleSkill(this,'rapid')?.rate||0))/(w.cooldown*slow),crit:Math.min(1,b.crit+this.shopLevels.crit*.01+r.crit+this.permanent.crit),critDamage:1+b.critDamage+this.shopLevels.critDamage*.05+r.critDamage+this.permanent.critDamage,piercing:0,projectileCount:1};}
   get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,stars:u.stars||0,...this.fleet.combatStats(u)}))};}
   recordDamage(enemy,hpBefore,armorBefore,key){
     const actual=Math.max(0,hpBefore-enemy.hp)+Math.max(0,armorBefore-(enemy.trialArmor||0));
@@ -244,7 +245,7 @@ export default class GameEngine {
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
-    this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime);
+    this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime,this.campaignTrial?{}:this.skillEffects);
     this.firstShotAt=s.combatModelV77?(s.firstShotAt===null?null:Math.max(0,Number(s.firstShotAt)||0)):0;
     this.campaignNormalGoldPoints=s.combatModelV77
       ? Math.max(0,Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.floor(Number(s.campaignNormalGoldPoints)||0)))
@@ -411,7 +412,7 @@ export default class GameEngine {
     if (this.state.gameOver || this.state.paused) return;
 
     this.state.update(deltaTime);
-    tickBattleSkills(this);
+    tickBattleSkills(this,deltaTime);
     if(this.state.gameOver)return;
     if(this.manualBossCooldown&&!this.campaignTrial&&this.bossSpawnCount<7){
       this.nextBossTime+=deltaTime*(1-1/Math.max(.5,Number(this.speed)||1));
@@ -425,7 +426,7 @@ export default class GameEngine {
     if(this.campaignTrial&&!this.trialStatus[this.campaignTrial])this.startTrial(this.campaignTrial);
     // Trial bosses are exclusive to the trial dungeon.
     this.player.updateStatusEffects(deltaTime);if(this.state.elapsedTime>=this.relicShieldAt){this.relicShield=this.player.maxHp*this.relicEffects.shield;this.relicShieldAt=this.state.elapsedTime+30;}
-    if(this.healRate>0)this.player.heal(this.healRate*deltaTime);
+    if(this.passiveHealRate>0)this.player.heal(this.passiveHealRate*deltaTime);
     this.ensureFirstRecruit();awardRelics(this);
 
     // Hard-lock the turret to the exact arena center every frame.
@@ -752,7 +753,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+TUTORIAL_REPEAT_CONTACT_SECONDS;let damage=enemy.damage*finalThreatDamage(this.finalThreatLevel)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
+        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&!activeBattleSkill(this,'barrier')&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+TUTORIAL_REPEAT_CONTACT_SECONDS;let damage=enemy.damage*finalThreatDamage(this.finalThreatLevel)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
       }
     }
 

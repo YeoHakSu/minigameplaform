@@ -23,13 +23,15 @@ test('V87 base critical hit is 1x and battle +5pp and research +10pp are additiv
  e.shopLevels.critDamage=10;
  assert.equal(e.coreCombatStats.critDamage,4.5);
 });
-test('V87 damage upgrade prediction matches actual combat value including permanent research',()=>{
- const p=fresh(); p.permanent.damage=30;
+test('Display and actual PvE damage share the V101 research bonus before and after upgrading',()=>{
+ const p=fresh(); p.permanent.damage=17;
  const e=engine({campaign:p}); e.running=true; e.state.start(); e.state.level=7; e.gold=10000;
+ assert.equal(e.coreCombatStats.damage,1.17);
  const before=e.getShop().find(x=>x.id==='damage');
  assert.equal(e.buyUpgrade('damage'),true);
  assert.equal(before.next,e.getShop().find(x=>x.id==='damage').value);
- assert.notEqual(e.coreCombatStats.damage,Number(e.getShop().find(x=>x.id==='damage').value));
+ assert.equal(e.coreCombatStats.damage,2.34);
+ assert.equal(Number(before.next),2.3);
 });
 
 test('V87 restores a current-format snapshot without erasing gold, upgrades or XP',()=>{

@@ -1,5 +1,5 @@
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
-import {BATTLE_SKILLS,SKILL_RESEARCH_CAP,skillResearchLevels} from './battleSkillsV88.js';
+import {BATTLE_SKILLS,skillResearchLevels} from './battleSkillsV88.js';
 import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
 import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
@@ -30,7 +30,9 @@ function resampleCurve(cap) {
 }
 const generalSeconds=Object.fromEntries([15,20,30].map(cap=>[cap,resampleCurve(cap)]));
 // Keep existing research times intact; these are two narrower combat bonuses.
-const attackResearchSeconds=generalSeconds[30].map(seconds=>Math.round(MINUTE+0.15*(seconds-MINUTE)));
+const shortResearchSeconds=cap=>(generalSeconds[cap]??resampleCurve(cap)).map(seconds=>Math.round(MINUTE+0.15*(seconds-MINUTE)));
+const skillResearchSeconds=new Map([...new Set(BATTLE_SKILLS.map(skill=>skill.cap))].map(cap=>[cap,shortResearchSeconds(cap)]));
+const attackResearchSeconds=shortResearchSeconds(30);
 const attackResearchIds=['pierceChance','outerIntercept'];
 const isAttackResearch = id => attackResearchIds.includes(id);
 const isSkillResearch = id => id.startsWith('skill:');
@@ -48,7 +50,7 @@ export const LAB_TECHS = [
   { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_BATTLE_SPEED_MAX },
   { id: 'pierceChance', name: '1회 관통 확률', cap: LAB_ATTACK_RESEARCH_MAX },
   { id: 'outerIntercept', name: '외곽 요격 강화', cap: LAB_ATTACK_RESEARCH_MAX },
-  ...BATTLE_SKILLS.map(skill=>({id:skill.tech,name:skill.name,cap:SKILL_RESEARCH_CAP})),
+  ...BATTLE_SKILLS.map(skill=>({id:skill.tech,name:skill.name,cap:skill.cap})),
   ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: key==='batch'?EQUIPMENT_BATCH_RESEARCH_MAX:key==='capacity'?EQUIPMENT_CAPACITY_RESEARCH_MAX:key==='quality'?EQUIPMENT_QUALITY_RESEARCH_MAX:LAB_RESEARCH_MAX_LEVEL, legacyCap })),
   { id: 'relic:drawCooldown', key: 'drawCooldown', name: '장비 뽑기 시간 단축', cap: EQUIPMENT_COOLDOWN_RESEARCH_MAX, legacyCap: 20 },
   { id: 'time', name: '연구 시간 단축', cap: LAB_TIME_MAX_LEVEL }
@@ -84,10 +86,8 @@ export const LAB_TREE = Object.freeze([
     ['relic:capacity','relic:sale'],
     ['relic:quality','relic:extra'],
   ]),
-  tree('skills', [
-    ['skill:shockwave','skill:gravity','skill:orbital'],
-  ], [
-    ['skill:shockwave','skill:gravity','skill:orbital'],
+  tree('skills', BATTLE_SKILLS.map(skill=>[skill.tech]), [
+    BATTLE_SKILLS.map(skill=>skill.tech),
   ]),
   tree('lab', [
     ['storage','time','upgradeCap'],
@@ -163,7 +163,7 @@ export const labSpeedDungeonProgress = campaign => Math.min(3,(campaign?.growth?
 export function labDuration(id, nextLevel, timeLevel=0) {
   const tech=getLabTech(id);
   if (!tech || !Number.isInteger(nextLevel) || nextLevel<1 || nextLevel>tech.cap) return 0;
-  const track=id==='battleSpeed'?speedSeconds:id==='relic:batch'?drawBatchSeconds:id==='relic:capacity'?equipmentCapacitySeconds:(isAttackResearch(id)||isSkillResearch(id))?attackResearchSeconds:generalSeconds[tech.cap];
+  const track=id==='battleSpeed'?speedSeconds:id==='relic:batch'?drawBatchSeconds:id==='relic:capacity'?equipmentCapacitySeconds:isSkillResearch(id)?skillResearchSeconds.get(tech.cap):isAttackResearch(id)?attackResearchSeconds:generalSeconds[tech.cap];
   const factor = 100 - LAB_DISCOUNT_STEP * integer(timeLevel, LAB_TIME_MAX_LEVEL);
   const maxReductionFactor = 100 - LAB_DISCOUNT_STEP * LAB_TIME_MAX_LEVEL;
   return SECOND*Math.ceil(track[nextLevel-1]*factor/maxReductionFactor);

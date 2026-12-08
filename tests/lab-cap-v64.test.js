@@ -9,8 +9,8 @@ const base=raw=>normalizeCampaign(raw);
 const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
 test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
- const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20};
- assert.equal(LAB_TECHS.length,24);
+ const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20,'skill:repair':31};
+ assert.equal(LAB_TECHS.length,28);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
  assert.equal(labDuration('stat:damage',30,20),457_920_000);
  assert.equal(labDuration('upgradeCap',20,20),457_920_000);
@@ -25,9 +25,9 @@ test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
 test('V77 preserves paid active and queued research above the former cap',()=>{
  const id='stat:damage';
  const p=base({permanent:{damage:24},labV50:{active:{id,level:25,paid:330,durationMs:90000,endsAt:T},queued:{id,level:26,paid:345,durationMs:90000}}});
- assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.48);assert.equal(labQuote(p,id),null);
+ assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.24);assert.equal(labQuote(p,id),null);
  const done=settleLabResearch(JSON.parse(JSON.stringify(p)),T+90000);
- assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.52);assert.equal(labQuote(done,id).level,27);
+ assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id).level,27);
 });
 test('battle speed preserves legacy tiers and stage grants but new players unlock at 10/15/20',()=>{
  for(let old=1;old<=3;old++)assert.equal(speeds(base({labV50:{battleSpeed:old}})).at(-1),2+old);

@@ -1,3 +1,4 @@
+import {backdropDismiss} from '../../backdropDismissV101.js';
 import {localized,translate} from '../../i18n.jsx';
 import React from 'react';
 import {COLORS,SHAPES} from './core/Fleet.js';
@@ -10,7 +11,7 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
  const time=Math.floor(s.time),units=s.units||[],entries=Object.entries(s.damageStats||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
  const total=entries.reduce((sum,[,v])=>sum+Number(v),0);
  const row=(name,value,key=name)=><div className="v52-stat-row" key={key}><dt>{name}</dt><dd>{value}</dd></div>;
- return <div className="v20-overlay"><div className="v20-modal v52-stat-modal sr84-stat-modal" role="dialog" aria-modal="true" aria-label="전투 통계">
+ return <div className="v20-overlay" {...backdropDismiss(onClose)}><div className="v20-modal v52-stat-modal sr84-stat-modal" role="dialog" aria-modal="true" aria-label="전투 통계">
   <h2>전투 통계</h2>
   <div className="v52-stat-scroll">
    <section>

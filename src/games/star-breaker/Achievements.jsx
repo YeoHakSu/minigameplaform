@@ -1,3 +1,4 @@
+import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, localized, translate } from '../../i18n.jsx';
 import { ACHIEVEMENTS, achievementReward, achievementRows, pendingAchievementIds } from './core/achievements.js';
@@ -77,7 +78,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
             </div>
           </article>;
   };
-  return <div className="v20-overlay">
+  return <div className="v20-overlay" {...backdropDismiss(onClose)}>
     <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
       <header>
         <div>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import Enemy,{fitBossOrbit} from '../src/games/star-breaker/entities/Enemy.js';
-import {battleSkillEffects,tickBattleSkills,orbitalLaunchSeconds} from '../src/games/star-breaker/core/battleSkillsV88.js';
+import {battleSkillEffectAt,battleSkillEffects,tickBattleSkills,orbitalLaunchSeconds} from '../src/games/star-breaker/core/battleSkillsV88.js';
 import {convertOrbitalShots,sectorBands} from '../src/games/star-breaker/core/combatModules.js';
 import Projectile from '../src/games/star-breaker/entities/Projectile.js';
 import {labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
@@ -134,6 +134,67 @@ test('all three skill projects preserve levels and upgrade only their intended e
   config=settleLabResearch(JSON.parse(JSON.stringify(config)),now);
   assert.equal(labTechLevel(config,'skill:'+id),1);
  }
- assert.deepEqual(make({campaign:config}).skillEffects,{distance:76,duration:3.2,projectiles:50});
- assert.deepEqual(battleSkillEffects({shockwave:31,gravity:31,orbital:31}),{distance:192,duration:9,projectiles:340});
+ const {distance,duration,projectiles}=make({campaign:config}).skillEffects;
+ assert.deepEqual({distance,duration,projectiles},{distance:76,duration:3.2,projectiles:50});
+ const oldMax=battleSkillEffects({shockwave:31,gravity:31,orbital:31});
+ assert.deepEqual([oldMax.distance,oldMax.duration,oldMax.projectiles],[192,9,340]);
+});
+
+
+test('new skills have exact cap, duration brackets, and rates',()=>{
+ assert.deepEqual(battleSkillEffectAt('barrier',1),{duration:3});
+ assert.deepEqual(battleSkillEffectAt('barrier',30),{duration:8.8});
+ assert.deepEqual(battleSkillEffectAt('repair',1),{duration:10,rate:.05});
+ assert.deepEqual(battleSkillEffectAt('repair',31),{duration:10,rate:.20});
+ assert.deepEqual(battleSkillEffectAt('repair',999),{duration:10,rate:.20});
+ for(const [level,duration] of [[0,0],[1,5],[10,5],[11,8],[20,8],[21,12],[30,12]]){
+  assert.deepEqual(battleSkillEffectAt('amplify',level),{duration,rate:level/100});
+  assert.deepEqual(battleSkillEffectAt('rapid',level),{duration,rate:level/200});
+ }
+ const e=make({campaign:{labV50:{'skill:repair':31}}});
+ assert.equal(e.skillEffects.repair.rate,.20);
+ assert.equal(make().activateSkill('barrier'),false);
+});
+test('barrier blocks contact damage without spending relic shield, then expires exactly',()=>{
+ const e=make({campaign:{labV50:{'skill:barrier':1}}}),a=enemy(e,0);
+ a.damage=20;
+ e.enemies=[a];e.relicShield=5;
+ const hp=e.player.hp;
+ assert.ok(e.activateSkill('barrier'));
+ assert.equal(e.activateSkill('barrier'),false);
+ e.state.elapsedTime=2.999;e.checkPlayerCollisions();
+ assert.equal(e.player.hp,hp);
+ assert.equal(e.relicShield,5);
+ assert.equal(e.player.invulnerableTime,0);
+ e.state.elapsedTime=3;e.checkPlayerCollisions();
+ assert.equal(e.player.hp,hp-15);
+ assert.equal(e.relicShield,0);
+});
+test('repair heals each fraction of the actual ten second window and only while playing',()=>{
+ const e=make({campaign:{labV50:{'skill:repair':1}}});
+ assert.equal(e.activateSkill('repair'),false);
+ e.player.hp=10;
+ e.pause();assert.equal(e.activateSkill('repair'),false);
+ e.resume();assert.ok(e.activateSkill('repair'));
+ approx(e.healRate,5);
+ e.state.elapsedTime=9.75;tickBattleSkills(e,9.75);approx(e.player.hp,58.75);
+ e.state.elapsedTime=10.25;tickBattleSkills(e,.5);approx(e.player.hp,60);
+ assert.equal(e.healRate,0);
+ assert.equal(e.skillStatus.find(skill=>skill.id==='repair').activeRemaining,0);
+});
+test('firepower and rapid fire are distinct temporary additions and restore with the battle clock',()=>{
+ const config={campaign:{labV50:{'skill:amplify':30,'skill:rapid':21}}};
+ const e=make(config),old=e.coreCombatStats;
+ assert.ok(e.activateSkill('amplify'));
+ assert.ok(e.activateSkill('rapid'));
+ const next=e.coreCombatStats;
+ approx(next.damage,old.damage*1.3);
+ approx(next.attackSpeed,old.attackSpeed*1.105);
+ e.state.elapsedTime=4;
+ const restored=make(config);restored.restore(JSON.parse(JSON.stringify(e.snapshot())));
+ assert.ok(restored.skillStatus.find(skill=>skill.id==='rapid').activeRemaining>7.9);
+ approx(restored.coreCombatStats.attackSpeed,next.attackSpeed);
+ e.state.elapsedTime=12;
+ approx(e.coreCombatStats.damage,old.damage);
+ approx(e.coreCombatStats.attackSpeed,old.attackSpeed);
 });

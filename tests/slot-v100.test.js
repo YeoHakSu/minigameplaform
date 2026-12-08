@@ -49,3 +49,16 @@ test('V99 paid or upgraded stock, old tier unlock and counters remain intact',()
  assert.equal(slotDrawStatus(p).maxCoverage,12);assert.equal(slotDrawStatus(p).totalDraws,894);
  assert.deepEqual(p,save(p));
 });
+
+test('V101 migration preserves actual past draws, tiers, equipment and rarity without inflating progress',()=>{
+ const old=save({...fixture(),slotDrawV96:{schema:100,tier:1,draws:185,totalDraws:450,legacyCoverage:0}});
+ assert.equal(slotDrawStatus(old).drawTier,1);
+ assert.equal(slotDrawStatus(old).tierDraws,185);
+ assert.equal(slotDrawStatus(old).totalDraws,450);
+ assert.equal(slotDrawStatus(old).drawLevel,1);
+ assert.equal(slotDrawStatus(old).drawXp,85);
+ assert.equal(slotDrawStatus(old).maxCoverage,12);
+ assert.deepEqual(old.ringLayouts,fixture().ringLayouts);
+ assert.deepEqual(old.slotInventory,fixture().slotInventory);
+ assert.deepEqual(old,save(old));
+});

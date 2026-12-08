@@ -1,6 +1,6 @@
-import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
+import {backdropDismiss} from './backdropDismissV101.js';
 import useAndroidBack from './useAndroidBack.js';
-import SlotLayouts,{SlotAreaSelector} from './SlotLayoutsV56.jsx';
+import SlotLayouts,{SlotAreaSelector,HangarDrawControls} from './SlotLayoutsV56.jsx';
 import FollowerFormation from './FollowerFormationV66.jsx';
 import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
 import FollowerMaterials from './FollowerMaterialsV93.jsx';
@@ -57,12 +57,9 @@ function StageRecruitInfo({locale='ko',cleared}){
 }
 function FollowerEggDraw({locale,balance,disabled,onDraw}){
  const [batch,setBatch]=useState(1);
- const t=key=>translate(key,locale),drawCost=GACHA_COST*batch;
- return <section className="sr56-slot-intro sr65-draw-panel sr65-follower-draw sr95-draw-panel" aria-label={t('부하 뽑기')}>
-  <div><strong>{t('부하 호출 칩')}</strong><b>{balance.toLocaleString(locale)} / {drawCost.toLocaleString(locale)}</b></div>
-  <div className="sr85-follower-draw-controls sr95-draw-controls"><FollowerBulkControls locale={locale} balance={balance} price={GACHA_COST} count={batch} onCount={setBatch} disabled={disabled}/>
-  <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={()=>onDraw(batch)}>{t('부하 호출 · 칩 {count}개').replace('{count}',drawCost.toLocaleString(locale))}</button></div>
- </section>;
+ return <div className="sr101-hangar-draw" role="group" data-hangar-draw="followers" aria-label={translate('부하 뽑기',locale)}>
+  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
+ </div>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
@@ -172,7 +169,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   </div>}
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
   {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={()=>setCodexOpen(false)} onClose={()=>setCodexOpen(false)}
-   onClick={event=>{if(event.target===event.currentTarget)event.currentTarget.close();}}>
+   {...backdropDismiss(()=>codexDialog.current?.close(),true)}>
     <div className="sr68-codex-page">
      <header><h2 id={panelId+'-codex'}>{translate('부하 도감',locale)}</h2><button type="button" autoFocus onClick={()=>codexDialog.current?.close()}>{translate('닫기',locale)}</button></header>
      <ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>

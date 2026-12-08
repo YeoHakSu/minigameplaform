@@ -1,3 +1,4 @@
+import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
 import useAndroidBack from "./useAndroidBack.js";
@@ -19,7 +20,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
     onClick={()=>setPage(id)}><span>{titles[id]}</span><span aria-hidden="true">›</span></button>;
   const link=(href,label)=><a key={href} href={href+'?lang='+encodeURIComponent(locale)}>{label}</a>;
-  return localizeTree(<div className="v20-overlay" onClick={e=>{if(e.target===e.currentTarget)back();}}>
+  return localizeTree(<div className="v20-overlay" {...backdropDismiss(onClose)}>
     <section className={`v20-modal sr93-settings-shell${page==='beta'?' sr76-beta-modal':''}${page==='volume'?' sr74-volume':''}`} data-settings-page={page}
       role="dialog" aria-modal="true" aria-label={titles[page]} ref={panel} tabIndex={-1} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}}}>
       <h2>{titles[page]}</h2>

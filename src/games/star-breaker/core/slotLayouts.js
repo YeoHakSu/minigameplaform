@@ -125,39 +125,42 @@ function readLegacySlotState(raw){
  slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
  slotTickets:0};
 }
-export const SLOT_DRAW_GATES=Object.freeze([100,250,500]);
+export const SLOT_DRAW_MAX_LEVEL=20;
+export const SLOT_DRAWS_PER_LEVEL=100;
+export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_MAX_LEVEL*SLOT_DRAWS_PER_LEVEL;
+export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},()=>SLOT_DRAW_STAGE_TARGET));
 export const SLOT_REINFORCE_MAX=10;
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
-export const SLOT_DRAW_MAX_LEVEL=20;
-const gradeUnlocks=[[4,1],[6,3],[8,5],[10,10],[12,15]];
+const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,15]];
 const legacyCoverageByTier=[6,8,10,12];
-const slotDrawGate=tier=>SLOT_DRAW_GATES[tier]??SLOT_DRAW_GATES.at(-1);
+const legacyDrawGates=[100,250,500];
 function normalizedSlotDraw(raw){
  const sourceTier=bounded(raw?.tier,3),tier=Math.min(sourceTier,SLOT_DRAW_MAX_TIER);
- const gate=slotDrawGate(tier),isV96=raw!=null&&raw.schema!==97&&raw.schema!==100;
- const draws=isV96&&sourceTier===3?gate:bounded(raw?.draws,gate);
- const oldLevel=1+Math.floor(draws*(SLOT_DRAW_MAX_LEVEL-1)/gate);
- const oldCoverage=sourceTier>=3||sourceTier===2&&oldLevel>=5?12:sourceTier>=2||sourceTier===1&&oldLevel>=5?10:sourceTier>=1||oldLevel>=5?8:oldLevel>=3?6:4;
  const explicit=legacyCoverageByTier.includes(raw?.legacyCoverage)?raw.legacyCoverage:0;
- // Old players keep what their former draw rules already unlocked until their
- // next promotion; every new promotion starts at General in the new pool.
- const legacyCoverage=raw==null||raw.schema===100?explicit:Math.max(explicit,isV96?legacyCoverageByTier[sourceTier]:oldCoverage);
- return {schema:100,tier,draws,totalDraws:shardCount(raw?.totalDraws),legacyCoverage};
+ const isV96=raw!=null&&![97,100,101].includes(raw.schema);
+ const oldGate=legacyDrawGates[tier];
+ const draws=isV96&&sourceTier===3?oldGate:bounded(raw?.draws,SLOT_DRAW_STAGE_TARGET);
+ let legacyCoverage=explicit;
+ // Retain already unlocked rarities (not an inflated draw count) on older
+ // saves. A subsequent manual promotion clears this migration floor.
+ if(raw!=null&&raw.schema!==101){
+  const oldLevel=1+Math.floor(Math.min(draws,oldGate)*(SLOT_DRAW_MAX_LEVEL-1)/oldGate);
+  const oldNatural=Math.max(...gradeUnlocks.filter(([,level])=>level<=oldLevel).map(([grade])=>grade));
+  const olderCoverage=sourceTier>=3||sourceTier===2&&oldLevel>=5?12:sourceTier>=2||sourceTier===1&&oldLevel>=5?10:sourceTier>=1||oldLevel>=5?8:oldLevel>=3?6:4;
+  legacyCoverage=Math.max(explicit,oldNatural,raw.schema===100?0:isV96?legacyCoverageByTier[sourceTier]:olderCoverage);
+ }
+ return {schema:101,tier,draws,totalDraws:shardCount(raw?.totalDraws),legacyCoverage};
 }
 export function slotDrawStatus(growth){
  const {tier,draws,totalDraws,legacyCoverage}=normalizedSlotDraw(growth?.slotDrawV96);
- const levelDrawTarget=slotDrawGate(tier);
- const steps=SLOT_DRAW_MAX_LEVEL-1;
- const drawLevel=1+Math.floor(draws*steps/levelDrawTarget);
- const start=Math.ceil((drawLevel-1)*levelDrawTarget/steps);
- const next=Math.ceil(drawLevel*levelDrawTarget/steps);
+ const drawLevel=Math.floor(draws/SLOT_DRAWS_PER_LEVEL);
  const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
  const finalTier=tier===SLOT_DRAW_MAX_TIER;
  const maxCoverage=Math.max(legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
- return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-start,drawXpTarget:atMax?0:next-start,
-  drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:levelDrawTarget,levelDrawTarget,maxCoverage};
+ return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws%SLOT_DRAWS_PER_LEVEL,drawXpTarget:atMax?0:SLOT_DRAWS_PER_LEVEL,
+  drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:SLOT_DRAW_STAGE_TARGET,levelDrawTarget:SLOT_DRAW_STAGE_TARGET,maxCoverage};
 }
 // Numeric roll callers are legacy tools, not the player draw path.
 export const slotDrawLimit=drawTier=>legacyCoverageByTier[bounded(drawTier,SLOT_DRAW_GATES.length)];

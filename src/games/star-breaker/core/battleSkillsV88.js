@@ -2,32 +2,56 @@ import Projectile from '../entities/Projectile.js';
 import {leadTarget} from './projectileAim.js';
 import {campaignEnemyVisible} from './milestoneWaves.js';
 
-export const BATTLE_SKILLS=Object.freeze([
-  {id:'shockwave',tech:'skill:shockwave',name:'충격파',cooldown:20,ink:'#f5ab62',glyph:'◉'},
-  {id:'gravity',tech:'skill:gravity',name:'중력장',cooldown:30,ink:'#aaaeff',glyph:'◎'},
-  {id:'orbital',tech:'skill:orbital',name:'궤도 지원',cooldown:25,ink:'#8febdb',glyph:'◈'}
-]);
 export const SKILL_RESEARCH_CAP=30;
-const capLevel=n=>Math.max(0,Math.min(SKILL_RESEARCH_CAP,Math.floor(Number(n)||0)));
-export const battleSkillEffects=level=>({
+export const BATTLE_SKILLS=Object.freeze([
+  {id:'shockwave',tech:'skill:shockwave',name:'충격파',cap:30,cooldown:20,ink:'#f5ab62',glyph:'◉'},
+  {id:'gravity',tech:'skill:gravity',name:'중력장',cap:30,cooldown:30,ink:'#aaaeff',glyph:'◎'},
+  {id:'orbital',tech:'skill:orbital',name:'궤도 지원',cap:30,cooldown:25,ink:'#8febdb',glyph:'◈'},
+  {id:'barrier',tech:'skill:barrier',name:'긴급 방벽',cap:30,cooldown:30,ink:'#56bdff',glyph:'⬡',effect:true},
+  {id:'repair',tech:'skill:repair',name:'응급 복구',cap:31,cooldown:45,ink:'#60f19b',glyph:'✚',effect:true},
+  {id:'amplify',tech:'skill:amplify',name:'화력 증폭',cap:30,cooldown:30,ink:'#ff677e',glyph:'✦',effect:true},
+  {id:'rapid',tech:'skill:rapid',name:'속사 모드',cap:30,cooldown:30,ink:'#ffde56',glyph:'ϟ',effect:true}
+]);
+const timedSkills=BATTLE_SKILLS.filter(skill=>skill.effect);
+const capLevel=(n,cap=SKILL_RESEARCH_CAP)=>Math.max(0,Math.min(cap,Math.floor(Number(n)||0)));
+export function battleSkillEffectAt(id,rawLevel){
+  const level=capLevel(rawLevel,id==='repair'?31:30);
+  const tierDuration=level===0?0:level<=10?5:level<=20?8:12;
+  if(id==='barrier')return {duration:level===0?0:(30+2*(level-1))/10};
+  if(id==='repair')return {duration:level===0?0:10,rate:level===0?0:(10+level-1)/200};
+  if(id==='amplify')return {duration:tierDuration,rate:level/100};
+  if(id==='rapid')return {duration:tierDuration,rate:level/200};
+  return null;
+}
+export const battleSkillEffects=(level={})=>({
   distance:72+4*capLevel(level.shockwave),
   duration:3+.2*capLevel(level.gravity),
-  projectiles:40+10*capLevel(level.orbital)
+  projectiles:40+10*capLevel(level.orbital),
+  ...Object.fromEntries(timedSkills.map(({id})=>[id,battleSkillEffectAt(id,level[id])]))
 });
-export const skillResearchLevels=raw=>Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,capLevel(raw?.[skill.tech])]));
+export const skillResearchLevels=raw=>Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,capLevel(raw?.[skill.tech],skill.cap)]));
 const allowedEnemy=enemy=>enemy.alive&&!enemy.isComet;
 const orbitalTarget=enemy=>allowedEnemy(enemy)&&!(enemy.recruitShield>0);
 const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=28;
 export const orbitalLaunchSeconds=count=>5*(.5+count/100);
 const ORBITAL_MAX_SPREAD=orbitalLaunchSeconds(340);
 export const canUseBattleSkills=e=>!!(e.running&&!e.campaignTrial&&!e.state.gameOver&&!e.state.paused&&!e.planning&&!e.rewardOptions);
-export const freshBattleSkills=()=>({readyAt:{},pending:null,visuals:[]});
+export const freshBattleSkills=()=>({readyAt:{},pending:null,visuals:[],active:{}});
+export const activeBattleSkill=(e,id)=>{
+  const active=e.skills?.active?.[id];
+  return active&&active.endsAt>e.state.elapsedTime?active:null;
+};
+const skillTarget=(skill,e,enemies)=>skill.effect
+  ?e.player.alive&&(skill.id!=='repair'||e.player.hp<e.player.maxHp)
+  :skill.id==='orbital'?enemies.some(orbitalTarget):enemies.length>0;
 export function battleSkillStatus(e){
   const enemies=e.enemies.filter(allowedEnemy);
   return BATTLE_SKILLS.map(skill=>{
     const remaining=Math.max(0,(e.skills?.readyAt[skill.id]??0)-e.state.elapsedTime);
-    const hasTarget=skill.id==='orbital'?enemies.some(enemy=>!(enemy.recruitShield>0)):enemies.length>0;
-    return {...skill,remaining,hasTarget,ready:canUseBattleSkills(e)&&hasTarget&&remaining<=0};
+    const hasTarget=skillTarget(skill,e,enemies);
+    const unlocked=!skill.effect||e.skillEffects?.[skill.id]?.duration>0;
+    const activeRemaining=Math.max(0,(activeBattleSkill(e,skill.id)?.endsAt??0)-e.state.elapsedTime);
+    return {...skill,remaining,hasTarget,unlocked,activeRemaining,ready:unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
   });
 }
 function pushOut(e,enemy,distance){
@@ -75,22 +99,32 @@ export function activateBattleSkill(e,id,effects){
   const skill=BATTLE_SKILLS.find(skill=>skill.id===id),time=e.state.elapsedTime;
   if(!skill||!canUseBattleSkills(e)||(e.skills.readyAt[id]??0)>time)return false;
   const enemies=e.enemies.filter(allowedEnemy);
-  if(!enemies.length)return false;
-  if(id==='shockwave'){
+  if(!skillTarget(skill,e,enemies))return false;
+  if(skill.effect){
+    const effect=effects[id];
+    if(!effect?.duration)return false;
+    e.skills.active[id]={...effect,endsAt:time+effect.duration};
+  }else if(id==='shockwave'){
     for(const enemy of enemies)pushOut(e,enemy,effects.distance);
     e.skills.visuals.push({id,time});
   }else if(id==='gravity'){
     for(const enemy of enemies)enemy.addStatusEffect({id:'gravityField',duration:effects.duration,value:enemy.isBoss?.25:.4});
     e.skills.visuals.push({id,time,duration:effects.duration});
   }else{
-    if(!enemies.some(orbitalTarget))return false;
     e.skills.pending={model:93,startedAt:time,damage:e.coreCombatStats.damage,count:effects.projectiles,next:0};
   }
   e.skills.readyAt[id]=time+skill.cooldown;
   return true;
 }
-export function tickBattleSkills(e){
-  const time=e.state.elapsedTime;
+export function tickBattleSkills(e,dt=0){
+  const time=e.state.elapsedTime, repair=e.skills.active?.repair;
+  if(repair&&dt>0&&e.player.alive){
+    const duration=Math.max(0,Math.min(time,repair.endsAt)-Math.max(time-dt,repair.endsAt-repair.duration));
+    if(duration>0)e.player.heal(duration*e.player.maxHp*repair.rate);
+  }
+  for(const {id} of timedSkills){
+    if(e.skills.active?.[id]?.endsAt<=time)delete e.skills.active[id];
+  }
   e.skills.visuals=e.skills.visuals.filter(f=>time-f.time<(f.duration??.65));
   const strike=e.skills.pending;
   if(!strike)return;
@@ -101,13 +135,19 @@ export function tickBattleSkills(e){
   if(strike.next===strike.count)e.skills.pending=null;
 }
 export function saveBattleSkills(state){
-  return {readyAt:{...state.readyAt},pending:state.pending?{...state.pending}:null};
+  return {readyAt:{...state.readyAt},pending:state.pending?{...state.pending}:null,active:Object.fromEntries(Object.entries(state.active||{}).map(([id,effect])=>[id,{...effect}]))};
 }
-export function restoreBattleSkills(saved,enemies,now){
+export function restoreBattleSkills(saved,enemies,now,effects={}){
   const state=freshBattleSkills();
   for(const {id,cooldown} of BATTLE_SKILLS){
     const ready=saved?.readyAt?.[id];
     if(Number.isFinite(ready)&&ready>now)state.readyAt[id]=Math.min(ready,now+cooldown);
+  }
+  for(const {id} of timedSkills){
+    const endsAt=saved?.active?.[id]?.endsAt, effect=effects[id];
+    if(effect?.duration&&Number.isFinite(endsAt)&&endsAt>now){
+      state.active[id]={...effect,endsAt:Math.min(endsAt,now+effect.duration)};
+    }
   }
   const p=saved?.pending;
   if(p?.model===93&&Number.isFinite(p.startedAt)&&p.startedAt<=now&&now-p.startedAt<=ORBITAL_MAX_SPREAD&&
@@ -118,6 +158,17 @@ export function restoreBattleSkills(saved,enemies,now){
   return state;
 }
 export function drawBattleSkills(ctx,e){
+  for(const [i,skill] of timedSkills.entries()){
+    const effect=activeBattleSkill(e,skill.id);
+    if(!effect)continue;
+    const t=e.state.elapsedTime, radius=57+9*i;
+    ctx.save();ctx.strokeStyle=skill.ink;ctx.shadowColor=skill.ink;ctx.shadowBlur=10;
+    ctx.globalAlpha=.64;ctx.lineWidth=2.8;ctx.beginPath();
+    const arc=(t*1.6+i)*Math.PI;
+    if(skill.id==='barrier')ctx.arc(e.player.x,e.player.y,radius,0,2*Math.PI);
+    else for(let k=0;k<3;k++){const start=arc+k*2*Math.PI/3;ctx.arc(e.player.x,e.player.y,radius,start,start+1.1);ctx.stroke();ctx.beginPath();}
+    ctx.stroke();ctx.restore();
+  }
   for(const f of e.skills.visuals){
     const age=Math.max(0,e.state.elapsedTime-f.time),skill=BATTLE_SKILLS.find(v=>v.id===(f.id==='orbitalImpact'?'orbital':f.id));
     ctx.save();ctx.strokeStyle=skill.ink;ctx.shadowColor=skill.ink;ctx.shadowBlur=14;

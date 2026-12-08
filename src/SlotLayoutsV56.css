@@ -189,20 +189,10 @@
 .sr96-slot-window .sr85-slot-copy>svg:not(.sr56-preview-map),.sr96-material-list .sr85-slot-copy>svg:not(.sr56-preview-map){
  position:absolute;top:2px;right:2px;width:16px;height:16px;padding:1px;border-radius:4px;background:#0c1729;color:#ffd581
 }
-.sr96-slot-draw{display:grid;gap:4px;justify-items:center;padding:4px 3px 2px;border-top:1px solid #526b85;background:#122034}
-.sr96-slot-draw-progress{display:flex;align-items:center;gap:6px;width:min(100%,330px);flex-wrap:wrap;font-size:11px}
-.sr96-slot-draw-progress>span{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1}
-.sr96-slot-draw-progress small{color:#c1d5e8}
-.sr96-slot-draw-progress progress{height:6px;min-width:52px;max-width:90px;accent-color:#a8caec}
-.sr96-slot-draw-progress button,.sr96-slot-draw-controls button,.sr96-slot-reinforce button,.sr96-slot-detail-actions button{
+.sr96-slot-reinforce button,.sr96-slot-detail-actions button{
  height:auto;min-height:38px;padding:4px 7px;border:1px solid #789ebd;border-radius:7px;background:#223e5c;color:#eff9ff;font:inherit;font-size:12px;font-weight:700;line-height:1.2
 }
-.sr96-slot-draw-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px}
-.sr96-slot-draw-controls>b{color:#c3e4f7;font-size:12px;white-space:nowrap}
-.sr96-slot-draw-controls>.sr85-draw-shortfall{order:3;width:100%;text-align:center;margin:0}
-.sr96-slot-draw-controls [data-draw-count],.sr96-slot-draw-controls [data-slot-draw]{width:auto;flex:none}
-.sr96-slot-draw-controls [data-slot-draw]{background:#21506a}
-.sr96-slot-draw button:disabled,.sr96-slot-detail button:disabled{opacity:.5}
+.sr96-slot-detail button:disabled{opacity:.5}
 .sr72-quick-dialog:has(.sr96-slot-detail){width:min(calc(100vw - 30px),345px);max-height:min(calc(100dvh - 16px),520px)}
 .sr72-quick-dialog:has(.sr96-slot-detail) .sr72-quick-pane{padding:6px 10px}
 .sr96-slot-detail{display:grid;grid-template-rows:auto auto auto;justify-items:center;position:relative;gap:6px;color:#edf7ff}
@@ -222,31 +212,20 @@
 .sr96-material-list .sr85-slot-copy[aria-pressed=true]{outline:2px solid #aaf5ff;outline-offset:-3px;background:#235069}
 .sr96-material-xp{position:absolute;bottom:1px;right:3px;color:#c4f1ff;font-size:10px;pointer-events:none;text-shadow:1px 1px 3px #000}
 @media(max-height:425px) and (orientation:landscape){
- .sr96-slot-draw-progress,.sr96-slot-draw-controls{gap:3px}
- .sr96-slot-draw-controls [data-slot-draw],.sr96-slot-draw-controls [data-draw-count]{min-height:32px}
  .sr96-slot-diagram{width:84px}
  .sr96-slot-window{gap:3px}
 }
 .sr96-material-level{position:absolute;top:2px;left:3px;color:#ffd88f;font-size:9px;pointer-events:none;text-shadow:1px 1px 3px #000}
 .sr96-slot-detail [data-slot-reinforce-preview]{display:block;margin-top:4px;color:#cef5ff}
-/* Give the primary action its own centered line, independent of the counter. */
-.sr96-slot-draw-controls{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:3px 7px;width:100%}
-.sr96-slot-draw-controls>b{grid-column:1;grid-row:1;justify-self:end}
-.sr96-slot-draw-controls [data-draw-count]{grid-column:2;grid-row:1;justify-self:start}
-.sr96-slot-draw-controls [data-slot-draw]{grid-column:1/-1;grid-row:2;justify-self:center}
-.sr96-slot-draw-controls>.sr85-draw-shortfall{grid-column:1/-1;grid-row:3}
 
 .sr96-slot-window .sr94-slot-equipped>button{min-height:62px}
 .sr94-slot-equipped [data-slot-pinned-level]{margin-top:2px;font-weight:700;color:#d8edff}
 .sr97-slot-filter-line{display:flex;justify-content:flex-end;z-index:2}
 .sr97-slot-filter{position:relative}
-.sr97-slot-filter button,.sr97-slot-draw-odds button{min-height:31px;padding:3px 9px;border:1px solid #6788a7;border-radius:6px;background:#203750;color:#ecf8ff;font:inherit;font-weight:700;font-size:12px}
+.sr97-slot-filter button{min-height:31px;padding:3px 9px;border:1px solid #6788a7;border-radius:6px;background:#203750;color:#ecf8ff;font:inherit;font-weight:700;font-size:12px}
 .sr97-slot-filter-menu{position:absolute;right:0;top:calc(100% + 3px);display:grid;gap:2px;width:max-content;min-width:95px;padding:4px;background:#101d31;border:1px solid #6f94b4;border-radius:8px;box-shadow:0 6px 18px #0009}
 .sr97-slot-filter-menu>button{text-align:start;border-color:transparent}
 .sr97-slot-filter-menu>button[aria-pressed=true]{border-color:#a5d9fa;background:#2a5271}
-.sr97-slot-draw-odds{display:flex;justify-content:space-between;align-items:center;gap:4px 7px;width:min(100%,330px);color:#bdd9ed}
-.sr97-slot-draw-odds small{font-size:10px;overflow-wrap:anywhere}
-.sr97-slot-draw-odds button{flex:none;white-space:nowrap}
 .sr97-slot-odds-list{display:grid;gap:10px;font-variant-numeric:tabular-nums}
 .sr97-slot-odds-list section{border:1px solid #364e65;border-radius:8px;padding:6px 9px;background:#101b2c}
 .sr97-slot-odds-list h3{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:14px}
@@ -257,7 +236,7 @@
 .sr97-slot-odds-list li strong{color:#d8efff}
 @media(max-height:425px) and (orientation:landscape){
  .sr96-slot-window .sr94-slot-equipped>button{min-height:48px}
- .sr97-slot-filter button,.sr97-slot-draw-odds button{min-height:26px}
+ .sr97-slot-filter button{min-height:26px}
  .sr97-slot-filter-menu{grid-template-columns:repeat(2,minmax(70px,auto))}
 }
 
@@ -294,19 +273,12 @@
 .sr99-material-grades button { flex:1 0 auto; padding:6px 4px; font-size:11px; }
 .sr99-material-grades [aria-pressed=true] { border-color:#50f5ff; background:#1d4866; color:white; }
 .sr96-slot-window [data-slot-pinned][aria-pressed=true] { outline:2px solid #54f5ff; outline-offset:-2px; }
-.sr96-slot-window .sr96-slot-draw-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:4px;}
-.sr96-slot-window .sr96-slot-draw-controls [data-slot-draw] {grid-column:2;grid-row:1;min-width:min(38vw,160px);padding-inline:9px;}
-.sr96-slot-window .sr96-slot-draw-controls > b {grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;justify-self:start;}
-.sr96-slot-window .sr96-slot-draw-controls > [data-draw-count] {grid-column:3;grid-row:1;min-width:0;justify-self:end;}
-.sr96-slot-window .sr96-slot-draw-controls > .sr85-draw-shortfall {grid-column:1/-1;grid-row:2;}
-.sr96-slot-window .sr96-slot-draw-controls > b {white-space:normal;}
 .sr72-quick-pane .sr85-slot-copy-grid {max-height:min(52dvh,420px);overflow:auto;}
 .sr72-quick-pane .sr85-slot-copy {position:relative;}
 
 /* V100: show promotion independently of grade; grade always owns the frame. */
 .sr100-slot-tier{position:absolute;top:-4px;right:-2px;min-width:15px;padding:1px 2px;border-radius:6px;border:1px solid #c9b8ff;background:#24194c;color:#fff;font:700 9px/12px system-ui}
 .sr99-slot-meta [data-slot-held-needed]{font-size:10px;letter-spacing:-.025em}
-.sr96-slot-draw .sr100-slot-batch{font-size:11px;min-height:28px;padding:3px 12px;align-self:center;justify-self:center}
 .sr72-quick-dialog:has(.sr100-slot-quick){width:min(305px,calc(100vw - 32px));max-height:calc(100dvh - 26px)}
 .sr72-quick-dialog:has(.sr100-slot-quick) header{justify-content:center}
 .sr100-slot-quick{display:grid;gap:7px;justify-items:center;text-align:center;color:#fff;padding:3px 4px 9px;font-variant-numeric:tabular-nums}
@@ -316,3 +288,42 @@
 .sr100-slot-quick .sr100-slot-close{min-height:36px;min-width:84px;font-size:12px}
 .sr100-slot-batch-preview{max-height:min(34dvh,224px);width:100%;overflow:auto;font-size:11px}
 .sr100-slot-batch-preview>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid #39486a}
+
+/* Shared, flat draw footer. Equal side tracks keep the primary centered. */
+.sr95-hangar .sr101-hangar-draw{display:grid;gap:5px;justify-items:center;align-content:end;width:100%;box-sizing:border-box;margin:0;padding:4px 3px 2px;border:0;background:transparent;font-variant-numeric:tabular-nums}
+.sr95-hangar .sr101-hangar-draw-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,44%) minmax(0,1fr);width:min(100%,360px);align-items:center;column-gap:6px}
+.sr95-hangar .sr101-draw-wallet{grid-column:1;grid-row:2;justify-self:start;white-space:nowrap;max-width:100%;font-size:clamp(9px,3.15vw,12px);color:#f0f6ff}
+.sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{grid-column:2;grid-row:2;width:100%;height:42px;display:grid;place-content:center;gap:1px;min-width:0;padding:2px 5px;border:1px solid #678aff;border-radius:9px;background:linear-gradient(180deg,#245bff,#14378b);box-shadow:inset 0 1px 0 #bac7ff9c,inset 0 -2px 0 #091e52;color:white;font:800 13px/1.15 system-ui;text-wrap:balance}
+.sr95-hangar .sr101-hangar-draw-primary>small{font-size:10px;color:#eef2ff;white-space:nowrap}
+.sr95-hangar .sr101-hangar-draw-controls>[data-draw-count]{grid-column:3;grid-row:2;justify-self:end;min-height:32px;padding:3px 8px;border:1px solid #7893a7;border-radius:7px;background:#182a45;color:#eff6ff;font-size:11px}
+.sr95-hangar .sr101-hangar-draw-controls>.sr85-draw-shortfall{grid-column:1/-1;grid-row:1;text-align:center;margin:0 0 2px}
+.sr95-hangar .sr101-slot-progress{width:min(100%,360px);display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center;color:#fff}
+.sr101-slot-progress-inner{display:grid;gap:3px}
+.sr101-slot-progress-text{font-size:11px;display:flex;justify-content:space-between;gap:3px;align-items:baseline}
+.sr101-slot-progress-text span{white-space:nowrap;color:#d2dbf5}
+.sr101-slot-progress-text i{font-style:normal}
+.sr101-slot-progress progress{appearance:none;display:block;width:100%;height:4px;border:0;overflow:hidden;border-radius:9px;background:#293955;color:#85a6ff;accent-color:#85a6ff}
+.sr101-slot-progress progress::-webkit-progress-bar{background:#293955}
+.sr101-slot-progress progress::-webkit-progress-value{border-radius:9px;background:#85a6ff}
+.sr101-slot-progress progress::-moz-progress-bar{background:#85a6ff}
+.sr95-hangar .sr101-slot-progress [data-slot-view-odds]{height:28px;padding:2px 7px;border:1px solid #59718c;border-radius:7px;background:#14243b;color:#edf4ff;white-space:nowrap;font-size:11px}
+.sr101-slot-extra{display:flex;justify-content:center;gap:6px}
+.sr95-hangar .sr101-slot-extra button{min-height:28px;padding:3px 12px;border-radius:7px;color:#f3eaff;font-size:11px}
+.sr95-hangar .sr101-slot-extra .sr101-slot-batch{border:1px solid #8774af;background:#3c3155;padding-inline:12px;box-shadow:inset 0 1px 0 #baa7e13d}
+.sr95-hangar .sr101-slot-extra [data-slot-promote]{border:1px solid #a287de;background:#49327b}
+.sr101-hangar-draw [data-slot-next-unlock]{font-size:10px;line-height:1.1;color:#c9d5ec}
+.sr101-hangar-draw button:disabled{opacity:.53}
+@media(max-height:425px) and (orientation:landscape){
+ .sr95-hangar .sr101-hangar-draw{gap:3px;padding:2px 1px}
+ .sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{height:35px}
+ .sr95-hangar .sr101-slot-extra button,.sr95-hangar .sr101-slot-progress [data-slot-view-odds]{min-height:25px;height:25px}
+}
+@media(max-height:425px) and (orientation:landscape) and (min-width:650px){
+ .sr95-hangar .sr96-slot-window .sr94-slot-equipped>button{min-height:42px}
+ .sr95-hangar .sr97-slot-filter>button{min-height:27px;padding-block:2px}
+ .sr95-hangar .sr101-hangar-draw[data-hangar-draw=slots]{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:6px;margin-inline:auto;width:min(100%,415px)}
+ .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-progress{grid-column:1;grid-row:1}
+ .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-extra{grid-column:2;grid-row:1}
+ .sr101-hangar-draw[data-hangar-draw=slots] .sr101-hangar-draw-controls{grid-column:1/-1;grid-row:2}
+ .sr101-hangar-draw[data-hangar-draw=slots] [data-slot-next-unlock]{display:none}
+}

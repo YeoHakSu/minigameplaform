@@ -1,3 +1,4 @@
+import {backdropDismiss} from './backdropDismissV101.js';
 import useAndroidBack from './useAndroidBack.js';
 import {localized,translate} from './i18n.jsx';
 import React,{useEffect,useRef,useState} from 'react';
@@ -273,7 +274,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
    </div>
   </div>
 
-  <dialog ref={summaryDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr78-gear-summary" aria-labelledby="sr78-gear-summary-title" onCancel={e=>{e.preventDefault();closeSummary();}} onClick={e=>{if(e.target===e.currentTarget)closeSummary();}}>
+  <dialog ref={summaryDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr78-gear-summary" aria-labelledby="sr78-gear-summary-title" onCancel={e=>{e.preventDefault();closeSummary();}} {...backdropDismiss(closeSummary,true)}>
    <div className="sr51-gear-modal">
     <header><strong id="sr78-gear-summary-title">{copy('summary')} · {mounted.length}/8</strong><button type="button" className="sr50-equipment-details" onClick={closeSummary} aria-label="닫기">×</button></header>
     {equippedEffects.length?<ul className="sr78-gear-summary-rows">
@@ -288,7 +289,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
    </div>
   </dialog>
   <dialog ref={resultDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr66-gear-detail" aria-labelledby="sr66-gear-detail-title"
-   onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}}>
+   onCancel={e=>{e.preventDefault();closeResult();}} {...backdropDismiss(closeResult,true)}>
    {resultDetails&&<div className="sr51-gear-modal sr80-gear-compare-modal">
     <header><strong id="sr66-gear-detail-title">{PARTS[resultDetails.slot][1]} · {compText('title')}</strong>
      <button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeResult}>×</button></header>
@@ -307,7 +308,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
    </div>}
   </dialog>
   <dialog ref={promotionDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm sr79-promotion"
-   aria-labelledby="sr79-promotion-title" onCancel={e=>{e.preventDefault();closePromotion();}} onClick={e=>{if(e.target===e.currentTarget)closePromotion();}}>
+   aria-labelledby="sr79-promotion-title" onCancel={e=>{e.preventDefault();closePromotion();}} {...backdropDismiss(closePromotion,true)}>
    {promotionPreview&&<div className="sr51-gear-modal">
     <strong id="sr79-promotion-title">{copy('promote')}</strong>
     <p className="sr54-equipment-confirm-note">{copy('promotionLoss').replace('{total}',format(promotionPreview.owned.length)).replace('{equipped}',format(promotionPreview.equipped.length))}</p>
@@ -315,7 +316,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
     <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closePromotion}>{translate('취소',locale)}</button><button type="button" onClick={confirmPromotion}>{copy('confirmPromotion')}</button></div>
    </div>}
   </dialog>
-  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr54-equipment-confirm-title" ref={saleDialog} onCancel={e=>{e.preventDefault();closeSale();}} onClick={e=>{if(e.target===e.currentTarget)closeSale();}}>
+  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr54-equipment-confirm-title" ref={saleDialog} onCancel={e=>{e.preventDefault();closeSale();}} {...backdropDismiss(closeSale,true)}>
    <div className="sr51-gear-modal">
     <strong id="sr54-equipment-confirm-title">{saleText(0,locale)}</strong>
     {salePreview&&<p className="sr54-equipment-confirm-note" role="status">{ascText('sellTarget',format(salePreview.length))}</p>}
@@ -323,14 +324,14 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
     <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeSale}>취소</button><button type="button" onClick={confirmSale}>{saleText(1,locale)}</button></div>
    </div>
   </dialog>
-  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr61-gear-decision-title" ref={gearDialog} onCancel={e=>{e.preventDefault();closeGear();}} onClick={e=>{if(e.target===e.currentTarget)closeGear();}}>
+  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm" aria-labelledby="sr61-gear-decision-title" ref={gearDialog} onCancel={e=>{e.preventDefault();closeGear();}} {...backdropDismiss(closeGear,true)}>
    {gearDecision&&<div className="sr51-gear-modal">
     <strong id="sr61-gear-decision-title">{ascText('confirmSell')}</strong>
     {gearItem&&<small>{ascText('current')}{': '}{optionLabels(equipmentOptions(gearItem))}</small>}
     <div className="sr54-equipment-confirm-actions"><button type="button" autoFocus onClick={closeGear}>취소</button><button type="button" disabled={!gearItem} onClick={confirmGear}>판매</button></div>
    </div>}
   </dialog>
-  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-gear-details" aria-labelledby="sr50-equipment-dialog-title" ref={dialog} data-open={details} onCancel={e=>{e.preventDefault();closeDetails();}} onClick={e=>{if(e.target===e.currentTarget)closeDetails();}}>
+  <dialog className="sr50-equipment-dialog sr51-equipment-dialog sr54-gear-details" aria-labelledby="sr50-equipment-dialog-title" ref={dialog} data-open={details} onCancel={e=>{e.preventDefault();closeDetails();}} {...backdropDismiss(closeDetails,true)}>
    <div className="sr51-gear-modal">
     <header><strong id="sr50-equipment-dialog-title">장비 세부 설정</strong><button type="button" className="sr50-equipment-details" aria-label="닫기" onClick={closeDetails}>×</button></header>
     <nav className="sr51-gear-modal-tabs" aria-label="장비 세부 설정">

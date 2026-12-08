@@ -51,7 +51,7 @@ test('deterministic simulation preserves input snapshots and mirrors a balanced 
 });
 
 test('timeout is ranked by remaining HP percentage, not absolute HP', () => {
-  const r=simulateArena(profile({damage:7}),profile({maxHp:6}));
+  const r=simulateArena(profile({damage:14}),profile({maxHp:6}));
   assert.equal(r.reason,'timeout');
   assert.equal(r.winner,'first');
   assert.ok(r.first.hp < r.second.hp);

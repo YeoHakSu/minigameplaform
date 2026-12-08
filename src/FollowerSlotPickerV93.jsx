@@ -1,3 +1,4 @@
+import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useEffect,useId,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {translate} from './i18n.jsx';
@@ -26,7 +27,7 @@ export default function FollowerSlotPicker({growth,selection,locale,disabled,onC
  const parentWidth=document.documentElement.clientWidth||window.innerWidth,parentHeight=window.innerHeight;
  const width=Math.min(324,parentWidth-20),left=Math.max(10,Math.min(x-width/2,parentWidth-width-10));
  const above=y+140>parentHeight,ideal=above?y-120:y+13,top=Math.max(10,Math.min(ideal,parentHeight-124));
- return createPortal(<div className="sr93-follower-picker-layer" onPointerDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+ return createPortal(<div className="sr93-follower-picker-layer" {...backdropDismiss(onClose)}>
   <div className="sr93-follower-picker" role="group" aria-labelledby={id} ref={panel} data-picker-slot={slot+1} style={{left,top,width,'--pointer':Math.max(12,Math.min(x-left,width-12))+'px'}} data-above={above||undefined}>
    <strong id={id}>{title}</strong>
    <div className="sr93-follower-picker-options">
