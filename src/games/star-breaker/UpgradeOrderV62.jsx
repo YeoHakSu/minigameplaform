@@ -64,7 +64,7 @@ export function useUpgradeOrder(){
 }
 
 const EDIT_COPY={
-  ko:['적용','취소','변경 사항을 버리시겠습니까?','적용하지 않은 강화 순서와 자동 강화 설정은 저장되지 않습니다.','계속 편집','변경 버리기'],
+  ko:['적용','취소','변경사항을 적용하지 않고 닫을까요?','적용하지 않은 강화 순서와 자동 강화 설정은 저장되지 않습니다.','계속 편집','적용 없이 닫기'],
   en:['Apply','Cancel','Discard changes?','Unapplied upgrade order and auto-upgrade changes will not be saved.','Keep editing','Discard changes'],
   ja:['適用','キャンセル','変更を破棄しますか？','適用していない強化順序と自動強化の設定は保存されません。','編集を続ける','変更を破棄'],
   'zh-CN':['应用','取消','放弃更改？','未应用的强化顺序和自动强化设置不会保存。','继续编辑','放弃更改'],
@@ -76,7 +76,7 @@ const EDIT_COPY={
 function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=10,locale='ko'}){
   const confirmTitle=useId(),title=useId(),warning=useId(),choiceId=useId(),panel=useRef(null),returnFocus=useRef(null),closeRef=useRef(onClose);
   const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),actions=useRef(null),pendingAppend=useRef(false),pendingMove=useRef(null),focusedPicker=useRef(null);
-  const dragRef=useRef(null),suppressClick=useRef(0),[drag,setDrag]=useState(null);
+  const dragRef=useRef(null),dropMotion=useRef(null),suppressClick=useRef(0),[drag,setDrag]=useState(null);
   const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
   const [savedAutoUpgrade,saveAutoUpgradeEnabled]=useAutoUpgradeEnabled();
   const [order,onChange]=useState(()=>normalizeUpgradePlan(savedOrder));
@@ -186,6 +186,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     if(restoreFocus)trigger.current?.focus({preventScroll:true});
   };
   useAndroidBack(120,()=>{
+    if(dragRef.current){dragRef.current.finish(false);return true;}
     if(picker)closePicker();else cancel();
     return true;
   });
@@ -225,63 +226,132 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     window.removeEventListener('pointerup',session.up);
     window.removeEventListener('pointercancel',session.cancel);
     window.removeEventListener('blur',session.cancel);
+    window.removeEventListener('resize',session.cancel);
     session.list.removeEventListener('lostpointercapture',session.cancel);
     dragRef.current=null;
     if(session.list.hasPointerCapture?.(session.pointerId))session.list.releasePointerCapture(session.pointerId);
   };
   useEffect(()=>()=>{if(dragRef.current)releaseDrag(dragRef.current);},[]);
+  const settleRows=(list,positions,source)=>{
+    const noMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    Array.from(list.querySelectorAll('[data-step-index]')).forEach((row,index)=>{
+      const start=positions[index];
+      if(!start)return;
+      const end=row.getBoundingClientRect(),x=start.left-end.left,y=start.top-end.top;
+      if(noMotion||!row.animate||(Math.abs(x)<=.5&&Math.abs(y)<=.5))return;
+      if(index===source)row.setAttribute('data-settling-row','');
+      const animation=row.animate(
+        [{transform:`translate(${x}px,${y}px)`},{transform:'translate(0,0)'}],
+        {duration:index===source?195:155,easing:'cubic-bezier(.2,.75,.25,1)'});
+      if(index===source)animation.finished.then(
+        ()=>row.removeAttribute('data-settling-row'),
+        ()=>row.removeAttribute('data-settling-row'));
+    });
+  };
+  useLayoutEffect(()=>{
+    if(!dropMotion.current)return;
+    const {list,positions,source}=dropMotion.current;
+    dropMotion.current=null;
+    settleRows(list,positions,source);
+  },[order]);
   const startDrag=(event,index)=>{
     if(event.button!==0||!event.isPrimary||dragRef.current||order.length<2||!scroller.current)return;
     suppressClick.current=0;
-    const session={list:scroller.current,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,
-      y:event.clientY,index,to:index,moved:false,frame:0};
-    const targetForY=()=>{
-      let to=0;
-      for(const row of session.list.querySelectorAll('[data-step-index]')){
-        to=Number(row.dataset.stepIndex);
-        const rect=row.getBoundingClientRect();
-        if(session.y<rect.bottom)break;
+    const list=scroller.current;
+    const nodes=Array.from(list.querySelectorAll('[data-step-index]'));
+    for(const row of nodes)row.getAnimations?.().forEach(animation=>animation.cancel());
+    const rows=nodes.map(row=>({row,box:row.getBoundingClientRect()}));
+    const source=rows[index];
+    if(!source)return;
+    const session={list,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,
+      x:event.clientX,y:event.clientY,index,to:index,scrollStart:list.scrollTop,
+      scrollLimit:Math.max(0,list.scrollHeight-list.clientHeight),moved:false,frame:0};
+    const paint=()=>{
+      if(!session.moved)return;
+      const scroll=list.scrollTop-session.scrollStart;
+      const dy=session.y-session.startY+scroll,dx=session.x-session.startX;
+      const center=source.box.top+source.box.height/2+dy;
+      let to=index;
+      if(dy>0){
+        for(let peer=index+1;peer<rows.length;peer++){
+          if(center<rows[peer].box.top+rows[peer].box.height/2)break;
+          to=peer;
+        }
+      }else{
+        for(let peer=index-1;peer>=0;peer--){
+          if(center>rows[peer].box.top+rows[peer].box.height/2)break;
+          to=peer;
+        }
       }
-      if(to!==session.to){session.to=to;setDrag({index,to});}
+      source.row.style.transform=`translate(${dx}px,${dy}px)`;
+      if(to===session.to)return;
+      session.to=to;
+      const stepPitch=rows[index+1]?.box.top-source.box.top||
+        source.box.height+(source.box.top-rows[index-1].box.bottom);
+      for(let peer=0;peer<rows.length;peer++){
+        if(peer===index)continue;
+        const y=to>index&&peer>index&&peer<=to?-stepPitch:to<index&&peer>=to&&peer<index?stepPitch:0;
+        rows[peer].row.style.transform=`translateY(${y}px)`;
+      }
     };
     const tick=()=>{
-      const {top,bottom}=session.list.getBoundingClientRect();
-      const delta=!session.moved?0:session.y<top+24?-5:session.y>bottom-24?5:0;
-      if(delta){session.list.scrollTop+=delta;targetForY();}
+      if(session.moved){
+        const {top,bottom}=list.getBoundingClientRect();
+        const delta=session.y<top+28?-Math.min(11,Math.max(1,(top+28-session.y)/4)):
+          session.y>bottom-28?Math.min(11,Math.max(1,(session.y-bottom+28)/4)):0;
+        // CSS transforms can grow scrollable overflow; never scroll beyond the original list.
+        if(delta||list.scrollTop>session.scrollLimit){
+          list.scrollTop=Math.max(0,Math.min(session.scrollLimit,list.scrollTop+delta));
+        }
+        paint();
+      }
       session.frame=requestAnimationFrame(tick);
     };
     const finish=(drop)=>{
       const {moved,to}=session;
+      const reorder=drop&&moved&&to!==index;
+      const visuals=moved?rows.map(({row})=>row.getBoundingClientRect()):[];
       releaseDrag(session);
-      if(moved)suppressClick.current=performance.now()+400;
+      list.removeAttribute('data-active-row-drag');
+      source.row.removeAttribute('data-lifted-row');
+      for(const {row} of rows){row.style.transition='none';row.style.transform='';}
       setDrag(null);
-      if(drop&&moved&&to!==index){
+      if(moved)suppressClick.current=performance.now()+400;
+      if(reorder){
+        dropMotion.current={list,positions:placeUpgradePlanStep(visuals,index,to),source:to};
         pendingMove.current={index:to,restoreFocus:false};
         onChange(placeUpgradePlanStep(order,index,to));
+      }else if(moved){
+        settleRows(list,visuals,index);
       }
+      for(const {row} of rows)row.style.transition='';
     };
+    session.finish=finish;
     session.move=e=>{
       if(e.pointerId!==session.pointerId)return;
-      session.y=e.clientY;
-      session.moved ||= Math.hypot(e.clientX-session.startX,e.clientY-session.startY)>6;
+      session.x=e.clientX;session.y=e.clientY;
+      session.moved ||= Math.hypot(session.x-session.startX,session.y-session.startY)>6;
       if(e.cancelable)e.preventDefault();
-      if(session.moved)targetForY();
+      if(session.moved)paint();
     };
-    session.up=e=>{if(e.pointerId===session.pointerId){session.y=e.clientY;if(session.moved)targetForY();finish(true);}};
-    session.cancel=e=>{if(e.type==='lostpointercapture'&&e.target!==session.list)return;if(e.pointerId===undefined||e.pointerId===session.pointerId)finish(false);};
+    session.up=e=>{if(e.pointerId===session.pointerId){session.x=e.clientX;session.y=e.clientY;paint();finish(true);}};
+    session.cancel=e=>{if(e.type==='lostpointercapture'&&e.target!==list)return;if(e.pointerId===undefined||e.pointerId===session.pointerId)finish(false);};
     dragRef.current=session;
     window.addEventListener('pointermove',session.move,{passive:false});
     window.addEventListener('pointerup',session.up);
     window.addEventListener('pointercancel',session.cancel);
     window.addEventListener('blur',session.cancel);
-    session.list.addEventListener('lostpointercapture',session.cancel);
-    try{session.list.setPointerCapture(session.pointerId);}catch{}
-    closePicker(false);setDrag({index,to:index});
+    window.addEventListener('resize',session.cancel);
+    list.addEventListener('lostpointercapture',session.cancel);
+    try{list.setPointerCapture(session.pointerId);}catch{}
+    list.setAttribute('data-active-row-drag','');
+    source.row.setAttribute('data-lifted-row','');
+    closePicker(false);setDrag({index});
     session.frame=requestAnimationFrame(tick);
   };
   const moveStep=(event,index)=>{
     const direction=event.key==='ArrowUp'?-1:event.key==='ArrowDown'?1:0;
-    if(!direction)return;
+    if(!direction||dragRef.current)return;
     event.preventDefault();
     const next=moveUpgradePlanStep(order,index,direction);
     if(next===order)return;
@@ -298,7 +368,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
         if(backdropDown.current&&onBackdrop(event)){event.preventDefault();cancel();}
         backdropDown.current=false;
       }}
-      onCancel={event=>{event.preventDefault();if(picker)closePicker();else cancel();}}>
+      onCancel={event=>{event.preventDefault();if(dragRef.current)dragRef.current.finish(false);else if(picker)closePicker();else cancel();}}>
     <h2 id={title} inert={discardOpen||undefined}>강화 순서 설정</h2>
     <button type="button" className="sr69-auto-upgrade-mode" aria-label="자동 강화" aria-pressed={autoUpgradeEnabled} inert={discardOpen||undefined}
       onClick={()=>setDraftAutoUpgrade(!autoUpgradeEnabled)}><span>자동 강화</span> <strong>{autoUpgradeEnabled?'ON':'OFF'}</strong></button>
@@ -308,7 +378,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
         const selecting=kind=>picker?.index===index&&picker.kind===kind;
         const enabled=step.enabled!==false;
         return <li key={index} className="sr68-step" data-step-index={index} data-drag-source={drag?.index===index||undefined}
-          data-drag-target={drag?.index!==index&&drag?.to===index||undefined} data-step-disabled={!enabled||undefined}>
+          data-step-disabled={!enabled||undefined}>
           <label className="sr88-step-enabled">
             <input type="checkbox" checked={enabled} aria-label={(STEP_ENABLED_LABEL[locale]??STEP_ENABLED_LABEL.en)(index+1)}
               onChange={event=>{const checked=event.currentTarget.checked;closePicker(false);onChange(order.map((row,i)=>i===index?{...row,enabled:checked}:row));}}/>

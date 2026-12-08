@@ -1,6 +1,15 @@
 .sr88-skills{display:grid;grid-template-columns:repeat(3,44px);gap:3px;min-width:0}
-.sr88-skills button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;min-height:44px;padding:0;border:1px solid var(--skill-ink);border-radius:7px;color:var(--skill-ink);background:#19263a;touch-action:manipulation}
-.sr88-skills button:disabled{opacity:.65}
+.sr88-skills>button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;min-height:44px;padding:0;border:1px solid var(--skill-ink);border-radius:7px;color:var(--skill-ink);background:#19263a;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.sr88-skills>button:disabled,.sr88-skills>button[data-ready=false]{opacity:.65}
 .sr88-skills button:focus-visible{outline:2px solid #e9efff;outline-offset:1px}
 .sr88-skills svg{width:24px;height:24px;pointer-events:none}
 .sr88-skills small{position:absolute;right:2px;bottom:2px;min-width:1.15em;padding:1px 2px;border-radius:4px;background:#0e1524;color:#fff;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+.sr91-skill-inspect{max-inline-size:min(calc(100vw - 24px),350px);max-block-size:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--skill-ink);border-radius:12px;background:#101d31;color:#e9f3ff;overscroll-behavior:contain}
+.sr91-skill-inspect::backdrop{background:#050a1399}
+.sr91-skill-inspect-inner{inline-size:min(calc(100vw - 26px),348px);padding:13px}
+.sr91-skill-inspect h2{display:flex;align-items:center;gap:6px;margin:0 0 9px;color:var(--skill-ink);font-size:17px}
+.sr91-skill-inspect dl{display:grid;gap:3px;margin:0}
+.sr91-skill-inspect dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:5px 0;border-bottom:1px solid #304762}
+.sr91-skill-inspect dt{font-size:13px;overflow-wrap:anywhere}
+.sr91-skill-inspect dd{margin:0;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:750}
+.sr91-skill-inspect .sr91-skill-close{width:100%;min-height:44px;margin-top:8px;border:1px solid #517091;border-radius:7px;background:#243e59;color:#eef6ff;font-weight:750;touch-action:manipulation}

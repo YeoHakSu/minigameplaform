@@ -105,10 +105,10 @@ test('crit preview and actual gain five points; HP research scales new purchases
  assert.equal(e.coreCombatStats.critDamage,1.05);
  assert.equal(e.getShop().find(x=>x.id==='critDamage').next,'+10%');
 });
-test('starter clears with the kill floor and a bounded passive bonus',()=>{
+test('starter clears with the kill floor and continuous passive production',()=>{
  const strategies=[
   {target:22,sequence:['damage','regen','damage','attackSpeed','regen','maxHp','damage']},
-  {target:29.7,sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
+  {target:22,sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
  ];
  // Removing XP-level damage in V87 changes the margin of close fights.
  // Count the newly paid regular kills separately from the existing budget.
@@ -119,7 +119,7 @@ test('starter clears with the kill floor and a bounded passive bonus',()=>{
    try{
     const game=active({campaignStage:1});
     game.bossPriority=true;
-    let pick=0,overflowKills=0;
+    let pick=0,overflowKills=0,passiveGold=0;
     const award=game.awardEnemy.bind(game),profile=stageGoldProfile(1);
     game.awardEnemy=enemy=>{
      if(!enemy.rewardGiven&&!enemy.isBoss&&game.campaignNormalGoldPoints>=profile.normalPoints)overflowKills++;
@@ -127,9 +127,10 @@ test('starter clears with the kill floor and a bounded passive bonus',()=>{
     };
     for(let i=0;i<60*720&&!game.state.gameOver;i++){
      if(i%9===0&&game.buyUpgrade(sequence[Math.min(pick,sequence.length-1)]))pick++;
+     passiveGold+=game.goldRate/60;
      game.update(1/60);
     }
-    assert.ok(Math.abs(game.totalGold-target-overflowKills)<1e-6,JSON.stringify({gold:game.totalGold,target,overflowKills,seed}));
+    assert.ok(Math.abs(game.totalGold-target-overflowKills-passiveGold)<1e-6,JSON.stringify({gold:game.totalGold,target,overflowKills,passiveGold,seed}));
     if(game.campaignWon)clears++;
    }finally{restore();}
   }

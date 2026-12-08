@@ -50,14 +50,14 @@ const ONBOARDING=[
  '화면을 누른 채 움직이면 원하는 방향으로 수동 조준할 수 있습니다.',
  '전투 골드로 본체를 강화할 수 있습니다. 하단에서 강화 한 번을 해보세요.',
  '보스 소환 버튼의 원이 한 바퀴 차면 다음 보스가 등장합니다. 보스 7마리를 모두 잡으면 클리어합니다.',
- '기다리지 않으려면 보스 즉시 소환을 누르세요.',
+ '기다리지 않고 빠른 진행을 원한다면, 오른쪽의 ‘보스 소환’ 버튼을 누르세요.',
  '일시정지 버튼 오른쪽의 배속 버튼을 눌러 전투 속도를 바꿀 수 있습니다.',
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
 export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const damageFlashRef=useRef(null);
-  const threatTimer=useRef(null);
+  const threatTimer=useRef(null),skillPausedEngine=useRef(null);
   const [threatNotice,setThreatNotice]=useState(null);
   useEffect(()=>()=>clearTimeout(threatTimer.current),[]);
   const seenHitRef=useRef(-Infinity);
@@ -273,8 +273,8 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   const lastBack=useRef({time:0,source:''});
-  const handleBack=source=>{const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};exitRef.current();};
-  useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&menuLayerRef.current==='upgrade')return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
+  const handleBack=source=>{const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};const skillDialog=document.querySelector('dialog[data-skill-inspect][open]');if(skillDialog){skillDialog.dispatchEvent(new Event('cancel',{cancelable:true}));return;}exitRef.current();};
+  useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&(menuLayerRef.current==='upgrade'||document.querySelector('dialog[data-skill-inspect][open]')))return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
   const [autoReward,setAutoReward]=useState(false),[rewardSeconds,setRewardSeconds]=useState(1);const [selectedReward,setSelectedReward]=useState(null);const rewardSelectionLock=useRef(false);const chooseReward=(id,automatic=false)=>{const e=engineRef.current;if(rewardSelectionLock.current||!e?.rewardOptions?.includes(id))return;rewardSelectionLock.current=true;setSelectedReward({id,automatic});setTimeout(()=>{if(engineRef.current!==e){rewardSelectionLock.current=false;setSelectedReward(null);return;}if(e.chooseReward(id)){setRewardOptions(null);setManualPause(false);e.planning=false;setHp(Math.ceil(e.player.hp));setMaxHp(Math.ceil(e.player.maxHp));setShop(e.getShop());syncFleet(e);syncLife(e);if(!exitOpen&&!fleetGuide)e.resume();safeSave();}rewardSelectionLock.current=false;setSelectedReward(null);},150);};
   const [rewardPriority,setRewardPriority]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('star-rush-reward-priority')||'[]');return [0,1,2].map(i=>Object.hasOwn(BOSS_BUFFS,a[i])?a[i]:'');}catch{return ['','',''];}});const [priorityPicker,setPriorityPicker]=useState(null);const priorityRef=useRef(rewardPriority);priorityRef.current=rewardPriority;const changePriority=(i,id)=>{const next=rewardPriority.map((v,j)=>j===i?id:id&&v===id?'':v);setRewardPriority(next);try{localStorage.setItem('star-rush-reward-priority',JSON.stringify(next));}catch{}};const rewardChooseRef=useRef(chooseReward);rewardChooseRef.current=chooseReward;const rewardKey=rewardOptions?.join('|')||'';
   useEffect(()=>{setRewardSeconds(1);if(!started||!autoReward||!rewardKey||exitOpen||priorityPicker!==null)return;let left=1;const timer=setInterval(()=>{if(document.hidden)return;left--;setRewardSeconds(left);if(left<=0){clearInterval(timer);const opts=engineRef.current?.rewardOptions;if(opts?.length)rewardChooseRef.current(priorityRef.current.find(id=>opts.includes(id))||opts[Math.floor(Math.random()*opts.length)],true);}},1000);return()=>clearInterval(timer);},[started,autoReward,rewardKey,exitOpen,priorityPicker]);useEffect(()=>{setPriorityPicker(null);},[rewardKey]);
@@ -583,6 +583,16 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
   const trialArmor=trialInfo?engineRef.current?.enemies.find(enemy=>enemy.alive&&enemy.trialId===trialId&&enemy.trialArmor>0)?.trialArmor:0;
   const upgradeCap=Math.max(10,...shop.map(item=>item.max));
   const capLabel=translate('강화 상한 Lv.{0}',locale).replace(/\s*[^\s]+\s*\{0\}.*$/,'').trim()||'MAX';
+  const onSkillInspectChange=open=>{
+    const engine=engineRef.current;
+    if(open){
+      if(engine?.running&&!engine.state.paused&&!engine.state.gameOver){skillPausedEngine.current=engine;engine.pause();}
+      return;
+    }
+    const paused=skillPausedEngine.current;
+    skillPausedEngine.current=null;
+    if(paused&&paused===engine&&engine.running&&!engine.state.gameOver&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&!engine.rewardOptions&&!guideReading.current)engine.resume();
+  };
   const upgradeControlsUnavailable=!started||gameOver||guideReading.current||!!(manualPause||fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen);
   return localizeTree(
     <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen ${started ? "tower-active" : ""}`}>
@@ -665,7 +675,7 @@ export default function StarBreaker({ onExit, onDungeonExit, onNextStage, battle
             <div className="sr89-gold"><span>◆ GOLD</span><strong>{goldParts.map(({type,value},index)=>
               hideGoldFraction&&(type==='decimal'||type==='fraction')?null:<span key={index}>{value}</span>
             )}</strong><small>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:1})}/s</small></div>
-          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
+          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} onInspectChange={onSkillInspectChange} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
           {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label="빠른 강화"><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}
