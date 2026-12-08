@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import Enemy,{fitBossOrbit} from '../src/games/star-breaker/entities/Enemy.js';
 import {battleSkillEffects,tickBattleSkills,orbitalLaunchSeconds} from '../src/games/star-breaker/core/battleSkillsV88.js';
+import {convertOrbitalShots,sectorBands} from '../src/games/star-breaker/core/combatModules.js';
+import Projectile from '../src/games/star-breaker/entities/Projectile.js';
 import {labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
 
 globalThis.window??={addEventListener(){},removeEventListener(){}};
@@ -42,53 +44,79 @@ test('gravity field applies only movement slow and expires; bosses receive the l
  assert.equal(a.statusEffects.length,0);assert.equal(b.statusEffects.length,0);
 });
 
-test('orbital support launches random bearings outside the arena across the level-specific launch window',()=>{
- for(const [level,count] of [[0,40],[1,50],[2,60],[3,70],[30,340]]){
-  const e=make({campaign:{labV50:{'skill:orbital':level}}});
-  e.enemies=[enemy(e,150,'boss')];
-  const random=Math.random;let seed=721+level,second;
-  try{Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-   assert.ok(e.activateSkill('orbital'));
-   const later=make({campaign:{labV50:{'skill:orbital':level}}});
-   later.enemies=[enemy(later,150,'boss')];assert.ok(later.activateSkill('orbital'));second=later.skills.pending;
-  }finally{Math.random=random;}
-  const surge=e.skills.pending;
-  assert.equal(surge.pellets.length,count);
-  assert.equal(surge.damage,e.coreCombatStats.damage);
-  for(const p of surge.pellets){
-   const x=e.player.x+p.dx*p.radius,y=e.player.y+p.dy*p.radius;
-   assert.ok(x<0||y<0||x>e.width||y>e.height);
+test('orbital support is spread evenly over five times the old launch window, aiming at the nearest enemy at emission',()=>{
+ const random=Math.random;Math.random=()=>0;
+ try {
+  for(const [level,count] of [[0,40],[1,50],[2,60],[3,70],[30,340]]){
+   const e=make({campaign:{labV50:{'skill:orbital':level}}});
+   const far=enemy(e,160),near=enemy(e,90);near.y+=40;e.enemies=[far,near];
+   assert.ok(e.activateSkill('orbital'));assert.equal(e.skills.pending.count,count);
+   const duration=orbitalLaunchSeconds(count);
+   approx(duration,4.5+.5*level);
+   const interval=duration/count;
+   for(let i=0;i<count;i++){
+    e.state.elapsedTime=i*interval;tickBattleSkills(e);
+    assert.equal(e.weaponManager.projectiles.length,1);
+    const [p]=e.weaponManager.projectiles;
+    assert.ok(p.x>e.width);assert.equal(p.damage,e.coreCombatStats.damage);
+    if(i<1)assert.ok(p.dy>0);else assert.ok(p.dy<0);
+    e.weaponManager.projectiles.length=0;
+    near.y=e.player.y-40;
+    if(i<count-1){e.state.elapsedTime=(i+.8)*interval;tickBattleSkills(e);assert.equal(e.weaponManager.projectiles.length,0);}
+   }
+   assert.equal(e.skills.pending,null);
   }
-  assert.ok(surge.pellets.some(p=>p.dx<0)&&surge.pellets.some(p=>p.dx>0)&&surge.pellets.some(p=>p.dy<0)&&surge.pellets.some(p=>p.dy>0));
-  const unique=new Set(surge.pellets.map(p=>Math.atan2(p.dy,p.dx).toFixed(5)));
-  assert.ok(unique.size>count*.95);
-  assert.notDeepEqual(surge.pellets.map(p=>p.dx),second.pellets.map(p=>p.dx));
-  const duration=orbitalLaunchSeconds(count);
-  approx(duration,.9+.1*level);
-  surge.pellets.forEach((p,i)=>approx(p.delay,i*duration/count));
-  approx(surge.pellets.at(-1).delay+duration/count,duration);
-  const hp=e.player.hp;
-  e.enemies=[];e.state.elapsedTime=duration+1;tickBattleSkills(e);
-  assert.equal(e.skills.pending,null);assert.equal(e.player.hp,hp);
- }
+ }finally{Math.random=random;}
 });
 
-test('orbital support only damages the first real collision per pellet across save and fast-forward',()=>{
- const e=make(),boss=enemy(e,150,'boss'),near=enemy(e,80);
- e.enemies=[near,boss];assert.ok(e.activateSkill('orbital'));
- const pellet=e.skills.pending.pellets[0];e.skills.pending.pellets=[pellet];
- for(const [target,r] of [[boss,.6],[near,.35]]){
-  target.x=e.player.x+pellet.dx*pellet.radius*r;target.y=e.player.y+pellet.dy*pellet.radius*r;target.radius=1;
- }
- e.state.elapsedTime=.04;tickBattleSkills(e);
- assert.ok(pellet.progress>0&&pellet.progress<.1);
+test('orbital support hits the first real interception after resuming, never both enemies',()=>{
+ const e=make(),near=enemy(e,60),blocker=enemy(e,145);
+ for(const enemy of [near,blocker]){enemy.radius=1;enemy.hp=enemy.maxHp=100;}
+ e.enemies=[near,blocker];
+ const random=Math.random;Math.random=()=>0;
+ try{assert.ok(e.activateSkill('orbital'));tickBattleSkills(e);}finally{Math.random=random;}
+ assert.equal(e.weaponManager.projectiles.length,1);
+ assert.equal(e.skills.pending.next,1);
  const restored=make();restored.restore(JSON.parse(JSON.stringify(e.snapshot())));
+ assert.equal(restored.skills.pending.next,1);
  assert.ok(restored.skillStatus[2].remaining>24.9);
- const hits=[];restored.orbitalStrikeDamage=(target,damage)=>hits.push([target.isBoss,damage]);
- restored.state.elapsedTime=.1;tickBattleSkills(restored);assert.deepEqual(hits,[]);
- restored.state.elapsedTime=2;tickBattleSkills(restored);
- assert.deepEqual(hits,[[true,e.coreCombatStats.damage]]);
- restored.state.elapsedTime=3;tickBattleSkills(restored);assert.equal(hits.length,1);
+ for(let i=0;i<14;i++){
+  restored.weaponManager.update(.05,{width:restored.width,height:restored.height,enemies:restored.enemies});
+  convertOrbitalShots(restored);restored.checkProjectileCollisions();
+ }
+ assert.equal(restored.enemies[0].hp,100);
+ assert.equal(restored.enemies[1].hp,100-e.coreCombatStats.damage);
+ assert.equal(restored.weaponManager.projectiles.filter(p=>!p.destroyed).length,0);
+ assert.equal(restored.player.hp,e.player.hp);
+});
+
+test('inbound orbital ammunition inherits multishot only after a real ring entry and not again on re-entry',()=>{
+ const e=make();
+ e.campaign.growth.ringLayouts=['full',null];
+ e.fleet.units=[{slot:0,colorId:'red',stars:1,level:1}];
+ const r=sectorBands(e)[0].outer, y=e.player.y,x=e.player.x;
+ const p=new Projectile({x:x+r+12,y,target:e.player,damage:10,speed:200,lifetime:3});
+ Object.assign(p,{orbitalShot:true,orbitalRings:0,sectorEffects:[]});
+ const list=e.weaponManager.projectiles=[p];
+ convertOrbitalShots(e);assert.equal(list.length,1);
+ p.update(.1);convertOrbitalShots(e);
+ const count=list.length;assert.ok(count>1);assert.equal(p.sectorEffects[0].moduleId,'red');
+ assert.ok(list.every(q=>q.orbitalShot&&q.orbitalRings===1));
+ convertOrbitalShots(e);assert.equal(list.length,count);
+});
+
+test('when the same frame crosses a ring and intercepts an enemy first, no effect is applied to that hit',()=>{
+ const e=make();
+ e.campaign.growth.ringLayouts=['full',null];
+ e.fleet.units=[{slot:0,colorId:'red',stars:1,level:1}];
+ const r=sectorBands(e)[0].outer;
+ const target=enemy(e,r+25);target.radius=1;target.hp=100;
+ e.enemies=[target];
+ const p=new Projectile({x:e.player.x+r+40,y:e.player.y,target:e.player,damage:10,speed:1000,lifetime:3});
+ Object.assign(p,{orbitalShot:true,orbitalRings:0,sectorEffects:[]});
+ e.weaponManager.projectiles=[p];p.update(.05);
+ convertOrbitalShots(e);e.checkProjectileCollisions();
+ assert.equal(e.weaponManager.projectiles.length,1);assert.equal(target.hp,90);
 });
 
 test('skills cannot consume cooldowns with no target, while paused, or inside daily dungeons',()=>{

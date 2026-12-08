@@ -90,13 +90,20 @@ const focusFor={
  attack:{damage:1.65,attackSpeed:1.57,crit:1.28,critDamage:1.17,maxHp:.86,regen:.8,goldRate:.81},
  boss:{damage:1.56,attackSpeed:1.28,crit:1.04,critDamage:1.22,maxHp:.89,regen:.82,goldRate:.79},
 };
+// Manual input has priority both throughout the press and after release.
+// The wall-clock buffer gives the same touch response at every battle speed.
+export const MANUAL_UPGRADE_GRACE_MS=600;
+export const isManualUpgradeActive=(pointer,until,now)=>pointer!=null||now<until;
+
 export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
  const all=shop.filter(i=>!i.capped&&!i.locked&&Number.isFinite(i.cost)&&i.cost>0);
- const selected=focusFor[isMember(AI_PROFILES,profile,'balanced')];
+ const mode=isMember(AI_PROFILES,profile,'balanced');
+ const selected=focusFor[mode], time=Number(signal.time)||0;
+ const level=id=>shop.find(i=>i.id===id)?.level??0;
  const score=i=>{
   let w=selected[i.id]??0;
-  if(i.id==='goldRate'&&(signal.bossCount||signal.time>40))w*=profile==='economy'?.46:.57;
-  if(i.id==='critDamage'&&!shop.some(a=>a.id==='crit'&&a.level>=2))w*=.68;
+  if(i.id==='goldRate'&&(signal.bossCount||time>40))w*=mode==='economy'?.46:.57;
+  if(i.id==='critDamage'&&level('crit')<2)w*=.68;
   if(i.id==='regen'&&signal.hpRatio>.9)w*=.65;
   return w/((1+i.level*.33)*Math.pow(i.cost,.32));
  };
@@ -104,27 +111,60 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
  const offense=ordered(OFFENSE),defense=ordered(DEFENSE);
  const fire=offense.filter(i=>i.id==='damage'||i.id==='attackSpeed');
  const strongest=fire.length?fire:offense;
- const defenseFirst=defense.find(i=>i.id==='maxHp');
+ const find=id=>all.find(i=>i.id===id);
+ const maxHp=find('maxHp'),regen=find('regen');
  const buy=(items,reason,reserve=0)=>{
+  const target=items[0]??null;
   const item=items.find(i=>i.cost<=gold-reserve);
-  return item?{item,reason,reserve}:{item:null,reason:'saving',reserve};
+  return item?{item,target:item,reason,reserve}:{item:null,target,reason:'saving',reserve};
  };
- const opening=shop.filter(i=>i.id==='damage'||i.id==='attackSpeed').reduce((n,i)=>n+i.level,0)<2;
- // Never block emergency purchases with the reserve, or spend an opening
- // attack opportunity on an economy upgrade.
+ const opening=level('damage')+level('attackSpeed')<2;
+ // A new battle needs enough firepower to establish an income before saving.
  if(signal.risk==='survival'){
-  if(defenseFirst&&defenseFirst.cost<=gold)return buy([defenseFirst],'survival');
+  if(maxHp&&maxHp.cost<=gold)return buy([maxHp],'survival');
   const immediate=buy(strongest,'pressure');
-  return immediate.item?immediate:buy(defense,'survival');
+  if(immediate.item)return immediate;
+  const emergency=buy(defense,'survival');
+  return emergency.target?emergency:immediate;
  }
  if(signal.risk==='pressure'){
   const attack=buy([...strongest,...offense],'pressure');
-  return attack.item?attack:buy(defense,'survival');
+  if(attack.item)return attack;
+  const emergency=buy(defense,'survival');
+  return emergency.item||!attack.target?emergency:attack;
  }
  if(opening&&strongest.length)return buy(strongest,'opening');
- if(signal.bossCount&&(profile==='boss'||signal.bossSlow)&&offense.length)return buy(offense,'boss');
- const reserveCandidates=strongest.length?strongest:defense;
- const reserve=signal.normalKills>=3&&reserveCandidates.length?Math.min(...reserveCandidates.map(i=>i.cost)):0;
+
+ // Before a boss, boss style collects gold rather than distributing it.
+ // Once engaged it concentrates on damage with a paired crit path.
+ const bossPriority=[
+  ...(level('damage')<=3&&find('damage')?[find('damage')]:[]),
+  ...(level('crit')<2&&find('crit')?[find('crit')]:[]),
+  ...(level('crit')>=2&&level('critDamage')<2&&find('critDamage')?[find('critDamage')]:[]),
+  ...offense
+ ];
+ if(signal.bossCount&&(mode==='boss'||signal.bossSlow)&&offense.length)
+  return buy(mode==='boss'?bossPriority:offense,'boss');
+ if(mode==='boss'&&time<30&&!signal.bossCount&&bossPriority.length)
+  return {item:null,target:bossPriority[0],reason:'saving',reserve:bossPriority[0].cost};
+
+ // Save the combat upgrade the current situation calls for, not the lowest price.
+ const needsSustain=signal.hpRatio<.72||(mode==='safe'&&signal.hpRatio<.88);
+ const reserveTarget=needsSustain?(maxHp??regen??strongest[0]):(strongest[0]??defense[0]);
+ const reserve=signal.normalKills>=3?(reserveTarget?.cost??0):0;
  const regular=all.sort((a,b)=>score(b)-score(a));
- return buy(regular,profile==='economy'?'economy':'routine',reserve);
+ if(time<30){
+  const economy=find('goldRate');
+  if(mode==='economy'&&!signal.bossCount&&economy&&level('goldRate')<2)
+   return buy([economy],'economy',reserve);
+  if(mode==='safe'){
+   const safety=level('maxHp')<2?maxHp:level('regen')<1?regen:null;
+   if(safety)return buy([safety],'routine',reserve);
+  }
+  if(mode==='attack'&&strongest.length)
+   return buy(strongest,'routine',reserve);
+  if(mode==='balanced'&&level('damage')+level('attackSpeed')>=4&&maxHp&&level('maxHp')<1)
+   return buy([maxHp],'routine',reserve);
+ }
+ return buy(regular,mode==='economy'?'economy':'routine',reserve);
 }

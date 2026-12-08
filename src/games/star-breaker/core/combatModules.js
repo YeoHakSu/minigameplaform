@@ -17,7 +17,7 @@ function fan(e,origin,angle,n,damage,radius,color,meta,visited=[]){for(let i=0;i
 // Three inner ports and three staggered outer ports. Geometry shared by UI and combat.
 export const sectorAngle=slot=>-Math.PI/2+(slot%3)*2*Math.PI/3+(slot>=3?Math.PI/3:0);
 export function sectorForAngle(angle,layer=0){const offset=-Math.PI/2+(layer?Math.PI/3:0),n=Math.floor((angle-offset+Math.PI/3)/(2*Math.PI/3));return layer*3+((n%3)+3)%3;}
-export function sectorBands(e){const extra=Math.max(0,coreSize(Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;return [{inner:56+extra,outer:118+extra,port:87+extra},{inner:132+extra,outer:208+extra,port:170+extra}];}
+export function sectorBands(e){const extra=Math.max(0,coreSize(Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;const factor=e.previewGeometry?1:.9;return [{inner:(56+extra)*factor,outer:(118+extra)*factor,port:(87+extra)*factor},{inner:(132+extra)*factor,outer:(208+extra)*factor,port:(170+extra)*factor}];}
 export function sectorRadius(e,layer=0){return sectorBands(e)[layer].inner;}
 export function sectorSlots(engine,angle,layer){const slot=engine.campaign?.growth?.ringLayouts?layoutSlotAt(engine.campaign.growth.ringLayouts,angle,layer):sectorForAngle(angle,layer);return slot===undefined?[]:[slot];}
 // The smallest configured enemy diameter is 18; two lanes leave no gap.
@@ -63,11 +63,15 @@ function parallel(e,p,count,damage,meta){
  };
  const original={x,y,dx,dy,parallelOffset:oldOffset};
  const existing=oldCount===1?[p]:list.filter(q=>!q.destroyed&&q.parallelFamily===group);
- for(const q of existing)Object.assign(q,at(q,(q.parallelIndex||0)+inset));
+ for(const q of existing){
+  const adjusted=at(q,(q.parallelIndex||0)+inset);
+  if(q.orbitalShot)q.shiftSweptPath?.(adjusted.x-q.x,adjusted.y-q.y);
+  Object.assign(q,adjusted);
+ }
  group.count=total;
  for(let i=0;i<extra;i++){
   const index=i<inset?i:i+oldCount,o=at(original,index);
-  const q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,parallelCount:total,parallelIndex:index,parallelOffset:o.parallelOffset,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);
+  const q=shot(e,o,aim(o,angle),damage,p.radius,p.color,{...meta,parallelCount:total,parallelIndex:index,parallelOffset:o.parallelOffset,sectorPending:p.sectorPending,sectorLayer:p.sectorLayer,orbitalShot:p.orbitalShot,orbitalRings:p.orbitalRings,sectorEffects:[...(p.sectorEffects||[])],lifetime:p.lifetime,homing:p.homing,homingTurnRate:p.homingTurnRate,homingDelay:.08},p.hitTargets||[]);
   if(q){q.dx=dx;q.dy=dy;q.parallelFamily=group;}
  }
 }
@@ -77,6 +81,34 @@ function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FO
 
 }
 export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active){q.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,q,slot);}active=[...active,...list.slice(before)];}}}}
+function entersRadius(s,p,r){
+ const x=s.startX-p.x,y=s.startY-p.y,dx=s.endX-s.startX,dy=s.endY-s.startY;
+ const c=x*x+y*y-r*r,a=dx*dx+dy*dy,b=x*dx+y*dy,d=b*b-a*c;
+ if(c<=0||a<=0||b>=0||d<0)return null;
+ const time=c/(-b+Math.sqrt(d));
+ return time<=1?time:null;
+}
+export function convertOrbitalShots(e){
+ const list=e.weaponManager.projectiles,bands=sectorBands(e);
+ for(const layer of [1,0]){
+  for(const p of [...list]){
+   const s=p.orbitalShot&&!p.destroyed&&!(p.orbitalRings&(1<<layer))&&p.sweptSegment;
+   if(!s)continue;
+   const time=entersRadius(s,e.player,bands[layer].outer);
+   if(time===null)continue;
+   // First contact wins if the enemy intercepts the pellet before the ring.
+   if(e.enemies.some(enemy=>{
+    if(!enemy.alive||enemy.isComet||enemy.recruitShield>0)return false;
+    const hit=p.contactTime(enemy);return hit!==null&&hit<=time;
+   }))continue;
+   p.orbitalRings|=1<<layer;p.sectorLayer=layer+1;
+   const angle=Math.atan2(s.startY+(s.endY-s.startY)*time-e.player.y,s.startX+(s.endX-s.startX)*time-e.player.x);
+   for(const slot of sectorSlots(e,angle,layer)){
+    p.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,p,slot);
+   }
+  }
+ }
+}
 export function moduleHit(e,t,p){
  const effects=p.sectorEffects?.length?p.sectorEffects:[p];
  // The two rings can tag the same hit. Resolve their strongest brake once, so
@@ -115,7 +147,7 @@ function applyModuleHit(e,t,p){
  case 'chainsplit':bounce(.8);break;
  }
 }
-export function tickModules(e,dt){convertSectorShots(e);if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
+export function tickModules(e,dt){convertSectorShots(e);convertOrbitalShots(e);if(!e.crossBursts?.length)return;const ready=e.crossBursts.filter(b=>b.at<=e.state.elapsedTime);e.crossBursts=e.crossBursts.filter(b=>b.at>e.state.elapsedTime);for(const b of ready)fan(e,b.mid,b.angle,b.n,b.damage,5,b.color,{...b.meta,moduleId:null});}
 // Original geometric silhouettes and ability colors, simplified for small screens.
 function glyph(ctx,id,c,x=0,y=0,scale=1){
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';

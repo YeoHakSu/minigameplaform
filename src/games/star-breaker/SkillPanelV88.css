@@ -13,3 +13,10 @@
 .sr91-skill-inspect dt{font-size:13px;overflow-wrap:anywhere}
 .sr91-skill-inspect dd{margin:0;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:750}
 .sr91-skill-inspect .sr91-skill-close{width:100%;min-height:44px;margin-top:8px;border:1px solid #517091;border-radius:7px;background:#243e59;color:#eef6ff;font-weight:750;touch-action:manipulation}
+.sr93-skill-tooltip{position:fixed;z-index:12000;box-sizing:border-box;padding:8px 10px;border:1px solid var(--skill-ink);border-radius:8px;background:#101d31f7;color:#e9f3ff;box-shadow:0 4px 22px #020817a6;pointer-events:none;user-select:none}
+.sr93-skill-tooltip h2{display:flex;align-items:center;gap:5px;margin:0 0 4px;color:var(--skill-ink);font-size:14px}
+.sr93-skill-tooltip h2 svg{width:18px;height:18px}
+.sr93-skill-tooltip dl{display:grid;gap:2px;margin:0;font-size:11px}
+.sr93-skill-tooltip dl div{display:flex;gap:7px;align-items:center;justify-content:space-between}
+.sr93-skill-tooltip dd{margin:0;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.sr93-skill-tooltip p{margin:0 0 5px;font-size:11px;line-height:1.35;color:#bbd0e6}

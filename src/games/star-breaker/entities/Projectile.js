@@ -86,7 +86,7 @@ export default class Projectile {
 
     this.x += this.dx * this.speed * deltaTime;
     this.y += this.dy * this.speed * deltaTime;
-    if (deltaTime > 0 && (this.homing || this.ricochetShot)) {
+    if (deltaTime > 0 && (this.homing || this.ricochetShot || this.orbitalShot)) {
       sweeps.set(this,{startX,startY,endX:this.x,endY:this.y,dt:deltaTime});
     }
   }
@@ -109,6 +109,13 @@ export default class Projectile {
       }
     }
     return forward || nearest;
+  }
+
+  get sweptSegment() { return this.hasSweptPath?sweeps.get(this):null; }
+
+  shiftSweptPath(x,y) {
+    const s=sweeps.get(this);
+    if(s&&x*this.dx+y*this.dy<1e-7) {s.startX+=x;s.startY+=y;s.endX+=x;s.endY+=y;}
   }
 
   get hasSweptPath() {
@@ -140,10 +147,10 @@ export default class Projectile {
     return this.contactTime(target) !== null;
   }
 
-  hit(target) {
+  hit(target,exact=false) {
     if (!this.canHit(target)) return false;
 
-    target.takeDamage(this.damage);
+    target.takeDamage(this.damage,exact?{exact:true}:undefined);
     this.hitTargets.add(target);
 
     if (this.hitTargets.size > this.piercing) {

@@ -22,8 +22,3 @@ export function aiUpgradeCopy(locale,mode){
  const [label,off,on,ai,styles,order,settings,...profiles]=copy[locale]??copy.en;
  return {label,modeLabel:mode==='ai'?ai:label,status:mode==='ai'?'AI':mode==='plan'?on:off,styles,order,settings,profiles,hints:hints[locale]??hints.en};
 }
-export function aiReason(locale,reason){
- const ko={pressure:'적이 공격 구간을 돌파해 화력을 강화했습니다.',survival:'체력이 빠르게 줄어 생존을 강화했습니다.',boss:'보스 처치를 위해 화력을 강화했습니다.'};
- const en={pressure:'Enemies broke through. Firepower increased.',survival:'Health was falling. Defense increased.',boss:'Firepower increased to defeat the boss.'};
- return (locale==='ko'?ko:en)[reason]??'';
-}

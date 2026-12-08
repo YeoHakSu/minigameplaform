@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import {BOSS_INTERVAL} from '../src/games/star-breaker/core/balance.js';
+import Projectile from '../src/games/star-breaker/entities/Projectile.js';
 import {finalThreatLevel,finalThreatWarning} from '../src/games/star-breaker/core/finalThreatV90.js';
 
 globalThis.window??={addEventListener(){},removeEventListener(){}};
@@ -55,9 +56,14 @@ test('orbital contact subtracts exactly the cast attack, leaving HP and shield r
  boss.fleetVulnerable=1;boss.fleetVulnerability=1;
  boss.addStatusEffect({id:'weaken',duration:10,value:.3});
  boss.trialArmor=1;
- e.orbitalStrikeDamage(boss,7);
+ const shoot=()=>{
+  const p=new Projectile({x:boss.x,y:boss.y,target:e.player,damage:7});
+  p.orbitalShot=true;e.weaponManager.projectiles=[p];e.enemies=[boss];
+  e.checkProjectileCollisions();assert.ok(p.destroyed);
+ };
+ shoot();
  assert.equal(boss.trialArmor,0);assert.equal(boss.hp,before);
- e.orbitalStrikeDamage(boss,7);
+ shoot();
  assert.equal(boss.hp,before-7);
  assert.equal(e.damageStats['궤도 지원'],8);
 });

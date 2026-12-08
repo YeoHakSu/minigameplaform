@@ -211,6 +211,44 @@ export const MAX_FOLLOWER_RANK=2;
 // Previous promotions remain stored and retain their original combat effect.
 export const followerRank=stars=>cap(stars,MAX_FOLLOWER_RANK);
 export const ascensionCost=stars=>100*(cap(stars,1000)+1);
+export const AREA_FOLLOWER_UPGRADE_COST=100;
+export function areaFollowerUpgrade(raw,type,area){
+ const row=raw?.areaFollowerUpgrades?.[area]?.[type];
+ const rank=cap(row?.rank,MAX_FOLLOWER_RANK);
+ return {rank,progress:rank>=MAX_FOLLOWER_RANK?0:cap(row?.progress,AREA_FOLLOWER_UPGRADE_COST-1)};
+}
+function normalizedAreaUpgrades(raw){
+ return [0,1].map(area=>Object.fromEntries(FOLLOWERS.flatMap(({id})=>{
+  const value=areaFollowerUpgrade(raw,id,area);
+  return value.rank||value.progress?[[id,value]]:[];
+ })));
+}
+export function areaFollowerMaterialStock(p,type){
+ const assigned=new Set(p.equipped), eligible=[];
+ let reserve=true;
+ for(const u of p.followers){
+  if(u.type!==type)continue;
+  if(u.stars||u.xp||assigned.has(u.id))reserve=false;
+  else eligible.push(u);
+ }
+ eligible.sort((a,b)=>a.id.localeCompare(b.id,'en'));
+ if(reserve)eligible.shift();
+ return eligible;
+}
+export function investAreaFollowerMaterials(raw,type,area,quantity,now=Date.now()){
+ const p=normalizeGrowth(raw,now);
+ if(!FOLLOWER_BY_ID[type]||!Number.isInteger(area)||area<0||area>1||!Number.isInteger(quantity)||quantity<1)return p;
+ const row=areaFollowerUpgrade(p,type,area);
+ if(row.rank>=MAX_FOLLOWER_RANK||quantity>AREA_FOLLOWER_UPGRADE_COST-row.progress)return p;
+ const spare=areaFollowerMaterialStock(p,type);
+ if(spare.length<quantity)return p;
+ const ids=new Set(spare.slice(0,quantity).map(u=>u.id));
+ p.followers=p.followers.filter(u=>!ids.has(u.id));
+ const next=row.progress+quantity,complete=next===AREA_FOLLOWER_UPGRADE_COST;
+ p.areaFollowerUpgrades[area][type]={rank:row.rank+Number(complete),progress:complete?0:next};
+ p.ascensionsDone+=Number(complete);p.ascensionMaterialsUsed+=quantity;
+ return p;
+}
 export const legacyFollowerPower=xp=>(followerLevel(xp)-1)*.008;
 export const xpAt=lv=>Math.max(0,25*(lv-1)*lv),ASCEND_XP=xpAt(100);
 export const XP_TICKETS=Object.freeze({xp1000:1000,xp5000:5000});
@@ -232,7 +270,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
  for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,areaFollowerUpgrades:normalizedAreaUpgrades(p),...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;
@@ -396,7 +434,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  p.coins+=d.bonusCoins;
  return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
 }
-export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=p.followers.find(v=>v.id===id);return u?[{...u,followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
+export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=p.followers.find(v=>v.id===id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
 export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGrowth(raw,now);if(!run?.id)return p;const old=p.ledger[run.id]||{shards:{},xp:{}},next={shards:{...old.shards},xp:{...old.xp},captures:Math.max(0,nat(old.captures))};
 
  for(const m of BASIC){const n=nat(run.shards?.[m.id]),delta=Math.max(0,n-nat(old.shards?.[m.id]));p.shards[m.id]+=delta;next.shards[m.id]=Math.max(n,nat(old.shards?.[m.id]));}

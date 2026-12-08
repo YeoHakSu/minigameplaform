@@ -2,8 +2,8 @@ import {SLOT_LAYOUTS,slotCoverage,slotCopyKey} from './games/star-breaker/core/s
 
 const SORTED_LAYOUTS=[...SLOT_LAYOUTS].sort((a,b)=>slotCoverage(b)-slotCoverage(a));
 export const SLOT_COPY_PAGE_SIZE=120;
-export function slotInventoryPage(stock,page=0) {
- const counts=SORTED_LAYOUTS.map(({id})=>Math.max(0,Math.floor(Number(stock?.[id])||0)));
+export function slotInventoryPage(stock,page=0,grade=null) {
+ const counts=SORTED_LAYOUTS.map(item=>grade!==null&&slotCoverage(item)!==grade?0:Math.max(0,Math.floor(Number(stock?.[item.id])||0)));
  const total=counts.reduce((n,count)=>n+count,0);
  const pages=Math.max(1,Math.ceil(total/SLOT_COPY_PAGE_SIZE));
  const index=Math.min(Math.max(0,Math.floor(Number(page)||0)),pages-1);

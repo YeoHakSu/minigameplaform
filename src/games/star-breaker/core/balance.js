@@ -54,12 +54,13 @@ export function campaignStageDifficulty(stage){
 }
 export const isHardCampaignStage=stage=>campaignStageDifficulty(stage)!=='normal';
 export function campaignPressure(rawStage=1){
- return campaignReferencePressure(Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1))));
+ const stage=Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1)));
+ return campaignReferencePressure(stage,true);
 }
-export function campaignReferencePressure(stage){
+export function campaignReferencePressure(stage,capDensity=false){
  const early=Math.min(99,stage-1)/99,late=Math.max(0,stage-100)/400;
  const difficulty=campaignStageDifficulty(stage),hard=difficulty!=='normal';
- const density=1+.70*early**1.35+1.15*late**.85;
+ const density=1+.70*early**1.35+(capDensity?0:1.15*late**.85);
  return {
   hard,
   density:density*(difficulty==='very-hard'?1.5:difficulty==='hard'?1.25:1),

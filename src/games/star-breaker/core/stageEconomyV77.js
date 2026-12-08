@@ -24,6 +24,12 @@ const profiles=Array.from({length:1001},(_,stage)=>{
  return Object.freeze({level,rate,target,normalBudget:Math.round(target*(stage===1?.8:stage<50?.60:.35)),normalPoints:Math.min(90,14+Math.floor(stage/7))});
 });
 export const stageGoldProfile = stage=>profiles[validStage(stage)];
+export const CAMPAIGN_BOSS_DAMAGE_MULTIPLIERS=Object.freeze({red:1,orange:1.10,yellow:1.20,green:1.25,blue:1.30,indigo:1.40,purple:1.50});
+export function campaignBossContactDamage(stage,color='red'){
+ const s=validStage(stage);
+ const red=s<=100?10+10*(s-1)/99:10+s/10;
+ return red*(CAMPAIGN_BOSS_DAMAGE_MULTIPLIERS[color]??1);
+}
 export function campaignContactDamage(stage){
  return campaignReferenceContactDamage(validStage(stage));
 }

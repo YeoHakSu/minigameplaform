@@ -113,3 +113,9 @@
   grid-template-rows:auto minmax(min-content,1fr);
  }
 }
+.sr93-grade-filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.sr93-grade-filters>button{min-height:36px;padding:4px 7px;border:1px solid #55718d;border-radius:6px;background:#172b43;color:#e4f3ff;font-size:11px}
+.sr93-grade-filters>button[aria-pressed=true]{background:#285973;border-color:#90d5ec;color:#fff;font-weight:700}
+.sr93-slot-empty{color:#b5c6db;text-align:center}
+.sr85-slot-copy>small{color:var(--layout-ink);font-size:10px;font-weight:750}
+.sr85-slot-copy:has(>small){display:grid;place-items:center;aspect-ratio:auto}

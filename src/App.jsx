@@ -1,5 +1,5 @@
 import {useEquipmentDrawV78} from './useEquipmentDrawV78.js';
-import {BETA_PROFILE_KEY,BETA_TOOLS_ENABLED,patchBetaWallet,betaWallet,resetBetaDungeonAttempts} from './games/star-breaker/core/betaToolsV76.js';
+import {BETA_TOOLS_ENABLED,patchBetaWallet,betaWallet,resetBetaDungeonAttempts} from './games/star-breaker/core/betaToolsV76.js';
 import {useMenuMusicV74} from './useMenuMusicV74.js';
 import { Browser } from '@capacitor/browser';
 import {finishAndroidGoogleSignIn,startGoogleSignIn} from './googleAuthV75.js';
@@ -54,32 +54,34 @@ export default function App() {
   const normalSaved=null;
   const [regularProfile,setRegularProfile]=useState(()=>withStartingShards(localRead('star-rush-guest-profile')));
   const [betaProfile,setBetaProfile]=useState(null),[menuResetVersion,setMenuResetVersion]=useState(0);
+  const [settingsInitialPage,setSettingsInitialPage]=useState('main');
   const betaRef=useRef(null), regularRef=useRef(regularProfile);
   const profile=betaProfile??regularProfile;
   const profileRef=useRef(profile),savedRef=useRef(saved),userRef=useRef(undefined),queue=useRef(Promise.resolve()),revision=useRef(0);
   const setRegular=(next)=>{regularRef.current=next;setRegularProfile(next);if(!betaRef.current)profileRef.current=next;};
-  const betaKey=()=>BETA_PROFILE_KEY+(userRef.current?':'+userRef.current:'');
-  const saveBeta=next=>{betaRef.current=next;profileRef.current=next;setBetaProfile(next);localWrite(betaKey(),next);};
-  const enterBeta=(transform=x=>x)=>{
-    if(!BETA_TOOLS_ENABLED||!authReady||betaRef.current)return;
-    const source=localRead(betaKey())??structuredClone(regularRef.current);
-    const campaign=normalizeCampaign(source.campaign);
-    const {researchPoints:retiredPoints,...betaWalletSave}=campaign.betaV76||{};
-    saveBeta({...source,campaign:transform({...campaign,betaV76:{crystals:0,startingGold:0,...betaWalletSave}})});
+  // The first cheat forks current progress in memory. Never read or edit old
+  // beta saves, and never allow a modified balance into cloud or ranking data.
+  const saveBeta=next=>{betaRef.current=next;profileRef.current=next;setBetaProfile(next);};
+  const changeTestCampaign=update=>{
+    if(!BETA_TOOLS_ENABLED||!authReady)return;
+    const current=betaRef.current;
+    if(current){saveBeta({...current,campaign:update(current.campaign)});return;}
+    const source=structuredClone(regularRef.current),campaign=normalizeCampaign(source.campaign);
+    const wallet=betaWallet(campaign);
+    const start={...campaign,betaV76:{crystals:wallet.crystals,startingGold:wallet.startingGold}};
+    saveBeta({...source,campaign:update(start)});
   };
   const confirmBetaResearch=(title,message,label,update)=>{
-    const key=betaKey();if(!betaRef.current)return;
-    askGameConfirm(title,message,()=>{
-      const current=betaRef.current;
-      if(current&&key===betaKey())saveBeta({...current,campaign:update(current.campaign)});
-    },label);
+    if(!authReady)return;
+    const expectedUser=userRef.current;
+    askGameConfirm(title,message,()=>{if(expectedUser===userRef.current)changeTestCampaign(update);},label);
   };
   const leaveBeta=()=>{betaRef.current=null;profileRef.current=regularRef.current;setBetaProfile(null);setReturnToDungeons(false);};
   const persist=(id,snapshot,stats)=>{if(!id||stats.campaign?.betaV76)return Promise.resolve();const localOk=localWrite('star-rush-account-'+id,{snapshot,profile:stats,updatedAt:Date.now()});const payload={user_id:id,snapshot,profile:stats,updated_at:new Date().toISOString()};queue.current=queue.current.catch(()=>{}).then(async()=>{if(userRef.current!==id)return;const {error}=await cloud.from('star_rush_saves').upsert(payload,{onConflict:'user_id'});if(error){const failure=new Error(error.message);failure.localSaved=localOk;throw failure;}});return queue.current;};
   useEffect(()=>{if(!cloud)return;let mounted=true;const load=async s=>{if(!mounted)return;const id=s?.user?.id||null;if(userRef.current===id){setSession(s);return;}const token=++revision.current;if(betaRef.current)leaveBeta();userRef.current=id;setSession(s);setAuthReady(false);setSaveStatus('');if(!id){const guest=syncAccountAchievements(withStartingShards(localRead('star-rush-guest-profile')));setRegular(guest);savedRef.current=localRead('star-rush-guest-save')||null;setSaved(savedRef.current);setAuthReady(true);return;}let record=localRead('star-rush-account-'+id);try{const {data,error}=await cloud.from('star_rush_saves').select('snapshot,profile,updated_at').eq('user_id',id).maybeSingle();if(error)throw error;if(data&&(!record||Date.parse(data.updated_at)>=record.updatedAt))record={snapshot:data.snapshot,profile:data.profile,updatedAt:Date.parse(data.updated_at)};}catch{if(mounted&&revision.current===token)setSaveStatus('클라우드 연결 불가 · 이 기기의 저장 기록을 사용합니다.');}if(!mounted||revision.current!==token)return;const stats=syncAccountAchievements(withStartingShards(record?.profile));setRegular(stats);const snapshot=record?.snapshot?.version===20?record.snapshot:null;savedRef.current=snapshot;setSaved(snapshot);setAuthReady(true);};
     const {data:{subscription}}=cloud.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>load(s),0);});cloud.auth.getSession().then(({data,error})=>{if(error)throw error;return load(data.session);}).catch(()=>{if(mounted&&userRef.current===undefined){setAuthReady(true);setSaveStatus("로그인 연결 불가 · 게스트 플레이 가능");}});return()=>{mounted=false;subscription.unsubscribe();};},[]);
   const openLogin=()=>{setSettingsOpen(false);setAuthMode('login');setAuthMessage('');setLoginOpen(true);};
-  const closeLogin=()=>{setLoginOpen(false);setSettingsOpen(true);};
+  const closeLogin=()=>{setLoginOpen(false);setSettingsInitialPage('account');setSettingsOpen(true);};
   const submitAuth=async e=>{e.preventDefault();if(!cloud||authBusy)return;setAuthBusy(true);setAuthMessage('');try{const response=authMode==='signup'?await cloud.auth.signUp({email,password}):await cloud.auth.signInWithPassword({email,password});if(response.error)throw response.error;if(response.data.session){closeLogin();setPassword('');}else setAuthMessage('가입 확인 메일을 확인한 후 로그인해 주세요.');}catch(err){setAuthMessage(err.message||'로그인에 실패했습니다.');}finally{setAuthBusy(false);}};
   const submitGoogle=async()=>{
     if(!cloud||authBusy)return;
@@ -98,7 +100,7 @@ export default function App() {
       try{
         const ok=await finishAndroidGoogleSignIn({client:cloud,value,storage:localStorage});
         if(!mounted||ok===null)return;
-        if(ok){setLoginOpen(false);setSettingsOpen(true);setPassword('');setAuthMessage('');}
+        if(ok){closeLogin();setPassword('');setAuthMessage('');}
         else{setLoginOpen(true);setAuthMessage('구글 로그인이 완료되지 않았습니다. 다시 시도해 주세요.');}
       }catch{if(mounted){setLoginOpen(true);setAuthMessage('구글 로그인이 완료되지 않았습니다. 다시 시도해 주세요.');}}
     };
@@ -121,9 +123,9 @@ export default function App() {
   const confirmFullGameReset=()=>{
     if(!authReady)return;
     const expectedUser=userRef.current,isBeta=Boolean(betaRef.current);
-    const scope=isBeta?'이 기기의 베타 저장에 있는 진행도, 장비, 부하, 재화가 초기화됩니다. 일반 저장은 유지됩니다.':
-      expectedUser?'현재 계정의 진행도, 장비, 부하, 재화와 전투 저장 기록을 초기화합니다. 베타 저장은 유지됩니다.':
-      '이 기기의 게스트 진행도, 장비, 부하, 재화와 전투 저장 기록을 초기화합니다. 베타 저장은 유지됩니다.';
+    const scope=isBeta?'현재 테스트 중인 진행도, 장비, 부하, 재화만 초기화됩니다. 기존 플레이 기록은 유지됩니다.':
+      expectedUser?'현재 계정의 진행도, 장비, 부하, 재화와 전투 저장 기록을 초기화합니다.':
+      '이 기기의 게스트 진행도, 장비, 부하, 재화와 전투 저장 기록을 초기화합니다.';
     setSettingsOpen(false);
     askGameConfirm('게임 초기화',scope+' 이 작업은 되돌릴 수 없습니다.',()=>{
       if(expectedUser!==userRef.current||isBeta!==Boolean(betaRef.current))return;
@@ -131,8 +133,7 @@ export default function App() {
       if(!isBeta){void resetFromStart();return;}
       const blank=blankGameProfile();
       const next={...blank,campaign:{...blank.campaign,betaV76:{crystals:0,startingGold:0}}};
-      if(!localWrite(betaKey(),next)){setSaveStatus('베타 초기화 실패 · 다시 시도해 주세요.');setSettingsOpen(true);return;}
-      betaRef.current=next;profileRef.current=next;setBetaProfile(next);setReturnToDungeons(false);setMenuResetVersion(v=>v+1);
+      saveBeta(next);setReturnToDungeons(false);setMenuResetVersion(v=>v+1);
     },'초기화');
   };
   const labDeadline=profile.campaign?.labV50?.active?.endsAt;
@@ -213,18 +214,24 @@ export default function App() {
   return <LocaleContext.Provider value={locale}>{localizeTree(
     <div className="app sr33-home">
       <main className="main sr32-home-main">
-        <CampaignV30Panel key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>{const live=betaRef.current;if(live)saveBeta({...live,campaign:resetBetaDungeonAttempts(live.campaign)});else enterBeta(resetBetaDungeonAttempts);}:undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>setSettingsOpen(true)} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>changeTestCampaign(resetBetaDungeonAttempts):undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>{setSettingsInitialPage('main');setSettingsOpen(true);}} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!dungeonAllowed(profileRef.current.campaign?.growth,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         
       </main>
 
       {appExitOpen&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm"><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&!loginOpen&&<SettingsPanel locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)} beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,enter:()=>enterBeta(),leave:leaveBeta,maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),resetResearch:()=>confirmBetaResearch('모든 연구 초기화','베타 저장의 모든 연구가 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),apply:values=>{const current=betaRef.current;if(current)saveBeta({...current,campaign:patchBetaWallet(current.campaign,values)});}}:null} home={{signedIn:Boolean(session),authReady,saveStatus:betaProfile?(saveStatus.startsWith('베타 초기화 실패')?saveStatus:'베타 저장 사용 중 · 이 기기에만 저장됩니다.'):saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V92 · 무료 플레이'}} resetDisabled={!authReady} onReset={confirmFullGameReset} resetScope={betaProfile?"베타 저장만 초기화합니다. 일반 저장은 유지됩니다.":"현재 일반 저장만 초기화합니다. 베타 저장은 유지됩니다."}/>}
+      {settingsOpen&&!loginOpen&&<SettingsPanel initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}
+        beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,
+          maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),
+          resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),
+          apply:values=>changeTestCampaign(campaign=>patchBetaWallet(campaign,values))}:null}
+        home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V93 · 무료 플레이'}}
+        resetDisabled={!authReady} onReset={confirmFullGameReset} resetScope={betaProfile?"현재 테스트 중인 진행도만 초기화합니다.":"현재 저장된 게임 기록을 모두 초기화합니다."}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements profile={profile} ids={profile.achievements||[]} claimed={profile.achievementClaimed||[]} onClaim={claimAchievement} onClose={()=>setShowAchievements(false)}/>}
       {showGuide&&<GameGuide onClose={()=>setShowGuide(false)} growth={profile.campaign?.growth} locale={locale}/>}
       {tutorialChoice&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>튜토리얼</h2><p>첫 전투에서 본체를 직접 강화해 보세요.</p><button onClick={()=>{localWrite('star-rush-tutorial-choice','yes');setGuided(true);setTutorialChoice(false);launch();}}>튜토리얼 시작</button><button onClick={()=>{localWrite('star-rush-tutorial-choice','skip');setGuided(false);setTutorialChoice(false);launch();}}>건너뛰기</button></div></div>}{newConfirm&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true"><h2>새 게임을 시작하시겠습니까?</h2><p>기존 저장 기록이 삭제됩니다.</p><button onClick={()=>{setNewConfirm(false);clearGame();beginNew();}}>새로하기</button><button onClick={()=>setNewConfirm(false)}>취소</button></div></div>}
-      {loginOpen&&<div className="v20-overlay"><div className="v20-modal" role="dialog" aria-modal="true" aria-label={authMode==='signup'?'회원가입':'로그인'}><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>계정에 게임 진행 상황을 저장하고 이어할 수 있습니다. 게스트 기록은 이 기기에 별도로 남습니다.</p>{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<><button type="button" className="sr75-google-signin" disabled={authBusy} onClick={submitGoogle}>Google로 로그인</button><form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form></>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={closeLogin}>닫기</button></div></div>}
+      {loginOpen&&<div className="v20-overlay"><div className="v20-modal sr93-settings-shell" role="dialog" aria-modal="true" aria-label={authMode==='signup'?'회원가입':'로그인'}><h2>{authMode==='signup'?'회원가입':'로그인'}</h2><p>계정에 게임 진행 상황을 저장하고 이어할 수 있습니다. 게스트 기록은 이 기기에 별도로 남습니다.</p>{saveStatus&&<p role="status">{saveStatus}</p>}{!cloud?<p>현재 로그인 서비스 설정이 완료되지 않았습니다.</p>:<><button type="button" className="sr75-google-signin" disabled={authBusy} onClick={submitGoogle}>Google로 로그인</button><form className="v20-auth" onSubmit={submitAuth}><input type="email" required placeholder="이메일" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength={6} placeholder="비밀번호" autoComplete={authMode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={authBusy}>{authBusy?'처리 중…':authMode==='signup'?'가입하기':'로그인'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>{authMode==='signup'?'로그인으로':'회원가입'}</button></form></>}{authMessage&&<p role="status">{authMessage}</p>}<button onClick={closeLogin}>닫기</button></div></div>}
     </div>,locale
   )}</LocaleContext.Provider>;
 }

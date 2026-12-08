@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
-import {AI_SETTINGS_KEY,nextUpgradeMode,readUpgradeSettings,writeUpgradeSettings,decideAiUpgrade,freshAiUpgradeObservation,observeAiUpgradeBattle} from '../src/games/star-breaker/core/autoUpgradeV92.js';
+import {AI_SETTINGS_KEY,AI_PROFILES,isManualUpgradeActive,MANUAL_UPGRADE_GRACE_MS,nextUpgradeMode,readUpgradeSettings,writeUpgradeSettings,decideAiUpgrade,freshAiUpgradeObservation,observeAiUpgradeBattle} from '../src/games/star-breaker/core/autoUpgradeV92.js';
 import {AUTO_UPGRADE_PREFERENCE_KEY} from '../src/games/star-breaker/core/autoUpgradePreferenceV69.js';
 const plain=(id,level,cost)=>({id,level,cost});
 const shop=[plain('damage',2,9),plain('attackSpeed',1,10),plain('maxHp',0,8),plain('regen',0,11),plain('goldRate',0,5)];
@@ -24,8 +24,11 @@ test('opening buys firepower without hoarding; a gold profile reserves one comba
  const opening=[plain('damage',0,3),plain('attackSpeed',0,4),plain('goldRate',0,1)];
  assert.equal(choice(3,'economy',{...calm,normalKills:0},opening).item.id,'damage');
  assert.equal(choice(13,'economy',calm).item,null);
- assert.equal(choice(14,'economy',calm).item.id,'goldRate');
- assert.equal(choice(14,'economy',calm).reserve,9);
+ assert.equal(choice(14,'economy',calm).item,null);
+ assert.equal(choice(14,'economy',calm).target.id,'goldRate');
+ assert.equal(choice(15,'economy',calm).item.id,'goldRate');
+ // Attack speed is currently the stronger upgrade although damage costs less.
+ assert.equal(choice(15,'economy',calm).reserve,10);
 });
 test('every profile releases the reserve before a first hit under pressure; falling low HP favors immediate max HP',()=>{
  for(const profile of ['balanced','safe','economy','attack','boss']){
@@ -61,4 +64,33 @@ test('uses the real battle shop, pays the same cost and cannot exceed the cap',(
  assert.equal(engine.shopLevels[d.item.id],1);
  const capped=engine.getShop().map(i=>({...i,capped:true}));
  assert.equal(choice(9999,'boss',{...calm,risk:'pressure'},capped).item,null);
+});
+
+test('all five profiles produce distinct buying orders within 30 seconds at the same resource income',()=>{
+ globalThis.window??={addEventListener(){},removeEventListener(){}};
+ const runs=new Map(AI_PROFILES.map(profile=>{
+  const engine=new GameEngine({width:400,height:640,getContext:()=>({})},{campaignStage:1});
+  engine.running=true;engine.state.start();engine.gold=0;
+  const purchased=[];
+  for(let time=0;time<30;time++){
+   if(time%3===0)engine.gold+=6;
+   const signal={normalKills:Math.floor(time/3),risk:'quiet',hpRatio:.98,time,bossCount:time>=20?1:0};
+   const {item,target}=choice(engine.gold,profile,signal,engine.getShop());
+   if(item){assert.equal(target,item);assert.equal(engine.buyUpgrade(item.id),true);purchased.push({id:item.id,time});}
+  }
+  return [profile,purchased];
+ }));
+ assert.equal(new Set([...runs.values()].map(r=>r.map(x=>x.id).join(','))).size,5);
+ assert.equal(runs.get('economy')[2].id,'goldRate');
+ assert.deepEqual(runs.get('safe').slice(2,5).map(x=>x.id),['maxHp','maxHp','regen']);
+ assert.ok(runs.get('attack').every(x=>['damage','attackSpeed'].includes(x.id)));
+ assert.ok(runs.get('boss')[2].time>=20);
+});
+
+test('manual pointer suppresses AI spending through a full hold and a short grace period',()=>{
+ assert.equal(isManualUpgradeActive(2,10,1e6),true);
+ assert.equal(isManualUpgradeActive(0,10,1e6),true);
+ const from=1200;
+ assert.equal(isManualUpgradeActive(null,from+MANUAL_UPGRADE_GRACE_MS,from+599),true);
+ assert.equal(isManualUpgradeActive(null,from+MANUAL_UPGRADE_GRACE_MS,from+600),false);
 });

@@ -1,5 +1,6 @@
 import React,{useEffect,useId,useReducer,useRef,useState} from 'react';
 import {LANGUAGES} from '../../i18n.jsx';
+import {createPortal} from 'react-dom';
 import useAndroidBack from '../../useAndroidBack.js';
 import {orbitalLaunchSeconds} from './core/battleSkillsV88.js';
 import './SkillPanelV88.css';
@@ -17,6 +18,7 @@ export const skillCopyV88={
   slow:['감속 지속시간','Slow duration','減速時間','减速持续时间','Duración de ralentización','Durée du ralentissement','Verlangsamungsdauer','Duração da lentidão'],
   normalSlow:['일반 적 이동속도 감소','Normal enemy movement slow','通常敵の移動速度低下','普通敌人移动减速','Ralentización de enemigos normales','Ralentissement des ennemis','Tempoverlust normaler Gegner','Lentidão de inimigos comuns'],
   bossSlow:['보스 이동속도 감소','Boss movement slow','ボスの移動速度低下','首领移动减速','Ralentización de jefes','Ralentissement des boss','Tempoverlust von Bossen','Lentidão de chefes'],
+  orbitalHelp:['가까운 적을 향해 일정 간격으로 발사합니다. 지나간 부하 영역의 특성이 적용됩니다.','Fires at regular intervals toward the nearest enemy and gains follower effects from crossed zones.','近い敵に一定間隔で発射し、通過したスロットの効果を得ます。','按固定间隔朝最近的敌人发射，并获得经过区域的随从效果。','Dispara a intervalos regulares al enemigo más cercano y adquiere los efectos de las zonas atravesadas.','Tire à intervalles réguliers vers l’ennemi le plus proche et bénéficie des effets des zones traversées.','Feuert regelmäßig auf den nächsten Gegner und übernimmt die Effekte durchquerter Zonen.','Dispara em intervalos regulares contra o inimigo mais próximo e recebe efeitos das áreas atravessadas.'],
   count:['발사체 수','Projectile count','弾数','弹数','Número de proyectiles','Nombre de projectiles','Geschossanzahl','Número de projéteis'],
   spread:['발사 지속시간','Barrage duration','発射時間','发射持续时间','Duración de la ráfaga','Durée du barrage','Salvendauer','Duração da rajada'],
   damage:['탄당 피해','Damage per shot','1発のダメージ','单发伤害','Daño por disparo','Dégâts par tir','Schaden pro Schuss','Dano por disparo'],
@@ -32,55 +34,61 @@ function SkillGlyph({id}){
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art[id]}</svg>;
 }
-export default function SkillPanelV88({engine,locale='ko',disabled=false,onInspectChange}){
+export default function SkillPanelV88({engine,locale='ko',disabled=false}){
   const [,redraw]=useReducer(n=>n+1,0);
   const [opened,setOpened]=useState(null),titleId=useId();
-  const press=useRef(null),suppress=useRef(null),dialog=useRef(null),focusReturn=useRef(null);
-  const blocked=useRef(false);
-  blocked.current=disabled||Boolean(opened);
+  const press=useRef(null),suppress=useRef(null),tooltip=useRef(null);
+  const available=useRef(false);
+  available.current=Boolean(!disabled&&engine&&!engine.state.gameOver);
   const clearPress=()=>{if(press.current)clearTimeout(press.current.timer);press.current=null;};
-  const inspect=(skill,button)=>{
-    if(blocked.current)return;
-    focusReturn.current=button;
-    setOpened(skill.id);onInspectChange?.(true);
+  const inspect=(skill,button,kind)=>{
+    if(!available.current)return;
+    const rect=button.getBoundingClientRect();
+    const width=Math.min(232,window.innerWidth-16);
+    const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+rect.width/2-width/2));
+    setOpened({id:skill.id,kind,width,left,bottom:window.innerHeight-rect.top+7});
   };
-  const dismiss=()=>{
-    if(!opened)return;
-    setOpened(null);onInspectChange?.(false);
-    requestAnimationFrame(()=>focusReturn.current?.focus?.({preventScroll:true}));
-  };
+  const dismiss=()=>{clearPress();setOpened(null);};
   useAndroidBack(130,()=>{if(!opened)return false;dismiss();return true;});
   useEffect(()=>()=>{if(press.current)clearTimeout(press.current.timer);},[]);
+  useEffect(()=>{if(disabled||engine?.state.gameOver)dismiss();},[disabled,engine?.state.gameOver]);
   useEffect(()=>{
     if(!opened)return;
-    const modal=dialog.current;
-    if(modal?.showModal){try{modal.showModal();}catch{modal.setAttribute('open','');}}
-    else modal?.setAttribute('open','');
-    return ()=>{if(modal?.open)modal.close?.();};
+    const tip=tooltip.current;
+    const hide=()=>dismiss();
+    const hideOnBackground=()=>{if(document.hidden)hide();};
+    tip?.addEventListener('dismiss-skill-tip',hide);
+    window.addEventListener('resize',hide);
+    window.addEventListener('blur',hide);
+    document.addEventListener('visibilitychange',hideOnBackground);
+    return ()=>{tip?.removeEventListener('dismiss-skill-tip',hide);window.removeEventListener('resize',hide);window.removeEventListener('blur',hide);document.removeEventListener('visibilitychange',hideOnBackground);};
   },[opened]);
   const pointerDown=(event,skill)=>{
-    if(disabled||opened||event.button!==0||!event.isPrimary)return;
-    clearPress();
-    suppress.current=null;
+    if(disabled||event.button!==0||!event.isPrimary)return;
+    clearPress();setOpened(null);suppress.current=null;
     const button=event.currentTarget,pointer=event.pointerId;
     const data={pointer,id:skill.id,x:event.clientX,y:event.clientY};
     button.setPointerCapture?.(pointer);
     data.timer=setTimeout(()=>{
-      if(press.current!==data)return;
-      press.current=null;suppress.current=skill.id;
-      inspect(skill,button);
+      if(press.current!==data||!available.current)return;
+      data.held=true;suppress.current=skill.id;
+      inspect(skill,button,'pointer');
     },480);
     press.current=data;
   };
   const pointerMove=event=>{
     const start=press.current;
-    if(start?.pointer!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)<=12)return;
-    suppress.current=start.id;
-    clearPress();
+    if(start?.pointer!==event.pointerId||start.held||Math.hypot(event.clientX-start.x,event.clientY-start.y)<=12)return;
+    suppress.current=start.id;clearPress();
   };
-  const pointerEnd=event=>{if(press.current?.pointer===event.pointerId)clearPress();};
+  const pointerEnd=event=>{
+    const start=press.current;
+    if(start?.pointer!==event.pointerId)return;
+    if(start.held||event.type==='pointercancel')suppress.current=start.id;
+    dismiss();
+  };
   if(!engine||engine.campaignTrial||engine.state.gameOver)return null;
-  const selected=engine.skillStatus.find(skill=>skill.id===opened);
+  const selected=engine.skillStatus.find(skill=>skill.id===opened?.id);
   const nameFor=key=>getSkillCopy(key,locale);
   const num=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
   const sec=n=>n.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
@@ -98,12 +106,13 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,onInspe
       const time=Math.ceil(skill.remaining);
       const seconds=time.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow'});
       return <button type="button" key={skill.id} data-skill={skill.id} data-ready={skill.ready} disabled={disabled}
-        title={name+' · '+nameFor('inspect')} aria-haspopup="dialog" aria-keyshortcuts="Shift+Enter"
+        title={name+' · '+nameFor('inspect')} aria-keyshortcuts="Shift+Enter" aria-describedby={selected?.id===skill.id?titleId:undefined}
         aria-label={name+' · '+(time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
         onPointerDown={event=>pointerDown(event,skill)} onPointerMove={pointerMove}
         onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
-        onContextMenu={event=>{event.preventDefault();clearPress();suppress.current=skill.id;inspect(skill,event.currentTarget);}}
-        onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill,event.currentTarget);}}}
+        onContextMenu={event=>event.preventDefault()}
+        onBlur={()=>{if(opened?.kind==='keyboard')dismiss();}}
+        onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill,event.currentTarget,'keyboard');}else if(event.key==='Escape'&&opened){event.stopPropagation();dismiss();}}}
         onClick={event=>{
           const click=suppress.current;
           if(event.detail!==0&&click===skill.id){suppress.current=null;event.preventDefault();return;}
@@ -112,14 +121,11 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,onInspe
         <SkillGlyph id={skill.id}/>{time>0&&<small aria-hidden="true">{time}</small>}
       </button>;
     })}
-    {selected&&<dialog data-skill-inspect className="sr91-skill-inspect" aria-labelledby={titleId} ref={dialog}
-      style={{'--skill-ink':selected.ink}} onCancel={event=>{event.preventDefault();dismiss();}}
-      onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();dismiss();}}}>
-      <div className="sr91-skill-inspect-inner">
-        <h2 id={titleId}><SkillGlyph id={selected.id}/>{nameFor(selected.id)}</h2>
+    {selected&&createPortal(<div id={titleId} data-skill-inspect className="sr93-skill-tooltip" role="tooltip" ref={tooltip}
+      style={{'--skill-ink':selected.ink,left:opened.left,width:opened.width,bottom:opened.bottom}}>
+        <h2><SkillGlyph id={selected.id}/>{nameFor(selected.id)}</h2>
+        {selected.id==='orbital'&&<p>{nameFor('orbitalHelp')}</p>}
         <dl>{detailRows.map(([label,value])=><div key={label}><dt>{nameFor(label)}</dt><dd>{value}</dd></div>)}</dl>
-        <button type="button" className="sr91-skill-close" onClick={dismiss}>{nameFor('close')}</button>
-      </div>
-    </dialog>}
+    </div>,document.body)}
   </div>;
 }

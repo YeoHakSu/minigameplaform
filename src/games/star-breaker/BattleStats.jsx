@@ -19,14 +19,14 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
      {row('생존 시간',Math.floor(time/60)+':'+String(time%60).padStart(2,'0'))}
      {row('현재 스테이지',trial?num(s.chapter,0):chapterStageLabel(s.chapter))}
      {row('적 처치',num(s.kills,0))}
-     {row('일반 보스 처치',num(s.bossKills,0))}
+     {row('보스 처치',num(s.bossKills,0))}
     </dl>
    </section>
    <section>
     <h3>실제 적용 능력치 · 본체</h3>
     <dl>
      {row('체력',num(s.hp)+' / '+num(s.maxHp))}
-     {row('공격력 (비치명타)',num(s.damage))}
+     {row('공격력',num(s.damage))}
      {row('공격속도',num(s.attackSpeed)+' 회/초')}
      {row('치명타 피해',num(s.critDamage*100)+'%')}
      {row('치명타 확률',num(s.crit*100)+'%')}

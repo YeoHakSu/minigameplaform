@@ -90,6 +90,9 @@ const battleCatalog = `
 ▶ 게임 계속하기|▶ Resume game|▶ ゲームを続ける|▶ 继续游戏|▶ Reanudar partida|▶ Reprendre la partie|▶ Spiel fortsetzen|▶ Continuar jogo
 ⚙ 설정|⚙ Settings|⚙ 設定|⚙ 设置|⚙ Ajustes|⚙ Paramètres|⚙ Einstellungen|⚙ Configurações
 게임 종료|Quit game|ゲームを終了|退出游戏|Salir del juego|Quitter la partie|Spiel beenden|Sair do jogo
+메인 메뉴 가기|Go to main menu|メインメニューへ|前往主菜单|Ir al menú principal|Aller au menu principal|Zum Hauptmenü|Ir ao menu principal
+메인 메뉴로 이동하시겠습니까?|Go to the main menu?|メインメニューに戻りますか？|返回主菜单吗？|¿Ir al menú principal?|Aller au menu principal ?|Zum Hauptmenü zurückkehren?|Voltar ao menu principal?
+던전을 나가시겠습니까?|Leave the dungeon?|ダンジョンを出ますか？|离开地牢吗？|¿Salir de la mazmorra?|Quitter le donjon ?|Dungeon verlassen?|Sair da masmorra?
 던전 도전을 종료합니다. 보상 횟수는 유지됩니다.|Leave this dungeon attempt. Your reward attempts are kept.|ダンジョンへの挑戦を終了します。報酬回数は消費されません。|退出本次地下城挑战。奖励次数不会减少。|Abandona este intento. Se conservan los intentos de recompensa.|Quittez cette tentative. Vos essais de récompense sont conservés.|Verlasse den Dungeonversuch. Die Belohnungsversuche bleiben erhalten.|Saia desta tentativa. Suas chances de recompensa são preservadas.
 전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다.|This battle ends. Recruited allies and growth progress are kept.|現在の戦闘を終了します。獲得した味方と育成記録は保持されます。|本场战斗将结束。已招募的盟友和成长记录会保留。|El combate termina. Conservas los aliados reclutados y el progreso.|Le combat se termine. Les alliés recrutés et la progression sont conservés.|Der Kampf endet. Rekrutierte Verbündete und Fortschritt bleiben erhalten.|A batalha termina. Os aliados recrutados e o progresso são preservados.
 던전 나가기|Leave dungeon|ダンジョン退出|离开地下城|Salir de la mazmorra|Quitter le donjon|Dungeon verlassen|Sair da masmorra
@@ -100,9 +103,11 @@ const battleCatalog = `
 현재 스테이지|Current stage|現在のステージ|当前关卡|Fase actual|Niveau actuel|Aktuelle Stufe|Fase atual
 적 처치|Enemies defeated|撃破した敵|击败敌人|Enemigos derrotados|Ennemis éliminés|Besiegte Gegner|Inimigos derrotados
 일반 보스 처치|Regular bosses defeated|撃破した通常ボス|击败普通首领|Jefes normales derrotados|Boss ordinaires vaincus|Besiegte normale Bosse|Chefes comuns derrotados
+보스 처치|Bosses defeated|撃破したボス|击败首领|Jefes derrotados|Boss vaincus|Besiegte Bosse|Chefes derrotados
 점수|Score|スコア|分数|Puntuación|Score|Punktzahl|Pontuação
 실제 적용 능력치 · 본체|Effective stats · Core|実際の能力値 · コア|实际属性 · 核心|Estadísticas efectivas · Núcleo|Statistiques effectives · Noyau|Effektive Werte · Kern|Atributos efetivos · Núcleo
 공격력 (비치명타)|Attack damage (non-critical)|攻撃力（非会心）|攻击力（非暴击）|Daño de ataque (sin crítico)|Dégâts d’attaque (hors critique)|Angriffsschaden (nicht kritisch)|Dano de ataque (sem crítico)
+공격력|Attack damage|攻撃力|攻击力|Daño de ataque|Dégâts d’attaque|Angriffsschaden|Dano de ataque
 회/초|attacks/s|回/秒|次/秒|ataques/s|attaques/s|Angriffe/s|ataques/s
 발사체|Projectiles|弾数|弹丸数|Proyectiles|Projectiles|Projektile|Projéteis
 초당 골드 생산|Gold production per second|毎秒ゴールド生産|每秒金币产出|Producción de oro por segundo|Production d’or par seconde|Goldproduktion pro Sekunde|Produção de ouro por segundo

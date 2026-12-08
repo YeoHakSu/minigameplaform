@@ -19,3 +19,26 @@
 .sr79-beta-research-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .v20-modal .sr79-beta-research-reset{background:#562d3b;border:1px solid #ad687b;color:#ffe5ec}
 .sr76-beta-marker{color:#ffd395;font-weight:800;letter-spacing:.05em}
+
+.v20-modal.sr93-settings-shell{
+ width:min(80vw,326px,100%);max-height:min(88dvh,650px);overscroll-behavior:contain;
+ padding:clamp(10px,3.8vw,16px);gap:8px;align-content:start;
+}
+.sr93-settings-list,.sr93-settings-data{display:grid;gap:6px}
+.v20-modal.sr93-settings-shell .sr93-settings-row{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:start;min-height:42px;padding:8px 11px;font-size:14px;background:#1a3049;border-color:#41617e}
+.sr93-settings-row>span:last-child:not(:first-child){color:#91cee7;font-size:1rem}
+.v20-modal .sr93-settings-row[aria-pressed=true]{background:#204759;border-color:#7fbdd5}
+.sr93-settings-shell .sr70-settings-account{padding:0;border:0;background:none}
+.sr93-settings-shell .sr70-settings-info{margin:0;padding:6px 0 0;border:0;text-align:center}
+.sr93-settings-shell .sr70-settings-info nav{grid-template-columns:1fr;gap:0}
+.sr93-settings-shell .sr70-settings-info a{justify-content:center;min-height:32px}
+.sr93-settings-shell .sr70-settings-info footer{border-top:1px solid #334b62}
+.sr93-settings-shell .sr70-settings-info footer a{font-size:11px;color:#c4cfe0}
+.v20-modal.sr93-settings-shell .sr93-settings-secondary{min-height:38px;padding:5px;font-size:12px;background:#111f32;border-color:#3a536a}
+.sr93-settings-note{color:#b6cadf;font-size:11px;line-height:1.45}
+.sr93-settings-shell .sr76-beta-fields label>span{min-width:0;overflow-wrap:anywhere}
+.sr93-settings-shell .sr76-beta-fields input,.sr93-settings-shell .sr76-beta-fields select{margin:0;flex:0 0 8ch;width:8ch;box-sizing:border-box}
+.sr93-settings-shell .sr79-beta-research-actions button{font-size:12px;padding-inline:5px}
+.v20-modal.sr93-settings-shell .sr93-settings-data button{background:#532d3a;border-color:#a76777}
+.sr93-settings-shell .audio-volume{min-width:0;flex-wrap:wrap;justify-content:center}
+.sr93-settings-shell .audio-volume input{max-width:100%}

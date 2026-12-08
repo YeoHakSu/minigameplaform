@@ -40,7 +40,7 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,children}){
         onClick={()=>setBossPriority(writeBossPriorityPreference(!bossPriority))}><span>{targeting}</span><b>{bossPriority?'ON':'OFF'}</b></button>
     </div>
     {children}
-    <div className="sr84-home-upgrade-controls">
+    <div className="sr84-home-upgrade-controls" data-upgrade-mode={upgradeSettings.mode}>
     <button type="button" className="sr67-home-upgrade-order"
       aria-haspopup="dialog" aria-expanded={orderOpen} disabled={disabled} onClick={()=>setOrderOpen(true)}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2" fill="#182a40"/><circle cx="15" cy="12" r="2" fill="#182a40"/><circle cx="10" cy="18" r="2" fill="#182a40"/></svg>

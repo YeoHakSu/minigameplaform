@@ -21,7 +21,7 @@ export const SLOT_LAYOUTS=[
  {id:'legend-pair',name:'양방 집중형',cells:[[10,6],[5,4]],weight:2},
  {id:'balanced',name:'균등 광역형',cells:[[0,4],[4,4],[8,4]],weight:1},
  {id:'focused',name:'집중 광역형',cells:[[9,6],[3,3],[6,3]],weight:1},
- {id:'full',name:'전방위형',cells:[[0,12]],weight:.5},
+ {id:'full',name:'전방위형',cells:[[0,12]],weight:0},
  {id:'full-pair',name:'반원 대칭형',cells:[[0,6],[6,6]],weight:.5},
  {id:'classic-in',name:'기존 배치 A',cells:[[10,4],[2,4],[6,4]]},
  {id:'classic-out',name:'기존 배치 B',cells:[[0,4],[4,4],[8,4]]},

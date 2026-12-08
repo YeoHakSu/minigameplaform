@@ -37,7 +37,7 @@ test('Stage 1 is neutral, ordinary pressure rises, fifth and tenth stages have g
    const factor=stage%10===0?1.50:1.25;
    assert.ok(ratio>=factor&&ratio<factor+.03,'stage '+stage+' density ratio '+ratio);
   }else{
-   assert.ok(p.density>normal);
+   assert.ok(stage<=100?p.density>normal:p.density===campaignPressure(101).density);
    normal=p.density;
   }
  }

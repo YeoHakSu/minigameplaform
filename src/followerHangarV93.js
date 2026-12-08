@@ -1,0 +1,31 @@
+import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,AREA_FOLLOWER_UPGRADE_COST,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
+
+const strongest=(a,b)=>b.stars-a.stars||b.xp-a.xp||a.id.localeCompare(b.id,'en');
+
+// Render one row per known type, without replacing any saved individual unit.
+export function groupedFollowers(p){
+ const groups=new Map();
+ for(const unit of p.followers){
+  const g=groups.get(unit.type)??{type:unit.type,quantity:0,units:[]};
+  g.quantity++;g.units.push(unit);groups.set(unit.type,g);
+ }
+ return [...BASIC.map(m=>groups.get(m.id)),...Array.from(groups.values()).filter(g=>!BASIC.some(x=>x.id===g.type))]
+  .filter(Boolean).map(g=>({...g,units:[...g.units].sort(strongest)}));
+}
+
+export function followerSlotChoices(p,slot){
+ const area=Math.floor(slot/3),start=area*3;
+ const byId=new Map(p.followers.map(unit=>[unit.id,unit])),active=byId.get(p.formation[slot]);
+ return BASIC.map(type=>{
+  const other=p.formation.slice(start,start+3).findIndex((id,i)=>start+i!==slot&&byId.get(id)?.type===type.id);
+  const selected=active?.type===type.id;
+  const candidate=selected?active:p.followers.filter(u=>u.type===type.id&&!p.equipped.includes(u.id)).sort(strongest)[0];
+  return {type,id:candidate?.id,selected,other,enabled:other===-1&&!!candidate&&canSetFollowerSlot(p,candidate.id,slot)};
+ });
+}
+
+export function materialAllocation(p,type,area){
+ if(!FOLLOWER_BY_ID[type])return null;
+ const progress=areaFollowerUpgrade(p,type,area),available=areaFollowerMaterialStock(p,type).length;
+ return {...progress,amount:progress.rank>=MAX_FOLLOWER_RANK?0:Math.min(available,AREA_FOLLOWER_UPGRADE_COST-progress.progress),available};
+}

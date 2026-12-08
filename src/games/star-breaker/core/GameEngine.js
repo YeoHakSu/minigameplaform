@@ -1,9 +1,9 @@
 import {finalThreatLevel,finalThreatDamage} from './finalThreatV90.js';
 import {campaignContactRecovery} from './contactRecoveryV80.js';
-import {BATTLE_UPGRADE_BASES,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
+import {BATTLE_UPGRADE_BASES,campaignBossContactDamage,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
 import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
-import {activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,drawBattleSkills,saveBattleSkills,restoreBattleSkills} from './battleSkillsV88.js';
+import {activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills} from './battleSkillsV88.js';
 import {labTechLevel} from './labV50.js';
 import {bossSideSpawn} from './bossSpawnV64.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
@@ -20,9 +20,12 @@ import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import SpaceMusic from "./SpaceMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, bossScale, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber, chapterPalette } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
+// The first training stage keeps the normal per-hit damage, but lets a
+// contact enemy hit less often so new players can finish the boss sequence.
+const TUTORIAL_REPEAT_CONTACT_SECONDS=8;
 export const BOSS_COLOR_ORDER = BOSS_ORDER;
 export const BOSS_COLORS={...COLORS,red:{name:'빨강',hex:'#ff526a'},orange:{name:'주황',hex:'#ff9c45'},yellow:{name:'노랑',hex:'#ffdf52'},green:{name:'초록',hex:'#56e58a'},blue:{name:'파랑',hex:'#4aa7ff'},purple:{name:'보라',hex:'#be83ff'},indigo:INDIGO_BOSS};
 
@@ -239,7 +242,7 @@ export default class GameEngine {
     const dx=(this.width-s.width)/2,dy=(this.height-s.height)/2;
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
-    this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss)fitBossOrbit(e,this.player,this.width,this.height);return e;});
+    this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
     this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime);
     this.firstShotAt=s.combatModelV77?(s.firstShotAt===null?null:Math.max(0,Number(s.firstShotAt)||0)):0;
     this.campaignNormalGoldPoints=s.combatModelV77
@@ -496,17 +499,14 @@ export default class GameEngine {
     boss.hp = boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
     boss.radius = 52;fitBossOrbit(boss,this.player,this.width,this.height);
-    const p=openingProgress(this.state.elapsedTime,this.recruitUnlockedAt);
-    const earlyBossScale=bossScale(stage,this.recruitmentUnlocked);
-    const typeDamage=campaignContactDamage(this.campaignStage).boss;
-    boss.damage=typeDamage*(.144+.856*p)*earlyBossScale*(this.campaignStage===1?.12:1);
     boss.score = 2500;
     boss.xp = 60;
     boss.colorId = BOSS_COLOR_ORDER[this.bossSpawnCount % BOSS_COLOR_ORDER.length];
     boss.color = BOSS_COLORS[boss.colorId].hex;
+    boss.damage=campaignBossContactDamage(this.campaignStage,boss.colorId);
     this.bossSpawnCount += 1;this.nextBossTime=this.state.elapsedTime+BOSS_INTERVAL;this.manualBossCooldown=false;
     boss.isBoss = true;
-    if(boss.colorId==='indigo'){boss.maxHp=Math.round(boss.maxHp*1.25);boss.hp=boss.maxHp;}if(boss.colorId==='red')boss.damage*=1.35;if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
+    if(boss.colorId==='indigo'){boss.maxHp=Math.round(boss.maxHp*1.25);boss.hp=boss.maxHp;}if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
     const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignStage);boss.maxHp=Math.max(1,Math.round(boss.maxHp*scale.hp*pressure.bossHp));boss.hp=boss.maxHp;
     this.enemies.push(boss);
   }
@@ -554,7 +554,7 @@ export default class GameEngine {
       enemy.radius=17;enemy.speed*=1.12;enemy.weaveAge=0;enemy.weavePhase=(side/4+offset/Math.max(1,this.width+this.height))*Math.PI*2;
     }
     if(enemy.milestoneVariant==='armor'){
-      enemy.trialArmor=3+Math.min(3,Math.floor(this.campaignStage/90));this.shieldEncountered=true;
+      enemy.trialArmor=3+Math.min(3,Math.floor(Math.min(100,this.campaignStage)/90));this.shieldEncountered=true;
     }
     this.enemies.push(enemy);
   }
@@ -605,13 +605,7 @@ export default class GameEngine {
   relicChain(target,damage){const ratio=this.relicEffects.chain;if(!ratio)return;const nearby=this.enemies.filter(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<=260).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y)).slice(0,2);for(const v of nearby){const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(damage*ratio);this.recordDamage(v,hp,armor,'보라 유물');this.fleet.pushEffect({kind:'chain',x:target.x,y:target.y,tx:v.x,ty:v.y,color:'#be83ff',duration:.22});if(!v.alive)this.awardEnemy(v);}}
   relicHitDamage(v,damage){const r=this.relicEffects;return damage*(1+(v.isBoss?r.boss:r.slayer))*(v.hp>=v.maxHp?1+r.first:1);}
   applyRelicHit(v,hpBefore){if(!v.alive||v.hp>=hpBefore)return;const r=this.relicEffects;if(!v.isBoss&&!v.capturable&&r.execute>0&&v.hp<=v.maxHp*Math.min(1,r.execute)){v.hp=0;v.alive=false;return;}if(r.freeze>0&&Math.random()<Math.min(1,r.freeze))v.addStatusEffect({id:'root',duration:v.isBoss?.3:1});}
-  orbitalStrikeDamage(enemy,damage){
-    if(!enemy?.alive||enemy.isComet||enemy.recruitShield>0||!Number.isFinite(damage)||damage<=0)return;
-    const hp=enemy.hp,armor=enemy.trialArmor||0;
-    enemy.takeDamage(damage,{exact:true});
-    this.recordDamage(enemy,hp,armor,'궤도 지원');
-    if(!enemy.alive)this.awardEnemy(enemy);
-  }
+  predictOrbitalBossAim(enemy,origin,speed){return predictBossIntercept(enemy,origin,speed,this.relicEffects?.slow,this.player);}
   buffDamage(v,damage,key){if(!v.alive||v.isComet||v.recruitShield>0)return;const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(this.relicHitDamage(v,damage));this.applyRelicHit(v,hp);this.recordDamage(v,hp,armor,key);if(!v.alive)this.awardEnemy(v);}
   checkProjectileCollisions() {
     const projectiles = this.weaponManager.getProjectiles();
@@ -641,16 +635,18 @@ export default class GameEngine {
         let outerBonus=0;
         if(eligible&&outerIntercept>0){
           outerBoundary??=sectorBands(this)[this.campaign.growth.ringLayouts[1]?1:0].outer;
-          if(Math.hypot(enemy.x-this.player.x,enemy.y-this.player.y)>outerBoundary){
+          if(Math.hypot(enemy.x-this.player.x,enemy.y-this.player.y)>outerBoundary+1e-7){
             // Boost the original shot, not damage extra from slot abilities.
             outerBonus=(Number(projectile.researchBaseDamage)||0)*outerIntercept;
           }
         }
-        projectile.damage=this.relicHitDamage(enemy,normalDamage+outerBonus);
-        const landed=projectile.hit(enemy);projectile.damage=normalDamage;
-        this.applyRelicHit(enemy,hpBefore);
+        const orbital=projectile.orbitalShot===true;
+        if(!orbital)projectile.damage=this.relicHitDamage(enemy,normalDamage+outerBonus);
+        const landed=projectile.hit(enemy,orbital);projectile.damage=normalDamage;
+        if(!orbital)this.applyRelicHit(enemy,hpBefore);
         if (landed) {
-          this.recordDamage(enemy,hpBefore,armorBefore,projectile.moduleId?COLORS[projectile.moduleId]?.name||'부하':'본체');
+          if(orbital)recordOrbitalImpact(this,enemy.x,enemy.y);
+          this.recordDamage(enemy,hpBefore,armorBefore,orbital?'궤도 지원':projectile.moduleId?COLORS[projectile.moduleId]?.name||'부하':'본체');
           moduleHit(this,enemy,projectile);
           if (!enemy.alive && !enemy.rewardGiven) {
             this.awardEnemy(enemy);
@@ -750,7 +746,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+4;let damage=enemy.damage*finalThreatDamage(this.finalThreatLevel)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
+        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+TUTORIAL_REPEAT_CONTACT_SECONDS;let damage=enemy.damage*finalThreatDamage(this.finalThreatLevel)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
       }
     }
 
@@ -831,7 +827,10 @@ export default class GameEngine {
       ctx.shadowBlur=projectile.homing?13:8;
       const tier=Math.min(5,this.coreTier),body=!projectile.fleetHit,r=projectile.radius*(body?1+tier*.12:1);
       if(follower)drawFollowerPlasma(ctx,projectile,ink,r);
-      else if(body&&tier>0){
+      else if(projectile.orbitalShot){
+        ctx.strokeStyle=projectile.color;ctx.lineWidth=2.5;ctx.globalAlpha=.72;ctx.beginPath();
+        ctx.moveTo(projectile.x-projectile.dx*24,projectile.y-projectile.dy*24);ctx.lineTo(projectile.x,projectile.y);ctx.stroke();ctx.globalAlpha=1;
+      }else if(body&&tier>0){
         ctx.strokeStyle=this.relicReviveUsed?"#c49aff":"#7ee6ff";ctx.lineWidth=2+tier*.6;ctx.globalAlpha=.65;
         ctx.beginPath();ctx.moveTo(projectile.x-projectile.dx*(12+tier*8),projectile.y-projectile.dy*(12+tier*8));ctx.lineTo(projectile.x,projectile.y);ctx.stroke();
         ctx.globalAlpha=1;ctx.fillStyle=this.relicReviveUsed?"#e5ceff":projectile.color;

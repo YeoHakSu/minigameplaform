@@ -140,4 +140,28 @@ dialog.sr62-order.sr72-order[open] {
 .sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-toggle b,.sr84-home-auto-upgrade[data-upgrade-mode=ai] b{color:#ead1ff}
 .sr72-order[data-ai-tab=ai] .sr62-order-actions{grid-template-columns:1fr 1fr}
 .sr72-order .sr72-order-intro{margin:0 0 5px}
-.sr92-ai-note{position:absolute;z-index:10;inset:auto 8px 7px;width:max-content;max-width:calc(100% - 16px);margin-inline:auto;padding:4px 8px;border:1px solid #aa88cc;border-radius:7px;color:#f1e5ff;background:#211432e8;font-size:.72rem;line-height:1.25;pointer-events:none;text-wrap:balance;text-align:center}
+
+/* Match the mode color in home and battle, including the grouped control. */
+.sr72-auto-upgrade-group[data-upgrade-mode=manual]{grid-template-columns:minmax(0,1fr)}
+.sr72-auto-upgrade-group[data-upgrade-mode=ai],
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] > button{
+  background:#3c295b;border-color:#bf9ae9;color:#f4e9ff;
+}
+.sr72-auto-upgrade-group[data-upgrade-mode=ai] > button + button{border-inline-start-color:#bf9ae9}
+.sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-settings > span,
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] .sr67-home-upgrade-order > svg,
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] .sr84-home-auto-upgrade > b{color:#ead1ff}
+.v48-compact-orb[data-auto=true]::before{border-color:#d1a6ff;z-index:1}
+@media(prefers-reduced-motion:reduce){.v48-compact-orb[data-auto=true]::before{animation:none}}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] > button.sr84-home-auto-upgrade[aria-pressed=true],
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] > button.sr67-home-upgrade-order,
+.sr72-battle-controls .sr72-auto-upgrade-group[data-upgrade-mode=ai] button.sr72-auto-upgrade-settings{
+  background:#3c295b;border-color:#bf9ae9;color:#f4e9ff;
+}
+.sr33-home .sr70-battle-launch .sr84-home-upgrade-controls[data-upgrade-mode=ai] > button.sr84-home-auto-upgrade[aria-pressed=true] > b{
+  color:#ead1ff;border-color:#bf9ae9;
+}
+.sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true][data-upgrade-mode=ai],
+.sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true][data-upgrade-mode=ai] button.sr72-auto-upgrade-settings{
+  background:#3c295b;border-color:#bf9ae9;
+}

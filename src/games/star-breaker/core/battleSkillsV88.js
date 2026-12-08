@@ -1,3 +1,7 @@
+import Projectile from '../entities/Projectile.js';
+import {leadTarget} from './projectileAim.js';
+import {campaignEnemyVisible} from './milestoneWaves.js';
+
 export const BATTLE_SKILLS=Object.freeze([
   {id:'shockwave',tech:'skill:shockwave',name:'충격파',cooldown:20,ink:'#f5ab62',glyph:'◉'},
   {id:'gravity',tech:'skill:gravity',name:'중력장',cooldown:30,ink:'#aaaeff',glyph:'◎'},
@@ -13,10 +17,9 @@ export const battleSkillEffects=level=>({
 export const skillResearchLevels=raw=>Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,capLevel(raw?.[skill.tech])]));
 const allowedEnemy=enemy=>enemy.alive&&!enemy.isComet;
 const orbitalTarget=enemy=>allowedEnemy(enemy)&&!(enemy.recruitShield>0);
-const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=32;
-export const orbitalLaunchSeconds=count=>.5+count/100;
+const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=28;
+export const orbitalLaunchSeconds=count=>5*(.5+count/100);
 const ORBITAL_MAX_SPREAD=orbitalLaunchSeconds(340);
-const clamp01=value=>Math.max(0,Math.min(1,value));
 export const canUseBattleSkills=e=>!!(e.running&&!e.campaignTrial&&!e.state.gameOver&&!e.state.paused&&!e.planning&&!e.rewardOptions);
 export const freshBattleSkills=()=>({readyAt:{},pending:null,visuals:[]});
 export function battleSkillStatus(e){
@@ -44,18 +47,29 @@ function outsideRadius(e,dx,dy){
   const x=dx>0?e.width-e.player.x:e.player.x,y=dy>0?e.height-e.player.y:e.player.y;
   return Math.min(Math.abs(dx)>1e-8?x/Math.abs(dx):Infinity,Math.abs(dy)>1e-8?y/Math.abs(dy):Infinity)+ORBITAL_PADDING;
 }
-function orbitalPoint(e,strike,progress){
-  const radius=strike.radius*(1-progress);
-  return {x:e.player.x+strike.dx*radius,y:e.player.y+strike.dy*radius};
+function nearestOrbitalTarget(e){
+  let best=null,range=Infinity;
+  for(const enemy of e.enemies){
+    if(!orbitalTarget(enemy)||!campaignEnemyVisible(enemy,e.width,e.height))continue;
+    const x=enemy.x-e.player.x,y=enemy.y-e.player.y,d=x*x+y*y;
+    if(d<range){best=enemy;range=d;}
+  }
+  return best;
 }
-function contactFraction(from,to,target){
-  const dx=to.x-from.x,dy=to.y-from.y,ox=from.x-target.x,oy=from.y-target.y;
-  const radius=ORBITAL_RADIUS+(target.radius||0),c=ox*ox+oy*oy-radius*radius;
-  if(c<=0)return 0;
-  const a=dx*dx+dy*dy,b=ox*dx+oy*dy,disc=b*b-a*c;
-  if(a<=0||disc<0||b>=0)return Infinity;
-  const t=(-b-Math.sqrt(disc))/a;
-  return t>=0&&t<=1?t:Infinity;
+function launchOrbital(e,damage){
+  const angle=Math.random()*2*Math.PI,dx=Math.cos(angle),dy=Math.sin(angle);
+  const radius=outsideRadius(e,dx,dy),origin={x:e.player.x+dx*radius,y:e.player.y+dy*radius};
+  const speed=radius/ORBITAL_TRAVEL,target=nearestOrbitalTarget(e);
+  const aim=target?(target.isBoss&&e.predictOrbitalBossAim
+    ?e.predictOrbitalBossAim(target,{...origin,radius:ORBITAL_RADIUS},speed)
+    :leadTarget(origin,target,speed,1.5)):e.player;
+  const distance=Math.hypot(aim.x-origin.x,aim.y-origin.y);
+  if(distance<=1e-8||e.weaponManager.projectiles.length>=360)return;
+  const shot=new Projectile({...origin,target:aim,damage,speed,radius:ORBITAL_RADIUS,color:'#8febdb',lifetime:distance/speed+.15,piercing:0});
+  e.weaponManager.projectiles.push(Object.assign(shot,{orbitalShot:true,orbitalRings:0,sectorEffects:[]}));
+}
+export function recordOrbitalImpact(e,x,y){
+  if(e.skills.visuals.length<32)e.skills.visuals.push({id:'orbitalImpact',time:e.state.elapsedTime,duration:.28,x,y});
 }
 export function activateBattleSkill(e,id,effects){
   const skill=BATTLE_SKILLS.find(skill=>skill.id===id),time=e.state.elapsedTime;
@@ -70,12 +84,7 @@ export function activateBattleSkill(e,id,effects){
     e.skills.visuals.push({id,time,duration:effects.duration});
   }else{
     if(!enemies.some(orbitalTarget))return false;
-    const count=effects.projectiles,launchSeconds=orbitalLaunchSeconds(count);
-    const pellets=Array.from({length:count},(_,i)=>{
-      const angle=Math.random()*2*Math.PI,dx=Math.cos(angle),dy=Math.sin(angle);
-      return {dx,dy,radius:outsideRadius(e,dx,dy),delay:i*launchSeconds/count,progress:0};
-    });
-    e.skills.pending={startedAt:time,damage:e.coreCombatStats.damage,pellets};
+    e.skills.pending={model:93,startedAt:time,damage:e.coreCombatStats.damage,count:effects.projectiles,next:0};
   }
   e.skills.readyAt[id]=time+skill.cooldown;
   return true;
@@ -85,32 +94,14 @@ export function tickBattleSkills(e){
   e.skills.visuals=e.skills.visuals.filter(f=>time-f.time<(f.duration??.65));
   const strike=e.skills.pending;
   if(!strike)return;
-  const enemies=e.enemies.filter(orbitalTarget);
-  const remaining=[];
-  for(const pellet of strike.pellets){
-    if(e.state.gameOver)break;
-    const progress=clamp01((time-strike.startedAt-pellet.delay)/ORBITAL_TRAVEL);
-    if(progress<=pellet.progress){remaining.push(pellet);continue;}
-    const from=orbitalPoint(e,pellet,pellet.progress),to=orbitalPoint(e,pellet,progress);
-    const minX=Math.min(from.x,to.x),maxX=Math.max(from.x,to.x),minY=Math.min(from.y,to.y),maxY=Math.max(from.y,to.y);
-    let hit=null,first=Infinity;
-    for(const enemy of enemies){
-      if(!enemy.alive)continue;
-      const r=ORBITAL_RADIUS+(enemy.radius||0);
-      if(enemy.x<minX-r||enemy.x>maxX+r||enemy.y<minY-r||enemy.y>maxY+r)continue;
-      const contact=contactFraction(from,to,enemy);
-      if(contact<first){first=contact;hit=enemy;}
-    }
-    if(hit){
-      if(e.skills.visuals.length<32)e.skills.visuals.push({id:'orbitalImpact',time,duration:.28,x:from.x+(to.x-from.x)*first,y:from.y+(to.y-from.y)*first});
-      e.orbitalStrikeDamage(hit,strike.damage);
-    }else if(progress<1){pellet.progress=progress;remaining.push(pellet);}
+  const step=orbitalLaunchSeconds(strike.count)/strike.count;
+  while(strike.next<strike.count&&time+1e-9>=strike.startedAt+step*strike.next){
+    launchOrbital(e,strike.damage);strike.next++;
   }
-  if(remaining.length)strike.pellets=remaining;
-  else e.skills.pending=null;
+  if(strike.next===strike.count)e.skills.pending=null;
 }
 export function saveBattleSkills(state){
-  return {readyAt:{...state.readyAt},pending:state.pending?{...state.pending,pellets:state.pending.pellets.map(p=>({...p}))}:null};
+  return {readyAt:{...state.readyAt},pending:state.pending?{...state.pending}:null};
 }
 export function restoreBattleSkills(saved,enemies,now){
   const state=freshBattleSkills();
@@ -119,27 +110,14 @@ export function restoreBattleSkills(saved,enemies,now){
     if(Number.isFinite(ready)&&ready>now)state.readyAt[id]=Math.min(ready,now+cooldown);
   }
   const p=saved?.pending;
-  if(p&&Number.isFinite(p.startedAt)&&p.startedAt<=now&&now-p.startedAt<=ORBITAL_TRAVEL+ORBITAL_MAX_SPREAD&&
-    Number.isFinite(p.damage)&&p.damage>0&&Array.isArray(p.pellets)){
-    const pellets=p.pellets.slice(0,340).filter(s=>s&&Number.isFinite(s.radius)&&s.radius>0&&
-      Number.isFinite(s.delay)&&s.delay>=0&&s.delay<=ORBITAL_MAX_SPREAD&&
-      Number.isFinite(s.progress)&&s.progress>=0&&s.progress<1&&Math.abs(Math.hypot(s.dx,s.dy)-1)<1e-6);
-    if(pellets.length)state.pending={startedAt:p.startedAt,damage:p.damage,pellets:pellets.map(pellet=>({...pellet}))};
+  if(p?.model===93&&Number.isFinite(p.startedAt)&&p.startedAt<=now&&now-p.startedAt<=ORBITAL_MAX_SPREAD&&
+    Number.isFinite(p.damage)&&p.damage>0&&Number.isInteger(p.count)&&p.count>=40&&p.count<=340&&p.count%10===0&&
+    Number.isInteger(p.next)&&p.next>=0&&p.next<p.count){
+    state.pending={model:93,startedAt:p.startedAt,damage:p.damage,count:p.count,next:p.next};
   }
   return state;
 }
 export function drawBattleSkills(ctx,e){
-  const strike=e.skills.pending;
-  if(strike){
-    ctx.save();ctx.strokeStyle='#8febdb';ctx.lineWidth=2.5;
-    ctx.beginPath();
-    for(const pellet of strike.pellets){
-      if(pellet.progress<=0)continue;
-      const head=orbitalPoint(e,pellet,pellet.progress),tail=orbitalPoint(e,pellet,pellet.progress-23/pellet.radius);
-      ctx.moveTo(tail.x,tail.y);ctx.lineTo(head.x,head.y);
-    }
-    ctx.stroke();ctx.restore();
-  }
   for(const f of e.skills.visuals){
     const age=Math.max(0,e.state.elapsedTime-f.time),skill=BATTLE_SKILLS.find(v=>v.id===(f.id==='orbitalImpact'?'orbital':f.id));
     ctx.save();ctx.strokeStyle=skill.ink;ctx.shadowColor=skill.ink;ctx.shadowBlur=14;
