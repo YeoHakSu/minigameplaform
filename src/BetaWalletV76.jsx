@@ -2,10 +2,10 @@ import React,{useState} from 'react';
 import {BETA_WALLET_LIMIT,betaWallet} from './games/star-breaker/core/betaToolsV76.js';
 import {LAB_TECHS,labTechLevel,readLabSchedule} from './games/star-breaker/core/labV50.js';
 const labels={
- ko:['보유 골드','스타 크리스탈','장비 열쇠 조각','부하 호출 칩','부하 슬롯 1번 조각','부하 슬롯 2번 조각','전투 시작 추가 골드'],
- en:['Gold balance','Star Crystals','Gear key fragments','Follower call chips','Slot 1 fragments','Slot 2 fragments','Extra starting battle gold']
+ ko:['보유 골드','스타 크리스탈','장비 열쇠 조각','부하 호출 칩','부하 슬롯 조각','전투 시작 추가 골드'],
+ en:['Gold balance','Star Crystals','Gear key fragments','Follower call chips','Follower slot fragments','Extra starting battle gold']
 };
-const ids=['coins','crystals','relicTickets','followerEggShards','slot1Shards','slot2Shards','startingGold'];
+const ids=['coins','crystals','relicTickets','followerEggShards','slotShards','startingGold'];
 export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch,onResetResearch}){
  const [draft,setDraft]=useState(null);
  const values=betaWallet(campaign);

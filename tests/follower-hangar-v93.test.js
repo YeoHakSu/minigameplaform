@@ -54,7 +54,7 @@ test('single full circle is legacy-only, two and three sector variants still rol
  assert.equal(SLOT_LAYOUTS.find(i=>i.id==='full').weight,0);
  assert.ok(SLOT_LAYOUTS.find(i=>i.id==='balanced').weight>0);
  assert.equal(rollSlotLayout(()=>.99999),'full-pair');
- const p=normalizeGrowth({ringLayouts:['full',null],slotInventory:{full:2,starter:9}});
+ const p=normalizeGrowth({slotGachaV65:true,ringLayouts:['full',null],slotInventory:{full:2,starter:9}});
  assert.equal(p.ringLayouts[0],'full');
  assert.equal(slotInventoryPage(p.slotInventory,0,4).total,9);
  assert.equal(slotInventoryPage(p.slotInventory,0,12).total,2);

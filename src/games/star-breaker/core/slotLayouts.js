@@ -50,10 +50,10 @@ export const SLOT_LAYOUTS=[
 export const slotCoverage=item=>item?.cells.reduce((n,[,length])=>n+length,0)??0;
 export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
 export const slotCopyKey=(id,copy)=>id+':'+copy;
-export const slotCopyLocked=(growth,layer,id,copy)=>(layer===0?growth?.slotLocks:layer===1?growth?.outerSlotLocks:undefined)?.[slotCopyKey(id,copy)]===true;
+export const slotCopyLocked=(growth,layer,id,copy)=>(growth?.slotPoolV96===true?growth.slotLocks:layer===0?growth?.slotLocks:layer===1?growth?.outerSlotLocks:undefined)?.[slotCopyKey(id,copy)]===true;
 export const slotMultiplier=level=>1+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
 export const slotUpgradeCost=(item,level)=>slotGrade(item).cost*(1+level);
-export const ringSlotLevel=(growth,layer)=>(layer===1?growth?.outerSlotLevels:growth?.slotLevels)?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
+export const ringSlotLevel=(growth,layer)=>(layer===1&&growth?.slotPoolV96!==true?growth?.outerSlotLevels:growth?.slotLevels)?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
 const byId=new Map(SLOT_LAYOUTS.map(item=>[item.id,item]));
 const classic=['classic-in','classic-out'];
 const previous={
@@ -62,16 +62,22 @@ const previous={
 };
 const mod=(x,n)=>((x%n)+n)%n;
 const TAU=2*Math.PI;
-const count=n=>Number.isFinite(n)?Math.max(0,Math.min(999999,Math.floor(n))):0;
+// Each legacy pool could independently hold 999,999 copies of one layout.
+export const SHARED_SLOT_MAX_STOCK=1999998;
+const bounded=(n,max)=>Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;
+const count=n=>bounded(n,999999);
+const sharedCount=n=>bounded(n,SHARED_SLOT_MAX_STOCK);
+const shardCount=n=>bounded(n,Number.MAX_SAFE_INTEGER);
+const sumShards=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,shardCount(a)+shardCount(b));
 export const getSlotLayout=id=>byId.get(id);
 export const slotLayoutColor=slot=>SLOT_COLORS[slot];
 export const layoutForRing=(ids,layer)=>ids?.[layer]===null?null:getSlotLayout(ids?.[layer])??getSlotLayout(classic[layer]);
 const emptyInventory=()=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,0]));
-const inventoryFrom=raw=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,count(raw?.[id])]));
+const inventoryFrom=(raw,amount=count)=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,amount(raw?.[id])]));
 const validCopyKey=(key,inventory)=>{const match=/^([a-z-]+):(0|[1-9]\d*)$/.exec(key);return !!match&&Number(match[2])<inventory[match[1]];};
 const locksFrom=(raw,inventory)=>Object.fromEntries(Object.entries(raw??{}).filter(([key,locked])=>locked===true&&validCopyKey(key,inventory)));
 const levelsFrom=(raw,inventory)=>Object.fromEntries(Object.entries(raw||{}).filter(([key,lv])=>validCopyKey(key,inventory)&&count(lv)>0).map(([k,lv])=>[k,Math.min(10,count(lv))]));
-export function normalizeSlotState(raw={}){
+function readLegacySlotState(raw){
  const migrated=raw.slotGachaV65===true;
  const legacy=!!(raw.version||raw.slotLayout||raw.ringLayouts||raw.equipped?.length);
  const defaultRings=previous[raw.slotLayout]??(legacy?classic:['starter',null]);
@@ -79,6 +85,7 @@ export function normalizeSlotState(raw={}){
  const priorOuter=getSlotLayout(raw.ringLayouts?.[1])?.id??(!migrated?defaultRings[1]:null);
  const inventory=inventoryFrom(raw.slotInventory),outerInventory=migrated?inventoryFrom(raw.outerSlotInventory):emptyInventory();
  const levels=levelsFrom(raw.slotLevels,inventory),outerLevels=levelsFrom(raw.outerSlotLevels,outerInventory);
+ const locks=locksFrom(raw.slotLocks,inventory),outerLocks=locksFrom(raw.outerSlotLocks,outerInventory);
  let innerCopy=Math.min(count(raw.ringCopies?.[0]),Math.max(0,inventory[inner]-1)),outerCopy=count(raw.ringCopies?.[1]);
  const outerUsed=!!(raw.formation?.slice?.(3).some(Boolean)||raw.equipped?.length>3||
    priorOuter&&levels[slotCopyKey(priorOuter,outerCopy)]&&!(priorOuter===inner&&outerCopy===innerCopy));
@@ -88,10 +95,11 @@ export function normalizeSlotState(raw={}){
   if(priorOuter===inner&&outerCopy===innerCopy)outerCopy=innerCopy===0?1:0;
   outerInventory[priorOuter]=1;
   if(outerCopy<inventory[priorOuter]){
-   for(let i=outerCopy;i<inventory[priorOuter]-1;i++){const next=levels[slotCopyKey(priorOuter,i+1)];if(next)levels[slotCopyKey(priorOuter,i)]=next;else delete levels[slotCopyKey(priorOuter,i)];}
+   for(let i=outerCopy;i<inventory[priorOuter]-1;i++){const next=levels[slotCopyKey(priorOuter,i+1)];if(next)levels[slotCopyKey(priorOuter,i)]=next;else delete levels[slotCopyKey(priorOuter,i)];const lock=locks[slotCopyKey(priorOuter,i+1)];if(lock)locks[slotCopyKey(priorOuter,i)]=true;else delete locks[slotCopyKey(priorOuter,i)];}
    const oldLevel=raw.slotLevels?.[slotCopyKey(priorOuter,outerCopy)];
    if(count(oldLevel))outerLevels[slotCopyKey(priorOuter,0)]=Math.min(10,count(oldLevel));
-   delete levels[slotCopyKey(priorOuter,--inventory[priorOuter])];
+   if(raw.slotLocks?.[slotCopyKey(priorOuter,outerCopy)]===true)outerLocks[slotCopyKey(priorOuter,0)]=true;
+   delete levels[slotCopyKey(priorOuter,--inventory[priorOuter])];delete locks[slotCopyKey(priorOuter,inventory[priorOuter])];
    if(priorOuter===inner&&innerCopy>outerCopy)innerCopy--;
   }
   inventory[inner]=Math.max(1,inventory[inner]);
@@ -101,9 +109,64 @@ export function normalizeSlotState(raw={}){
  if(outer){outerInventory[outer]=Math.max(1,outerInventory[outer]);outerCopy=Math.min(outerCopy,outerInventory[outer]-1);}
  const shards=v=>Number.isSafeInteger(v)&&v>0?v:0;
  return {slotGachaV65:true,ringLayouts:[inner,outer],ringCopies:[innerCopy,outer?outerCopy:0],slotInventory:inventory,outerSlotInventory:outerInventory,slotLevels:levels,outerSlotLevels:outerLevels,
- slotLocks:locksFrom(raw.slotLocks,inventory),outerSlotLocks:locksFrom(raw.outerSlotLocks,outerInventory),slotOuterUnlocked:unlocked,
+ slotLocks:locksFrom(locks,inventory),outerSlotLocks:locksFrom(outerLocks,outerInventory),slotOuterUnlocked:unlocked,
  slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
  slotTickets:0};
+}
+export const SLOT_DRAW_GATES=Object.freeze([100,250,500]);
+export const SLOT_REINFORCE_MAX=10;
+export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
+export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
+
+function normalizedSlotDraw(raw){
+ const tier=bounded(raw?.tier,SLOT_DRAW_GATES.length);
+ return {tier,draws:bounded(raw?.draws,SLOT_DRAW_GATES[tier]??0),totalDraws:shardCount(raw?.totalDraws)};
+}
+export function slotDrawStatus(growth){
+ const {tier,draws,totalDraws}=normalizedSlotDraw(growth?.slotDrawV96);
+ const promotionTarget=SLOT_DRAW_GATES[tier]??0, perLevel=promotionTarget/5;
+ const drawLevel=perLevel?Math.min(5,1+Math.floor(draws/perLevel)):5;
+ const canPromote=Boolean(promotionTarget&&draws>=promotionTarget);
+ return {drawLevel,drawXp:canPromote?perLevel:perLevel?draws-(drawLevel-1)*perLevel:0,drawXpTarget:perLevel,
+  drawTier:tier,canPromote,finalTier:!promotionTarget,totalDraws,tierDraws:draws,promotionTarget,maxCoverage:[6,8,10,12][tier]};
+}
+export const slotDrawLimit=drawTier=>[6,8,10,12][bounded(drawTier,SLOT_DRAW_GATES.length)];
+
+// V96 merges the retired currencies at 1:1 (no historical exchange fee) and
+// appends the old outer copies to the same-layout inner copies exactly once.
+export function normalizeSlotState(raw={}){
+ let inventory,levels,locks,ringLayouts,ringCopies,unlocked,balance;
+ if(raw.slotPoolV96===true){
+  inventory=inventoryFrom(raw.slotInventory,sharedCount);
+  ringLayouts=[getSlotLayout(raw.ringLayouts?.[0])?.id??'starter',getSlotLayout(raw.ringLayouts?.[1])?.id??null];
+  inventory[ringLayouts[0]]=Math.max(1,inventory[ringLayouts[0]]);
+  ringCopies=ringLayouts.map((id,i)=>id?Math.min(sharedCount(raw.ringCopies?.[i]),Math.max(0,inventory[id]-1)):0);
+  // Reject a malformed duplicate without stealing the inner ring's item.
+  if(ringLayouts[1]&&(!inventory[ringLayouts[1]]||ringLayouts[0]===ringLayouts[1]&&ringCopies[0]===ringCopies[1])){
+   if(ringLayouts[0]===ringLayouts[1]&&inventory[ringLayouts[1]]>1)ringCopies[1]=ringCopies[0]===0?1:0;
+   else{ringLayouts[1]=null;ringCopies[1]=0;}
+  }
+  levels=levelsFrom(raw.slotLevels,inventory);locks=locksFrom(raw.slotLocks,inventory);
+  unlocked=Boolean(raw.slotOuterUnlocked);balance=shardCount(raw.slotShards);
+ }else{
+  const legacy=readLegacySlotState(raw);
+  inventory={...legacy.slotInventory};levels={...legacy.slotLevels};locks={...legacy.slotLocks};
+  ringLayouts=legacy.ringLayouts;ringCopies=[...legacy.ringCopies];
+  if(ringLayouts[1])ringCopies[1]+=inventory[ringLayouts[1]];
+  for(const [source,target] of [[legacy.outerSlotLevels,levels],[legacy.outerSlotLocks,locks]]){
+   for(const [key,value] of Object.entries(source)){
+    const [id,index]=key.split(':');target[slotCopyKey(id,inventory[id]+Number(index))]=value;
+   }
+  }
+  for(const id of Object.keys(inventory))inventory[id]+=legacy.outerSlotInventory[id];
+  unlocked=legacy.slotOuterUnlocked;balance=sumShards(legacy.slot1Shards,legacy.slot2Shards);
+ }
+ const xp=Object.fromEntries(Object.entries(raw.slotPoolV96===true?raw.slotReinforcementXp??{}:{}).flatMap(([key,value])=>{
+  const level=levels[key]??0,x=bounded(value,slotEnhanceCost(level)-1);
+  return level<SLOT_REINFORCE_MAX&&x>0&&validCopyKey(key,inventory)?[[key,x]]:[];
+ }));
+ return {slotPoolV96:true,slotGachaV65:true,ringLayouts,ringCopies,slotInventory:inventory,slotLevels:levels,slotLocks:locks,
+  slotOuterUnlocked:unlocked,slotShards:balance,slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
 }
 export function layoutArcs(ids,layer){
  return (layoutForRing(ids,layer)?.cells??[]).map(([start,length],index)=>({
@@ -118,9 +181,13 @@ export function layoutSlotAt(ids,angle,layer){
  return layoutArcs(ids,layer).find(arc=>mod(cell-arc.start,12)<arc.length)?.slot;
 }
 const drawLayouts=SLOT_LAYOUTS.filter(item=>item.weight>0);
-const drawWeight=drawLayouts.reduce((sum,item)=>sum+item.weight,0);
-export function rollSlotLayout(random=Math.random){
- let roll=random()*drawWeight;
- for(const item of drawLayouts){roll-=item.weight;if(roll<0)return item.id;}
- return drawLayouts.at(-1).id;
+const drawTierPools=[6,8,10,12].map(max=>{
+ const items=drawLayouts.filter(item=>slotCoverage(item)<=max);
+ return {items,weight:items.reduce((sum,item)=>sum+item.weight,0)};
+});
+export function rollSlotLayout(random=Math.random,tier=3){
+ const {items,weight}=drawTierPools[bounded(tier,SLOT_DRAW_GATES.length)];
+ let roll=random()*weight;
+ for(const item of items){roll-=item.weight;if(roll<0)return item.id;}
+ return items.at(-1).id;
 }

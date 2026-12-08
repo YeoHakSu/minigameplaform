@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
-  DUNGEONS,DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonId,dungeonInfo,
+  DUNGEONS,DUNGEON_DAILY_LIMIT,dungeonId,dungeonInfo,
   dungeonTierOptions,dungeonAllowed,rewardDungeon,SLOT2_DUNGEON_TIER,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem,DungeonRewardList} from './DungeonThemeV51.jsx';
@@ -21,6 +21,7 @@ const dungeonUi={
   pt:['Abrir','Nível anterior','Próximo nível','Fragmentos de espaço'],
 };
 const ui=(locale,index)=>(dungeonUi[locale]||dungeonUi.en)[index];
+const namesOfTiers={ko:'{n}단계',en:'Stage {n}',ja:'ステージ {n}','zh-CN':'第 {n} 阶段',es:'Nivel {n}',fr:'Palier {n}',de:'Stufe {n}',pt:'Nível {n}'};
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
 
 function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale,askConfirm,onBetaDungeonReset}){
@@ -55,7 +56,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       </header>
       <div className="sr66-dungeon-tier-picker">
         <button type="button" aria-label={ui(locale,1)} onClick={()=>moveTier(-1)} disabled={tier<=1}><span aria-hidden="true">‹</span></button>
-        <div role="status" aria-atomic="true"><b>{tier}/{DUNGEON_MAX_LEVEL}단계</b><small>{tier<=cleared?'클리어 단계':'최고 도전 단계'}</small></div>
+        <div role="status" aria-atomic="true"><b data-dungeon-stage-number><span className="sr96-visually-hidden">{(namesOfTiers[locale]??namesOfTiers.en).replace('{n}',tier)}</span><span aria-hidden="true">{tier}</span></b><small>{tier<=cleared?'클리어 단계':'최고 도전 단계'}</small></div>
         <button type="button" aria-label={ui(locale,2)} onClick={()=>moveTier(1)} disabled={tier>=highest}><span aria-hidden="true">›</span></button>
       </div>
       <div className="sr50-dungeon-tier sr66-dungeon-reward-box">
@@ -69,7 +70,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
       <div className="sr56-dungeon-notice" role="status">
         {clearedSweeps?
           (clearedSweeps.count?<><small>소탕 {clearedSweeps.count}회 완료</small><DungeonRewardList info={info} count={clearedSweeps.count} actual={clearedSweeps.actual} className="sr65-dungeon-sweep"/></>:<small>소탕 불가</small>):
-          <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역 기본 슬롯 지급':dungeonRewardUsage[info.kind]}</small>}
+          <small>{unlocking?SLOT2_DUNGEON_TIER+'단계 첫 클리어: 2번 영역과 기본 슬롯 해금':dungeonRewardUsage[info.kind]}</small>}
       </div>
   </article>;
 }

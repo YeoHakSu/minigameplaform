@@ -42,6 +42,7 @@ export function snapshotFor(profile) {
     growth: {
       version: g.version,
       slotGachaV65: g.slotGachaV65,
+      slotPoolV96: g.slotPoolV96===true,
       ringLayouts: arr(g.ringLayouts).slice(0,2),
       ringCopies: arr(g.ringCopies).slice(0,2),
       slotOuterUnlocked: g.slotOuterUnlocked,

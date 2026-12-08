@@ -1,0 +1,20 @@
+/* Shared home/facility night sky. No card backgrounds or hit targets are changed. */
+.sr33-home{
+ --sr96-space:
+  radial-gradient(circle at 17% 16%,#8fb8e699 0 .6px,transparent 1.25px) 0 0/127px 153px,
+  radial-gradient(circle at 74% 62%,#d9e6fa8c 0 .75px,transparent 1.35px) 0 0/169px 129px,
+  radial-gradient(circle at 84% 19%,#5d92c878 0 .65px,transparent 1.35px) 0 0/191px 174px,
+  radial-gradient(ellipse at 50% 43%,#15243c 0%,#0d1221 57%,#080b13 100%);
+ background:var(--sr96-space);
+}
+.sr33-home .sr32-command.sr36-facility-active .sr36-facility-page{background:var(--sr96-space)}
+.sr33-home .sr32-command.sr36-facility-active .sr36-facility-page>.sr36-facility-header,
+.sr33-home .sr32-command.sr36-facility-active .sr36-facility-page>.sr38-return.sr54-return{background:transparent}
+.sr96-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr96-equipped-effects{text-align:center;justify-self:center;min-width:0;width:min(100%,510px);padding:8px 5px 5px;color:#d8e9fc}
+.sr96-equipped-effects>strong{display:block;color:#f0f6ff;font-size:14px;letter-spacing:.02em}
+.sr96-equipped-effects>small{color:#a8bad0;font-size:12px}
+.sr96-equipped-effects ul{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 12px;list-style:none;margin:4px 0 0;padding:0}
+.sr96-equipped-effects li{max-width:100%;font-size:12px;line-height:1.35}
+.sr96-equipped-effects li b{color:var(--effect-ink,#b2e5ff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr95-hangar .sr95-draw-panel .sr95-draw-controls [data-follower-egg-draw]{width:max-content;max-width:100%;padding-inline:clamp(10px,4vw,22px)}

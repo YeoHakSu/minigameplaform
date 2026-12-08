@@ -9,7 +9,7 @@ test('five reward previews match their dungeon purpose',()=>{
  const labels=id=>dungeonRewardParts(dungeonInfo(id)).map(x=>x.label);
  assert.deepEqual(labels(1),['장비 열쇠 조각','골드']);
  assert.deepEqual(labels(2),['연구 시간 단축']);
- assert.deepEqual(labels(3),['1번 슬롯 조각','골드']);
+ assert.deepEqual(labels(3),['부하 슬롯 조각','골드']);
  assert.deepEqual(labels(4),['부하 호출 칩','골드']);
  assert.deepEqual(labels(5),['다음 전투 시작 골드']);
 });
@@ -23,8 +23,8 @@ test('fixed slot split preserves totals and increases zone 2 share strictly acro
   assert.equal(total,(i+10)*(i>=3?2:1));
   if(i>=3){assert.ok(pair[1]/total>last);last=pair[1]/total;}
  }
- assert.deepEqual(contents(dungeonInfo(3),2),[['1번 슬롯 조각',20],['골드',10]]);
- assert.deepEqual(contents(dungeonInfo(18),2),[['1번 슬롯 조각',32],['2번 슬롯 조각',20],['골드',16]]);
+ assert.deepEqual(contents(dungeonInfo(3),2),[['부하 슬롯 조각',20],['골드',10]]);
+ assert.deepEqual(contents(dungeonInfo(18),2),[['부하 슬롯 조각',52],['골드',16]]);
 });
 test('first-clear and sweep receipts match preview regardless of prior focus preference',()=>{
  const now=Date.UTC(2026,11,6,9),info=dungeonInfo(18),raw={slotRewardFocus:'outer',slotFocusRemainder:2,clears:[0,0,3,0,0]};

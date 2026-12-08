@@ -43,7 +43,7 @@ test('five independent rewards use their existing inventories without inflating 
  assert.equal(growth.dungeonStartGoldQueue[0],30);
  assert.equal(growth.fusionCores,0);
  assert.equal(growth.xpTickets.xp1000,0);
- assert.equal(growth.slot1Shards,10);
+ assert.equal(growth.slotShards,10);
  assert.deepEqual(growth.areaInventory,{expand:2,double:3,triple:4});
  assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
  for(const level of [1,4,5,8,10]){

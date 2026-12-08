@@ -51,6 +51,7 @@ slotLayoutRows.push(
 slotLayoutRows.push(
  ['1번 슬롯 조각','Ring 1 fragments','第1領域のかけら','1区槽位碎片','Fragmentos del anillo 1','Fragments de l’anneau 1','Ring-1-Fragmente','Fragmentos do anel 1'],
  ['2번 슬롯 조각','Ring 2 fragments','第2領域のかけら','2区槽位碎片','Fragmentos del anillo 2','Fragments de l’anneau 2','Ring-2-Fragmente','Fragmentos do anel 2'],
+ ['부하 슬롯 조각','Follower slot fragments','部下スロットのかけら','部下槽位碎片','Fragmentos de ranura','Fragments d’emplacement','Slotfragmente','Fragmentos de espaço'],
  ['부하 슬롯 뽑기 · 조각 {count}개','Draw a slot · {count} fragments','スロット抽選・かけら{count}個','抽取槽位 · {count}枚碎片','Sortear ranura · {count} fragmentos','Tirer un emplacement · {count} fragments','Slot ziehen · {count} Fragmente','Sortear espaço · {count} fragmentos'],
  ['1회 뽑기까지 {count}개','{count} more to draw','あと{count}個で1回抽選','再集齐{count}枚可抽一次','Faltan {count} para un sorteo','Encore {count} pour un tirage','Noch {count} bis zur Ziehung','Faltam {count} para um sorteio'],
  ['지금 뽑을 수 있습니다.','Ready to draw','抽選できます','可以抽取','Sorteo disponible','Tirage disponible','Ziehung verfügbar','Sorteio disponível'],

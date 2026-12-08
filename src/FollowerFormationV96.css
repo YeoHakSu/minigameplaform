@@ -1,0 +1,53 @@
+/* Follower ink belongs to the sector, slot quality belongs to its outer edge. */
+.sr96-formation [data-ring-grade]{--sr96-trim-opacity:.76;--sr96-trim-width:1.1px}
+.sr96-formation [data-ring-grade="6"]{--sr96-trim-width:1.7px}
+.sr96-formation [data-ring-grade="8"]{--sr96-trim-width:1.85px}
+.sr96-formation [data-ring-grade="10"]{--sr96-trim-width:2.3px;--sr96-trim-opacity:.9}
+.sr96-formation [data-ring-grade="12"]{--sr96-trim-width:2.6px;--sr96-trim-opacity:.95}
+.sr96-formation .sr93-wedge .sr96-grade-bevel :is(path,circle),
+.sr96-formation [data-ring-state=focus] .sr93-wedge .sr96-grade-bevel :is(path,circle){
+ pointer-events:none;fill:none;filter:none;
+}
+.sr96-formation .sr93-wedge .sr96-grade-shadow{stroke:#081622;stroke-opacity:.68;stroke-width:calc(var(--sr96-trim-width) + 2px)}
+.sr96-formation .sr93-wedge .sr96-grade-edge{stroke:var(--ring-grade-ink);stroke-width:var(--sr96-trim-width);stroke-opacity:var(--sr96-trim-opacity)}
+.sr96-formation .sr93-wedge .sr96-grade-inlay{stroke:var(--ring-grade-ink);stroke-width:.85;stroke-opacity:.46}
+.sr96-formation [data-ring-state=secondary] .sr93-wedge .sr96-grade-edge{stroke-opacity:.55}
+.sr96-formation [data-ring-state=focus] .sr93-wedge .sr96-grade-edge,
+.sr96-formation .sr93-wedge[data-selected=true] .sr96-grade-edge{stroke-opacity:1}
+.sr96-formation [data-sector-state=empty]:is(:active,:focus-visible,[data-selected=true])>path{fill-opacity:.36}
+.sr96-formation [data-sector-state=empty]:is(:active,:focus-visible,[data-selected=true])>circle{stroke-opacity:.42}
+
+/* Three physical card frames; the glyph and progress remain readable at narrow widths. */
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank]{
+ position:relative;isolation:isolate;overflow:hidden;min-height:56px;padding-block:3px 5px;
+ background:linear-gradient(160deg,#172938,#101b2f 73%);
+ border:1px solid #58738a;
+ box-shadow:inset 0 1px #b6d7ef39,inset 0 -3px #050e1d8c,0 2px 0 #071117;
+}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank]::before{
+ content:'';pointer-events:none;position:absolute;inset:2px 3px;z-index:-1;border-radius:4px;
+ border-top:1px solid var(--sr96-card-light,#96aabf70);border-bottom:1px solid var(--sr96-card-dark,#152938);
+ background:linear-gradient(157deg,#b0d2ec1a 0 26%,transparent 28% 66%,#0b142b22 69%);
+}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank="1"]{
+ --sr96-card-light:#cef7ffcf;--sr96-card-dark:#19647d;
+ border-color:#77c6e5;background:linear-gradient(158deg,#405e76,#1d3b58 20%,#102642 75%);
+ box-shadow:inset 0 0 0 1px #bddfff33,inset 0 -4px #072036,0 2px 0 #081b33;
+}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank="2"]{
+ --sr96-card-light:#ffebc4e3;--sr96-card-dark:#866c46;
+ border-color:#e5b779;background:linear-gradient(155deg,#886b48,#433249 23%,#251e44 67%,#161b33);
+ box-shadow:inset 0 0 0 1px #ffe2a668,inset 0 -5px #412e37,0 3px 0 #100f22;
+}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank="2"]::after{
+ content:'';pointer-events:none;position:absolute;inset:2px;z-index:-1;border-radius:5px;
+ background:
+  linear-gradient(135deg,#fff0c5 0 42%,transparent 43%) left top/8px 8px,
+  linear-gradient(225deg,#fff0c5 0 42%,transparent 43%) right top/8px 8px,
+  linear-gradient(45deg,#d4a665 0 40%,transparent 41%) left bottom/6px 6px,
+  linear-gradient(315deg,#d4a665 0 40%,transparent 41%) right bottom/6px 6px;
+ background-repeat:no-repeat;
+}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank][data-equipped=true]{opacity:1}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank][aria-expanded=true]{outline:1px solid #caeefe;outline-offset:-3px}
+.sr94-shared-materials.sr95-area-followers button[data-follower-rank]:focus-visible{outline:2px solid #f3fbff;outline-offset:-2px}

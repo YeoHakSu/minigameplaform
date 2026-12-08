@@ -12,8 +12,8 @@ export function dungeonRewardParts(info,count=1,actual=null){
   const items=[];
   const add=(label,amount,unit='')=>{if(amount>0)items.push({label,amount:amount*(actual?1:count),unit});};
   if(info.kind===2){
-    add('1번 슬롯 조각',actual?actual.slot1Amount:info.slot1Amount);
-    add('2번 슬롯 조각',actual?actual.slot2Amount:info.slot2Amount);
+    const source=actual??info;
+    add('부하 슬롯 조각',(source.slot1Amount||0)+(source.slot2Amount||0));
   }else{
     if(info.kind===4&&count>1&&actual?.amount>0){
       items.push({label:info.reward,amount:Math.floor(actual.amount/count),repeat:count});

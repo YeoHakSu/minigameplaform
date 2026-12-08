@@ -25,7 +25,7 @@ test('100 then 200 same-type material followers, no gold or core, with guarded d
  assert.equal(plan.available,300);assert.deepEqual(plan.ids.filter(id=>!id.startsWith('copy')),[]);
  assert.equal(ascendFollower({...p,equipped:['assigned',plan.ids[0]]},'target',now,plan.ids).followers[0].stars,0);
  p=ascendFollower(p,'target',now,plan.ids);
- assert.equal(p.followers[0].stars,1);assert.equal(p.followers[0].xp,9000);assert.equal(p.slot1Shards,350);
+ assert.equal(p.followers[0].stars,1);assert.equal(p.followers[0].xp,9000);assert.equal(p.slotShards,350);
  plan=ascensionProgress(p,'target');assert.equal(plan.need,200);assert.equal(plan.legacy,1);
  p=ascendFollower(p,'target',now,plan.ids);
  assert.equal(p.followers[0].stars,2);assert.equal(p.ascensionMaterialsUsed,300);
@@ -34,10 +34,10 @@ test('100 then 200 same-type material followers, no gold or core, with guarded d
 test('Training clear and sweep each grant slot fragments; only two per KST day',()=>{
  let p=normalizeGrowth({slotTickets:7,ascensionStones:8,followerDismantleProgress:2},now);
  let result=rewardDungeon(p,3,'clear',now);
- assert.equal(result.reward.slot1Amount,10);p=result.growth;assert.equal(p.slot1Shards,360);
+ assert.equal(result.reward.slot1Amount,10);p=result.growth;assert.equal(p.slotShards,360);
  assert.equal(rewardDungeon(p,3,'clear',now,true).awarded,false);
  result=rewardDungeon(p,3,'sweep',now,true);assert.equal(result.reward.slot1Amount,10);p=result.growth;
- assert.equal(p.slot1Shards,370);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
+ assert.equal(p.slotShards,370);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
  assert.equal(rewardDungeon(p,3,'third',now,true).awarded,false);
- assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slot1Shards,380);
+ assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slotShards,380);
 });

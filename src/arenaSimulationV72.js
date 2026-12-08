@@ -44,12 +44,16 @@ function useSector(fighter, angle) {
   for (let ring = 0; ring < 2; ring++) {
     const slot = layoutSlotAt(fighter.growth.ringLayouts, angle, ring);
     if (slot === undefined) continue;
-    // Keep each ring level meaningful, but compress compounded gains for PvP.
-    multiplier *= Math.sqrt(slotMultiplier(ringSlotLevel(fighter.growth, ring)));
     const follower = fighter.units[slot];
     if (follower) {
+      // Slot reinforcement boosts a deployed follower, not an empty sector.
+      // Keep compounded PvP potency gains compressed.
+      const potency = Math.sqrt(slotMultiplier(ringSlotLevel(fighter.growth, ring)));
+      multiplier *= potency;
       const definition = FOLLOWER_BY_ID[follower.type];
       const abilities = abilityValues(follower);
+      abilities.brakeSlow = Math.min(.65, .25 * potency);
+      abilities.homingTurnRate = Math.min(12, abilities.homingTurnRate * potency);
       const components = definition.a ? [definition.a, definition.b] : [definition.id];
       modules.push({ id: follower.type, components, abilities, slot });
       multiplier *= Math.min(1.65, 1 + Math.log2(Math.max(1, abilities.strength)) * .23);
@@ -89,7 +93,7 @@ function fire(fighter, side, from, opponent, target, tick) {
     if (lateral <= .082) total += damage * (lanes === 1 ? 1 : .65);
     else if (blast.length && lateral <= .145) total += damage * .26;
   }
-  const slow = Math.max(brakeTicks ? .25 : 0, bound(fighter.gear.slow || 0, 0, .4));
+  const slow = Math.max(brakeTicks ? Math.max(...brake.map(m => m.abilities.brakeSlow)) : 0, bound(fighter.gear.slow || 0, 0, .4));
   return { side, from, to: target, due: tick + FLIGHT_TICKS, damage: round(total), modules: modules.map(m => m.id),
     slow, slowTicks: Math.max(brakeTicks, slow ? 60 : 0), freezeChance: bound(fighter.gear.freeze || 0, 0, 1) };
 }

@@ -1,5 +1,5 @@
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
-import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotUpgradeCost} from './slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
 export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
@@ -261,7 +261,8 @@ export const followerLevel=xp=>Math.min(100,Math.floor((1+Math.sqrt(1+4*nat(xp)/
 export const followerShape=xp=>SHAPES[followerLevel(xp)<=10?0:followerLevel(xp)<=30?1:followerLevel(xp)<=60?2:3];
 export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 export function normalizeGrowth(raw,now=Date.now()){
- const {slotRewardFocus:_retiredFocus,slotFocusRemainder:_retiredRemainder,...p}=raw||{};
+ const p=raw||{};
+ const {slotRewardFocus:_retiredFocus,slotFocusRemainder:_retiredRemainder,slotTickets:_tickets,slot1Shards:_innerShards,slot2Shards:_outerShards,outerSlotInventory:_stock,outerSlotLevels:_levels,outerSlotLocks:_locks,...rest}=p;
  const seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);
@@ -270,7 +271,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
  for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
  const day=growthDay(now),daily=p.day===day;
- return {...p,version:31,followers,equipped:formation.filter(Boolean),formation,areaFollowerUpgrades:normalizedAreaUpgrades(p),...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
+ return {...rest,version:31,followers,equipped:formation.filter(Boolean),formation,areaFollowerUpgrades:normalizedAreaUpgrades(p),...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
 }
 export function relicEffects(raw){
  const r=partTotals(raw),v=id=>r[id]||0;
@@ -308,37 +309,96 @@ export function setFollowerSlot(raw,id,slot,now=Date.now()){
  const old=p.formation.indexOf(id),target=p.formation[slot];if(old>=0)p.formation[old]=target;
  p.formation[slot]=id;p.equipped=p.formation.filter(Boolean);return p;
 }
-const slotFields=ring=>ring===1?['outerSlotInventory','outerSlotLevels','slot2Shards']:ring===0?['slotInventory','slotLevels','slot1Shards']:null;
+const validRing=area=>area===0||area===1;
+const ownsSlot=(p,id,copy)=>Boolean(getSlotLayout(id)&&Number.isInteger(copy)&&copy>=0&&copy<(p.slotInventory?.[id]??0));
+const equippedSlot=(p,id,copy)=>p.ringLayouts?.some((value,ring)=>value===id&&p.ringCopies?.[ring]===copy);
 export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
- const p=normalizeGrowth(raw,now),fields=slotFields(layer);
- if(!fields||!getSlotLayout(id))return p;
- const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:0);
- if(!Number.isInteger(next)||next<0||next>=p[fields[0]][id])return p;
+ const p=normalizeGrowth(raw,now);
+ if(!validRing(layer)||!getSlotLayout(id))return p;
+ const other=1-layer;
+ const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:p.ringLayouts[other]===id&&p.ringCopies[other]===0?1:0);
+ if(!ownsSlot(p,id,next)||p.ringLayouts[other]===id&&p.ringCopies[other]===next)return p;
  p.ringLayouts[layer]=id;p.ringCopies[layer]=next;
  p.formation=p.formation.map((follower,slot)=>layoutArc(p.ringLayouts,slot)?follower:null);
  p.equipped=p.formation.filter(Boolean);
  return p;
 }
-export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),ring=0){
- const p=normalizeGrowth(raw,now),item=getSlotLayout(id),fields=slotFields(ring);
- if(!fields||!item||!Number.isInteger(copy)||copy<0||copy>=p[fields[0]][id])return p;
- const levels=p[fields[1]],key=slotCopyKey(id,copy),level=levels[key]||0,cost=slotUpgradeCost(item,level);
- if(level!==expected||level>=10||p.coins<cost)return p;
- levels[key]=level+1;p.coins-=cost;
- return p;
+export function isSlotMaterial(p,id,copy,targetId,targetCopy){
+ return ownsSlot(p,id,copy)&&!(id===targetId&&copy===targetCopy)&&!equippedSlot(p,id,copy)&&p.slotLocks?.[slotCopyKey(id,copy)]!==true;
+}
+export function slotUpgradeQuote(p,id,copy){
+ const item=getSlotLayout(id);
+ if(!ownsSlot(p,id,copy))return null;
+ const key=slotCopyKey(id,copy),level=p.slotLevels?.[key]??0,xp=p.slotReinforcementXp?.[key]??0;
+ const protectedKeys=new Set([key,...Object.keys(p.slotLocks??{}),...(p.ringLayouts??[]).flatMap((layout,i)=>layout?[slotCopyKey(layout,p.ringCopies[i])]:[])]);
+ let available=0,eligible=0;
+ for(const [layout,stock] of Object.entries(p.slotInventory??{})){eligible+=stock;available+=stock*slotMaterialXp(getSlotLayout(layout));}
+ for(const protectedKey of protectedKeys){const [layout,index]=protectedKey.split(':');if(ownsSlot(p,layout,Number(index))){eligible--;available-=slotMaterialXp(getSlotLayout(layout));}}
+ const maxed=level>=SLOT_REINFORCE_MAX,cost=maxed?0:slotEnhanceCost(level);
+ const remainingToMax=Array.from({length:Math.max(0,SLOT_REINFORCE_MAX-level)},(_,i)=>slotEnhanceCost(level+i)).reduce((a,b)=>a+b,0)-xp;
+ return {grade:slotCoverage(item),level,xp,cost,remaining:cost-xp,remainingToMax,maxed,available,eligible,canUpgrade:!maxed&&eligible>0};
+}
+export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
+ const p=normalizeGrowth(raw,now),quote=slotUpgradeQuote(p,id,copy),fail={growth:p,result:null};
+ if(!quote?.canUpgrade||!Array.isArray(materials)||!materials.length||materials.length>2000)return fail;
+ const drops=new Map(),seen=new Set();let addedXp=0;
+ for(const source of materials){
+  const {id:src,copy:index}=source??{},key=slotCopyKey(src,index);
+  if(seen.has(key)||!isSlotMaterial(p,src,index,id,copy))return fail;
+  if(!drops.has(src))drops.set(src,[]);
+  drops.get(src).push(index);seen.add(key);addedXp+=slotMaterialXp(getSlotLayout(src));
+ }
+ for(const indices of drops.values())indices.sort((a,b)=>a-b);
+ const moveIndex=(layout,index)=>{
+  const removed=drops.get(layout);
+  if(!removed)return index;
+  let lo=0,hi=removed.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(removed[mid]<index)lo=mid+1;else hi=mid;}
+  return removed[lo]===index?null:index-lo;
+ };
+ const moveMetadata=meta=>Object.fromEntries(Object.entries(meta).flatMap(([oldKey,value])=>{
+  const [layout,rawIndex]=oldKey.split(':'),nextIndex=moveIndex(layout,Number(rawIndex));
+  return nextIndex===null?[]:[[slotCopyKey(layout,nextIndex),value]];
+ }));
+ for(const [layout,indices] of drops)p.slotInventory[layout]-=indices.length;
+ p.slotLevels=moveMetadata(p.slotLevels);
+ p.slotLocks=moveMetadata(p.slotLocks);
+ p.slotReinforcementXp=moveMetadata(p.slotReinforcementXp);
+ p.ringCopies=p.ringCopies.map((index,area)=>p.ringLayouts[area]?moveIndex(p.ringLayouts[area],index):0);
+ const nextCopy=moveIndex(id,copy),key=slotCopyKey(id,nextCopy);
+ let level=quote.level,xp=quote.xp+addedXp;
+ while(level<SLOT_REINFORCE_MAX&&xp>=slotEnhanceCost(level)){xp-=slotEnhanceCost(level);level++;}
+ if(level)p.slotLevels[key]=level;
+ if(xp&&level<SLOT_REINFORCE_MAX)p.slotReinforcementXp[key]=xp;
+ else delete p.slotReinforcementXp[key];
+ return {growth:p,result:{id,copy:nextCopy,level,xp:p.slotReinforcementXp[key]??0,consumed:materials.length,addedXp}};
+}
+// V95 callers cannot spend gold. The new flow always supplies chosen materials.
+export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),_ring=0,materials=null){
+ const p=normalizeGrowth(raw,now);
+ return Array.isArray(materials)&&slotUpgradeQuote(p,id,copy)?.level===expected?reinforceSlot(p,id,copy,materials,now).growth:p;
 }
 export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50]);
 export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0){
- const p=normalizeGrowth(raw,now),fields=slotFields(ring);
- if(!fields||!FOLLOWER_DRAW_COUNTS.includes(count)||p[fields[2]]<GACHA_COST*count)return {growth:p,ids:[]};
- const ids=Array.from({length:count},()=>rollSlotLayout(random)),added={};
+ const p=normalizeGrowth(raw,now);
+ if(!validRing(ring)||!FOLLOWER_DRAW_COUNTS.includes(count)||p.slotShards<GACHA_COST*count)return {growth:p,ids:[]};
+ const ids=Array.from({length:count},()=>rollSlotLayout(random,p.slotDrawV96.tier)),added={};
  for(const id of ids){
   added[id]=(added[id]||0)+1;
-  if(p[fields[0]][id]+added[id]>999999)return {growth:p,ids:[]};
+  if(p.slotInventory[id]+added[id]>SHARED_SLOT_MAX_STOCK)return {growth:p,ids:[]};
  }
- p[fields[2]]-=GACHA_COST*count;
- for(const [id,n] of Object.entries(added))p[fields[0]][id]+=n;
+ p.slotShards-=GACHA_COST*count;
+ for(const [id,n] of Object.entries(added))p.slotInventory[id]+=n;
+ const {promotionTarget}=slotDrawStatus(p);
+ p.slotDrawV96.draws=Math.min(promotionTarget,p.slotDrawV96.draws+count);
+ p.slotDrawV96.totalDraws=Math.min(Number.MAX_SAFE_INTEGER,p.slotDrawV96.totalDraws+count);
  return {growth:p,ids};
+}
+export function promoteSlotDraw(raw,now=Date.now()){
+ const p=normalizeGrowth(raw,now);
+ if(!slotDrawStatus(p).canPromote)return p;
+ p.slotDrawV96.tier++;p.slotDrawV96.draws=0;
+ return p;
 }
 export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
  const {growth,ids}=drawRingLayouts(raw,1,random,now,ring);return {growth,id:ids[0]??null};
@@ -357,19 +417,15 @@ export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now()){
 export function drawFollowerEgg(raw,random=Math.random,now=Date.now()){
  const {growth,items}=drawFollowerEggs(raw,1,random,now);return {growth,...(items[0]||{id:null})};
 }
-export function exchangeSlotShards(raw,direction,count=1,now=Date.now()){
- const p=normalizeGrowth(raw,now);
- if(!Number.isSafeInteger(count)||count<1)return p;
- if(direction==='toOuter'&&count<=Math.floor(p.slot1Shards/3)&&p.slot2Shards<=Number.MAX_SAFE_INTEGER-count){p.slot1Shards-=count*3;p.slot2Shards+=count;}
- if(direction==='toInner'&&count<=p.slot2Shards&&p.slot1Shards<=Number.MAX_SAFE_INTEGER-count){p.slot2Shards-=count;p.slot1Shards+=count;}
- return p;
+// Old clients may request the retired exchange; the merged balance is unchanged.
+export function exchangeSlotShards(raw,_direction,_count=1,now=Date.now()){
+ return normalizeGrowth(raw,now);
 }
-// Locks are ownership metadata, not a ban on using or swapping a layout.
 export function setRingLayoutLock(raw,layer,id,copy,locked,now=Date.now()){
- const p=normalizeGrowth(raw,now),fields=slotFields(layer);
- if(!fields||!getSlotLayout(id)||!Number.isInteger(copy)||copy<0||copy>=p[fields[0]][id]||typeof locked!=='boolean')return p;
- const locks=layer===0?p.slotLocks:p.outerSlotLocks,key=slotCopyKey(id,copy);
- if(locked)locks[key]=true;else delete locks[key];
+ const p=normalizeGrowth(raw,now);
+ if(!validRing(layer)||!ownsSlot(p,id,copy)||typeof locked!=='boolean')return p;
+ const key=slotCopyKey(id,copy);
+ if(locked)p.slotLocks[key]=true;else delete p.slotLocks[key];
  return p;
 }
 // A stale UI may still try the old action. Keep the save and currency unchanged.
@@ -423,12 +479,12 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
- if(outerUnlocked){p.slotOuterUnlocked=true;if(!p.ringLayouts[1]){p.ringLayouts[1]='starter';p.ringCopies[1]=p.outerSlotInventory.starter;}p.outerSlotInventory.starter++;}
+ if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]){p.ringLayouts[1]='starter';p.ringCopies[1]=p.slotInventory.starter;}p.slotInventory.starter++;}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);
  if(d.kind===1)p.dungeonResearchMs=sum(p.dungeonResearchMs,d.amount*1000);
- if(d.kind===2){p.slot1Shards=sum(p.slot1Shards,slot1Amount);p.slot2Shards=sum(p.slot2Shards,slot2Amount);}
+ if(d.kind===2)p.slotShards=sum(p.slotShards,slot1Amount+slot2Amount);
  if(d.kind===3)p.followerEggShards=sum(p.followerEggShards,d.amount);
  if(d.kind===4)p.dungeonStartGoldQueue.push(d.amount);
  p.coins+=d.bonusCoins;

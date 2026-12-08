@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {drawFollowerEggs,drawRingLayouts,normalizeGrowth,GACHA_COST,FOLLOWER_DRAW_COUNTS} from '../src/games/star-breaker/core/growthV31.js';
+import {SHARED_SLOT_MAX_STOCK} from '../src/games/star-breaker/core/slotLayouts.js';
 const t=Date.UTC(2026,11,7);
-const make=overrides=>normalizeGrowth({...normalizeGrowth({},t),followerEggShards:5000,slot1Shards:5000,slot2Shards:5000,...overrides},t);
+const make=overrides=>normalizeGrowth({...normalizeGrowth({},t),followerEggShards:5000,slotShards:5000,...overrides},t);
 test('player can select exactly 1, 10 and 50 draws',()=>{
  assert.deepEqual(FOLLOWER_DRAW_COUNTS,[1,10,50]);
  for(const ring of [0,1])for(const retired of [5,100])assert.deepEqual(drawRingLayouts(make(),retired,()=>assert.fail('retired preset must not roll'),t,ring).ids,[]);
@@ -20,19 +21,17 @@ test('follower batch only accepts configured counts, charges exact chips, and ad
  assert.deepEqual(failed.items,[]);assert.deepEqual(failed.growth,almost);
  for(const retired of [5,100])assert.deepEqual(drawFollowerEggs(make(),retired,()=>assert.fail('must not roll'),t).items,[]);
 });
-test('both slot rings charge only their own fragments and award all drawn items',()=>{
+test('both legacy area callers charge the same pooled fragments and award all drawn items',()=>{
  for(const ring of [0,1])for(const n of FOLLOWER_DRAW_COUNTS){
   const original=make(),{growth,ids}=drawRingLayouts(original,n,()=>0,t,ring);
-  const inventory=ring?'outerSlotInventory':'slotInventory';
-  assert.equal(ids.length,n);assert.equal(growth[inventory][ids[0]],original[inventory][ids[0]]+n);
-  assert.equal(growth.slot1Shards,5000-(ring===0?n*GACHA_COST:0));
-  assert.equal(growth.slot2Shards,5000-(ring===1?n*GACHA_COST:0));
+  assert.equal(ids.length,n);assert.equal(growth.slotInventory[ids[0]],original.slotInventory[ids[0]]+n);
+  assert.equal(growth.slotShards,5000-n*GACHA_COST);
  }
- const orig=make({slot2Shards:499}),fail=drawRingLayouts(orig,10,()=>assert.fail('must not roll'),t,1);
+ const orig=make({slotShards:499}),fail=drawRingLayouts(orig,10,()=>assert.fail('must not roll'),t,1);
  assert.deepEqual(fail.ids,[]);assert.deepEqual(fail.growth,orig);
 });
 test('slot batch preflights inventory quota without charging or awarding a partial batch',()=>{
- const base=make({outerSlotInventory:{starter:999997}});
+ const base=make({slotInventory:{starter:SHARED_SLOT_MAX_STOCK-2}});
  const {growth,ids}=drawRingLayouts(base,10,()=>0,t,1);
  assert.deepEqual(ids,[]);assert.deepEqual(growth,base);
 });

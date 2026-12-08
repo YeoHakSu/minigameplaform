@@ -4,9 +4,13 @@ import {followerText} from './FollowerStringsV54.js';
 import ShipPreview,{formationPreviewBands} from './ShipPreviewV34.jsx';
 import {focusedFormationBands} from './followerFormationGeometryV94.js';
 import {FOLLOWER_BY_ID} from './games/star-breaker/core/growthV31.js';
-import {layoutArcs,slotLayoutColor} from './games/star-breaker/core/slotLayouts.js';
+import {getSlotLayout,layoutArcs,slotCoverage,slotGrade} from './games/star-breaker/core/slotLayouts.js';
+import {followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
+import './FollowerFormationV96.css';
 
 const point=(r,a)=>[150+r*Math.cos(a),150+r*Math.sin(a)].join(',');
+const arcLine=(r,lo,hi)=>'M'+point(r,lo)+' A'+r+','+r+' 0 '+(hi-lo>Math.PI?1:0)+' 1 '+point(r,hi);
+const EMPTY_INK='#8295ab';
 function wedge(inner,outer,lo,hi){
  const large=hi-lo>Math.PI?1:0;
  return 'M'+point(outer,lo)+' A'+outer+','+outer+' 0 '+large+' 1 '+point(outer,hi)
@@ -22,23 +26,28 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
   const anchor=event.currentTarget,rect=anchor.closest('svg').getBoundingClientRect();
   onSelect(slot,{anchor,x:rect.left+(150+mid*Math.cos(angle))*rect.width/300,y:rect.top+(150+mid*Math.sin(angle))*rect.height/300});
  }
- return <section className="sr40-formation sr66-formation sr93-formation sr94-formation sr95-formation" data-follower-formation data-focus-area={viewedArea??'none'}>
+ return <section className="sr40-formation sr66-formation sr93-formation sr94-formation sr95-formation sr96-formation" data-follower-formation data-focus-area={viewedArea??'none'}>
   <header><strong>{t('formationTitle')}</strong>{onOpenCodex&&<button className="sr66-slot-link" type="button" onClick={onOpenCodex}>{tr('부하 도감')} <span aria-hidden="true">›</span></button>}</header>
   <div className="sr67-formation-stage">
    <ShipPreview campaign={campaign} snapshot={snapshot} formation className="sr67-formation-ship"/>
    <svg viewBox="0 0 300 300" className="sr66-formation-map" role="group" aria-label={t('formationTitle')}>
     {bands.map(({inner,outer},area)=>{
      const mid=(inner+outer)/2,state=viewedArea===null?'neutral':area===viewedArea?'focus':'secondary';
-     return <g key={area} data-formation-ring={area} data-ring-state={state} data-viewed-area={state==='focus'||undefined}>
+     const layout=getSlotLayout(growth.ringLayouts[area]),grade=slotGrade(layout),quality=slotCoverage(layout),trim=grade?.color??EMPTY_INK;
+     return <g key={area} data-formation-ring={area} data-ring-state={state} data-ring-grade={quality} data-viewed-area={state==='focus'||undefined} style={{'--ring-grade-ink':trim}}>
       <circle cx="150" cy="150" r={mid} fill="none" stroke="#6685a1" strokeOpacity=".48" strokeWidth={state==='focus'?2.6:1.7} strokeDasharray="4 5" aria-hidden="true"/>
       {layoutArcs(growth.ringLayouts,area).map(({slot,lo,hi,angle,length})=>{
-       const unit=unitAt(slot),color=slotLayoutColor(slot),number=slot%3+1;
+       const unit=unitAt(slot),color=unit?followerVisualInk(unit.id):EMPTY_INK,number=slot%3+1;
        const name=tr(area?'바깥쪽 2번 영역':'안쪽 1번 영역')+' · '+t('slot',{slot:number,unit:unit?tr(unit.name):t('empty')});
-       const current=selected===slot,opacity=current?.56:state==='focus'?.43:state==='secondary'?.19:.31;
-       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
+       const current=selected===slot,opacity=unit?(current?.61:state==='focus'?.51:state==='secondary'?.23:.37):(current?.31:state==='focus'?.24:state==='secondary'?.10:.17);
+       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-sector-type={unit?.id} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
         style={{'--follower-sector':color}} onClick={event=>choose(event,slot,angle,mid)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(event,slot,angle,mid);}}}>
         {length===12?<circle cx="150" cy="150" r={mid} fill="none" stroke={color} strokeWidth={outer-inner} strokeOpacity={opacity}/>
         :<path d={wedge(inner,outer,lo+.018,hi-.018)} fill={color} fillOpacity={opacity} stroke={color} strokeWidth={current?2.8:state==='focus'?2:1.2}/>}
+        <g className="sr96-grade-bevel" aria-hidden="true">
+         {length===12?<><circle className="sr96-grade-shadow" cx="150" cy="150" r={outer-1}/><circle className="sr96-grade-edge" cx="150" cy="150" r={outer-1}/>{quality>=8&&<circle className="sr96-grade-inlay" cx="150" cy="150" r={outer-4}/>}</>:
+          <><path className="sr96-grade-shadow" d={arcLine(outer-1,lo+.035,hi-.035)}/><path className="sr96-grade-edge" d={arcLine(outer-1,lo+.038,hi-.038)}/>{quality>=8&&<path className="sr96-grade-inlay" d={arcLine(outer-4,lo+.045,hi-.045)}/>}</>}
+        </g>
         <text data-formation-slot={slot+1} data-sector-color={color} pointerEvents="none" transform={'translate('+point(outer-6,angle)+')'} dy=".35em" textAnchor="middle" fill="#f2f7fc" className="sr66-map-number">{number}</text>
        </g>;
       })}

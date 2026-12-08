@@ -3,10 +3,10 @@ import {normalizeBetaStartingGold} from './betaConfig.js';
 export const BETA_TOOLS_ENABLED = import.meta.env?.VITE_BETA_TOOLS !== '0';
 export const BETA_PROFILE_KEY='super-rush-v76-beta-profile';
 export const BETA_WALLET_LIMIT=1000000000;
-export const BETA_GROWTH_FIELDS=['coins','relicTickets','followerEggShards','slot1Shards','slot2Shards'];
+export const BETA_GROWTH_FIELDS=['coins','relicTickets','followerEggShards','slotShards'];
 const amount=(value,max)=>Math.min(max,Math.max(0,Number.isFinite(Number(value))?Math.floor(Number(value)):0));
 export function betaWallet(campaign) {
- const fields=Object.fromEntries(BETA_GROWTH_FIELDS.map(id=>[id,amount(campaign?.growth?.[id],BETA_WALLET_LIMIT)]));
+ const fields=Object.fromEntries(BETA_GROWTH_FIELDS.map(id=>[id,amount(id==='slotShards'?(campaign?.growth?.slotShards??(Number(campaign?.growth?.slot1Shards||0)+Number(campaign?.growth?.slot2Shards||0))):campaign?.growth?.[id],BETA_WALLET_LIMIT)]));
  return {...fields,partDrawPromotion:amount(campaign?.growth?.partDrawPromotion,3),
   crystals:amount(campaign?.betaV76?.crystals,BETA_WALLET_LIMIT),startingGold:normalizeBetaStartingGold(campaign?.betaV76?.startingGold)};
 }

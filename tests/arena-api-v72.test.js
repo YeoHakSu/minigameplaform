@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cleanNickname,createArenaHandler,snapshotFor,stageCountFor,seasonFor} from '../api/arena.js';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import {ringSlotLevel} from '../src/games/star-breaker/core/slotLayouts.js';
 
 const a='11111111-1111-1111-1111-111111111111';
 const b='22222222-2222-2222-2222-222222222222';
@@ -39,6 +40,16 @@ test('arena publication leaks no save IDs, arbitrary fields, or unequipped equip
   assert.deepEqual(got.growth.partInventory[0],[{id:'gear-1',key:'guard',quality:77,stars:0}]);
   assert.deepEqual(got.growth.slotLevels,{'starter:0':8});
   assert.equal(normalizeCampaign(got).growth.ringLayouts[1],null);
+});
+
+test('shared slot indexing preserves equipped ranks without leaking inventory, locks or currency',()=>{
+ const source={campaign:{growth:{slotPoolV96:true,slotGachaV65:true,slotShards:999999,ringLayouts:['starter','starter'],ringCopies:[2,4],
+  slotInventory:{starter:8},slotLevels:{'starter:2':3,'starter:4':7,'starter:5':9},slotLocks:{'starter:5':true},slotReinforcementXp:{'starter:2':7}}}};
+ const snapshot=snapshotFor(source),growth=normalizeCampaign(snapshot).growth;
+ assert.deepEqual(growth.ringCopies,[0,1]);
+ assert.deepEqual([ringSlotLevel(growth,0),ringSlotLevel(growth,1)],[3,7]);
+ assert.equal(growth.slotInventory.starter,2);
+ for(const key of ['slotLocks','slotShards','slotReinforcementXp'])assert.equal(snapshot.growth[key],undefined);
 });
 
 test('native origin preflights and missing arena backend fails closed',async()=>{

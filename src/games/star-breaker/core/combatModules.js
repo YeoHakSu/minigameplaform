@@ -75,12 +75,12 @@ function parallel(e,p,count,damage,meta){
   if(q){q.dx=dx;q.dy=dy;q.parallelFamily=group;}
  }
 }
-function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const v=abilityValues(u,modulePower(u,e.campaign)),angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,followerVisualId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*(m.id==='homing'?1:v.strength)});e.moduleSeen?.add(m.id);
+function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const potency=slotMultiplier(ringSlotLevel(e.campaign?.growth,Math.floor(slot/3))),v=abilityValues(u,modulePower(u,e.campaign)*potency);v.brakeSlow=Math.min(.65,v.brakeSlow*potency);v.homingTurnRate=Math.min(12,v.homingTurnRate*potency);const angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,followerVisualId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*(m.id==='homing'?potency:v.strength)});e.moduleSeen?.add(m.id);
  if(m.id==='homing'||m.a==='homing'||m.b==='homing'){p.homing=true;p.homingTurnRate=Math.max(p.homingTurnRate||0,v.homingTurnRate);}
  if(['red','carpet','cross','multiply','seekvolley'].includes(m.id)){parallel(e,p,v.count,damage*.65*v.strength,meta);}
 
 }
-export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active){q.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,q,slot);}active=[...active,...list.slice(before)];}}}}
+export function convertSectorShots(e){const list=e.weaponManager.projectiles,bands=sectorBands(e);for(let layer=0;layer<2;layer++){for(const p of [...list]){if(!p.sectorPending||p.destroyed||(p.sectorLayer||0)!==layer||Math.hypot(p.x-e.player.x,p.y-e.player.y)<bands[layer].inner)continue;p.sectorLayer=layer+1;p.sectorPending=layer===0;const slots=sectorSlots(e,Math.atan2(p.y-e.player.y,p.x-e.player.x),layer);let active=[p];for(const slot of slots){const before=list.length;for(const q of active)applySector(e,q,slot);active=[...active,...list.slice(before)];}}}}
 function entersRadius(s,p,r){
  const x=s.startX-p.x,y=s.startY-p.y,dx=s.endX-s.startX,dy=s.endY-s.startY;
  const c=x*x+y*y-r*r,a=dx*dx+dy*dy,b=x*dx+y*dy,d=b*b-a*c;
@@ -104,7 +104,7 @@ export function convertOrbitalShots(e){
    p.orbitalRings|=1<<layer;p.sectorLayer=layer+1;
    const angle=Math.atan2(s.startY+(s.endY-s.startY)*time-e.player.y,s.startX+(s.endX-s.startX)*time-e.player.x);
    for(const slot of sectorSlots(e,angle,layer)){
-    p.damage*=slotMultiplier(ringSlotLevel(e.campaign?.growth,layer));applySector(e,p,slot);
+    applySector(e,p,slot);
    }
   }
  }
@@ -158,7 +158,7 @@ function glyph(ctx,id,c,x=0,y=0,scale=1){
  else if(id==='homing'){ctx.beginPath();ctx.moveTo(-8,7);ctx.quadraticCurveTo(10,9,3,-9);ctx.lineTo(-3,-4);ctx.moveTo(3,-9);ctx.lineTo(9,-4);ctx.stroke();}
  ctx.restore();
 }
-function drawLegacyModule(ctx,u){
+function drawLegacyModule(ctx,u,hideRankLabel=false){
  const m=FOLLOWER_BY_ID[u.colorId];if(!m)return;const n={triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3,r=25+n-3,angle=-Math.PI/2+(n===4?Math.PI/4:0),c=m.a?FOLLOWER_BY_ID[m.a].hex:m.hex,d=m.b?FOLLOWER_BY_ID[m.b].hex:c;
  ctx.save();ctx.translate(u.x,u.y);
  const outline=()=>{ctx.beginPath();for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();};
@@ -169,12 +169,12 @@ function drawLegacyModule(ctx,u){
   glyph(ctx,m.a,c,-6,3,.52);glyph(ctx,m.b,d,6,3,.52);
  }else glyph(ctx,m.id,c,0,2,1);
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
- if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-7);}
+ if(u.stars&&!hideRankLabel){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-7);}
  ctx.restore();
 }
 
-export function drawModule(ctx,u,e){
- if(e?.legacyFollowerPresentation)return drawLegacyModule(ctx,u);
+export function drawModule(ctx,u,e,hideRankLabel=false){
+ if(e?.legacyFollowerPresentation)return drawLegacyModule(ctx,u,hideRankLabel);
  const id=u.colorId;if(!FOLLOWER_BY_ID[id])return;
  const r=25+({triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3)-3;
  const ink=followerVisualInk(id);
@@ -183,6 +183,6 @@ export function drawModule(ctx,u,e){
   ctx.strokeStyle=ink;ctx.lineWidth=2.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=ink;ctx.shadowBlur=3;ctx.stroke();ctx.shadowBlur=0;
  }
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
- if(u.stars){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-4);}
+ if(u.stars&&!hideRankLabel){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-4);}
  ctx.restore();
 }

@@ -1,4 +1,4 @@
-import {FollowerBulkControls,FollowerBulkResult} from './FollowerBulkDrawV79.jsx';
+import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import useAndroidBack from './useAndroidBack.js';
 import SlotLayouts,{SlotAreaSelector} from './SlotLayoutsV56.jsx';
 import FollowerFormation from './FollowerFormationV66.jsx';
@@ -6,16 +6,18 @@ import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
 import FollowerMaterials from './FollowerMaterialsV93.jsx';
 import {followerSlotChoices,groupedFollowers,materialAllocation} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
-import {activeLayoutSlots,slotCopyLocked} from './games/star-breaker/core/slotLayouts.js';
+import {activeLayoutSlots,slotCopyLocked,slotDrawStatus} from './games/star-breaker/core/slotLayouts.js';
 import DailyDungeonsV50 from './DailyDungeonsV50.jsx';
 import './FollowersV50.css';
+import {gearMetric} from './equipmentResultsV66.js';
+import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {followerText} from './FollowerStringsV54.js';
 import {localized,translate} from './i18n.jsx';
 import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,AREA_FOLLOWER_UPGRADE_COST,followerRank,normalizeGrowth,equipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,exchangeSlotShards,setRingLayoutLock,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,AREA_FOLLOWER_UPGRADE_COST,followerRank,normalizeGrowth,equipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,slotUpgradeQuote,reinforceSlot,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
@@ -24,30 +26,49 @@ export function FollowerIcon({type,stars=0}){
   {stars>0&&<text x="25" y="9" textAnchor="middle" fill="#ffd966" fontSize="10">★{followerRank(stars)}</text>}
  </svg>;
 }
+const optionLabels=Object.fromEntries(PART_OPTIONS.map(([key,name])=>[key,name]));
+const effectCopy={
+ ko:['장비 효과','장착 장비 효과 없음'],en:['Equipment effects','No equipped effects'],ja:['装備効果','装備効果なし'],
+ 'zh-CN':['装备效果','没有已装备效果'],es:['Efectos del equipo','Sin efectos de equipo'],fr:['Effets d’équipement','Aucun effet équipé'],
+ de:['Ausrüstungseffekte','Keine ausgerüsteten Effekte'],pt:['Efeitos do equipamento','Sem efeitos equipados'],
+};
+function EquipmentEffects({effects,locale}){
+ const [label,empty]=effectCopy[locale]??effectCopy.en;
+ return <section className="sr96-equipped-effects" aria-label={label} data-equipped-effects>
+  <strong>{label}</strong>
+  {effects.length?<ul>{effects.map(opt=><li key={opt.key} data-equipment-effect={opt.key} style={{'--effect-ink':equipmentEffectColor(opt.key)}}>
+   <span>{translate(optionLabels[opt.key],locale)}</span> <b>{['guard','slow'].includes(opt.key)?'−':'+'}{gearMetric(opt,locale).number.replace(/^[+−-]/,'')}</b>
+  </li>)}</ul>:<small>{empty}</small>}
+ </section>;
+}
 function StageRecruitInfo(){
  return <div style={box}><small>일반 스테이지는 전투력을 시험하는 곳입니다. 부하 재료는 일일 던전에서 얻습니다.</small></div>;
 }
-function FollowerEggDraw({locale,balance,drawn,disabled,onDraw}){
+function FollowerEggDraw({locale,balance,disabled,onDraw}){
  const [batch,setBatch]=useState(1);
  const t=key=>translate(key,locale),drawCost=GACHA_COST*batch;
  return <section className="sr56-slot-intro sr65-draw-panel sr65-follower-draw sr95-draw-panel" aria-label={t('부하 뽑기')}>
-  <div><strong>{t('부하 호출 칩')}</strong><b>{balance.toLocaleString(locale)} / {drawCost}</b></div>
+  <div><strong>{t('부하 호출 칩')}</strong><b>{balance.toLocaleString(locale)} / {drawCost.toLocaleString(locale)}</b></div>
   <div className="sr85-follower-draw-controls sr95-draw-controls"><FollowerBulkControls locale={locale} balance={balance} price={GACHA_COST} count={batch} onCount={setBatch} disabled={disabled}/>
   <button type="button" data-follower-egg-draw disabled={disabled||balance<drawCost} onClick={()=>onDraw(batch)}>{t('부하 호출 · 칩 {count}개').replace('{count}',drawCost.toLocaleString(locale))}</button></div>
-  <FollowerBulkResult ids={drawn} locale={locale} renderItem={id=><strong>{t(FOLLOWER_BY_ID[id].name)}</strong>}/>
  </section>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
- const p=normalizeGrowth(value.growth,now),[newDraw,setNewDraw]=useState(null),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null);
- const [codexOpen,setCodexOpen]=useState(false),[hangarView,setHangarView]=useState(null),[slotArea,setSlotArea]=useState(0),panelId=useId(),codexDialog=useRef(null);
+ const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null);
+ const [codexOpen,setCodexOpen]=useState(false),[hangarView,setHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
  const latest=useRef(null);
  latest.current={value,onChange,disabled};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
  const unitById=new Map(p.followers.map(unit=>[unit.id,unit]));
  const slots=activeLayoutSlots(p.ringLayouts);
+ const followerColors=p.formation.map(id=>{
+  const type=unitById.get(id)?.type;
+  return type?followerVisualInk(type):null;
+ });
+ const effects=hangar?equipmentEquippedSummary(p):[];
+
  const toggleHangarView=view=>{
   setInspection(null);setPendingInvest(null);setPickedSlot(null);
-  if(view==='slots')setSlotArea(focusArea??0);
   setHangarView(current=>current===view?null:view);
  };
  const inspect=(type,area=null,slot=null)=>{setPendingInvest(null);setInspection(v=>v?.type===type&&v.slot===slot?null:{type,area,slot,expanded:slot===null});};
@@ -102,12 +123,11 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now());
   if(!result.items.length)return;
   current.onChange({...current.value,growth:result.growth});
-  setNewDraw(result.items.map(item=>item.received));
  };
- const toggleSlotLock=(id,copy,area,locked)=>{
+ const toggleSlotLock=(id,copy,locked)=>{
   const current=latest.current;if(current.disabled)return;
-  const next=typeof locked==='boolean'?locked:!slotCopyLocked(current.value.growth,area,id,copy);
-  current.onChange({...current.value,growth:setRingLayoutLock(current.value.growth,area,id,copy,next,Date.now())});
+  const next=typeof locked==='boolean'?locked:!slotCopyLocked(current.value.growth,0,id,copy);
+  current.onChange({...current.value,growth:setRingLayoutLock(current.value.growth,0,id,copy,next,Date.now())});
  };
 
  return <>
@@ -115,6 +135,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
    <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>setCodexOpen(true)}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+   <EquipmentEffects locale={locale} effects={effects}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
@@ -135,9 +156,9 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
       const slot=slots.find(i=>Math.floor(i/3)===area&&unitById.get(p.formation[i])?.type===type.id);
       const unit=unitById.get(p.formation[slot]),progress=materialAllocation(p,type.id,area);
       const rank=Math.max(unit?.stars??0,progress.rank);
-      return <button type="button" key={type.id} aria-expanded={slot!==undefined&&inspected?.slot===slot} data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)}
+      return <button type="button" key={type.id} aria-expanded={slot!==undefined&&inspected?.slot===slot} data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)} data-follower-rank={Math.min(2,rank)}
        disabled={!unit} onClick={()=>inspect(type.id,area,slot)}>
-       <FollowerIcon type={type.id} stars={rank}/><small>{translate(type.name,locale)}</small><b>{progress.rank>=MAX_FOLLOWER_RANK?'MAX':progress.progress+'/'+AREA_FOLLOWER_UPGRADE_COST}</b>
+       <FollowerIcon type={type.id}/><small>{translate(type.name,locale)}</small><b>{progress.rank>=MAX_FOLLOWER_RANK?'MAX':progress.progress+'/'+AREA_FOLLOWER_UPGRADE_COST}</b>
       </button>;
      })}
     </div>
@@ -172,22 +193,30 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>)}
    </details>}
    </div>
-   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} drawn={newDraw} disabled={disabled} onDraw={drawEgg}/>
+   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} disabled={disabled} onDraw={drawEgg}/>
   </div>}
- {hangarView==='slots'&&<SlotLayouts open layer={slotArea} onLayerChange={setSlotArea} current={p.ringLayouts} copies={p.ringCopies} levels={p.slotLevels} gold={p.coins} stock={p.slotInventory} outerLevels={p.outerSlotLevels} outerStock={p.outerSlotInventory}
-  locks={p.slotLocks} outerLocks={p.outerSlotLocks} onToggleLock={toggleSlotLock}
+ {hangarView==='slots'&&<SlotLayouts open current={p.ringLayouts} copies={p.ringCopies}
+  stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards} followerColors={followerColors}
+  drawStatus={slotDrawStatus(p)} getUpgradeQuote={(id,copy)=>slotUpgradeQuote(p,id,copy)}
+  onToggleLock={toggleSlotLock}
   equipDisplaces={(layer,id,copy)=>equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length}
-  innerShards={p.slot1Shards||0} outerShards={p.slot2Shards||0}
-  disabled={disabled} onDraw={(layer,batch)=>{
+  disabled={disabled} onDraw={batch=>{
    const current=latest.current;if(current.disabled)return;
-   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),layer);
+   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now());
    if(result.ids.length)current.onChange({...current.value,growth:result.growth});
- }} onExchange={(direction,count)=>{
-   const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:exchangeSlotShards(current.value.growth,direction,count,Date.now())});
- }} onEquip={(layer,id,copy)=>{
+  }} onPromote={()=>{
+   const current=latest.current;if(current.disabled)return;
+   const next=promoteSlotDraw(current.value.growth,Date.now());
+   current.onChange({...current.value,growth:next});
+  }} onReinforce={(id,copy,materials)=>{
+   const current=latest.current;if(current.disabled)return null;
+   const {growth,result}=reinforceSlot(current.value.growth,id,copy,materials,Date.now());
+   if(result)current.onChange({...current.value,growth});
+   return result;
+  }} onEquip={(layer,id,copy)=>{
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});
- }}/>}
+  }}/>}
   <div className="sr94-hangar-dock" role="group" aria-label={translate('부하 격납고',locale)}>
    <button type="button" data-open-followers aria-pressed={hangarView==='followers'} onClick={()=>toggleHangarView('followers')}>{translate('부하',locale)}</button>
    <button type="button" data-open-slots aria-pressed={hangarView==='slots'} onClick={()=>toggleHangarView('slots')}>{translate('부하 슬롯',locale)}</button>

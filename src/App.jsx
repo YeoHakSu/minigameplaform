@@ -225,7 +225,7 @@ export default function App() {
           maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),
           resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),
           apply:values=>changeTestCampaign(campaign=>patchBetaWallet(campaign,values))}:null}
-        home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V95 · 무료 플레이'}}
+        home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:'V96 · 무료 플레이'}}
         resetDisabled={!authReady} onReset={confirmFullGameReset} resetScope={betaProfile?"현재 테스트 중인 진행도만 초기화합니다.":"현재 저장된 게임 기록을 모두 초기화합니다."}/>}
       {languageOpen&&<LanguagePicker onSelect={selectLanguage} onClose={()=>setLanguageOpen(false)}/>}
       {showAchievements&&<Achievements profile={profile} ids={profile.achievements||[]} claimed={profile.achievementClaimed||[]} onClaim={claimAchievement} onClose={()=>setShowAchievements(false)}/>}
