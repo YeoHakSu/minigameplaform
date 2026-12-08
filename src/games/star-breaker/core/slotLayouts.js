@@ -197,8 +197,24 @@ export function normalizeSlotState(raw={}){
   const level=levels[key]??0,x=bounded(value,slotEnhanceCost(level)-1);
   return level<SLOT_REINFORCE_MAX&&x>0&&validCopyKey(key,inventory)?[[key,x]]:[];
  }));
+ // Designate exactly one playable item per design and tier without wiping
+ // old per-copy investment. The mounted copy wins so combat is unchanged.
+ const primaries={};
+ for(const [id,stock] of Object.entries(inventory)){
+  if(stock===0)continue;
+  const previous=raw.slotPrimaryV102?.[id];
+  primaries[id]=Number.isInteger(previous)&&previous>=0&&previous<stock?previous:0;
+ }
+ const migratedKeys=new Set([...Object.keys(levels),...Object.keys(xp)]);
+ for(const key of migratedKeys){
+  const [id,index]=key.split(':'),copy=Number(index),current=primaries[id];
+  if(Number.isInteger(raw.slotPrimaryV102?.[id]))continue;
+  const foundKey=slotCopyKey(id,current),a=levels[key]??0,b=levels[foundKey]??0,x=xp[key]??0,y=xp[foundKey]??0;
+  if(a>b||a===b&&(x>y||x===y&&copy<current))primaries[id]=copy;
+ }
+ for(const [i,id] of ringLayouts.entries())if(id)primaries[id]=ringCopies[i];
  return {slotPoolV96:true,slotGachaV65:true,ringLayouts,ringCopies,slotInventory:inventory,slotLevels:levels,slotLocks:locks,
-  slotOuterUnlocked:unlocked,slotShards:balance,slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
+  slotOuterUnlocked:unlocked,slotShards:balance,slotPrimaryV102:primaries,slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
 }
 export function layoutArcs(ids,layer){
  return (layoutForRing(ids,layer)?.cells??[]).map(([start,length],index)=>({
@@ -217,21 +233,45 @@ const drawPools=new Map(gradeUnlocks.map(([max])=>{
  const items=drawLayouts.filter(item=>slotCoverage(item)<=max);
  return [max,{items,weight:items.reduce((sum,item)=>sum+item.weight,0)}];
 }));
+// Coverage order: General, Rare, Epic, Legendary, Mythic. Interpolating
+// only between these anchors lets each newly unlocked grade peak in turn.
+const oddsAnchors=[
+ [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
+ [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
+ [10,[27,29,35,9,0]],[13,[23,24,25,28,0]],[14,[22,23,25,30,0]],
+ [15,[21,22,25,28,4]],[20,[20,20,20,20,20]],
+];
+function drawGradeWeights(drawLevel,maxCoverage){
+ const upper=oddsAnchors.findIndex(([lv])=>lv>=drawLevel),[hi,hiW]=oddsAnchors[upper];
+ const [lo,loW]=oddsAnchors[Math.max(0,upper-1)];
+ const fraction=hi===lo?0:(drawLevel-lo)/(hi-lo);
+ const weights=hiW.map((n,i)=>gradeUnlocks[i][1]>drawLevel?0:loW[i]+(n-loW[i])*fraction);
+ const floorSlots=weights.map((n,i)=>!n&&gradeUnlocks[i][0]<=maxCoverage?i:-1).filter(i=>i>=0);
+ const scaled=weights.map(w=>w*(100-floorSlots.length)/100);
+ for(const i of floorSlots)scaled[i]=1;
+ const total=scaled.reduce((sum,n)=>sum+n,0);
+ return scaled.map(n=>n/total);
+}
 export function slotDrawOdds(growth){
- const {maxCoverage,drawTier}=slotDrawStatus(growth);
- const {weight}=drawPools.get(maxCoverage);
- return gradeUnlocks.map(([grade,unlockLevel])=>{
-  const unlocked=grade<=maxCoverage;
+ const {drawLevel,maxCoverage,drawTier}=slotDrawStatus(growth);
+ const weights=drawGradeWeights(drawLevel,maxCoverage);
+ return gradeUnlocks.map(([grade,unlockLevel],i)=>{
+  const probability=weights[i],unlocked=probability>0;
   const candidates=drawLayouts.filter(item=>slotCoverage(item)===grade);
-  const gradeWeight=candidates.reduce((sum,item)=>sum+item.weight,0);
-  return {grade,unlockTier:drawTier,unlockLevel,unlocked,probability:unlocked?gradeWeight/weight:0,
-   outcomes:candidates.map(({id,weight:itemWeight})=>({id:layoutIdAtTier(id,drawTier),probability:unlocked?itemWeight/weight:0,conditionalProbability:unlocked?itemWeight/gradeWeight:0}))};
+  return {grade,unlockTier:drawTier,unlockLevel,unlocked,probability,
+   outcomes:candidates.map(({id})=>({id:layoutIdAtTier(id,drawTier),probability:probability/candidates.length,conditionalProbability:unlocked?1/candidates.length:0}))};
  });
 }
 export function rollSlotLayout(random=Math.random,drawState=3){
- const {maxCoverage:limit,drawTier}=typeof drawState==='number'?{maxCoverage:slotDrawLimit(drawState),drawTier:0}:slotDrawStatus(drawState);
- const {items,weight}=drawPools.get(limit);
- let roll=random()*weight;
- for(const item of items){roll-=item.weight;if(roll<0)return layoutIdAtTier(item.id,drawTier);}
- return layoutIdAtTier(items.at(-1).id,drawTier);
+ // Numeric callers use the legacy test/tool distribution, not player odds.
+ if(typeof drawState==='number'){
+  const {items,weight}=drawPools.get(slotDrawLimit(drawState));
+  let roll=random()*weight;
+  for(const item of items){roll-=item.weight;if(roll<0)return item.id;}
+  return items.at(-1).id;
+ }
+ const outcomes=slotDrawOdds(drawState).flatMap(row=>row.unlocked?row.outcomes:[]);
+ let roll=random();
+ for(const outcome of outcomes){roll-=outcome.probability;if(roll<0)return outcome.id;}
+ return outcomes.at(-1).id;
 }

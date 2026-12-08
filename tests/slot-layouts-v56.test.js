@@ -60,7 +60,7 @@ test('combat conversion recognizes wraparound and leaves non-deployable clock ce
 test('copy upgrades require explicit materials and never charge gold or change the other copy',()=>{
  let p=normalizeGrowth({...normalizeGrowth(),slotInventory:{full:4,'full-pair':2},coins:100000});
  p=equipSlotLayout(p,0,'full',Date.now(),0);
- p=equipSlotLayout(p,1,'full-pair',Date.now(),1);
+ p=equipSlotLayout(p,1,'full-pair',Date.now(),0);
  assert.deepEqual(upgradeFollowerSlot(p,'full',0,0),p);
  const fresh=reinforceSlot(p,'full',0,[{id:'full',copy:2}]);
  assert.equal(fresh.result.level,2);
@@ -70,7 +70,7 @@ test('copy upgrades require explicit materials and never charge gold or change t
  assert.equal(p.slotLevels[slotCopyKey('full',0)],2);
  assert.equal(p.slotLevels[slotCopyKey('full',1)],undefined);
  const saved=normalizeGrowth(JSON.parse(JSON.stringify(p)));
- assert.deepEqual(saved.ringCopies,[0,1]);assert.deepEqual(saved.slotLevels,p.slotLevels);
+ assert.deepEqual(saved.ringCopies,[0,0]);assert.deepEqual(saved.slotLevels,p.slotLevels);
 });
 
 test('two upgraded rings multiply mounted-follower potency once; empty slots give no bonus',()=>{

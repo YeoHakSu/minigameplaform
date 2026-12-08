@@ -49,7 +49,7 @@ test('old directional fields disappear; unified currency replaces exchange and s
  assert.equal(dismantleRingLayout(drawn,'starter',0,now,0).slotShards,101);
  const dismantled=dismantleRingLayout(drawn,'starter',0,now,1);
  assert.deepEqual(dismantled,drawn);
- assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],1);
+ assert.equal(equipSlotLayout(dismantled,0,'starter',now,1).ringCopies[0],0);
 });
 test('eggs and keys are independent and cost 50, all three reward curves pay tier plus nine',()=>{
  const p=save({...save(),followerEggShards:56,relicTickets:55});

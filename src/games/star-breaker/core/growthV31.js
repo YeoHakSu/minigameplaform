@@ -344,8 +344,8 @@ const ownsSlot=(p,id,copy)=>Boolean(getSlotLayout(id)&&Number.isInteger(copy)&&c
 const equippedSlot=(p,id,copy)=>p.ringLayouts?.some((value,ring)=>value===id&&p.ringCopies?.[ring]===copy);
 export function canEquipSlotLayout(p,layer,id,copy=null){
  if(!validRing(layer)||sameSlotLayoutType(id,p.ringLayouts?.[1-layer]))return false;
- const next=copy??(p.ringLayouts?.[layer]===id?p.ringCopies?.[layer]:0);
- return ownsSlot(p,id,next);
+ const canonical=bestDuplicateSlotTarget(p,id);
+ return canonical!==null&&(copy==null||copy===canonical);
 }
 function pruneFormation(p){
  p.formation=p.formation.map((follower,slot)=>layoutArc(p.ringLayouts,slot)?follower:null);
@@ -355,7 +355,7 @@ function pruneFormation(p){
 export function equipSlotLayout(raw,layer,id,now=Date.now(),copy=null){
  const p=normalizeGrowth(raw,now);
  if(!canEquipSlotLayout(p,layer,id,copy))return p;
- const next=copy??(p.ringLayouts[layer]===id?p.ringCopies[layer]:0);
+ const next=bestDuplicateSlotTarget(p,id);
  p.ringLayouts[layer]=id;p.ringCopies[layer]=next;
  return pruneFormation(p);
 }
@@ -366,13 +366,13 @@ export function unequipSlotLayout(raw,layer,now=Date.now()){
  return pruneFormation(p);
 }
 export function isSlotMaterial(p,id,copy,targetId,targetCopy){
- return ownsSlot(p,id,copy)&&!(id===targetId&&copy===targetCopy)&&!equippedSlot(p,id,copy)&&p.slotLocks?.[slotCopyKey(id,copy)]!==true;
+ return ownsSlot(p,id,copy)&&copy!==bestDuplicateSlotTarget(p,id)&&!(id===targetId&&copy===targetCopy)&&!equippedSlot(p,id,copy)&&p.slotLocks?.[slotCopyKey(id,copy)]!==true;
 }
 export function slotUpgradeQuote(p,id,copy){
  const item=getSlotLayout(id);
  if(!ownsSlot(p,id,copy))return null;
  const key=slotCopyKey(id,copy),level=p.slotLevels?.[key]??0,xp=p.slotReinforcementXp?.[key]??0;
- const protectedKeys=new Set([key,...Object.keys(p.slotLocks??{}),...(p.ringLayouts??[]).flatMap((layout,i)=>layout?[slotCopyKey(layout,p.ringCopies[i])]:[])]);
+ const protectedKeys=new Set([key,...Object.entries(p.slotPrimaryV102??{}).map(([id,index])=>slotCopyKey(id,index)),...Object.keys(p.slotLocks??{}),...(p.ringLayouts??[]).flatMap((layout,i)=>layout?[slotCopyKey(layout,p.ringCopies[i])]:[])]);
  let available=0,eligible=0;
  for(const [layout,stock] of Object.entries(p.slotInventory??{})){eligible+=stock;available+=stock*slotMaterialXp(getSlotLayout(layout));}
  for(const protectedKey of protectedKeys){const [layout,index]=protectedKey.split(':');if(ownsSlot(p,layout,Number(index))){eligible--;available-=slotMaterialXp(getSlotLayout(layout));}}
@@ -398,6 +398,7 @@ export function pickSlotGradeMaterials(p,id,copy,grade,current=[]){
   protectedByType.get(layout).add(index);
  };
  protect(id,copy);
+ for(const [layout,index] of Object.entries(p.slotPrimaryV102??{}))protect(layout,index);
  for(const [key,value] of Object.entries(p.slotLocks??{}))if(value===true){const [type,index]=key.split(':');protect(type,Number(index));}
  for(const [i,type] of (p.ringLayouts??[]).entries())if(type)protect(type,p.ringCopies?.[i]);
  for(const [type,stock] of Object.entries(p.slotInventory??{})){
@@ -431,6 +432,7 @@ function consumeSlotCopies(p,drops){
  p.slotLocks=moveMetadata(p.slotLocks);
  p.slotReinforcementXp=moveMetadata(p.slotReinforcementXp);
  p.ringCopies=p.ringCopies.map((index,area)=>p.ringLayouts[area]?moveIndex(p.ringLayouts[area],index):0);
+ p.slotPrimaryV102=Object.fromEntries(Object.entries(p.slotPrimaryV102??{}).map(([id,index])=>[id,moveIndex(id,index)]).filter(([,index])=>index!==null));
  return moveIndex;
 }
 export const duplicateSlotCost=level=>10*(level+1);
@@ -453,6 +455,8 @@ export function bestDuplicateSlotTarget(p,id){
  if(!(p.slotInventory?.[id]>0)||!getSlotLayout(id))return null;
  const area=p.ringLayouts?.indexOf(id)??-1;
  if(area>=0)return p.ringCopies[area];
+ const canonical=p.slotPrimaryV102?.[id];
+ if(ownsSlot(p,id,canonical))return canonical;
  let target=0,best=-1,bestXp=-1;
  for(const field of [p.slotLevels,p.slotReinforcementXp])for(const key of Object.keys(field??{})){
   if(!key.startsWith(id+':'))continue;
@@ -494,7 +498,7 @@ const exactDuplicateQuote=(a,b)=>!!(a&&b&&a.id===b.id&&a.copy===b.copy&&a.level=
  &&a.used===b.used&&a.indices?.length===b.indices.length&&b.indices.every((n,i)=>a.indices[i]===n));
 export function reinforceSlotDuplicates(raw,id,copy,expected,now=Date.now()){
  const p=normalizeGrowth(raw,now),quote=duplicateSlotQuote(p,id,copy);
- if(!quote?.used||!exactDuplicateQuote(expected,quote))return {growth:p,result:null};
+ if(copy!==bestDuplicateSlotTarget(p,id)||!quote?.used||!exactDuplicateQuote(expected,quote))return {growth:p,result:null};
  return {growth:p,result:applyDuplicateRows(p,[quote])[0]};
 }
 export function batchReinforceSlotDuplicates(raw,expected,now=Date.now()){
@@ -528,20 +532,25 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),_ring=0,
  return Array.isArray(materials)&&slotUpgradeQuote(p,id,copy)?.level===expected?reinforceSlot(p,id,copy,materials,now).growth:p;
 }
 export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50]);
-export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0){
+export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0,{clamped=false}={}){
  const p=normalizeGrowth(raw,now);
- if(!validRing(ring)||!FOLLOWER_DRAW_COUNTS.includes(count)||p.slotShards<GACHA_COST*count)return {growth:p,ids:[]};
- const ids=Array.from({length:count},()=>rollSlotLayout(random,p)),added={};
+ const status=slotDrawStatus(p),remaining=status.levelDrawTarget-status.tierDraws;
+ const crossing=!status.finalTier&&remaining>0&&count>remaining;
+ const allowedCount=FOLLOWER_DRAW_COUNTS.includes(count)||clamped&&Number.isInteger(count)&&count>0&&count<=Math.max(...FOLLOWER_DRAW_COUNTS)&&count===remaining;
+ if(!validRing(ring)||!allowedCount||crossing||p.slotShards<GACHA_COST*count)return {growth:p,ids:[]};
+
+ const ids=Array.from({length:count},()=>rollSlotLayout(random,p)),added={},outcomes=[];
  for(const id of ids){
+  outcomes.push({id,duplicate:p.slotInventory[id]+(added[id]||0)>0});
   added[id]=(added[id]||0)+1;
   if(p.slotInventory[id]+added[id]>SHARED_SLOT_MAX_STOCK)return {growth:p,ids:[]};
  }
  p.slotShards-=GACHA_COST*count;
- for(const [id,n] of Object.entries(added))p.slotInventory[id]+=n;
+ for(const [id,n] of Object.entries(added)){if(p.slotInventory[id]===0)p.slotPrimaryV102[id]=0;p.slotInventory[id]+=n;}
  const {levelDrawTarget}=slotDrawStatus(p);
  p.slotDrawV96.draws=Math.min(levelDrawTarget,p.slotDrawV96.draws+count);
  p.slotDrawV96.totalDraws=Math.min(Number.MAX_SAFE_INTEGER,p.slotDrawV96.totalDraws+count);
- return {growth:p,ids};
+ return {growth:p,ids,outcomes};
 }
 export function promoteSlotDraw(raw,now=Date.now()){
  const p=normalizeGrowth(raw,now);
@@ -628,7 +637,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
- if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=p.slotInventory.starter;}p.slotInventory.starter++;}}
+ if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=bestDuplicateSlotTarget(p,'starter')??0;}if(p.slotInventory.starter===0)p.slotPrimaryV102.starter=0;p.slotInventory.starter++;}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);

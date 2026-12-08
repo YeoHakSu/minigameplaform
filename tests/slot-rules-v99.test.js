@@ -39,7 +39,7 @@ test('grade-wide selection remains bounded by XP cap, excludes protected copies 
  const p=save({slotPoolV96:true,ringLayouts:['balanced','starter'],ringCopies:[0,0],slotOuterUnlocked:true,
    slotInventory:{balanced:2,starter:SHARED_SLOT_MAX_STOCK,twin:350},slotLocks:{'starter:1':true}});
  const pre=pickSlotGradeMaterials(p,'balanced',0,4);
- assert.equal(pre.eligibleCount,SHARED_SLOT_MAX_STOCK+350-2);
+ assert.equal(pre.eligibleCount,SHARED_SLOT_MAX_STOCK+350-3);
  assert.equal(pre.materials.length,slotUpgradeQuote(p,'balanced',0).remainingToMax);
  assert.equal(pre.omittedCount,pre.eligibleCount-pre.materials.length);
  assert.ok(pre.materials.every(item=>item.id==='starter'&&item.copy>1));

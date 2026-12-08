@@ -10,7 +10,7 @@ import './EquipmentStorageV50.css';
 import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
 import {gearCompareText} from './equipmentCompareTextV80.js';
-import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText,compareGearOptions,gearDeltaText} from './equipmentResultsV66.js';
+import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
 import ShipPreview from './ShipPreviewV34.jsx';
 import './EquipmentHangarV86.css';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
@@ -31,7 +31,7 @@ const emptyMountedLabel=['미장착','Empty','未装着','未装备','Sin equipa
 const mountedLabel=['장착 중','Equipped','装着中','已装备','Equipado','Équipé','Ausgerüstet','Equipado'];
 const gearText=(words,locale)=>words[Math.max(0,langs.indexOf(locale))];
 const deckText={
- hangar:['기체 정비도','Ship refit'],tray:['회수 트레이','Recovery tray'],empty:['빈 칸','Empty'],lost:['효과 없음','No effect'],was:['현재','Current'],next:['교체 후','After swap'],
+ hangar:['기체 정비도','Ship refit'],tray:['회수 트레이','Recovery tray'],
 };
 const deck=(key,locale)=>deckText[key][locale==='ko'?0:1];
 const compareItemLabels=[
@@ -41,31 +41,46 @@ const compareItemLabels=[
 ];
 const hardpoints=[[-11,-7],[-7,-18],[-14,10],[-10,19],[10,-19],[14,-9],[12,8],[8,19]];
 const compactEffect={boss:'보스 피해',slayer:'일반 적 피해',execute:'즉사 기준',first:'첫 타격',shield:'방어막',guard:'받는 피해',revive:'부활 확률',slow:'적 감속',freeze:'빙결 확률',luck:'골드 3배 확률'};
+// A shape as well as a color: effect rows remain recognizable without relying on hue.
+const effectGlyphPaths={
+ boss:'M2 5l3 3 3-5 3 5 3-3-1 7H3zM4 14h8',
+ slayer:'M3 13L13 3M8 3h5v5M8 13H3V8',
+ execute:'M8 2l6 6-6 6-6-6zM6 6l4 4m0-4l-4 4',
+ first:'M9 1L3 9h4l-1 6 7-9H9z',
+ shield:'M8 2l5 2v4c0 2-2 4-5 6-3-2-5-4-5-6V4zM8 5v5',
+ guard:'M3 4l5 3 5-3M3 8l5 3 5-3M5 12l3 2 3-2',
+ revive:'M8 4v8M4 8h8M2 8a6 6 0 1 0 12 0 6 6 0 1 0-12 0',
+ slow:'M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8 4v4h3',
+ freeze:'M8 1v14M2 4l12 8M2 12l12-8M6 3l2 2 2-2M6 13l2-2 2 2',
+ luck:'M8 1l2 4 4 .6-3 3 .7 4.4L8 11l-3.7 2 .7-4.4-3-3 4-.6z',
+};
+function EffectGlyph({kind}){
+ return <svg className="sr102-effect-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"
+  fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
+  <path d={effectGlyphPaths[kind]||'M8 2l6 6-6 6-6-6z'}/>
+ </svg>;
+}
 function EquipmentCard({compact=false,item,slot,locale,owned=false,equipped=false,sold=false,selected,onClick,soldLabel}){
  const opts=owned?equipmentOptions(item):gearResultOptions(item);
- const first=opts[0];
+ const first=opts[0],second=opts[1];
  const metric=first?gearMetric(first,locale):null;
  const [partId,partName]=PARTS[slot];
- const [second]=opts.slice(1);
  const option=opt=>translate(options[opt.key][1],locale);
  const quality=opt=>translate('품질',locale)+' '+fmt(opt.quality,locale);
  const title=opts.map(opt=>option(opt)+' '+gearMetric(opt,locale).number+' · '+quality(opt)).join(' / ');
  return <button type="button" className={'sr66-gear-result'+(compact?' sr86-recovery-card':'')+(owned?' sr77-gear-owned-card':'')}
   style={{...partHue(partId),'--effect-accent':equipmentEffectColor(first?.key)}} data-sold={sold} data-equipped={owned?equipped:undefined} data-option={item.key}
-  aria-pressed={selected} aria-label={compact?translate(partName,locale)+' · '+title:undefined} title={title} onClick={onClick} data-options={opts.length}>
-  <span className="sr66-gear-result-part"><EquipmentPartArt part={partId}/>{translate(partName,locale)}</span>
-  {compact&&first&&<><span className="sr86-recovery-effect">{locale==='ko'?compactEffect[first.key]:metric.label}</span><strong className="sr66-gear-result-number">{metric.number}</strong>{second&&<small className="sr86-recovery-second" aria-label={option(second)}>+1</small>}</>}
-  {!compact&&first&&<><span className="sr66-gear-result-name">{option(first)}</span>
-   <strong className="sr66-gear-result-number">{metric.number}{first.key==='freeze'&&<small>{metric.label}</small>}</strong>
-   {!second&&<small className="sr66-gear-result-context">{metric.extra||metric.label}</small>}
-   <small className="sr66-gear-result-quality">{quality(first)}</small></>}
-  {!compact&&second&&<div className="sr79-gear-second" title={option(second)+' '+gearMetric(second,locale).number+' · '+quality(second)}>
-    <span className="sr66-gear-result-name">{option(second)}</span>
-    <strong className="sr66-gear-result-number" style={{color:equipmentEffectColor(second.key)}}>{gearMetric(second,locale).number}</strong>
-    <small className="sr66-gear-result-quality">{quality(second)}</small>
-  </div>}
+  aria-pressed={selected} aria-label={[translate(partName,locale),title,owned&&equipped?gearText(mountedLabel,locale):undefined,sold?soldLabel:undefined].filter(Boolean).join(' · ')}
+  title={title} onClick={onClick} data-options={opts.length}>
+  {!owned&&<span className="sr66-gear-result-part"><EquipmentPartArt part={partId}/>{translate(partName,locale)}</span>}
+  {compact&&first&&<><span className="sr86-recovery-effect"><EffectGlyph kind={first.key}/>{locale==='ko'?compactEffect[first.key]:metric.label}</span><strong className="sr66-gear-result-number">{metric.number}</strong>{second&&<small className="sr86-recovery-second" aria-label={option(second)}>+1</small>}</>}
+  {owned&&opts.map((opt,index)=><span className="sr102-gear-effect-row" key={opt.key+':'+index} style={{'--row-accent':equipmentEffectColor(opt.key)}}>
+    <EffectGlyph kind={opt.key}/><span className="sr102-gear-effect-name">{option(opt)}</span>
+    <strong className="sr102-gear-effect-value">{gearMetric(opt,locale).number}</strong>
+    <small className="sr102-gear-effect-quality">{quality(opt)}</small>
+  </span>)}
   {sold&&<small className="sr66-gear-result-quality">{soldLabel}</small>}
-  {owned&&equipped&&<small className="sr77-gear-equipped">{gearText(mountedLabel,locale)}</small>}
+  {owned&&<span className="sr102-equipped-mark" aria-hidden="true">{equipped?'✓':''}</span>}
  </button>;
 }
 function DrawCrate({reveal,lap}){
@@ -189,16 +204,14 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
   saveGrowth(next);
  };
  const requestSell=()=>{
-  if(!detailOwned)return;
+  if(!detailOwned||running||detailCurrent?.id===detailOwned.id)return;
   if(!detailOwned.stars){saveGrowth(sellPart(normalizeGrowth(latest.current.value.growth),resultDetails.slot,detailOwned.id));closeResult();return;}
   const {slot:target}=resultDetails;
   closeResult();gearAction.current=resultTrigger.current;
   setGearDecision({id:detailOwned.id,slot:target});
  };
- const comparison=resultDetails?compareGearOptions(equipmentOptions(detailCurrent),gearResultOptions(detailOwned||resultDetails)):[];
  const compText=key=>gearCompareText(key,locale);
  const effectName=key=>translate(options[key][1],locale);
- const changed=comparison.filter(row=>row.change!=='same');
  const compareItem=(items,index)=><section className="sr100-gear-compare-item" data-gear-compare-item={index===0?'equipped':'selected'}>
   <h3>{gearText(compareItemLabels[index],locale)}</h3>
   {items.length?<ul>{items.map((opt,i)=>{
@@ -296,15 +309,15 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw}){
     <div className="sr80-gear-compare-scroll">
      {compareItem(equipmentOptions(detailCurrent),0)}
      {compareItem(gearResultOptions(detailOwned||resultDetails),1)}
-     {rollSold(resultDetails)&&<small className="sr80-gear-unavailable">{resultText('sold')}</small>}
-     <div className="sr80-gear-compare-summary" aria-label={compText('summary')}>
-      {changed.length?changed.map(row=><span key={row.key} data-change={row.change}>{effectName(row.key)} {row.delta?gearDeltaText(row.delta,locale):compText(row.change)}{row.change==='removed'?' · '+deck('lost',locale):''}</span>):<span data-change="same">{compText('same')}</span>}
-     </div>
+     {!detailOwned&&<small className="sr80-gear-unavailable">{resultText(rollSold(resultDetails)?'sold':'unavailable')}</small>}
     </div>
-    {detailOwned&&!running&&<div className="sr80-gear-compare-actions">
-     <button type="button" disabled={detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
-     <button type="button" disabled={detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1} onClick={activateDetail}>{detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}</button>
-    </div>}
+    <div className="sr80-gear-compare-actions">
+     {running?<button type="button" disabled={!stop} onClick={()=>stop?.()}>뽑기 정지</button>:
+      <button type="button" disabled={!detailOwned||detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>}
+     <button type="button" disabled={running||!detailOwned||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
+      {detailOwned&&detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}
+     </button>
+    </div>
    </div>}
   </dialog>
   <dialog ref={promotionDialog} className="sr50-equipment-dialog sr51-equipment-dialog sr54-equipment-confirm sr79-promotion"

@@ -72,7 +72,7 @@
 .sr101-node-text>small{line-height:1.16}
 .sr101-skill-chain{
  margin-inline:auto;display:grid;justify-items:stretch;align-content:start;box-sizing:border-box;
- width:min(calc(100% - 22px),300px);padding:10px 0 14px;
+ width:min(calc(100% - 22px),246px);padding:10px 0 14px;
 }
 .sr101-skill-chain .sr100-lab-node{
  display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:11px;text-align:left;
@@ -99,4 +99,13 @@
  width:40px;height:40px;box-sizing:border-box;display:grid;place-items:center;
  color:var(--research-ink);border-color:color-mix(in srgb,var(--research-ink) 56%,#436081);
  background:linear-gradient(145deg,#2b4867,#121d34);box-shadow:inset 0 1px #9ecaff45;
+}
+
+.sr102-lab-running-controls{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sr102-lab-running-controls b{font-variant-numeric:tabular-nums;line-height:1}
+.sr100-lab-status .sr102-lab-running-controls button.sr102-lab-stop{
+ min-height:32px;min-width:42px;color:#ffe6e7;border:1px solid #955979;border-radius:7px;background:#34273b;
+}
+.sr32-command.sr36-facility-active .sr36-facility-page[data-facility=research]>.sr38-return.sr54-return button.sr77-main-menu-return{
+ height:57.2px;min-height:57.2px;
 }

@@ -48,7 +48,7 @@ test('each layout can roll and deployment preserves old inventory geometry and u
  assert.equal(draw.growth.slotInventory.full,1);
 });
 
-test('locks are specific to a globally shared copy, survive serialization, and do not block equip or swap',()=>{
+test('legacy lock metadata survives, but a stored material is not an equip copy',()=>{
  let p=normalise({slotGachaV65:true,ringLayouts:['starter','starter'],ringCopies:[0,0],slotInventory:{starter:3},outerSlotInventory:{starter:2},
   slotLocks:{'starter:99':true,'starter:0':false, '':true}});
  assert.deepEqual(p.slotLocks,{});
@@ -59,9 +59,9 @@ test('locks are specific to a globally shared copy, survive serialization, and d
  assert.equal(slotCopyLocked(p,1,'starter',1),true);
  assert.equal(slotCopyLocked(p,1,'starter',3),true);
  p=equipSlotLayout(p,0,'starter',now,1);
- assert.equal(p.ringCopies[0],1);
+ assert.equal(p.ringCopies[0],0);
  p=equipSlotLayout(p,0,'starter',now,2);
- assert.equal(p.ringCopies[0],2);
+ assert.equal(p.ringCopies[0],0);
  assert.equal(slotCopyLocked(p,0,'starter',1),true);
  assert.deepEqual(dismantleRingLayout(p,'starter',0,now,1),p);
  assert.deepEqual(dismantleRingLayout(p,'starter',0,now,0),p);

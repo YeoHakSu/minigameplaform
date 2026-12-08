@@ -327,3 +327,15 @@
  .sr101-hangar-draw[data-hangar-draw=slots] .sr101-hangar-draw-controls{grid-column:1/-1;grid-row:2}
  .sr101-hangar-draw[data-hangar-draw=slots] [data-slot-next-unlock]{display:none}
 }
+
+/* Inventory art only: grade keeps its frame and tier keeps its corner badge. */
+.sr99-slot-disc.sr102-slot-metal[data-metal-tier="0"]{--sr102-metal:#99634d;--sr102-glint:#e8b185}
+.sr99-slot-disc.sr102-slot-metal[data-metal-tier="1"]{--sr102-metal:#758796;--sr102-glint:#daeaf5}
+.sr99-slot-disc.sr102-slot-metal[data-metal-tier="2"]{--sr102-metal:#a07523;--sr102-glint:#ffdf86}
+.sr99-slot-disc.sr102-slot-metal{
+ background:radial-gradient(circle at 49% 53%,#101926 0 62%,transparent 65%),conic-gradient(from 210deg at 50% 50%,var(--sr102-metal),#212431,var(--sr102-glint) 44%,var(--sr102-metal) 58%,#222831 75%,var(--sr102-glint) 92%,var(--sr102-metal));
+}
+.sr102-slot-draw-result{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;text-align:center;color:#f7faff}
+.sr102-slot-draw-result .sr99-slot-disc{width:min(100%,80px);margin-inline:auto}
+.sr102-slot-draw-result b,.sr102-slot-draw-result small{font-size:11px;overflow-wrap:anywhere}
+.sr102-slot-overflow p{margin:0}

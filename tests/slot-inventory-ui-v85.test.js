@@ -3,19 +3,17 @@ import assert from 'node:assert/strict';
 import {slotInventoryPage} from '../src/slotInventoryUiV85.js';
 import {normalizeGrowth,drawRingLayouts,equipSlotLayout,dismantleRingLayout} from '../src/games/star-breaker/core/growthV31.js';
 
-test('50 identical draws are 50 individual visible keys instead of one grouped tile',()=>{
+test('50 identical draws are all enhancement materials if a slot is already owned',()=>{
  const raw=normalizeGrowth({slotGachaV65:true,slot2Shards:2500,coins:1000},0);
- const {growth,ids}=drawRingLayouts(raw,50,()=>0,0,1);
+ const {growth,ids,outcomes}=drawRingLayouts(raw,50,()=>0,0,1);
  assert.equal(ids.length,50);
- const page=slotInventoryPage(growth.slotInventory,0,null,{id:'starter',copy:0});
- assert.equal(page.pages,1);
- assert.equal(page.total,50);
- assert.deepEqual(page.copies.map(x=>x.key),Array.from({length:50},(_,i)=>`starter:${i+1}`));
+ assert.equal(outcomes.filter(x=>x.id==='starter'&&x.duplicate).length,50);
+ assert.equal(growth.slotInventory.starter-1,50);
  const next=equipSlotLayout({...growth,ringLayouts:[null,null]},1,'starter',0,25);
- assert.equal(next.ringCopies[1],25);
- const unchanged=dismantleRingLayout(next,'starter',1,0,20);
- assert.equal(unchanged.slotInventory.starter,51);
- assert.equal(unchanged.ringCopies[1],25);
+ assert.equal(next.ringLayouts[1],null);
+ const equipped=equipSlotLayout(next,1,'starter',0,0);
+ assert.equal(equipped.ringLayouts[1],'starter');
+ assert.deepEqual(dismantleRingLayout(equipped,'starter',1,0,20),equipped);
 });
 test('large inventory pages enumerate exact copy indexes across layout boundaries and clamp after removal',()=>{
  const stock={full:118,starter:123},first=slotInventoryPage(stock,0),second=slotInventoryPage(stock,1),last=slotInventoryPage(stock,2);

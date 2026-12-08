@@ -1,5 +1,5 @@
 import {backdropDismiss} from './backdropDismissV101.js';
-import React,{useLayoutEffect,useRef,useState} from "react";
+import React,{useId,useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
 import useAndroidBack from "./useAndroidBack.js";
 import {LANGUAGES,localizeTree} from "./i18n.jsx";
@@ -9,12 +9,12 @@ const INFO_LINKS=[
   ['/guide.html','게임 가이드·공략'],['/about.html','소개·문의'],['/terms.html','이용 안내'],
 ];
 
-export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,initialPage='main'}){
+export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main'}){
   const [page,setPage]=useState(initialPage);
-  const panel=useRef(null);
+  const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
   const b=locale==='ko';
-  const titles={main:'설정',volume:'음량 조절',language:'언어',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 조정':'Adjust resources'};
+  const titles={main:'설정',volume:'음량 조절',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 조정':'Adjust resources'};
   const back=()=>{if(page==='main')onClose();else setPage('main');};
   useAndroidBack(115,()=>{if(page==='main')return false;back();return true;});
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
@@ -25,7 +25,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       role="dialog" aria-modal="true" aria-label={titles[page]} ref={panel} tabIndex={-1} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}}}>
       <h2>{titles[page]}</h2>
       {page==='main'&&<div className="sr93-settings-list">
-        {add('volume')}{add('language')}{home&&add('account')}{home&&add('info')}
+        {add('volume')}{add('language')}{researchNotifications&&add('notifications')}{home&&add('account')}{home&&add('info')}
         {beta&&add('beta',!home?.authReady)}{onReset&&add('data')}
       </div>}
       {page==='account'&&home&&<div className="sr70-settings-account">
@@ -37,6 +37,20 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
         {[['music','배경음악'],['effects','효과음']].map(([id,label])=><div key={id}><label className="audio-volume">{label}<input type="range" min="0" max="1" step=".01" value={audio[id]} onChange={e=>onAudio(id,Number(e.target.value))}/><b>{Math.round(audio[id]*100)}%</b></label><button onClick={()=>onAudio(id,audio[id]>0?0:.65)}>{audio[id]>0?'음소거':'소리 켜기'}</button></div>)}
         <label className="audio-volume"><span>게임창을 벗어나면 배경음악 끄기</span><input type="checkbox" checked={audio.pauseMusicInBackground!==false} onChange={e=>onAudio('pauseMusicInBackground',e.target.checked)}/></label>
       </>}
+      {page==='notifications'&&researchNotifications&&<div className="sr102-notification-settings">
+        <label className="sr102-research-notification">
+          <span>{b?'연구 완료 알림':'Research completion alerts'}</span>
+          <input type="checkbox" aria-describedby={notificationNote} data-research-notification
+            checked={researchNotifications.checked} disabled={!researchNotifications.supported||researchNotifications.busy}
+            onChange={e=>{void researchNotifications.toggle(e.target.checked);}}/>
+        </label>
+        <small id={notificationNote} role="status" className="sr93-settings-note">
+          {!researchNotifications.supported?(b?'안드로이드 앱에서 설정할 수 있습니다.':'Available in the Android app.'):
+           researchNotifications.denied?(b?'안드로이드 설정에서 슈퍼 러시의 알림을 허용해 주세요.':'Allow Super Rush notifications in Android settings.'):
+           researchNotifications.error?(b?'알림 상태를 확인하지 못했습니다. 다시 시도해 주세요.':'Could not update notifications. Please try again.'):
+           (b?'게임을 닫아도 연구가 완료되면 알려드립니다.':'Get notified when research completes, even if the game is closed.')}
+        </small>
+      </div>}
       {page==='language'&&<div className="sr93-settings-list">{LANGUAGES.map(([id,label])=><button type="button" key={id} className="sr93-settings-row" aria-pressed={locale===id} onClick={()=>onLanguage(id)}>
         <span>{label}</span>{locale===id&&<span aria-hidden="true">✓</span>}
       </button>)}</div>}

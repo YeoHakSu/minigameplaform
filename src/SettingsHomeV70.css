@@ -42,3 +42,10 @@
 .v20-modal.sr93-settings-shell .sr93-settings-data button{background:#532d3a;border-color:#a76777}
 .sr93-settings-shell .audio-volume{min-width:0;flex-wrap:wrap;justify-content:center}
 .sr93-settings-shell .audio-volume input{max-width:100%}
+.sr102-notification-settings{min-width:0;display:grid;gap:8px}
+.sr102-research-notification{
+ min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;
+ border:1px solid #496989;border-radius:8px;background:#182b45;font-size:13px;color:#f0f7ff;text-align:left;
+}
+.sr102-research-notification input{width:19px;height:19px;flex:none;margin:0;accent-color:#52ccff}
+.sr102-research-notification:has(input:focus-visible){outline:2px solid #c1efff;outline-offset:2px}

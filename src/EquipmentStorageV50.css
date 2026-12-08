@@ -295,27 +295,13 @@
 .sr79-gear-view{background:#243b57;color:#e8f2ff;border:1px solid #6787ab;border-radius:6px;padding:4px 6px;font-size:9px;font-weight:750;min-height:25px}
 .sr79-promotion .sr54-equipment-confirm-actions>button:last-child{background:#623447;border-color:#d68fa2;color:#fff0f5}
 
-/* V80 compares one effect per row; the interior is the only scrolling surface. */
+/* V80 compares two stacked equipment items; the interior is the only scrolling surface. */
 .sr51-equipment .sr66-gear-detail{box-sizing:border-box;width:min(48rem,calc(100vw - 14px));max-width:none;padding:0;overflow:hidden}
 .sr66-gear-detail .sr80-gear-compare-modal{box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;max-height:calc(100dvh - 20px);padding:0}
 .sr66-gear-detail .sr80-gear-compare-modal>header{padding:8px 12px;border-bottom:1px solid #526c84}
 .sr66-gear-detail .sr80-gear-compare-modal>header button{min-width:44px;min-height:44px}
 .sr80-gear-compare-scroll{display:grid;align-content:start;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:9px 12px 12px;gap:8px}
-.sr80-gear-compare-summary{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;font-weight:750}
-.sr80-gear-compare-summary>span,.sr80-gear-compare-change{border:1px solid #536981;background:#172635;border-radius:6px;padding:3px 6px;color:#d0def0}
-.sr80-gear-compare-summary>[data-change=improved],.sr80-gear-compare-row[data-change=improved] .sr80-gear-compare-change,.sr80-gear-compare-summary>[data-change=added],.sr80-gear-compare-row[data-change=added] .sr80-gear-compare-change{color:#a7f5cd;border-color:#4f9476}
-.sr80-gear-compare-summary>[data-change=weakened],.sr80-gear-compare-row[data-change=weakened] .sr80-gear-compare-change,.sr80-gear-compare-summary>[data-change=removed],.sr80-gear-compare-row[data-change=removed] .sr80-gear-compare-change{color:#ffc4b4;border-color:#9c686b}
-.sr80-gear-unavailable{color:#ffd28d}
-.sr80-gear-compare-row{display:grid;gap:5px;padding:8px;border:1px solid #526c84;border-inline-start:3px solid var(--effect-accent);border-radius:7px;background:#172a42}
-.sr80-gear-compare-title{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
-.sr80-gear-compare-title>strong{font-size:15px;color:#f4f8fc}
-.sr80-gear-compare-change{font-size:12px;font-variant-numeric:tabular-nums}
-.sr80-gear-compare-values{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
-.sr80-gear-value{display:grid;gap:2px;align-content:start;padding:4px 6px;border-radius:5px;background:#0f2034}
-.sr80-gear-value.is-missing{color:#aebfce}
-.sr80-gear-value>b{font-size:clamp(16px,5vw,24px);line-height:1.13;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#f3f8fc}
-.sr80-gear-value small,.sr80-gear-compare-context{color:#c2d2e3;font-size:11px;line-height:1.2}
-.sr80-gear-arrow{color:#c2d2e3}
+.sr80-gear-unavailable{color:#ffd28d;font-size:12px}
 .sr51-equipment .sr80-gear-compare-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;padding:8px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid #526c84;background:#233542}
 .sr51-equipment .sr80-gear-compare-actions>button{box-sizing:border-box;min-height:48px;padding:5px 7px;border:1px solid #a87980;border-radius:8px;background:#442d3c;color:#ffe0e4;font-size:15px;font-weight:800}
 .sr51-equipment .sr80-gear-compare-actions>button:last-child{background:#24557b;color:#eff9ff;border-color:#83bfda}

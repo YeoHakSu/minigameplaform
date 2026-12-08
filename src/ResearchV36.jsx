@@ -164,16 +164,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     },get('stop',locale));
   };
   const cancelReservation=()=>{
-    if(!askConfirm||!queued||!active)return;
-    const matches=value=>{
+    if(!queued||!active)return;
+    commit(value=>{
       const {active:current,queued:next}=readLabSchedule(value);
-      return current?.id===active.id&&current.level===active.level&&current.endsAt===active.endsAt&&
+      const matches=current?.id===active.id&&current.level===active.level&&current.endsAt===active.endsAt&&
         next?.id===queued.id&&next.level===queued.level;
-    };
-    if(!matches(state.current))return;
-    askConfirm(get('cancelTitle',locale),get('cancelBody',locale)+(queued.paid?' '+get('refundLegacy',locale):''),()=>{
-      commit(value=>matches(value)?cancelQueuedLabResearch(value):value);
-    },get('cancel',locale));
+      return matches?cancelQueuedLabResearch(value,Date.now()):value;
+    });
   };
   const number=n=>n.toLocaleString(locale);
   const cost=active?instantResearchCrystalCost(active.endsAt-now):0;
@@ -246,12 +243,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
         <div className="sr100-lab-line"><span>{ko?'진행 중':'In progress'}</span>
           {active?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(active.id)}>{nameFor(active.id)} <small>{lvl(active.legacySpeedGrant??active.level)}</small></button>
-          <b data-lab-remaining>{clock(active.endsAt-now,locale)}</b></>:<small>{ko?'진행 중인 연구 없음':'No active research'}</small>}
+          <div className="sr102-lab-running-controls"><b data-lab-remaining>{clock(active.endsAt-now,locale)}</b>
+            <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
+          </div></>:<small>{ko?'진행 중인 연구 없음':'No active research'}</small>}
         </div>
         {active&&<progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/>}
         <div className="sr100-lab-line sr100-lab-queue" data-lab-queue={queued?'true':undefined}><span>{ko?'예약':'Queued'}</span>
           {queued?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(queued.id)}>{nameFor(queued.id)} <small>{lvl(queued.legacySpeedGrant??queued.level)}</small></button>
-          <button type="button" className="sr100-lab-small" disabled={!askConfirm} onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'비어 있음':'Empty'}</small>}
+          <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'비어 있음':'Empty'}</small>}
         </div>
       </section>
       <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
@@ -307,7 +306,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
             {betaWalletActive&&<button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button>}</>}
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
-            <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
+            <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
             <button type="button" className="sr100-lab-primary" disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
               {current>=entry.cap?get('completed',locale):requirement||speedGate?(ko?'잠김':'Locked'):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}

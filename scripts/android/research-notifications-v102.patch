@@ -1,0 +1,288 @@
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -31,6 +31,13 @@
+ 
+         </activity>
+ 
++        <receiver android:name=".ResearchAlarmReceiver" android:exported="false">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
++            </intent-filter>
++        </receiver>
++
+         <provider
+             android:name="androidx.core.content.FileProvider"
+             android:authorities="${applicationId}.fileprovider"
+@@ -45,4 +52,6 @@
+     <!-- Permissions -->
+ 
+     <uses-permission android:name="android.permission.INTERNET" />
++    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+ </manifest>
+diff --git a/android/app/src/main/java/com/yeohaksu/superrush/MainActivity.java b/android/app/src/main/java/com/yeohaksu/superrush/MainActivity.java
+--- a/android/app/src/main/java/com/yeohaksu/superrush/MainActivity.java
++++ b/android/app/src/main/java/com/yeohaksu/superrush/MainActivity.java
+@@ -18,6 +18,7 @@
+ 
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
++        registerPlugin(ResearchNotificationsPlugin.class);
+         super.onCreate(savedInstanceState);
+         EdgeToEdge.enable(this);
+     }
+diff --git a/android/app/src/main/java/com/yeohaksu/superrush/ResearchNotificationsPlugin.java b/android/app/src/main/java/com/yeohaksu/superrush/ResearchNotificationsPlugin.java
+new file mode 100644
+--- /dev/null
++++ b/android/app/src/main/java/com/yeohaksu/superrush/ResearchNotificationsPlugin.java
+@@ -0,0 +1,57 @@
++package com.yeohaksu.superrush;
++
++import android.Manifest;
++import android.os.Build;
++import com.getcapacitor.JSObject;
++import com.getcapacitor.PermissionState;
++import com.getcapacitor.Plugin;
++import com.getcapacitor.PluginCall;
++import com.getcapacitor.PluginMethod;
++import com.getcapacitor.annotation.CapacitorPlugin;
++import com.getcapacitor.annotation.Permission;
++import com.getcapacitor.annotation.PermissionCallback;
++
++@CapacitorPlugin(name = "ResearchNotifications", permissions = {
++    @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
++})
++public final class ResearchNotificationsPlugin extends Plugin {
++    private String status() {
++        if (ResearchAlarmReceiver.notificationsAllowed(getContext())) return "granted";
++        if (Build.VERSION.SDK_INT < 33) return "denied";
++        PermissionState state = getPermissionState("notifications");
++        return state == PermissionState.PROMPT || state == PermissionState.PROMPT_WITH_RATIONALE
++            ? "prompt" : "denied";
++    }
++
++    @PluginMethod
++    public void getStatus(PluginCall call) {
++        JSObject result = new JSObject();
++        result.put("permission", status());
++        call.resolve(result);
++    }
++
++    @PluginMethod
++    public void requestPermission(PluginCall call) {
++        if (Build.VERSION.SDK_INT >= 33 && "prompt".equals(status())) {
++            requestPermissionForAlias("notifications", call, "afterPermission");
++        } else {
++            getStatus(call);
++        }
++    }
++
++    @PermissionCallback
++    private void afterPermission(PluginCall call) { getStatus(call); }
++
++    @PluginMethod
++    public void sync(PluginCall call) {
++        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
++        ResearchAlarmReceiver.Job job = enabled
++            ? ResearchAlarmReceiver.Job.create(call.getString("id"), call.getLong("at"),
++                call.getString("title"), call.getString("body")) : null;
++        JSObject rawNext = call.getObject("next");
++        ResearchAlarmReceiver.Job next = rawNext == null ? null : ResearchAlarmReceiver.Job.from(rawNext);
++        JSObject result = new JSObject();
++        result.put("scheduled", ResearchAlarmReceiver.sync(getContext(), enabled, job, next));
++        call.resolve(result);
++    }
++}
+diff --git a/android/app/src/main/java/com/yeohaksu/superrush/ResearchAlarmReceiver.java b/android/app/src/main/java/com/yeohaksu/superrush/ResearchAlarmReceiver.java
+new file mode 100644
+--- /dev/null
++++ b/android/app/src/main/java/com/yeohaksu/superrush/ResearchAlarmReceiver.java
+@@ -0,0 +1,186 @@
++package com.yeohaksu.superrush;
++
++import android.Manifest;
++import android.app.AlarmManager;
++import android.app.Notification;
++import android.app.NotificationChannel;
++import android.app.NotificationManager;
++import android.app.PendingIntent;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.PackageManager;
++import android.os.Build;
++import org.json.JSONObject;
++
++public final class ResearchAlarmReceiver extends BroadcastReceiver {
++    private static final String ACTION = "com.yeohaksu.superrush.RESEARCH_COMPLETE";
++    private static final String CHANNEL = "research_completion";
++    private static final String PREFERENCES = "research_notifications_v102";
++    private static final int ALARM_ID = 10201, NOTICE_ID = 10202, OPEN_ID = 10203;
++    private static final long RECENT_MS = 24L * 60 * 60 * 1000;
++    private static final long REMEMBER_MS = 45L * RECENT_MS;
++
++    static final class Job {
++        final String id, title, body;
++        final long at;
++        Job(String id, long at, String title, String body) {
++            this.id = id; this.at = at; this.title = title; this.body = body;
++        }
++        static Job create(String id, Long at, String title, String body) {
++            if (id == null || id.trim().isEmpty() || id.length() > 256 || at == null || at <= 0
++                    || title == null || title.trim().isEmpty() || body == null) return null;
++            return new Job(id, at, title.substring(0, Math.min(title.length(), 128)),
++                body.substring(0, Math.min(body.length(), 512)));
++        }
++        static Job from(JSONObject raw) {
++            if (raw == null) return null;
++            return create(raw.optString("id"), raw.optLong("at"), raw.optString("title"), raw.optString("body"));
++        }
++        String encode() {
++            JSONObject obj = new JSONObject();
++            try {
++                obj.put("id", id); obj.put("at", at); obj.put("title", title); obj.put("body", body);
++            } catch (Exception ignored) { }
++            return obj.toString();
++        }
++        String key() { return "sent:" + id + ":" + at; }
++        boolean valid(long now) { return at >= now - RECENT_MS; }
++        boolean matches(Job other) { return other != null && id.equals(other.id) && at == other.at; }
++    }
++
++    private static Job read(SharedPreferences prefs, String key) {
++        try { return Job.from(new JSONObject(prefs.getString(key, ""))); }
++        catch (Exception ignored) { return null; }
++    }
++
++    static boolean notificationsAllowed(Context context) {
++        NotificationManager nm = context.getSystemService(NotificationManager.class);
++        if (nm == null || !nm.areNotificationsEnabled()) return false;
++        if (Build.VERSION.SDK_INT >= 33
++                && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
++            return false;
++        NotificationChannel channel = nm.getNotificationChannel(CHANNEL);
++        return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
++    }
++
++    private static PendingIntent pending(Context context, Job job, int flags) {
++        Intent intent = new Intent(context, ResearchAlarmReceiver.class).setAction(ACTION);
++        if (job != null) intent.putExtra("id", job.id).putExtra("at", job.at);
++        return PendingIntent.getBroadcast(context, ALARM_ID, intent, flags | PendingIntent.FLAG_IMMUTABLE);
++    }
++
++    private static void clearAlarm(Context context, boolean removeNotice) {
++        AlarmManager alarms = context.getSystemService(AlarmManager.class);
++        PendingIntent existing = pending(context, null, PendingIntent.FLAG_NO_CREATE);
++        if (existing != null) {
++            if (alarms != null) alarms.cancel(existing);
++            existing.cancel();
++        }
++        NotificationManager nm = context.getSystemService(NotificationManager.class);
++        if (removeNotice && nm != null) nm.cancel(NOTICE_ID);
++    }
++
++    private static boolean alarm(Context context, Job job) {
++        AlarmManager alarms = context.getSystemService(AlarmManager.class);
++        if (alarms == null) return false;
++        PendingIntent intent = pending(context, job, PendingIntent.FLAG_UPDATE_CURRENT);
++        // Do not request Android exact-alarm privileges for a noncritical notification.
++        try {
++            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, Math.max(System.currentTimeMillis() + 800L, job.at), intent);
++            return true;
++        } catch (RuntimeException ignored) {
++            intent.cancel();
++            return false;
++        }
++    }
++
++    private static void write(SharedPreferences prefs, Job job, Job next) {
++        SharedPreferences.Editor edit = prefs.edit();
++        if (job == null) edit.remove("current"); else edit.putString("current", job.encode());
++        if (next == null) edit.remove("next"); else edit.putString("next", next.encode());
++        edit.commit();
++    }
++
++    static synchronized boolean sync(Context context, boolean enabled, Job job, Job next) {
++        SharedPreferences prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
++        long now = System.currentTimeMillis();
++        if (!enabled || !notificationsAllowed(context)) {
++            clearAlarm(context, true);
++            write(prefs, null, null);
++            return false;
++        }
++        // A successor is usable only strictly after the current job and must be a distinct token.
++        if (job == null || next == null || next.at <= job.at || next.id.equals(job.id)) next = null;
++        if (job != null && (!job.valid(now) || prefs.contains(job.key()))) {
++            job = next; next = null;
++        }
++        if (job == null || !job.valid(now) || prefs.contains(job.key())) {
++            clearAlarm(context, false);
++            write(prefs, null, null);
++            return false;
++        }
++        Job old = read(prefs, "current");
++        write(prefs, job, next);
++        if (job.matches(old) && pending(context, null, PendingIntent.FLAG_NO_CREATE) != null) return true;
++        return alarm(context, job);
++    }
++
++    @Override public void onReceive(Context context, Intent intent) {
++        deliver(context, intent);
++    }
++
++    private static synchronized void deliver(Context context, Intent intent) {
++        if (intent == null) return;
++        String action = intent.getAction();
++        SharedPreferences prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
++        Job job = read(prefs, "current"), next = read(prefs, "next");
++        long now = System.currentTimeMillis();
++        if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
++            // AlarmManager state does not survive reboot. Never recreate without user opt-in and a saved job.
++            if (job != null && job.valid(now) && !prefs.contains(job.key()) && notificationsAllowed(context)) alarm(context, job);
++            return;
++        }
++        if (!ACTION.equals(action) || job == null || !job.id.equals(intent.getStringExtra("id"))
++            || job.at != intent.getLongExtra("at", -1)) return;
++        if (job.at > now + 300L) { alarm(context, job); return; }
++        if (!notificationsAllowed(context)) {
++            clearAlarm(context, true);
++            write(prefs, null, null);
++            return;
++        }
++        if (job.valid(now) && !prefs.contains(job.key()) && notifyPlayer(context, job)) {
++            SharedPreferences.Editor edit = prefs.edit().putLong(job.key(), now);
++            for (var entry : prefs.getAll().entrySet()) {
++                if (entry.getKey().startsWith("sent:") && entry.getValue() instanceof Long
++                        && (Long)entry.getValue() < now - REMEMBER_MS) edit.remove(entry.getKey());
++            }
++            edit.commit();
++        }
++        Job following = next != null && next.valid(now) && !prefs.contains(next.key()) ? next : null;
++        write(prefs, following, null);
++        if (following != null) alarm(context, following); else clearAlarm(context, false);
++    }
++
++    private static boolean notifyPlayer(Context context, Job job) {
++        NotificationManager nm = context.getSystemService(NotificationManager.class);
++        if (nm == null) return false;
++        try {
++            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Research completion", NotificationManager.IMPORTANCE_DEFAULT));
++            Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
++            PendingIntent launch = PendingIntent.getActivity(context, OPEN_ID, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
++            Notification banner = new Notification.Builder(context, CHANNEL)
++                .setSmallIcon(android.R.drawable.ic_popup_reminder)
++                .setContentTitle(job.title).setContentText(job.body)
++                .setCategory(Notification.CATEGORY_REMINDER)
++                .setVisibility(Notification.VISIBILITY_PRIVATE)
++                .setOnlyAlertOnce(true).setAutoCancel(true).setContentIntent(launch).build();
++            nm.cancel(NOTICE_ID);
++            nm.notify(NOTICE_ID, banner);
++            return true;
++        } catch (RuntimeException denied) {
++            return false;
++        }
++    }
++}

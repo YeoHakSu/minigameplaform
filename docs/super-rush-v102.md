@@ -1,0 +1,6 @@
+# Super Rush V102
+
+- Follower hangar: either area can open its own upgrade dialog, with shared stock vs remaining material cost. The shared stock row sits above the draw controls, after both area rows. Follower and slot draws show actual results in order; revealing or closing the UI does not spend currency again.
+- Follower slots: one equip target per layout/promotion identity, with duplicates counted as reinforcement material; identical shapes still cannot be used in both areas. Existing equipped and protected legacy slots are retained. Odds evolve per level and reach 20% per rarity at Lv.20. Promotion-boundary excess is not charged. Inventory forms use separate sector colors and a subtle tier-specific metal finish.
+- Equipment: consistent effect-oriented inventory cards, clearly marked equipped item and a fixed equip action in the comparison. Drawing can be stopped there before equipping. Both equipment options still appear.
+- Lab: tighter centered skill cards, immediate reservation cancellation, and confirmation for cancelling a running research job. The return button is taller. Opt-in device research notifications are available in Settings on Android; there is no website notification permission request.

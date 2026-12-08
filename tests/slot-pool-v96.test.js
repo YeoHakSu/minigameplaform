@@ -35,13 +35,13 @@ test('distinct layouts may be equipped together but not separate copies of the s
  assert.deepEqual(equipSlotLayout(p,1,'starter',now,0),p);
  p=setRingLayoutLock(p,1,'starter',1,true,now);
  assert.deepEqual(equipSlotLayout(p,1,'starter',now,1),p);
- p=equipSlotLayout(p,1,'twin',now,1);
+ p=equipSlotLayout(p,1,'twin',now,0);
  assert.deepEqual(p.ringLayouts,['starter','twin']);
- assert.deepEqual(p.ringCopies,[0,1]);
+ assert.deepEqual(p.ringCopies,[0,0]);
  assert.equal(slotCopyLocked(p,0,'starter',1),true);
  assert.deepEqual(equipSlotLayout(p,0,'twin',now,0),p);
  p=equipSlotLayout(p,0,'starter',now,2);
- assert.deepEqual(p.ringCopies,[2,1]);
+ assert.deepEqual(p.ringCopies,[0,0]);
  assert.equal(slotCopyLocked(save(p),1,'starter',1),true);
  const bad=save({...save(),ringLayouts:['starter','starter'],ringCopies:[0,0]});
  assert.equal(bad.ringLayouts[1],null);
@@ -106,7 +106,7 @@ test('V101 advertised odds match rolls and all five grades unlock within each of
    }
    assert.ok(Math.abs(offset-1)<1e-12);
   }
-  assert.ok(Math.abs(slotDrawOdds(state(tier,gate))[4].probability-2.5/99.5)<1e-12);
+  assert.deepEqual(slotDrawOdds(state(tier,gate)).map(x=>x.probability),[.2,.2,.2,.2,.2]);
  }
 });
 
@@ -127,7 +127,7 @@ test('V96 progression migration retains previously unlocked grades, draws, stock
 
 test('reinforcement consumes only selected spare slots across grades and retains fractional progress',()=>{
  const base=save({...save(),ringLayouts:['starter','twin'],ringCopies:[0,0],
-  slotInventory:{starter:5,twin:1,'rare-three':2,'epic-pair':1,'legend-pair':1,'full-pair':1},
+  slotInventory:{starter:5,twin:1,'rare-three':2,'epic-pair':2,'legend-pair':2,'full-pair':1},
   slotLevels:{'twin:0':3,'starter:3':3,'starter:4':1},slotLocks:{'rare-three:0':true,'starter:3':true},coins:77});
  for(const type of ['starter','rare-three','epic-pair','legend-pair','full-pair'])
   assert.equal(slotMaterialXp(getSlotLayout(type)),2**['starter','rare-three','epic-pair','legend-pair','full-pair'].indexOf(type));
@@ -140,7 +140,7 @@ test('reinforcement consumes only selected spare slots across grades and retains
  const partial=reinforceSlot(base,'starter',4,[{id:'rare-three',copy:1}],now);
  assert.deepEqual(partial.result,{id:'starter',copy:4,level:1,xp:2,consumed:1,addedXp:2});
  assert.equal(slotUpgradeQuote(save(partial.growth),'starter',4).remaining,6);
- const mixed=reinforceSlot(partial.growth,'starter',4,[{id:'starter',copy:1},{id:'epic-pair',copy:0},{id:'legend-pair',copy:0}],now);
+ const mixed=reinforceSlot(partial.growth,'starter',4,[{id:'starter',copy:1},{id:'epic-pair',copy:1},{id:'legend-pair',copy:1}],now);
  assert.deepEqual(mixed.result,{id:'starter',copy:3,level:2,xp:7,consumed:3,addedXp:13});
  assert.equal(mixed.growth.slotInventory.starter,4); assert.equal(mixed.growth.slotInventory['full-pair'],1);
  assert.equal(mixed.growth.coins,77);assert.equal(slotUpgradeQuote(mixed.growth,'starter',3).xp,7);
