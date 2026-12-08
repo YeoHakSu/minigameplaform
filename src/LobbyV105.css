@@ -1,0 +1,95 @@
+/* Approved SF hub: structural SVG faces, native controls and quiet orbit. */
+
+.sr33-home .sr32-command{background:radial-gradient(ellipse 67% 34% at 49% 48%,#24577132,transparent 100%),radial-gradient(ellipse 50% 54% at 95% 54%,#131f482d,transparent 100%)}
+.sr33-home .sr32-heading .sr33-brand strong{color:#edfaff!important;text-shadow:0 0 15px #69cfff45!important;letter-spacing:.065em}
+.sr33-home .sr32-facility [data-hub-port]{overflow:visible!important;filter:none!important}
+.sr33-home .sr32-facility[data-cel]>span{background:linear-gradient(180deg,#182639,#0b1321)!important;border:1px solid #516a85!important;border-left:2px solid var(--cel-ink)!important;border-radius:4px!important;box-shadow:0 3px 4px #0408129c,inset 0 1px #a3c5ed22!important;color:#e9f2ff!important;text-shadow:0 1px 2px #000!important}
+.sr33-home .sr32-hub-art [data-hub-link]{stroke:#58788e!important;stroke-width:1.1!important;stroke-dasharray:3 5!important;opacity:.63;filter:none!important}
+.sr33-home .sr32-hub-art [data-hub-orbit]{stroke:#668fab!important;stroke-width:1.1!important;opacity:.6}
+.sr33-home .sr33-header-actions>button,.sr33-home .sr61-home-mission,.sr33-home .sr63-production-claim,.sr33-home .sr61-launch-inner button:not(.sr61-start) {
+ background:linear-gradient(178deg,#2b3d4c 0%,#172638 28%,#101a2b 75%,#121c2d 100%)!important;
+ border:1px solid #54748d9c!important;border-bottom-color:#29394b!important;border-radius:6px!important;
+ box-shadow:inset 0 1px 0 #cef2ff31,inset 0 -2px 0 #0a1221,0 3px 0 #080d19,0 5px 10px #0006!important
+}
+.sr33-home .sr63-production-claim:disabled{opacity:.7}
+.sr33-home .sr61-launch-inner .sr61-start{
+ border-radius:8px!important;background:radial-gradient(ellipse 83% 91% at 50% -9%,#70bae557,transparent 94%),linear-gradient(160deg,#254763,#192f51 61%,#14223f)!important;border:1px solid #8ec8e7!important;
+ box-shadow:inset 0 2px 0 #c4eaff40,inset 0 -3px 0 #101b2e,0 3px 0 #080f1c,0 8px 16px #081122b8!important;
+}
+.sr33-home .sr32-command>header>progress{opacity:.35}
+
+.sr33-home .sr32-hub button.sr32-facility[data-cel]{width:min(29%,124px)!important;min-height:68px;padding-block:3px!important}
+.sr33-home .sr32-hub button.sr32-facility[data-cel] [data-hub-port]{transform:scale(1.15)!important;transform-origin:50% 45%!important;pointer-events:none}
+.sr33-home .sr32-hub button.sr32-facility[data-cel]>span{margin-top:2px!important;font-size:clamp(11px,3.6vw,15px)!important;background:#091422f2!important;border:0!important;border-radius:3px!important;box-shadow:none!important}
+.sr33-home .sr32-hub button.sr32-facility[data-cel]>i{right:12%!important}
+.sr33-home .sr32-facility[data-cel]::before{display:none!important}
+.sr33-home .sr32-hub-art [data-hub-link]{opacity:.28!important}
+.sr33-home .sr32-hub-art [data-hub-orbit]{opacity:.42!important;stroke-dasharray:none!important;stroke-width:.8!important}
+.sr105-hub-sweep{transform-origin:0 0;animation:sr105-hub-orbit 4s linear infinite}
+.sr105-hub-edge{animation:sr105-hub-glint 4s linear infinite}
+.sr105-hub-draw-path{fill:none;stroke:#f5ccff;stroke-width:3;stroke-dasharray:18 82;stroke-linecap:round;filter:drop-shadow(0 0 4px #e0a0ff);animation:sr105-hub-glint 1.3s linear infinite}
+@keyframes sr105-hub-orbit{from{transform:rotate(-81deg)}to{transform:rotate(279deg)}}
+@keyframes sr105-hub-glint{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){
+ .sr105-hub-sweep,.sr105-hub-edge,.sr105-hub-draw-path{animation:none}
+ .sr105-hub-sweep{transform:rotate(-41deg)}
+}
+/* Lobby controls: preserve the native WebView fallback without adding insets twice. */
+.sr33-home:has(.sr61-launch-footer) {
+  --sr-lobby-safe-top: max(env(safe-area-inset-top, 0px), var(--sr-android-safe-top, 0px), var(--safe-area-inset-top, 0px));
+}
+html .sr33-home:has(.sr61-launch-footer) .sr32-home-main,
+html[data-native-android] .sr33-home:has(.sr61-launch-footer) .sr32-home-main {
+  padding-top: calc(var(--sr72-home-top, 10px) + var(--sr-lobby-safe-top)) !important;
+}
+@media (orientation:portrait) and (max-height:700px) {
+  .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub {
+    max-width:min(100%,max(160px,calc((100dvh - 203px - var(--sr67-footer-height,150px) - var(--sr-lobby-safe-top)) * .9714)));
+  }
+}
+@media (orientation:landscape) and (max-height:470px) {
+  .sr33-home:has(.sr61-launch-footer) .sr32-command > .sr32-hub {
+    max-width:min(100%,max(132px,calc((100dvh - 59px - var(--sr67-footer-height,125px) - var(--sr-lobby-safe-top)) * .9714)));
+  }
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch {
+  column-gap:clamp(11px,3.15vw,16px);
+  grid-template-columns:minmax(0,1fr) minmax(0,1.51fr) minmax(0,1fr);
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch .sr67-home-upgrade-order {
+  display:grid;grid-template-columns:minmax(0,1fr) 11px;
+  align-items:center;justify-items:start;
+  gap:4px;padding-inline:8px;
+  background:linear-gradient(151deg,#284254,#122739)!important;
+  color:#e3f7ff!important;border-color:#70a5bb!important;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch .sr67-home-upgrade-order > span {
+  white-space:nowrap;font-size:clamp(10px,2.75vw,12px);letter-spacing:-.025em;
+}
+.sr33-home .sr61-launch-inner .sr70-battle-launch .sr67-home-upgrade-order > .lobby-ux-chevron {
+  width:11px;height:14px;color:#a7edff;justify-self:end;
+}
+.sr33-home .sr69-account-wallet .sr69-wallet-token {
+  padding:5px 8px;min-height:29px;border-radius:100px;
+  border:1px solid color-mix(in srgb,var(--wallet-ink) 21%,#29374a);
+  background:#091323b0;box-shadow:inset 0 1px #f0f8ff0b;gap:5px;
+}
+.sr33-home .sr69-account-wallet .sr69-wallet-token[aria-expanded=true] {
+  border-color:var(--wallet-ink);
+}
+#root .sr33-home .sr61-home-quick button.sr63-production-claim:disabled {
+  opacity:1!important;color:#8d9fb4!important;border-color:#70879e59!important;
+  background:linear-gradient(150deg,#172232cf,#101825c9)!important;
+  box-shadow:inset 0 1px #b9d3ec12!important;
+}
+#root .sr33-home .sr61-home-quick button.sr63-production-claim:disabled .sr63-production-amounts{opacity:.62}
+#root .sr33-home .sr61-home-quick button.sr63-production-claim:not(:disabled) {
+  opacity:1!important;color:#fff0c2!important;border-color:#f1cc81!important;
+  background:linear-gradient(150deg,#3b3021,#151d28 82%)!important;
+  box-shadow:inset 0 1px #ffe5ac5d,0 0 10px #ffbd493d,0 3px 7px #0006!important;
+}
+/* Avoid the lower destination grazing the fixed battle dock on short screens. */
+@media (max-height:700px) {
+  #root .sr33-home .sr32-hub button.sr32-facility[data-cel] {min-height:44px}
+  #root .sr33-home .sr32-hub button.sr32-facility[data-cel]>span {font-size:clamp(10px,3.25vw,13px)!important}
+}

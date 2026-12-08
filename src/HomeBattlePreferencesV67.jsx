@@ -43,8 +43,8 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,children}){
     <div className="sr84-home-upgrade-controls" data-upgrade-mode={upgradeSettings.mode}>
     <button type="button" className="sr67-home-upgrade-order"
       aria-haspopup="dialog" aria-expanded={orderOpen} disabled={disabled} onClick={()=>setOrderOpen(true)}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2" fill="#182a40"/><circle cx="15" cy="12" r="2" fill="#182a40"/><circle cx="10" cy="18" r="2" fill="#182a40"/></svg>
       <span>{copy.settings}</span>
+      <svg className="lobby-ux-chevron" aria-hidden="true" focusable="false" viewBox="0 0 12 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 3 5 5-5 5"/></svg>
     </button>
       <button type="button" className="sr84-home-auto-upgrade" aria-label={copy.modeLabel+' · '+copy.status} aria-pressed={upgradeSettings.mode!=='manual'} data-upgrade-mode={upgradeSettings.mode} disabled={disabled}
         onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{copy.modeLabel}</span><b>{copy.status}</b></button>

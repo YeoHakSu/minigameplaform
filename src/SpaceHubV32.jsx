@@ -1,6 +1,7 @@
 import {equipmentV78Text} from './equipmentTextV78.js';
 import {localized} from './i18n.jsx';
 import ShipPreview from './ShipPreviewV34.jsx';
+import {HubNeonPort,HubNeonOrbit,HUB_ORBIT_RADIUS} from './HubNeonV105.jsx';
 import React,{useLayoutEffect,useRef} from 'react';import {GACHA_COST,hasAscensionReady} from './games/star-breaker/core/growthV31.js';import './SpaceHubV32.css';
 const arenaLabels={ko:'아레나',en:'Arena',ja:'アリーナ','zh-CN':'竞技场',es:'Arena',fr:'Arène',de:'Arena',pt:'Arena'};
 export const FACILITIES=[
@@ -23,6 +24,7 @@ function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){
    const from=new DOMPoint(center.left+center.width/2,center.top+center.height/2).matrixTransform(inverse);
    const glow=svg.querySelector('[data-hub-glow]'),orbit=svg.querySelector('[data-hub-orbit]');
    for(const ring of [glow,orbit]){ring?.setAttribute('cx',from.x);ring?.setAttribute('cy',from.y);}
+   svg.querySelector('[data-hub-sweep]')?.setAttribute('transform',`translate(${from.x} ${from.y})`);
    for(const port of ports){
     const portMatrix=port.getScreenCTM();if(!portMatrix)continue;
     // Align to the hexagon's own center rather than to its button's text or hitbox.
@@ -46,5 +48,5 @@ function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){
    <circle cx={x} cy={y} r={bright?1.05:.46+(i%3)*.09}/>
    {glint&&<path d={['M',x-2.1,y,'h',4.2,'M',x,y-2.1,'v',4.2].join(' ')}/>}
   </g>;
- })}</g><circle data-hub-orbit="" cx="170" cy="168" r="113" fill="none" stroke="#385674" strokeDasharray="3 6"/>{FACILITIES.map(d=><line key={d.id} data-hub-link={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#638aaa" strokeWidth="1.75" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}</svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;const drawState=d.id==='relics'?equipmentDrawStatus:undefined;return <button key={d.id} type="button" className="sr32-facility" data-draw-state={drawState} data-facility-tile={d.id} style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><svg data-hub-port={d.id} viewBox="0 0 80 72" aria-hidden="true"><polygon points="40,2 69,19 69,51 40,68 11,51 11,19" fill="none" stroke={d.c} strokeWidth="1.5"/><polygon points="40,10 62,23 62,47 40,60 18,47 18,23" fill="none" stroke={d.c} opacity=".3"/><text x="40" y="44" fontSize="28" fill={d.c} textAnchor="middle">{d.s}</text></svg>{drawState==='drawing'&&<svg className="sr78-hub-draw-ring" viewBox="0 0 80 72" aria-hidden="true"><polygon points="40,2 69,19 69,51 40,68 11,51 11,19" pathLength="100"/></svg>}<span>{d.id==='arena'?arenaLabels[locale]||arenaLabels.en:d.name}</span>{notify&&<i aria-label="확인할 콘텐츠 있음"/>}{(drawState==='drawing'||drawState==='complete')&&<small className="sr78-hub-draw-label" role="status">{equipmentV78Text(drawState,locale)}</small>}</button>})}</div>}
+ })}</g><circle data-hub-orbit="" cx="170" cy="168" r={HUB_ORBIT_RADIUS} fill="none" stroke="#385674"/>{FACILITIES.map(d=><line key={d.id} data-hub-link={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#638aaa" strokeWidth="1.75" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}<HubNeonOrbit/></svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;const drawState=d.id==='relics'?equipmentDrawStatus:undefined;return <button key={d.id} type="button" className="sr32-facility" data-draw-state={drawState} data-facility-tile={d.id} data-cel="" style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><HubNeonPort facility={d.id} drawing={drawState==='drawing'}/><span>{d.id==='arena'?arenaLabels[locale]||arenaLabels.en:d.name}</span>{notify&&<i aria-label="확인할 콘텐츠 있음"/>}{(drawState==='drawing'||drawState==='complete')&&<small className="sr78-hub-draw-label" role="status">{equipmentV78Text(drawState,locale)}</small>}</button>})}</div>}
 export default localized(SpaceHub);
