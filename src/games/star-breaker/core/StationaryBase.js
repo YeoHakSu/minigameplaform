@@ -1,3 +1,4 @@
+import {paintSatinSector} from './slotSurfaceV119.js';
 import {layoutArc,activeLayoutSlots,slotLayoutColor} from './slotLayouts.js';
 import {sectorAngle,sectorBands,sectorSlots} from './combatModules.js';
 import {FOLLOWER_BY_ID} from './growthV31.js';
@@ -23,24 +24,19 @@ export function sectorPaint(e,i){
  const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?((e.legacyFollowerPresentation||e.legacySectorPalette)&&m.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:[followerVisualInk(m.id)]):[];}))];
  return {a,layer,inner,outer,colors};
 }
-function wedge(ctx,x,y,inner,outer,lo,hi){
- ctx.beginPath();ctx.arc(x,y,outer,lo,hi);ctx.arc(x,y,inner,hi,lo,true);ctx.closePath();
-}
 export function drawBase(ctx,e){
  const {x,y}=e.player;
  ctx.save();
  const id=e.campaign?.growth?.ringLayouts, slots=id?activeLayoutSlots(id):[0,1,2,3,4,5];
- if(id&&e.showSectors!==false){ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#8391a3';ctx.lineWidth=1.8;ctx.setLineDash?.([5,7]);for(const {outer} of sectorBands(e)){circle(ctx,x,y,outer-2);ctx.stroke();}ctx.restore();}
  if(e.showSectors!==false)for(const i of slots){
-  const {a,layer,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null,gap=arc?.length===12?0:.015,lo=(arc?.lo??a-Math.PI/3)+gap,hi=(arc?.hi??a+Math.PI/3)-gap,ink=id?[slotLayoutColor(i)]:colors.length?colors:['#7288a0'];
-  // Flat translucent fill, no radial spokes or stripes. Fused abilities get distinct color blocks.
-  for(let j=0;j<ink.length;j++){
-   const left=lo+(hi-lo)*j/ink.length,right=lo+(hi-lo)*(j+1)/ink.length,c=ink[j];
-   wedge(ctx,x,y,inner+2,outer-2,left,right);ctx.fillStyle=c;ctx.globalAlpha=colors.length?(layer?.23:.30):id?.13:.045;ctx.fill();
-   ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.globalAlpha=colors.length?.82:id?.65:.25;ctx.beginPath();ctx.arc(x,y,outer-2,left,right);ctx.stroke();
-  }
-  ctx.globalAlpha=colors.length?.45:.18;ctx.strokeStyle=ink[0];ctx.lineWidth=1.15;wedge(ctx,x,y,inner+2,outer-2,lo,hi);ctx.stroke();
+  const {a,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null;
+  const lo=arc?.lo??a-Math.PI/3,hi=arc?.hi??a+Math.PI/3;
+  const inks=id?[slotLayoutColor(i)]:colors.length?colors:['#7288a0'];
+  for(let j=0;j<inks.length;j++)paintSatinSector(ctx,{x,y,inner:inner+2,outer:outer-2,
+   lo:lo+(hi-lo)*j/inks.length,hi:lo+(hi-lo)*(j+1)/inks.length,color:inks[j],
+   occupied:colors.length>0,inset:inks.length===1?4:0});
  }
+ ctx.globalAlpha=1;
  for(const i of slots){
   const p=portPosition(e,i),u=e.fleet.units.find(v=>v.slot===i),open=i<(e.slotCapacity??6);
   if(!u){ctx.globalAlpha=open?.45:.14;ctx.fillStyle='#93afc7';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(open?'+':'·',p.x,p.y);}

@@ -1,4 +1,5 @@
-import React from 'react';
+import React,{useId} from 'react';
+import {satinArcBounds} from './games/star-breaker/core/slotSurfaceV119.js';
 import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import ShipPreview,{formationPreviewBands} from './ShipPreviewV34.jsx';
@@ -11,14 +12,17 @@ import './FollowerFormationV96.css';
 const point=(r,a)=>[150+r*Math.cos(a),150+r*Math.sin(a)].join(',');
 const arcLine=(r,lo,hi)=>'M'+point(r,lo)+' A'+r+','+r+' 0 '+(hi-lo>Math.PI?1:0)+' 1 '+point(r,hi);
 const EMPTY_INK='#8295ab';
+const SURFACE_GAP=2.2;
 function wedge(inner,outer,lo,hi){
- const large=hi-lo>Math.PI?1:0;
- return 'M'+point(outer,lo)+' A'+outer+','+outer+' 0 '+large+' 1 '+point(outer,hi)
-  +' L'+point(inner,hi)+' A'+inner+','+inner+' 0 '+large+' 0 '+point(inner,lo)+' Z';
+ const [a,b]=satinArcBounds(outer,lo,hi,SURFACE_GAP),[c,d]=satinArcBounds(inner,lo,hi,SURFACE_GAP);
+ return 'M'+point(outer,a)+' A'+outer+','+outer+' 0 '+(b-a>Math.PI?1:0)+' 1 '+point(outer,b)
+  +' L'+point(inner,d)+' A'+inner+','+inner+' 0 '+(d-c>Math.PI?1:0)+' 0 '+point(inner,c)+' Z';
 }
+const insetArc=(r,lo,hi)=>arcLine(r,...satinArcBounds(r,lo,hi,SURFACE_GAP));
 
 export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex,headerBalances}){
  const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
+ const patternPrefix=useId().replace(/[^a-zA-Z0-9_-]/g,'');
  const bands=focusedFormationBands(formationPreviewBands(campaign,snapshot),viewedArea);
  function choose(event,slot,angle,mid){
   const anchor=event.currentTarget,rect=anchor.closest('svg').getBoundingClientRect();
@@ -33,7 +37,6 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
      const mid=(inner+outer)/2,state=viewedArea===null?'neutral':area===viewedArea?'focus':'secondary';
      const layout=getSlotLayout(growth.ringLayouts[area]),grade=slotGrade(layout),quality=slotCoverage(layout),trim=grade?.color??EMPTY_INK;
      return <g key={area} data-formation-ring={area} data-ring-state={state} data-ring-grade={quality} data-viewed-area={state==='focus'||undefined} style={{'--ring-grade-ink':trim}}>
-      <circle cx="150" cy="150" r={mid} fill="none" stroke="#6685a1" strokeOpacity=".48" strokeWidth={state==='focus'?2.6:1.7} strokeDasharray="4 5" aria-hidden="true"/>
       {layoutArcs(growth.ringLayouts,area).map(({slot,lo,hi,angle,length})=>{
        const record=formationFollower(growth,growth.formation[slot]),unit=FOLLOWER_BY_ID[record?.type],color=unit?followerVisualInk(unit.id):EMPTY_INK,number=slot%3+1;
        const rank=unit?Math.max(followerRank(record.stars),areaFollowerUpgrade(growth,unit.id,area).rank):0;
@@ -41,16 +44,21 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
        const current=selected===slot,opacity=unit?(current?.61:state==='focus'?.51:state==='secondary'?.23:.37):(current?.31:state==='focus'?.24:state==='secondary'?.10:.17);
        return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-sector-type={unit?.id} data-sector-color={color} data-sector-rank={rank} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
         style={{'--follower-sector':color}} onClick={event=>choose(event,slot,angle,mid)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(event,slot,angle,mid);}}}>
-        {length===12?<circle className="sr99-sector-face" cx="150" cy="150" r={mid} fill="none" stroke={color} strokeWidth={outer-inner} strokeOpacity={opacity}/>
-        :<path className="sr99-sector-face" d={wedge(inner,outer,lo+.018,hi-.018)} fill={color} fillOpacity={opacity} stroke={color} strokeWidth={current?2.8:state==='focus'?2:1.2}/>}
-        <g className="sr96-grade-bevel" aria-hidden="true">
+        {unit&&<defs><radialGradient id={patternPrefix+'-slot-'+slot} gradientUnits="userSpaceOnUse" cx="150" cy="150" r={outer}>
+         {[[0,.62],[.15,1.22],[.36,1.32],[.65,1.04],[.88,.78],[.96,.66],[1,1.36]].map(([at,strength])=>
+          <stop key={at} offset={(inner+(outer-inner)*at)/outer} stopColor={color} stopOpacity={Math.min(.95,strength*opacity)}/>)}
+        </radialGradient></defs>}
+        {length===12?<circle className="sr99-sector-face" cx="150" cy="150" r={mid} fill="none" stroke={unit?'url(#'+patternPrefix+'-slot-'+slot+')':'transparent'} strokeWidth={outer-inner} pointerEvents="stroke"/>
+         :<path className="sr99-sector-face" d={wedge(inner,outer,lo,hi)} fill={unit?'url(#'+patternPrefix+'-slot-'+slot+')':'transparent'} stroke={unit?color:EMPTY_INK} strokeOpacity={unit?.55:.72} strokeDasharray={unit?undefined:'3 4'} strokeWidth={current?1.7:1}/>}
+        {!unit&&length===12&&<><circle cx="150" cy="150" r={outer} fill="none" stroke={EMPTY_INK} strokeOpacity=".72" strokeDasharray="3 4"/><circle cx="150" cy="150" r={inner} fill="none" stroke={EMPTY_INK} strokeOpacity=".72" strokeDasharray="3 4"/></>}
+        {unit&&<g className="sr96-grade-bevel" aria-hidden="true">
          {length===12?<><circle className="sr96-grade-shadow" cx="150" cy="150" r={outer-1}/><circle className="sr96-grade-edge" cx="150" cy="150" r={outer-1}/>{quality>=8&&<circle className="sr96-grade-inlay" cx="150" cy="150" r={outer-4}/>}</>:
-          <><path className="sr96-grade-shadow" d={arcLine(outer-1,lo+.035,hi-.035)}/><path className="sr96-grade-edge" d={arcLine(outer-1,lo+.038,hi-.038)}/>{quality>=8&&<path className="sr96-grade-inlay" d={arcLine(outer-4,lo+.045,hi-.045)}/>}</>}
-        </g>
+          <><path className="sr96-grade-shadow" d={insetArc(outer-1,lo,hi)}/><path className="sr96-grade-edge" d={insetArc(outer-1,lo,hi)}/>{quality>=8&&<path className="sr96-grade-inlay" d={insetArc(outer-4,lo,hi)}/>}</>}
+        </g>}
         {rank>0&&<g className="sr99-promotion-bevel" aria-hidden="true">
          {(rank===1?[2]:rank===2?[2,5]:[2,5,8]).map((offset,i)=>length===12
           ?<circle key={offset} cx="150" cy="150" r={inner+offset} className={i===0?'sr99-bevel-highlight':undefined}/>
-          :<path key={offset} className={i===0?'sr99-bevel-highlight':undefined} d={arcLine(inner+offset,lo+.054,hi-.054)}/>)}
+          :<path key={offset} className={i===0?'sr99-bevel-highlight':undefined} d={insetArc(inner+offset,lo,hi)}/>)}
         </g>}
        </g>;
       })}

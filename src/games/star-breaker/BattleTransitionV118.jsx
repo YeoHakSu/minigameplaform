@@ -4,8 +4,8 @@ import {localized} from '../../i18n.jsx';
 import {chapterStageLabel} from './core/stagePickerV78.js';
 import './BattleTransitionV118.css';
 
-export const SHUTTER_OPEN_MS = 700;
-export const SHUTTER_END_MS = 920;
+export const SHUTTER_OPEN_MS = 1180;
+export const SHUTTER_END_MS = 1500;
 
 function BattleEntrance({trial,stage,open}) {
   return <div className="sr118-entrance" data-open={open} data-variant={trial?'dungeon':'stage'}
