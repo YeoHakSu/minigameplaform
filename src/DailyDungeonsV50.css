@@ -178,3 +178,19 @@
  color:#8290a1;background:#14212e;border-color:#394757;
  box-shadow:none;text-shadow:none;opacity:.68;
 }
+
+/* Reserve one ticket-height reward line even on text-only dungeon cards. */
+.sr66-dungeon-reward-box>.sr65-dungeon-preview{
+ min-block-size:1.3125rem;
+ align-content:center;
+}
+/* A long facility name must not move the actions on narrow beta layouts. */
+@media (max-width:380px){
+ .sr66-dungeon-detail>header:has(.sr76-dungeon-reset){
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:2px;
+ }
+ .sr66-dungeon-detail .sr51-dungeon-card-name{min-block-size:26px}
+ .sr66-dungeon-detail .sr76-dungeon-count{justify-content:space-between}
+}

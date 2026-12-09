@@ -146,3 +146,8 @@ html[data-native-android] .sr33-home:has(.sr61-launch-footer) .sr32-home-main {
 @media (max-width:365px){
  #root .sr33-home .sr61-launch-inner .sr70-battle-launch .sr67-home-upgrade-order>.lobby-ux-chevron{width:8px;inset-inline-end:2px}
 }
+
+/* Keep the lowered shop clear of the bottom dock on landscape web screens. */
+@media (orientation:landscape) and (max-height:470px) {
+ .sr33-home .sr32-hub button[data-facility-tile="shop"]{top:89%!important}
+}
