@@ -8,10 +8,10 @@ const at=(tier,draws,rest={})=>save({slotPoolV96:true,slotShards:8000,slotDrawV9
 
 test('each promotion tier shares the agreed weighted progression and equal maximum odds',()=>{
  for(let tier=0;tier<=2;tier++){
-  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[13,[23,24,25,28,0]],[15,[21,22,25,28,4]],[20,[20,20,20,20,20]]]){
+  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[22,23,24,27,4]],[15,[21,22,23,26,8]],[20,[21,21,22,22,14]],[30,[20,20,20,20,20]]]){
    const p=at(tier,lv*100),rows=slotDrawOdds(p);
    assert.deepEqual(rows.map(x=>Math.round(x.probability*100)),expected);
-   if(lv===20)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-.05)<1e-12)));
+   if(lv===30)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-.05)<1e-12)));
    for(const row of rows){
     const offset=rows.filter(x=>x.grade<row.grade).reduce((sum,x)=>sum+x.probability,0);
     if(row.unlocked)assert.equal(rollSlotLayout(()=>offset+row.probability/8,p),row.outcomes[0].id);
@@ -22,17 +22,17 @@ test('each promotion tier shares the agreed weighted progression and equal maxim
  assert.deepEqual(slotDrawOdds(previous).map(x=>Math.round(x.probability*100)),[98,1,1,0,0]);
 });
 test('crossing a promotion threshold never spends without exact clamped opt-in; max odds remain drawable',()=>{
- const p=at(0,1993),blocked=drawRingLayouts(p,50,()=>0,now);
+ const p=at(0,2993),blocked=drawRingLayouts(p,50,()=>0,now);
  assert.deepEqual(blocked.growth,p);assert.deepEqual(blocked.ids,[]);
  assert.deepEqual(drawRingLayouts(p,7,()=>0,now).ids,[]);
  assert.deepEqual(drawRingLayouts(p,6,()=>0,now,0,{clamped:true}).ids,[]);
  const exact=drawRingLayouts(p,7,()=>0,now,0,{clamped:true});
  assert.equal(exact.ids.length,7);assert.equal(exact.growth.slotShards,p.slotShards-350);
- assert.equal(slotDrawStatus(exact.growth).tierDraws,2000);
+ assert.equal(slotDrawStatus(exact.growth).tierDraws,3000);
  assert.equal(slotDrawStatus(exact.growth).canPromote,true);
  assert.equal(drawRingLayouts(exact.growth,1,()=>.99,now).ids[0],'mythic-cross');
  assert.equal(slotDrawStatus(promoteSlotDraw(exact.growth,now)).tierDraws,0);
- const final=drawRingLayouts(at(2,1993),50,()=>0,now);
+ const final=drawRingLayouts(at(2,2993),50,()=>0,now);
  assert.equal(final.ids.length,50);
 });
 test('first draw adds the only equip instance while subsequent pulls are materials, including in the same batch',()=>{

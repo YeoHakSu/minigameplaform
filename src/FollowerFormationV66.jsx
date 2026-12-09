@@ -3,7 +3,7 @@ import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import ShipPreview,{formationPreviewBands} from './ShipPreviewV34.jsx';
 import {focusedFormationBands} from './followerFormationGeometryV94.js';
-import {areaFollowerUpgrade,FOLLOWER_BY_ID,followerRank} from './games/star-breaker/core/growthV31.js';
+import {formationFollower,areaFollowerUpgrade,FOLLOWER_BY_ID,followerRank} from './games/star-breaker/core/growthV31.js';
 import {getSlotLayout,layoutArcs,slotCoverage,slotGrade} from './games/star-breaker/core/slotLayouts.js';
 import {followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import './FollowerFormationV96.css';
@@ -20,7 +20,6 @@ function wedge(inner,outer,lo,hi){
 export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex}){
  const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
  const bands=focusedFormationBands(formationPreviewBands(campaign,snapshot),viewedArea);
- const owned=new Map(growth.followers.map(unit=>[unit.id,unit]));
  function choose(event,slot,angle,mid){
   const anchor=event.currentTarget,rect=anchor.closest('svg').getBoundingClientRect();
   onSelect(slot,{anchor,x:rect.left+(150+mid*Math.cos(angle))*rect.width/300,y:rect.top+(150+mid*Math.sin(angle))*rect.height/300});
@@ -36,7 +35,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
      return <g key={area} data-formation-ring={area} data-ring-state={state} data-ring-grade={quality} data-viewed-area={state==='focus'||undefined} style={{'--ring-grade-ink':trim}}>
       <circle cx="150" cy="150" r={mid} fill="none" stroke="#6685a1" strokeOpacity=".48" strokeWidth={state==='focus'?2.6:1.7} strokeDasharray="4 5" aria-hidden="true"/>
       {layoutArcs(growth.ringLayouts,area).map(({slot,lo,hi,angle,length})=>{
-       const record=owned.get(growth.formation[slot]),unit=FOLLOWER_BY_ID[record?.type],color=unit?followerVisualInk(unit.id):EMPTY_INK,number=slot%3+1;
+       const record=formationFollower(growth,growth.formation[slot]),unit=FOLLOWER_BY_ID[record?.type],color=unit?followerVisualInk(unit.id):EMPTY_INK,number=slot%3+1;
        const rank=unit?Math.max(followerRank(record.stars),areaFollowerUpgrade(growth,unit.id,area).rank):0;
        const name=tr(area?'바깥쪽 2번 영역':'안쪽 1번 영역')+' · '+t('slot',{slot:number,unit:unit?tr(unit.name):t('empty')});
        const current=selected===slot,opacity=unit?(current?.61:state==='focus'?.51:state==='secondary'?.23:.37):(current?.31:state==='focus'?.24:state==='secondary'?.10:.17);

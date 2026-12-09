@@ -72,3 +72,14 @@ import {sectorPaint} from '../src/games/star-breaker/core/StationaryBase.js';
 import {createPreviewDemo,stepPreviewDemo} from '../src/games/star-breaker/core/previewDemo.js';
 test('V51 battle palette uses one fusion hue without chip neighbors while preserving home preview',()=>{const e=makeEngine();e.fleet.units=[{slot:0,colorId:'carpet'},{slot:1,colorId:'green'},{slot:3,colorId:'homing'}];assert.deepEqual(sectorPaint(e,0).colors,['#e28a70']);assert.deepEqual(sectorPaint({...e,legacyFollowerPresentation:true},0).colors,['#ff526a','#ff9c45']);assert.deepEqual(sectorPaint(e,3).colors,['#52e0da']);assert.deepEqual(sectorPaint(e,2).colors,[]);e.campaign.growth.areaSlots[0]='double';assert.deepEqual(sectorPaint(e,0).colors,['#e28a70']);assert.ok(sectorPaint(e,0).outer<sectorPaint(e,3).inner);});
 test('V46 decorative preview fires in multiple directions using actual sector transformations without profile mutation',()=>{const campaign=normalizeCampaign({growth:{followers:[{id:'r',type:'red',xp:0,stars:0},{id:'g',type:'green',xp:0,stars:0}],equipped:['r','g']}}),before=JSON.stringify(campaign);const e={campaign,shopLevels:{},player:{x:0,y:0},state:{elapsedTime:0},fleet:{units:[{slot:0,colorId:'red',level:1},{slot:3,colorId:'green',level:1}],storageSelected:-1}};createPreviewDemo(e);const seen=new Set();let peak=0;for(let i=0;i<1200;i++){stepPreviewDemo(e,1/60);peak=Math.max(peak,e.weaponManager.projectiles.length);for(const p of e.weaponManager.projectiles)for(const effect of p.sectorEffects||[])seen.add(effect.moduleId);assert.ok(e.enemies.length<=2);assert.ok(e.weaponManager.projectiles.length<=100);}assert.ok(seen.has('red'));assert.ok(seen.has('green'));assert.ok(peak>=2);assert.ok(e.demo.index>=6);assert.equal(JSON.stringify(campaign),before);});
+
+test('V107 equipped slot promotion increases actual sector damage from the first enhancement level',()=>{
+ const damage=(id,lv)=>{
+  const growth={slotPoolV96:true,ringLayouts:[id,null],slotInventory:{[id]:1},slotLevels:{[id+':0']:lv},formation:['base:0:orange'],equipped:['base:0:orange']};
+  const e=makeEngine({campaign:{growth}});
+  const p=new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:720});
+  p.sectorPending=true;e.weaponManager.projectiles=[p];convertSectorShots(e);
+  return p.damage;
+ };
+ assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,20,16,22]);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeGrowth,investAreaFollowerMaterials,areaFollowerUpgrade,battleUnits,setFollowerSlot} from '../src/games/star-breaker/core/growthV31.js';
+import {normalizeGrowth,investAreaFollowerMaterials,areaFollowerUpgrade,battleUnits,setFollowerSlot,equipFollower} from '../src/games/star-breaker/core/growthV31.js';
 import {SLOT_LAYOUTS,rollSlotLayout} from '../src/games/star-breaker/core/slotLayouts.js';
 import {slotInventoryPage} from '../src/slotInventoryUiV85.js';
 import {followerSlotChoices,groupedFollowers,materialAllocation} from '../src/followerHangarV93.js';
@@ -17,7 +17,7 @@ test('five illustrated choices: same-area duplicate is marked and other area is 
  assert.equal(choose(1)[0].enabled,false);
  assert.equal(choose(3)[0].selected,true);
  assert.equal(choose(3)[0].enabled,true);
- assert.equal(choose(4)[1].enabled,false); // no unassigned orange copy
+ assert.equal(choose(4)[1].enabled,true); // an independent base choice needs no drawn copy
  const withoutOuter=normalizeGrowth({...p,equipped:['equipped-1','blast'],formation:['equipped-1','blast',null,null,null,null]});
  const outer=followerSlotChoices(withoutOuter,3)[0];
  assert.equal(outer.enabled,true);
@@ -58,4 +58,17 @@ test('single full circle is legacy-only, two and three sector variants still rol
  assert.equal(p.ringLayouts[0],'full');
  assert.equal(slotInventoryPage(p.slotInventory,0,4).total,9);
  assert.equal(slotInventoryPage(p.slotInventory,0,12).total,2);
+});
+
+test('zero draws: five base choices are free in each area, stay in battle on reload and grant no materials',()=>{
+ let p=normalizeGrowth({ringLayouts:['classic-in','classic-out'],followers:[]});
+ assert.ok([0,3].every(slot=>followerSlotChoices(p,slot).filter(choice=>choice.enabled).length===5));
+ for(const slot of [0,3])p=setFollowerSlot(p,followerSlotChoices(p,slot)[1].id,slot);
+ p=normalizeGrowth(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(battleUnits(p).map(u=>[u.slot,u.type]),[[0,'orange'],[3,'orange']]);
+ assert.equal(followerSlotChoices(p,1)[1].enabled,false);
+ assert.equal(followerSlotChoices(p,4)[1].enabled,false);
+ assert.equal(materialAllocation(p,'orange',0).available,0);
+ assert.equal(p.followers.length,0);
+ assert.deepEqual(battleUnits(equipFollower(p,p.formation[0])).map(u=>[u.slot,u.type]),[[3,'orange']]);
 });

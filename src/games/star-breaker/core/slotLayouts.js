@@ -60,7 +60,7 @@ export const slotCoverage=item=>item?.cells.reduce((n,[,length])=>n+length,0)??0
 export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
 export const slotCopyKey=(id,copy)=>id+':'+copy;
 export const slotCopyLocked=(growth,layer,id,copy)=>(growth?.slotPoolV96===true?growth.slotLocks:layer===0?growth?.slotLocks:layer===1?growth?.outerSlotLocks:undefined)?.[slotCopyKey(id,copy)]===true;
-export const slotMultiplier=level=>1+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
+export const slotMultiplier=(level,tier=0)=>1+.6*Math.max(0,Math.min(SLOT_DRAW_MAX_TIER,Math.floor(Number(tier)||0)))+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
 export const slotUpgradeCost=(item,level)=>slotGrade(item).cost*(1+level);
 export const ringSlotLevel=(growth,layer)=>(layer===1&&growth?.slotPoolV96!==true?growth?.outerSlotLevels:growth?.slotLevels)?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
 const byId=new Map(SLOT_LAYOUTS.map(item=>[item.id,item]));
@@ -125,7 +125,8 @@ function readLegacySlotState(raw){
  slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
  slotTickets:0};
 }
-export const SLOT_DRAW_MAX_LEVEL=20;
+export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(ringSlotLevel(growth,layer),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
+export const SLOT_DRAW_MAX_LEVEL=30;
 export const SLOT_DRAWS_PER_LEVEL=100;
 export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_MAX_LEVEL*SLOT_DRAWS_PER_LEVEL;
 export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},()=>SLOT_DRAW_STAGE_TARGET));
@@ -133,7 +134,7 @@ export const SLOT_REINFORCE_MAX=10;
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
-const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,15]];
+const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,13]];
 const legacyCoverageByTier=[6,8,10,12];
 const legacyDrawGates=[100,250,500];
 function normalizedSlotDraw(raw){
@@ -146,8 +147,8 @@ function normalizedSlotDraw(raw){
  // Retain already unlocked rarities (not an inflated draw count) on older
  // saves. A subsequent manual promotion clears this migration floor.
  if(raw!=null&&raw.schema!==101){
-  const oldLevel=1+Math.floor(Math.min(draws,oldGate)*(SLOT_DRAW_MAX_LEVEL-1)/oldGate);
-  const oldNatural=Math.max(...gradeUnlocks.filter(([,level])=>level<=oldLevel).map(([grade])=>grade));
+  const oldLevel=1+Math.floor(Math.min(draws,oldGate)*19/oldGate);
+  const oldNatural=Math.max(...[[4,0],[6,3],[8,5],[10,10],[12,15]].filter(([,level])=>level<=oldLevel).map(([grade])=>grade));
   const olderCoverage=sourceTier>=3||sourceTier===2&&oldLevel>=5?12:sourceTier>=2||sourceTier===1&&oldLevel>=5?10:sourceTier>=1||oldLevel>=5?8:oldLevel>=3?6:4;
   legacyCoverage=Math.max(explicit,oldNatural,raw.schema===100?0:isV96?legacyCoverageByTier[sourceTier]:olderCoverage);
  }
@@ -238,8 +239,9 @@ const drawPools=new Map(gradeUnlocks.map(([max])=>{
 const oddsAnchors=[
  [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
  [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
- [10,[27,29,35,9,0]],[13,[23,24,25,28,0]],[14,[22,23,25,30,0]],
- [15,[21,22,25,28,4]],[20,[20,20,20,20,20]],
+ [10,[27,29,35,9,0]],[12,[23,24,25,28,0]],
+ [13,[22,23,24,27,4]],[15,[21,22,23,26,8]],[20,[21,21,22,22,14]],
+ [25,[20,21,21,20,18]],[30,[20,20,20,20,20]],
 ];
 function drawGradeWeights(drawLevel,maxCoverage){
  const upper=oddsAnchors.findIndex(([lv])=>lv>=drawLevel),[hi,hiW]=oddsAnchors[upper];

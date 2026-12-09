@@ -6,7 +6,7 @@ import {ARENA_ORBIT_TURNS,ARENA_SECONDS,simulateArena} from './arenaSimulationV7
 import ShipPreview from './ShipPreviewV34.jsx';
 import {layoutArcs,layoutSlotAt} from './games/star-breaker/core/slotLayouts.js';
 import {followerText} from './FollowerStringsV54.js';
-import {abilityValues,FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
+import {abilityValues,formationFollower,FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
 import {ARENA_REPLAY_IMPACT_TAIL,buildArenaReplayFx,sampleArenaReplayFx} from './arenaReplayFxV85.js';
 import './ArenaV72.css';
 import LobbyReturnButton from './LobbyReturnButton.jsx';
@@ -41,13 +41,13 @@ const ReplayShip=memo(function ReplayShip({campaign}){
 function practiceTimeline(match){
  const loadouts=Object.fromEntries(['first','second'].map(side=>{
   const growth=normalizeGrowth(match.replayCampaigns?.[side]?.growth);
-  return [side,{growth,followers:new Map(growth.followers.map(f=>[f.id,f]))}];
+  return [side,growth];
  }));
  return buildArenaReplayFx(match.result.frames,{
   orbitPeriod:ARENA_SECONDS/ARENA_ORBIT_TURNS,
   resolveLaneCount:shot=>{
-   const {growth,followers}=loadouts[shot.side],angle=Math.atan2(-shot.from.y,-shot.from.x);
-   const mods=[0,1].map(ring=>followers.get(growth.formation[layoutSlotAt(growth.ringLayouts,angle,ring)]));
+   const growth=loadouts[shot.side],angle=Math.atan2(-shot.from.y,-shot.from.x);
+   const mods=[0,1].map(ring=>formationFollower(growth,growth.formation[layoutSlotAt(growth.ringLayouts,angle,ring)]));
    let count=1;
    for(const u of mods){
     const type=FOLLOWER_BY_ID[u?.type];

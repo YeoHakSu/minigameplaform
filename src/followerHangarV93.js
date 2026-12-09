@@ -1,4 +1,4 @@
-import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
+import {basicFollowerId,formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
 
 const strongest=(a,b)=>b.stars-a.stars||b.xp-a.xp||a.id.localeCompare(b.id,'en');
 
@@ -15,12 +15,12 @@ export function groupedFollowers(p){
 
 export function followerSlotChoices(p,slot){
  const area=Math.floor(slot/3),start=area*3;
- const byId=new Map(p.followers.map(unit=>[unit.id,unit])),active=byId.get(p.formation[slot]);
+ const unit=id=>formationFollower(p,id),active=unit(p.formation[slot]);
  return BASIC.map(type=>{
-  const other=p.formation.slice(start,start+3).findIndex((id,i)=>start+i!==slot&&byId.get(id)?.type===type.id);
+  const other=p.formation.slice(start,start+3).findIndex((id,i)=>start+i!==slot&&unit(id)?.type===type.id);
   const selected=active?.type===type.id;
-  const candidate=selected?active:p.followers.filter(u=>u.type===type.id&&!p.equipped.includes(u.id)).sort(strongest)[0];
-  return {type,id:candidate?.id,selected,other,enabled:other===-1&&!!candidate&&canSetFollowerSlot(p,candidate.id,slot)};
+  const id=selected?active.id:p.followers.filter(u=>u.type===type.id&&!p.equipped.includes(u.id)).sort(strongest)[0]?.id??basicFollowerId(type.id,area);
+  return {type,id,selected,other,enabled:other===-1&&canSetFollowerSlot(p,id,slot)};
  });
 }
 

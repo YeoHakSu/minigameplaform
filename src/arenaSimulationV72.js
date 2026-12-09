@@ -1,6 +1,6 @@
 import { normalizeCampaign, STAT_RESEARCH, statResearchBonus } from './games/star-breaker/core/campaignV30.js';
-import { abilityValues, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
-import { layoutSlotAt, ringSlotLevel, slotMultiplier } from './games/star-breaker/core/slotLayouts.js';
+import { abilityValues, formationFollower, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
+import { layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
 export const ARENA_SECONDS = 30;
 export const ARENA_ORBIT_TURNS = 2;
@@ -28,11 +28,10 @@ function fighterFrom(snapshot, normalizeResearch=false) {
   const gear = partTotals(growth);
   const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key]) => [key, (normalizeResearch ? 0 : statResearchBonus(campaign,key))]));
   const maxHp = round(100 * ARENA_HP_MULTIPLIER * (1 + stats.maxHp));
-  const roster = new Map(growth.followers.map(u => [u.id, u]));
   return {
     growth, stats, gear, maxHp, hp: maxHp,
     shield: maxHp * bound(gear.shield || 0, 0, .45),
-    units: growth.formation.map(id => roster.get(id) ?? null),
+    units: growth.formation.map(id => formationFollower(growth,id) ?? null),
     slowUntil: 0, freezeUntil: 0, freezeCredit: 0,
     nextFire: 0, shotIndex: 0, critCredit: 0, firstHit: true,
   };
@@ -48,7 +47,7 @@ function useSector(fighter, angle) {
     if (follower) {
       // Slot reinforcement boosts a deployed follower, not an empty sector.
       // Keep compounded PvP potency gains compressed.
-      const potency = Math.sqrt(slotMultiplier(ringSlotLevel(fighter.growth, ring)));
+      const potency = Math.sqrt(ringSlotMultiplier(fighter.growth, ring));
       multiplier *= potency;
       const definition = FOLLOWER_BY_ID[follower.type];
       const abilities = abilityValues(follower);

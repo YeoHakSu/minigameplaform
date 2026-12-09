@@ -21,7 +21,7 @@ import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
+import {formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
@@ -90,12 +90,8 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const latest=useRef(null);
  latest.current={value,onChange,disabled};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
- const unitById=new Map(p.followers.map(unit=>[unit.id,unit]));
+ const unitById=new Map(p.formation.filter(Boolean).map(id=>[id,formationFollower(p,id)]));
  const slots=activeLayoutSlots(p.ringLayouts);
- const followerColors=p.formation.map(id=>{
-  const type=unitById.get(id)?.type;
-  return type?followerVisualInk(type):null;
- });
  const effects=hangar?equipmentEquippedSummary(p):[];
 
  const toggleHangarView=view=>{
@@ -265,7 +261,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   </div>}
  </FacilityQuickDialog>
  {hangarView==='slots'&&<SlotLayouts open current={p.ringLayouts} copies={p.ringCopies}
-  stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards} followerColors={followerColors}
+  stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}
   duplicateQuote={(id,copy)=>duplicateSlotQuote(p,id,copy)}

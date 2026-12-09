@@ -47,9 +47,9 @@ test('distinct layouts may be equipped together but not separate copies of the s
  assert.equal(bad.ringLayouts[1],null);
 });
 
-test('V101 builds three Lv0–20 draw tiers with exactly 2,000 draws each',()=>{
- let p=save({...save(),slotShards:6200*GACHA_COST});
- for(const [tier,gate] of [[0,2000],[1,2000],[2,2000]]){
+test('V107 builds three Lv0–30 draw tiers with exactly 3,000 draws each',()=>{
+ let p=save({...save(),slotShards:9200*GACHA_COST});
+ for(const [tier,gate] of [[0,3000],[1,3000],[2,3000]]){
   assert.equal(slotDrawStatus(p).drawLevel,0);
   assert.equal(slotDrawStatus(p).drawXpTarget,100);
   assert.equal(slotDrawStatus(p).maxCoverage,4);
@@ -70,26 +70,26 @@ test('V101 builds three Lv0–20 draw tiers with exactly 2,000 draws each',()=>{
   assert.equal(slotCoverage(getSlotLayout(mythic.ids[0])),12);
   assert.equal(slotItemTier(getSlotLayout(mythic.ids[0])),tier);
   p=mythic.growth;
-  assert.equal(slotDrawStatus(p).drawLevel,20);
+  assert.equal(slotDrawStatus(p).drawLevel,30);
   assert.equal(slotDrawStatus(p).canPromote,tier<2);
   const previous=p;p=promoteSlotDraw(p,now);
   assert.equal(p.slotShards,previous.slotShards);
   assert.deepEqual(p.slotInventory,previous.slotInventory);
   assert.equal(slotDrawStatus(p).drawTier,Math.min(2,tier+1));
  }
- assert.equal(slotDrawStatus(p).totalDraws,6003);
+ assert.equal(slotDrawStatus(p).totalDraws,9003);
  assert.equal(slotDrawStatus(p).finalTier,true);
  assert.deepEqual(promoteSlotDraw(p,now),p);
 });
 
 test('V101 advertised odds match rolls and all five grades unlock within each of three tiers',()=>{
  const state=(tier,draws)=>save({...save(),slotDrawV96:{schema:101,tier,draws,totalDraws:draws}});
- for(const [tier,gate] of [[0,2000],[1,2000],[2,2000]]){
-  for(const [grade,level] of [[4,0],[6,3],[8,5],[10,10],[12,15]]){
+ for(const [tier,gate] of [[0,3000],[1,3000],[2,3000]]){
+  for(const [grade,level] of [[4,0],[6,3],[8,5],[10,10],[12,13]]){
    const draws=level*100,p=state(tier,draws),rows=slotDrawOdds(p);
    assert.equal(slotDrawStatus(p).maxCoverage,grade);
    if(draws>0)assert.equal(slotDrawStatus(state(tier,draws-1)).maxCoverage,grade-2);
-   assert.deepEqual(rows.map(({grade,unlockTier,unlockLevel})=>[grade,unlockTier,unlockLevel]),[[4,tier,0],[6,tier,3],[8,tier,5],[10,tier,10],[12,tier,15]]);
+   assert.deepEqual(rows.map(({grade,unlockTier,unlockLevel})=>[grade,unlockTier,unlockLevel]),[[4,tier,0],[6,tier,3],[8,tier,5],[10,tier,10],[12,tier,13]]);
    assert.equal(new Set(rows.flatMap(({outcomes})=>outcomes.map(x=>x.id))).size,20);
    let offset=0;
    for(const row of rows){

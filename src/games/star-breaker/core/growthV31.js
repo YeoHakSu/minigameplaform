@@ -287,6 +287,14 @@ export function spendFollowerXpTicket(raw,_followerId,_ticketId,now=Date.now()){
 export const followerLevel=xp=>Math.min(100,Math.floor((1+Math.sqrt(1+4*nat(xp)/25))/2));
 export const followerShape=xp=>SHAPES[followerLevel(xp)<=10?0:followerLevel(xp)<=30?1:followerLevel(xp)<=60?2:3];
 export const growthDay=now=>new Date(now+9*3600000).toISOString().slice(0,10);
+// The five default abilities are loadout choices, never physical upgrade materials.
+export const basicFollowerId=(type,area)=>'base:'+area+':'+type;
+const basicFollowerInfo=id=>{
+ const parts=typeof id==='string'?id.match(/^base:([01]):([a-z]+)$/):null;
+ return parts&&BASIC.some(f=>f.id===parts[2])?{id,type:parts[2],xp:0,stars:0,area:Number(parts[1])}:null;
+};
+export const formationFollower=(growth,id)=>basicFollowerInfo(id)??growth.followers.find(unit=>unit.id===id);
+
 export function normalizeGrowth(raw,now=Date.now()){
  const p=raw||{};
  const {slotRewardFocus:_retiredFocus,slotFocusRemainder:_retiredRemainder,slotTickets:_tickets,slot1Shards:_innerShards,slot2Shards:_outerShards,outerSlotInventory:_stock,outerSlotLevels:_levels,outerSlotLocks:_locks,...rest}=p;
@@ -298,7 +306,7 @@ export function normalizeGrowth(raw,now=Date.now()){
  // layout is removed during migration.
  if(slotState.ringLayouts[1]===null)for(const id of p.formation?.slice?.(3)??[])if(id)claimed.add(id);
  // Keep legal saved placements. Old same-ring duplicates stay owned, but are not auto-moved.
- for(const i of slots){const id=p.formation?.[i],kind=types.get(id),usedTypes=ringTypes[Math.floor(i/3)];if(!equipped.includes(id)||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
+ for(const i of slots){const id=p.formation?.[i],area=Math.floor(i/3),basic=basicFollowerInfo(id),kind=types.get(id)??basic?.type,usedTypes=ringTypes[area];if((basic?basic.area!==area:!equipped.includes(id))||claimed.has(id))continue;claimed.add(id);if(usedTypes.has(kind))continue;usedTypes.add(kind);placed.add(id);formation[i]=id;}
  for(const id of equipped){if(placed.has(id)||claimed.has(id))continue;const kind=types.get(id),slot=slots.find(i=>!formation[i]&&!ringTypes[Math.floor(i/3)].has(kind));if(slot!==undefined){ringTypes[Math.floor(slot/3)].add(kind);formation[slot]=id;}}
  const day=growthDay(now),daily=p.day===day;
  return {...rest,version:31,followers,equipped:formation.filter(Boolean),formation,areaFollowerUpgrades:normalizedAreaUpgrades(p),...slotState,followerEggShards:cap(p.followerEggShards,Number.MAX_SAFE_INTEGER),xpTickets:normalizeXpTickets(p.xpTickets),fusionCores:nat(p.fusionCores),followerDismantled:nat(p.followerDismantled),followerRecruited:nat(p.followerRecruited),followerDismantleProgress:cap(p.followerDismantleProgress,2),ascensionMaterialsUsed:nat(p.ascensionMaterialsUsed),areaInventory:Object.fromEntries(AREA_CHIPS.map(k=>[k,nat(p.areaInventory?.[k])])),areaSlots:Array.from({length:6},(_,i)=>AREA_CHIPS.includes(p.areaSlots?.[i])?p.areaSlots[i]:null),shards:Object.fromEntries(BASIC.map(m=>[m.id,nat(p.shards?.[m.id])+(m.id==='homing'?nat(p.shards?.blue):0)])),relics:Object.fromEntries(RELIC_TYPES.map(([id])=>[id,nat(p.relics?.[id])])),...normalizeParts(p),ascensionStones:nat(p.ascensionStones),coins:Math.max(0,Math.round((Number(p.coins)||0)*100)/100),timeMark:Number.isFinite(p.timeMark)&&p.timeMark<=now?p.timeMark:now,serial:nat(p.serial),day,used:Array.from({length:5},(_,i)=>daily?cap(p.used?.[i],2):0),clears:Array.from({length:5},(_,i)=>cap(p.clears?.[i],DUNGEON_MAX_LEVEL)),ledger:{...(p.ledger||{})},dungeonResearchMs:cap(p.dungeonResearchMs,Number.MAX_SAFE_INTEGER),dungeonStartGold:cap(p.dungeonStartGold,Number.MAX_SAFE_INTEGER),dungeonStartGoldQueue:(Array.isArray(p.dungeonStartGoldQueue)?p.dungeonStartGoldQueue:[]).filter(n=>Number.isInteger(n)&&n>=30&&n<=25+5*DUNGEON_MAX_LEVEL&&n%5===0),dungeonRuns:{...(p.dungeonRuns||{})},discoveries:[...new Set((p.discoveries||[]).map(id=>retiredTypes[id]||id).filter(id=>FOLLOWER_BY_ID[id]))]};
@@ -320,19 +328,19 @@ export function addFollower(p,type,xp=0,stars=0){
 export function acquireFollower(raw,type,now=Date.now()){const p=normalizeGrowth(raw,now);if(!BASIC.some(m=>m.id===type)||p.shards[type]<SHARD_COST)return p;p.shards[type]-=SHARD_COST;return addFollower(p,type);}
 export function buyFollower(raw,now=Date.now(),random=Math.random){const p=collectTime(raw,now);if(p.coins<SHOP_PRICE)return p;p.coins-=SHOP_PRICE;return addFollower(p,rollColor(1,random));}
 export function equipFollower(raw,id,now=Date.now()){
- const p=normalizeGrowth(raw,now);if(!p.followers.some(u=>u.id===id))return p;
+ const p=normalizeGrowth(raw,now);if(!formationFollower(p,id))return p;
  if(p.equipped.includes(id)){p.equipped=p.equipped.filter(x=>x!==id);p.formation=p.formation.map(x=>x===id?null:x);}
  else{const slot=activeLayoutSlots(p.ringLayouts).find(i=>!p.formation[i]&&canSetFollowerSlot(p,id,i));if(slot!==undefined){p.equipped.push(id);p.formation[slot]=id;}}
  return p;
 }
 // A follower type may be used once per ring. Different rings are independent.
 export function canSetFollowerSlot(p,id,slot){
- if(!Number.isInteger(slot)||!layoutArc(p.ringLayouts,slot)||!p.followers.some(u=>u.id===id))return false;
+ const u=formationFollower(p,id);
+ if(!Number.isInteger(slot)||!layoutArc(p.ringLayouts,slot)||!u||(u.area!=null&&u.area!==Math.floor(slot/3)))return false;
  const proposed=[...p.formation],old=proposed.indexOf(id);
  if(old>=0)proposed[old]=proposed[slot];
  proposed[slot]=id;
- const byId=new Map(p.followers.map(u=>[u.id,u.type]));
- return [0,3].every(start=>{const kinds=proposed.slice(start,start+3).filter(Boolean).map(key=>byId.get(key));return new Set(kinds).size===kinds.length;});
+ return [0,3].every(start=>{const ids=proposed.slice(start,start+3).filter(Boolean),units=ids.map(key=>formationFollower(p,key));return units.every(v=>v&&(v.area==null||v.area===start/3))&&new Set(units.map(v=>v.type)).size===units.length;});
 }
 export function setFollowerSlot(raw,id,slot,now=Date.now()){
  const p=normalizeGrowth(raw,now);if(!canSetFollowerSlot(p,id,slot))return p;
@@ -648,7 +656,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  p.coins+=d.bonusCoins;
  return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
 }
-export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=p.followers.find(v=>v.id===id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
+export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=formationFollower(p,id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
 export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGrowth(raw,now);if(!run?.id)return p;const old=p.ledger[run.id]||{shards:{},xp:{}},next={shards:{...old.shards},xp:{...old.xp},captures:Math.max(0,nat(old.captures))};
 
  for(const m of BASIC){const n=nat(run.shards?.[m.id]),delta=Math.max(0,n-nat(old.shards?.[m.id]));p.shards[m.id]+=delta;next.shards[m.id]=Math.max(n,nat(old.shards?.[m.id]));}
