@@ -107,20 +107,33 @@
  height:57.2px;min-height:57.2px;
 }
 
-/* The icon centers are at 12.5% / 62.5%; the links land on icons, not labels. */
+/* Alternating nodes share height across columns while each icon retains its size. */
 .sr100-lab-scroll{touch-action:pan-y pinch-zoom}
-.sr103-lab-tree[data-lab-tree=skills]{padding-block:16px 24px}
-.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row:nth-of-type(even) .sr100-lab-node{grid-column:2}
-.sr103-lab-tree[data-lab-tree=skills] .sr100-lab-node{
- width:100%;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));
- align-items:center;gap:0;position:relative;z-index:1;
+.sr100-lab-scroll[data-skill-map]{display:flex;flex-direction:column;container-type:size}
+.sr100-lab-scroll[data-skill-map] .sr100-lab-credit{flex:none}
+.sr103-lab-tree[data-lab-tree=skills]{
+ --skill-icon-size:clamp(24px,calc((100cqh - 12px) / 4 - 22px),48px);
+ --skill-node-height:calc(var(--skill-icon-size) + 23px);--skill-pad:3px;
+ flex:1 1 auto;min-height:0;max-height:520px;margin-block:auto;
+ padding:0;display:block;position:relative;
 }
-.sr103-lab-tree[data-lab-tree=skills] .sr101-node-text{justify-items:start;text-align:left}
-.sr103-lab-tree[data-lab-tree=skills] .sr103-node-level{justify-content:start}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row{
+ position:absolute;width:50%;left:0;display:block;text-align:center;z-index:1;
+ top:calc(var(--skill-pad) + (100% - var(--skill-node-height) - var(--skill-pad) * 2) * var(--skill-position));
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row:nth-of-type(even){left:50%}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-lab-node{
+ width:100%;min-height:0;height:var(--skill-node-height);padding:0;
+ margin:auto;gap:0;align-content:start;
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr101-node-text{gap:0;text-align:center}
+.sr103-lab-tree[data-lab-tree=skills] .sr101-node-text strong,
+.sr103-lab-tree[data-lab-tree=skills] .sr103-node-level small{padding:0 2px;line-height:11px;font-size:10px}
 .sr103-lab-tree[data-lab-tree=skills] .sr103-node-state{display:none}
-.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-edges{position:relative;z-index:0}
-.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-edges path{stroke-dasharray:3 3}
+.sr111-skill-edges{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}
+.sr111-skill-edges path{fill:none;stroke:#67e6ff;stroke-dasharray:3 3;stroke-width:1.65}
+.sr111-skill-edges path[data-locked=true]{stroke:#8398b5;opacity:.85}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-node-icon{width:var(--skill-icon-size);height:var(--skill-icon-size)}
 .sr100-lab-node[data-state=locked] {
  color:#93a5bc;
 }
@@ -133,19 +146,24 @@
 .sr100-lab-node .sr100-node-icon .sr109-skill-number{
  left:-4px;right:auto;background:#85e5ff;color:#05243b;border-color:#3d7898;
 }
-#root .sr100-lab .sr100-lab-status{
- grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:6px;
- background:none;border:0;box-shadow:none;
-}
+#root .sr100-lab .sr100-lab-status{grid-template-columns:minmax(0,1fr);gap:0;padding:2px 7px}
 .sr109-lab-status-card{
- display:grid;align-content:start;justify-items:start;gap:3px;min-width:0;
- padding:6px 8px;border:1px solid #4d7495;border-radius:9px;
- background:linear-gradient(135deg,#172d49,#101c36);font-size:11px;
+ display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;
+ align-items:center;gap:4px;min-width:0;min-height:25px;
+ font-size:10px;
 }
+.sr109-lab-status-card+.sr109-lab-status-card{border-top:1px solid #4d749557}
 .sr109-lab-status-card>span{color:#77f1ff;font-size:10px;font-weight:800}
 .sr109-lab-status-card.sr100-lab-queue>span{color:#d7baff}
 .sr109-lab-status-card small{font-size:10px;color:#c4d5ec}
-.sr109-lab-status-card .sr102-lab-running-controls{gap:3px;flex-wrap:wrap;max-width:100%}
-.sr109-lab-status-card .sr109-lab-instant{min-height:32px}
+.sr109-lab-status-card .sr102-lab-running-controls{gap:3px;flex-wrap:nowrap}
+.sr109-lab-status-card .sr102-lab-running-controls .sr100-lab-small{min-width:0;min-height:32px;padding-inline:4px}
+.sr109-lab-status-card [data-lab-remaining]{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr109-lab-status-card progress{grid-column:2/-1;height:2px;margin-bottom:3px}
+.sr109-lab-status-card .sr100-status-link{display:flex;align-items:center;gap:3px;line-height:1.15;font-size:10px}
+.sr111-status-icon{flex:none;display:grid;place-items:center;width:17px;height:17px}
+.sr111-status-icon svg{width:16px;height:16px}
+.sr109-lab-status-card .sr100-status-link>span:last-child{min-width:0;overflow-wrap:anywhere}
+.sr109-lab-status-card [data-lab-cancel-reservation]{grid-column:4}
 .sr109-lab-loadout{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sr109-lab-loadout button[aria-pressed=true]{border-color:#75dfff}

@@ -136,7 +136,7 @@ function ResearchDuration({millis, text, locale}) {
 function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
   const state=useRef(p);
   const [category,setCategory]=useState('categoryCombat'),[selected,setSelected]=useState(null);
-  const dialog=useRef(null), mapScroll=useRef(null);
+  const dialog=useRef(null), mapScroll=useRef(null), skillMap=useRef(null);
   const closeDetail=()=>setSelected(null);
   const changeCategory=key=>{setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
   const swipe=useSwipeTabsV108(direction=>{
@@ -149,6 +149,30 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(selected&&node&&!node.open)node.showModal();
     if(!selected&&node?.open)node.close();
   },[selected]);
+  useLayoutEffect(()=>{
+    const tree=skillMap.current;
+    if(!tree)return;
+    const paths=Array.from(tree.querySelectorAll('[data-skill-link]'));
+    const icons=Array.from(tree.querySelectorAll('.sr100-node-icon'));
+    const drawEdges=()=>{
+      const canvas=tree.getBoundingClientRect();
+      const boxes=icons.map(icon=>icon.getBoundingClientRect());
+      paths.forEach((path,i)=>{
+        const from=boxes[i],to=boxes[i+1];
+        if(!from||!to)return;
+        const right=from.left<to.left, fx=(right?from.right:from.left)-canvas.left,
+          tx=(right?to.left:to.right)-canvas.left;
+        const fy=from.top+from.height/2-canvas.top, ty=to.top+to.height/2-canvas.top;
+        const elbow=Math.min(15,Math.abs(tx-fx)/4)*(right?1:-1);
+        path.setAttribute('d',`M ${fx} ${fy} H ${fx+elbow} L ${tx-elbow} ${ty} H ${tx}`);
+      });
+    };
+    drawEdges();
+    const observer=new ResizeObserver(drawEdges);
+    observer.observe(tree);
+    icons.forEach(icon=>observer.observe(icon));
+    return ()=>observer.disconnect();
+  },[category,tab,locale]);
   useAndroidBack(48,()=>{if(!selected)return false;closeDetail();return true;});
   state.current=p;
   if (tab!=='upgrade') return null;
@@ -207,14 +231,15 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
   const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
   const layout=treeRows.flat().map(getLabTech);
-  const pointX=(i,total,rowIndex)=>treeId==='skills'?(rowIndex%2===0?45:225):total===1?180:i===0?90:270;
-  const renderLinks=(row,preceding,rowIndex)=>{
+  const isSkills=treeId==='skills';
+  const pointX=(i,total)=>total===1?180:i===0?90:270;
+  const renderLinks=(row,preceding)=>{
     const links=row.flatMap((id,i)=>labPrerequisites(id).flatMap(parentId=>{
       const pIndex=preceding.indexOf(parentId);
       if(pIndex<0)return [];
-      const x=pointX(pIndex,preceding.length,rowIndex-1),to=pointX(i,row.length,rowIndex);
+      const x=pointX(pIndex,preceding.length),to=pointX(i,row.length);
       const locked=labTechLevel(p,parentId)<1||!labTechUnlocked(p,parentId);
-      const trace=treeId==='skills'?`M ${x} -22 L ${to} 46`:x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
+      const trace=x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
       return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
         vectorEffect="non-scaling-stroke" d={trace}/>];
     }));
@@ -254,6 +279,10 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       </span></span>
     </button>;
   };
+  const renderStatusJob=job=><button type="button" className="sr100-status-link" onClick={()=>setSelected(job.id)}>
+    <span className="sr111-status-icon" aria-hidden="true" style={{color:researchInk(job.id,BATTLE_SKILLS)}}><ResearchGlyph id={job.id}/></span>
+    <span>{nameFor(job.id)} <small>{lvl(job.level)}</small></span>
+  </button>;
   const request=id=>{choose(id);closeDetail();};
   const legend=[['completed',ko?'Lv.1 달성':'Lv.1 reached'],['ready',ko?'연구 가능':'Available'],['locked',ko?'잠김':'Locked']];
   return <section className="sr100-lab" aria-label={get('list',locale)}>
@@ -261,7 +290,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
         <div className="sr109-lab-status-card">
           <span>{ko?'진행 중':'In progress'}</span>
-          {active?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(active.id)}>{nameFor(active.id)} <small>{lvl(active.level)}</small></button>
+          {active?<>{renderStatusJob(active)}
           <b data-lab-remaining>{clock(active.endsAt-now,locale)}</b>
           <div className="sr102-lab-running-controls">
             <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
@@ -271,7 +300,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </div>
         <div className="sr109-lab-status-card sr100-lab-queue" data-lab-queue={queued?'true':undefined}>
           <span>{ko?'예약':'Queued'}</span>
-          {queued?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(queued.id)}>{nameFor(queued.id)} <small>{lvl(queued.level)}</small></button>
+          {queued?<>{renderStatusJob(queued)}
           <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'없음':'None'}</small>}
         </div>
       </section>
@@ -280,12 +309,19 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           {get(key,locale)}
         </button>)}</nav>
     </div>
-    <div ref={mapScroll} className="sr100-lab-scroll" {...swipe}>
+    <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
-      <div className="sr103-lab-tree" data-lab-tree={treeId}>
+      <div className="sr103-lab-tree" data-lab-tree={treeId} ref={isSkills?skillMap:null}>
+        {isSkills&&<svg className="sr111-skill-edges" aria-hidden="true">
+          {treeRows.slice(1).map(([id],i)=>{
+            const parent=treeRows[i][0];
+            const locked=labTechLevel(p,parent)<1||!labTechUnlocked(p,parent);
+            return <path key={id} data-skill-link data-lab-edge={id} data-lab-parent={parent} data-locked={locked}/>;
+          })}
+        </svg>}
         {treeRows.map((row,i)=><React.Fragment key={row.join('|')}>
-          {i>0&&renderLinks(row,treeRows[i-1],i)}
-          <div className="sr103-lab-row" data-lab-row={i+1} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>
+          {i>0&&!isSkills&&renderLinks(row,treeRows[i-1])}
+          <div className="sr103-lab-row" data-lab-row={i+1} style={isSkills?{'--skill-position':i/(treeRows.length-1)}:undefined} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>
         </React.Fragment>)}
       </div>
     </div>

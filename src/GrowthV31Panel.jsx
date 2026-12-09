@@ -13,6 +13,7 @@ import FollowerMaterials from './FollowerMaterialsV93.jsx';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {followerSlotChoices,groupedFollowers,materialAllocation} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
+import FollowerSlotCodex from './FollowerSlotCodexV111.jsx';
 import {activeLayoutSlots,slotCopyLocked,slotDrawStatus,slotDrawOdds} from './games/star-breaker/core/slotLayouts.js';
 import DailyDungeonsV50 from './DailyDungeonsV50.jsx';
 import './FollowersV50.css';
@@ -89,7 +90,7 @@ function FollowerEggDraw({locale,balance,disabled,onDraw}){
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
  const [followerResults,setFollowerResults]=useState(null);
- const [codexOpen,setCodexOpen]=useState(false),[hangarView,setHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
+ const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[hangarView,setHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
  const latest=useRef(null);
  latest.current={value,onChange,disabled};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
@@ -191,7 +192,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  return <>
  {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
-   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>setCodexOpen(true)}/>
+   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
@@ -201,8 +202,11 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    {...backdropDismiss(()=>codexDialog.current?.close(),true)}>
     <div className="sr68-codex-page">
      <header><h2 id={panelId+'-codex'}>{translate('부하 도감',locale)}</h2><button type="button" autoFocus onClick={()=>codexDialog.current?.close()}>{translate('닫기',locale)}</button></header>
-     <ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
-     <FollowerCombinations locale={locale}/>
+     <div className="sr111-codex-tabs" role="group" aria-label={translate('부하 도감',locale)}>
+      {['부하','부하 슬롯'].map((label,index)=><button type="button" key={label} aria-pressed={codexTab===index} onClick={()=>setCodexTab(index)}>{translate(label,locale)}</button>)}
+     </div>
+     {codexTab===0?<><ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
+     <FollowerCombinations locale={locale}/></>:<FollowerSlotCodex growth={p} locale={locale}/>}
     </div>
    </dialog>}
  {hangarView==='followers'&&<div className="sr94-follower-window sr95-follower-inline" aria-label={translate('부하',locale)}>

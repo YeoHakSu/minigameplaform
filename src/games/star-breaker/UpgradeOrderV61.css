@@ -19,7 +19,6 @@ dialog.sr62-order[open] {
 .sr62-order-actions { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px; }
 .sr62-order-actions button { min-height: 42px; }
 .sr68-order .sr69-auto-upgrade-mode{display:flex;justify-content:space-between;align-items:center;min-height:38px;margin:0 0 4px;border-color:#647994;background:#253244;color:#dde7f0;touch-action:manipulation}
-.sr68-order .sr69-auto-upgrade-mode[aria-pressed=true]{border-color:#72d9bc;background:#183e35;color:#bbffe6}
 .v48-compact-button[data-capped=true]>small:last-child{font-size:clamp(6px,2vw,9px);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sr63-auto-progress { display:grid;grid-template-columns:auto 1fr;gap:2px 7px;padding:2px 8px;color:#d5edee;font-size:.72rem;line-height:1.25; }
 .sr63-auto-progress small { min-width:0;color:#ffca83;overflow-wrap:anywhere; }
@@ -32,7 +31,7 @@ dialog.sr62-order[open] {
 .tower-life.v56-status-grid>button.sr67-battle-order{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.03;color:#d5e7ff}
 
 dialog.sr62-order.sr72-order[open] {
-  display:grid;isolation:isolate;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  display:grid;isolation:isolate;grid-template-rows:auto auto minmax(0,1fr) auto;
   gap:6px;padding:clamp(9px,4vw,16px);
   max-height:calc(100dvh - 18px - var(--sr-android-safe-top,env(safe-area-inset-top,0px)) - var(--sr-android-safe-bottom,env(safe-area-inset-bottom,0px)));
   overflow:hidden;touch-action:pan-y;
@@ -98,9 +97,6 @@ dialog.sr62-order.sr72-order[open] {
 [data-upgrade-stat=maxHp]{--sr-upgrade-tint:#88e0a7}
 [data-upgrade-stat=regen]{--sr-upgrade-tint:#7cddce}
 [data-upgrade-stat=goldRate]{--sr-upgrade-tint:#f0d079}
-.sr72-order[data-auto-on=true] button[data-upgrade-stat]{
- color:var(--sr-upgrade-tint);border-inline-start:3px solid var(--sr-upgrade-tint);
-}
 .sr63-auto-progress[data-upgrade-stat] > span{color:var(--sr-upgrade-tint)}
 
 .sr72-order .sr72-order-choices > button:disabled{opacity:1;cursor:not-allowed;color:#99a5b5;border-color:#465365;background:#283141}
@@ -130,15 +126,13 @@ dialog.sr62-order.sr72-order[open] {
 .sr88-order-confirm h3,.sr88-order-confirm p{margin:0}
 .sr88-order-confirm div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sr88-order-confirm div > button{min-width:0;overflow-wrap:anywhere;min-height:40px}
-.sr92-upgrade-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.sr92-upgrade-tabs button,.sr92-ai-choices button{min-height:40px;border:1px solid #536985;border-radius:8px;background:#17283d;color:#edf4ff;font:inherit;cursor:pointer}
+.sr92-ai-choices button{min-height:40px;border:1px solid #536985;border-radius:8px;background:#17283d;color:#edf4ff;font:inherit;cursor:pointer}
 .sr92-ai-choices{display:grid;gap:5px}
 .sr92-ai-choices button{text-align:start;display:grid;gap:2px;padding:6px 10px}
 .sr92-ai-choices button small{color:#c1ccdf;font-size:.75rem;line-height:1.2}
-.sr92-upgrade-tabs button[aria-pressed=true],.sr92-ai-choices button[aria-pressed=true]{background:#3b2e59;border-color:#c39df4;color:#f2e7ff}
-.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=ai],.sr67-home-battle-prefs .sr84-home-auto-upgrade[data-upgrade-mode=ai],.sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-toggle{background:#3c295b;border-color:#bf9ae9;color:#f4e9ff}
+.sr67-home-battle-prefs .sr84-home-auto-upgrade[data-upgrade-mode=ai],.sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-toggle{background:#3c295b;border-color:#bf9ae9;color:#f4e9ff}
 .sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-toggle b,.sr84-home-auto-upgrade[data-upgrade-mode=ai] b{color:#ead1ff}
-.sr72-order[data-ai-tab=ai] .sr62-order-actions{grid-template-columns:1fr 1fr}
+.sr72-order:not([data-upgrade-mode=plan]) .sr62-order-actions{grid-template-columns:1fr 1fr}
 .sr72-order .sr72-order-intro{margin:0 0 5px}
 
 /* Match the mode color in home and battle, including the grouped control. */
@@ -164,4 +158,58 @@ dialog.sr62-order.sr72-order[open] {
 .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true][data-upgrade-mode=ai],
 .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true][data-upgrade-mode=ai] button.sr72-auto-upgrade-settings{
   background:#3c295b;border-color:#bf9ae9;
+}
+
+
+/* Keep the popup mode face identical to the corresponding lobby state. */
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=plan] {
+ --sr111-mode-fill:#12523d; --sr111-mode-accent:#39f0a0;
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=ai] {
+ --sr111-mode-fill:#5c1a9b; --sr111-mode-accent:#c565ff;
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=plan],
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=ai] {
+ color:#edfaff;
+ border-color:var(--sr111-mode-accent)!important;
+ background:linear-gradient(170deg,#ffffff25,transparent 53%,#0007),var(--sr111-mode-fill)!important;
+ box-shadow:inset 0 1px #fff5,inset 0 -2px #040614aa,0 0 8px color-mix(in srgb,var(--sr111-mode-accent) 34%,transparent)!important;
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode strong {
+ color:var(--sr111-mode-accent,#9dabbc);
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=manual] {
+ background:linear-gradient(178deg,#2b3d4c,#172638 28%,#101a2b 75%,#121c2d)!important;
+ border-color:#54748d9c!important;
+ border-bottom-color:#29394b!important;
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode:focus-visible {outline:2px solid #eaf6ff;outline-offset:2px;}
+
+/* Profile identity is a compact accent, not a differently colored card. */
+.sr72-order .sr92-ai-choices [data-ai-profile=balanced] {--sr111-profile-ink:#67dfff}
+.sr72-order .sr92-ai-choices [data-ai-profile=safe] {--sr111-profile-ink:#73e3a3}
+.sr72-order .sr92-ai-choices [data-ai-profile=economy] {--sr111-profile-ink:#f7d371}
+.sr72-order .sr92-ai-choices [data-ai-profile=attack] {--sr111-profile-ink:#ff967e}
+.sr72-order .sr92-ai-choices [data-ai-profile=boss] {--sr111-profile-ink:#d49cff}
+dialog.sr62-order.sr72-order .sr92-ai-choices button b {
+ display:flex;align-items:center;gap:6px;color:var(--sr111-profile-ink);
+}
+dialog.sr62-order.sr72-order .sr92-ai-choices button b::before {
+ content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor;
+}
+dialog.sr62-order.sr72-order .sr92-ai-choices button[data-ai-profile][aria-pressed=true] {
+ background:#1c2b40!important;border-color:var(--sr111-profile-ink)!important;box-shadow:none!important;color:#f1f6ff;
+}
+dialog.sr62-order.sr72-order .sr92-ai-choices .sr97-ai-selected {
+ color:#101b2c;background:var(--sr111-profile-ink);
+}
+
+/* Reuse the battle stat palette; disabled rows and over-cap levels stay neutral. */
+dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr68-step:not([data-step-disabled=true]) button[data-upgrade-stat],
+dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr72-order-choices button[data-upgrade-stat]:not(:disabled) {
+ color:var(--sr-upgrade-tint);border-color:color-mix(in srgb,var(--sr-upgrade-tint) 60%,#283141)!important;
+}
+dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr68-step:not([data-step-disabled=true]) button[data-upgrade-stat][aria-expanded=true],
+dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr72-order-choices button[data-upgrade-stat][aria-pressed=true]:not(:disabled) {
+ border-color:var(--sr-upgrade-tint)!important;background:#20354c!important;
 }

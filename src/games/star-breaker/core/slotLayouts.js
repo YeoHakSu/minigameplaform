@@ -79,6 +79,18 @@ const sharedCount=n=>bounded(n,SHARED_SLOT_MAX_STOCK);
 const shardCount=n=>bounded(n,Number.MAX_SAFE_INTEGER);
 const sumShards=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,shardCount(a)+shardCount(b));
 export const getSlotLayout=id=>byId.get(id);
+const drawCodexIds=new Set(SLOT_DRAW_LAYOUTS.map(({id})=>id));
+function slotCodexBaseId(id){
+ const layout=getSlotLayout(id),base=layout?.baseId??layout?.id;
+ return drawCodexIds.has(base)?base:null;
+}
+// Codex entries record distinct base designs, never extra inventory copies.
+export function slotCodexDiscoveries(growth, inventory=growth?.slotInventory){
+ const ids=Array.isArray(growth?.slotDiscoveriesV111)?growth.slotDiscoveriesV111:[];
+ const known=new Set([...ids,...Object.keys(inventory??{}).filter(id=>inventory[id]>0)].map(slotCodexBaseId));
+ return SLOT_DRAW_LAYOUTS.filter(({id})=>known.has(id)).map(({id})=>id);
+}
+
 // Exact legacy geometry aliases (e.g. balanced / classic-out) are also the same design.
 const slotLayoutSignatures=new Map(SLOT_LAYOUTS.map(item=>[item.id,item.cells.map(([start,length])=>start+':'+length).sort().join(',')]));
 export const sameSlotLayoutType=(a,b)=>slotLayoutSignatures.has(a)&&slotLayoutSignatures.get(a)===slotLayoutSignatures.get(b);
@@ -215,7 +227,7 @@ export function normalizeSlotState(raw={}){
  }
  for(const [i,id] of ringLayouts.entries())if(id)primaries[id]=ringCopies[i];
  return {slotPoolV96:true,slotGachaV65:true,ringLayouts,ringCopies,slotInventory:inventory,slotLevels:levels,slotLocks:locks,
-  slotOuterUnlocked:unlocked,slotShards:balance,slotPrimaryV102:primaries,slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
+  slotOuterUnlocked:unlocked,slotShards:balance,slotPrimaryV102:primaries,slotDiscoveriesV111:slotCodexDiscoveries(raw,inventory),slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
 }
 export function layoutArcs(ids,layer){
  return (layoutForRing(ids,layer)?.cells??[]).map(([start,length],index)=>({

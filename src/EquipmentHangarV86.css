@@ -32,21 +32,36 @@
 }
 .sr86-ship .sr34-ship-preview{transform:scale(1.27);pointer-events:none}
 
-/* Compare complete items in reading order. Keep secondary abilities and quality visible. */
-.sr100-gear-compare-item{
- display:grid;gap:4px;min-width:0;padding:8px 10px;border:1px solid #48668b;border-radius:8px;
- background:linear-gradient(155deg,#1c2b4a,#0d182e);box-shadow:inset 0 1px 0 #ffffff26;
+/* Compare complete items. Only the currently equipped card gets an accent. */
+#root .sr51-equipment .sr66-gear-detail{
+ background:#1b2634;border-color:#6b7d8d;
+ box-shadow:0 10px 24px #040910aa;
 }
-.sr100-gear-compare-item[data-gear-compare-item=selected]{border-color:#9273cd;background:linear-gradient(160deg,#282045,#14162e)}
-.sr100-gear-compare-item h3{margin:0;font-size:12px;line-height:1.3;color:#c9dcfa}
-.sr100-gear-compare-item[data-gear-compare-item=selected] h3{color:#e0c8ff}
+#root .sr66-gear-detail .sr80-gear-compare-actions{background:#1b2634;border-color:#4e6171}
+.sr100-gear-compare-item{
+ position:relative;display:grid;gap:5px;min-width:0;padding:8px 11px;
+ border:1px solid #3b5167;border-radius:8px;background:#121c2a;
+}
+.sr100-gear-compare-item[data-current-equipped=true]{
+ border-color:#6396a5;background:#142032;
+ box-shadow:inset 0 0 0 1px #9ad7e30c,0 0 7px #7cd8eb1b;
+}
+.sr100-gear-compare-item[data-current-equipped=true]::before{
+ content:"";position:absolute;inset-block:10%;inset-inline-start:0;width:3px;
+ background:#9cdae7;border-radius:3px;pointer-events:none;
+}
+.sr100-gear-compare-item h3{
+ display:flex;align-items:center;gap:6px;margin:0;color:#b8c6d5;font-size:12px;line-height:1.3;
+}
+.sr100-gear-compare-item[data-current-equipped=true] h3{color:#a9e3ed}
+.sr111-gear-equipped-check{flex:none;width:14px;height:14px}
 .sr100-gear-compare-item ul{display:grid;gap:4px;list-style:none;margin:0;padding:0}
 .sr100-gear-compare-item li{min-width:0;line-height:1.35}
-.sr100-gear-compare-item li+li{border-top:1px solid #ffffff25;padding-top:4px}
+.sr100-gear-compare-item li+li{border-top:1px solid #405368;padding-top:4px}
 .sr100-gear-compare-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:baseline}
-.sr100-gear-compare-option strong{min-width:0;overflow-wrap:anywhere;color:#fff;font-size:14px}
-.sr100-gear-compare-option b{white-space:nowrap;color:var(--effect-accent,#fff);font-size:15px;font-variant-numeric:tabular-nums}
-.sr100-gear-compare-item li small{display:block;color:#c5d2e6;font-size:10px;overflow-wrap:anywhere}
+.sr100-gear-compare-option strong{min-width:0;overflow-wrap:anywhere;color:#f4f7fc;font-size:14px}
+.sr100-gear-compare-option b{white-space:nowrap;color:#f4f7fc;font-size:15px;font-variant-numeric:tabular-nums}
+.sr100-gear-compare-item li small{display:block;color:#bdcada;font-size:10px;overflow-wrap:anywhere}
 .sr100-gear-compare-item .sr100-gear-compare-empty{margin:0;color:#bcc9da;font-size:14px;padding:3px 0}
 
 /* Short landscape screens need the storage beside the craft, not a clipped

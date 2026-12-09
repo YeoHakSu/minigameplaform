@@ -1,5 +1,5 @@
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
-import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,sameSlotLayoutType} from './slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
 export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
@@ -555,6 +555,7 @@ export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ri
  }
  p.slotShards-=GACHA_COST*count;
  for(const [id,n] of Object.entries(added)){if(p.slotInventory[id]===0)p.slotPrimaryV102[id]=0;p.slotInventory[id]+=n;}
+ p.slotDiscoveriesV111=slotCodexDiscoveries(p);
  const {levelDrawTarget}=slotDrawStatus(p);
  p.slotDrawV96.draws=Math.min(levelDrawTarget,p.slotDrawV96.draws+count);
  p.slotDrawV96.totalDraws=Math.min(Number.MAX_SAFE_INTEGER,p.slotDrawV96.totalDraws+count);
@@ -645,7 +646,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
  const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
- if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=bestDuplicateSlotTarget(p,'starter')??0;}if(p.slotInventory.starter===0)p.slotPrimaryV102.starter=0;p.slotInventory.starter++;}}
+ if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=bestDuplicateSlotTarget(p,'starter')??0;}if(p.slotInventory.starter===0)p.slotPrimaryV102.starter=0;p.slotInventory.starter++;p.slotDiscoveriesV111=slotCodexDiscoveries(p);}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);

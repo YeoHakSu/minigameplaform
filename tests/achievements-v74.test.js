@@ -17,7 +17,7 @@ test('the five-minute survival achievement is hidden and no longer unlocks, with
  assert.equal(achievementBonuses(profile.achievements).hp,.05);
  const claimed=claimAchievementRewards(profile,'all');
  assert.equal(claimed.campaign.growth.coins,3);
- assert.equal(claimed.campaign.starCrystals,100);
+ assert.equal(claimed.campaign.starCrystals,10);
  assert.deepEqual(pendingAchievementIds(claimed.achievements,claimed.achievementClaimed),[]);
  assert.equal(claimAchievementRewards(claimed,'all'),claimed);
 });

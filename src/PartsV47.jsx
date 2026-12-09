@@ -244,11 +244,11 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  };
  const compText=key=>gearCompareText(key,locale);
  const effectName=key=>translate(options[key][1],locale);
- const compareItem=(items,index)=><section className="sr100-gear-compare-item" data-gear-compare-item={index===0?'equipped':'selected'}>
-  <h3>{gearText(compareItemLabels[index],locale)}</h3>
+ const compareItem=(items,index)=><section className="sr100-gear-compare-item" data-gear-compare-item={index===0?'equipped':'selected'} data-current-equipped={index===0&&items.length>0||undefined}>
+  <h3>{index===0&&items.length>0&&<svg className="sr111-gear-equipped-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.15" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="7"/><path d="m4.5 8 2.4 2.4 4.5-5" strokeLinecap="round" strokeLinejoin="round"/></svg>}{gearText(compareItemLabels[index],locale)}</h3>
   {items.length?<ul>{items.map((opt,i)=>{
    const metric=gearMetric(opt,locale);
-   return <li key={opt.key+':'+i} style={{'--effect-accent':equipmentEffectColor(opt.key)}}>
+   return <li key={opt.key+':'+i}>
     <div className="sr100-gear-compare-option"><strong>{effectName(opt.key)}</strong><b>{metric.number}</b></div>
     <small>{[metric.full||metric.extra,translate('품질',locale)+' '+fmt(opt.quality,locale)].filter(Boolean).join(' · ')}</small>
    </li>;
