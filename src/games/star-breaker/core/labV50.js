@@ -3,7 +3,7 @@ import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import {BATTLE_SKILLS,skillResearchLevels} from './battleSkillsV88.js';
 import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
-import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, legacySpeedRemainingFraction, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
+import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, legacySpeedRemainingFraction, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
 import { BETA_TOOLS_ENABLED } from './betaToolsV76.js';
 import { instantResearchCrystalCost, starCrystalBalance, debitStarCrystals } from './premiumV76.js';
@@ -163,7 +163,6 @@ export const labAttackResearch = campaign => ({
   outerIntercept: labTechLevel(campaign, 'outerIntercept') / 100
 });
 
-export const labSpeedDungeonProgress = campaign => Math.min(3,(campaign?.growth?.clears||[]).slice(0,5).filter(level=>level>=1).length);
 export function labDuration(id, nextLevel, timeLevel=0) {
   const tech=getLabTech(id);
   if (!tech || !Number.isInteger(nextLevel) || nextLevel<1 || nextLevel>tech.cap) return 0;
@@ -195,8 +194,7 @@ export function labPreview(campaign, id) {
 
 export function labQuote(campaign, id) {
   if (readLabSchedule(campaign).queued || !labTechUnlocked(campaign,id)) return null;
-  const order=labPreview(campaign,id);
-  return id==='battleSpeed' && order?.level===LAB_SPEED_MILESTONES[0] && labSpeedDungeonProgress(campaign)<3 ? null : order;
+  return labPreview(campaign,id);
 }
 
 function complete(campaign, job) {
@@ -298,6 +296,47 @@ export function resetBetaLabResearch(raw) {
   campaign.growth.relicLab=normalizeRelicLab();
   campaign.research=Object.fromEntries(Object.keys(campaign.research).map(key=>[key,0]));
   campaign.job=null;
+  return campaign;
+}
+// Sandbox-only direct adjustment. An edited track's outdated orders must
+// not overwrite the test level, but other jobs retain their timers and order.
+export function stepBetaLabResearch(raw,id,delta,now=Date.now()) {
+  const tech=getLabTech(id);
+  if (!BETA_TOOLS_ENABLED || !raw?.betaV76 || !tech || (delta!==1&&delta!==-1)) return raw;
+  const settled=settleLabResearch(raw,now);
+  const current=Math.min(tech.cap,labTechLevel(settled,id));
+  const next=integer(current+delta,tech.cap);
+  if(next===current)return settled;
+  const campaign=normalizeCampaign(settled);
+  const schedule=readLabSchedule(campaign);
+  const {active,queued}=schedule;
+  if(active?.id===id){
+    schedule.active=queued&&queued.id!==id?{...queued,endsAt:now+queued.durationMs}:null;
+    schedule.queued=null;
+  }else if(queued?.id===id){
+    schedule.queued=null;
+  }
+  campaign.labV50=schedule;
+  if(id==='battleSpeed'){
+    schedule.speedResearch=next;
+    schedule.battleSpeed=speedTierForResearch(next);
+    schedule.legacySpeedResearch=[0,10,15,20][next];
+    schedule.legacyStageSpeedMask=0;
+  }else if(storesLevelInLab(id)){
+    schedule[id]=next;
+  }else if(id==='storage'){
+    campaign.production=productionInfo(campaign,now).marks;
+    campaign.storageLevel=next;
+    campaign.labEffectsV77.storage=0;
+  }else if(id.startsWith('stat:')){
+    campaign.permanent[tech.key]=next;
+    if(Object.hasOwn(campaign.labEffectsV77.stats,tech.key))campaign.labEffectsV77.stats[tech.key]=0;
+  }else{
+    const lab=campaign.growth.relicLab;
+    lab[tech.key]=next;
+    if(Object.hasOwn(lab.earnedV76,tech.key))lab.earnedV76[tech.key]=0;
+    if(id==='relic:drawCooldown')lab.duration=0;
+  }
   return campaign;
 }
 export function scheduleLabResearch(raw, id, now = Date.now()) {

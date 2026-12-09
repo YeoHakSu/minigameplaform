@@ -15,7 +15,7 @@ import EntryV34 from './EntryV34.jsx';
 import {applyBattleProgress} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
 import {STAGE_COUNT,unlockedStage,finishCampaign,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
-import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch,resetBetaLabResearch} from './games/star-breaker/core/labV50.js';
+import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch,resetBetaLabResearch,stepBetaLabResearch} from './games/star-breaker/core/labV50.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards,claimAchievementRewards,syncAccountAchievements} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -231,6 +231,7 @@ export default function App() {
         beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,start:()=>changeTestCampaign(campaign=>campaign),
           maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',maxBetaLabResearch),
           resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',resetBetaLabResearch),
+          stepResearch:(id,delta)=>{if(betaRef.current)changeTestCampaign(campaign=>stepBetaLabResearch(campaign,id,delta));},
           apply:values=>changeTestCampaign(campaign=>patchBetaWallet(campaign,values))}:null}
         home={{signedIn:Boolean(session),authReady,saveStatus,onLogin:openLogin,onLogout:()=>cloud.auth.signOut(),version:RELEASE_VERSION+' · 무료 플레이'}}
         resetDisabled={!authReady} onReset={confirmFullGameReset} resetScope={betaProfile?"현재 테스트 중인 진행도만 초기화합니다.":"현재 저장된 게임 기록을 모두 초기화합니다."}/>}

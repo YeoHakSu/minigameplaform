@@ -75,13 +75,14 @@ test('the ordered 450-step path preserves timing, including the two new first-le
  assert.ok((now-T)/86_400_000>500&&(now-T)/86_400_000<532);
 });
 
-test('3× needs three distinct dungeon clears, timing milestones are retained',()=>{
+test('3× follows gold gain research without dungeon eligibility, timing milestones are retained',()=>{
  const id='battleSpeed', fresh=base({permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1}});
- const p={...fresh,labV50:{...fresh.labV50,legacySpeedResearch:9},growth:{clears:[9,0,1,0,0]}};
- assert.equal(labQuote(p,id),null);
- const eligible={...p,growth:{clears:[9,0,1,0,1]}};
+ const p={...fresh,labV50:{...fresh.labV50,legacySpeedResearch:9},growth:{clears:[0,0,0,0,0]}};
+ const noGoldGain={...p,permanent:{...p.permanent,goldGain:0},growth:{clears:[1,1,1,1,1]}};
+ assert.equal(labQuote(noGoldGain,id),null);
+ assert.equal(labQuote(p,id).level,1);
  for(const [lv,hours] of [[1,24],[2,72],[3,240]]) assert.equal(labDuration(id,lv),hours*3_600_000);
- const charged=scheduleLabResearch(eligible,id,T);
+ const charged=scheduleLabResearch(p,id,T);
  const done=settleLabResearch(charged,readLabSchedule(charged).active.endsAt);
  assert.equal(speeds(done).at(-1),3);
 });

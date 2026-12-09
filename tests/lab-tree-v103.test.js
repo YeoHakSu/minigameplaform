@@ -34,7 +34,7 @@ test('all four tabs expose only their actual starter, and the representation cov
  assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent))))));
 });
 
-test('combat advances one completed level at a time, both branch ends before recovery, and keeps the speed dungeon gate',()=>{
+test('combat advances one completed level at a time, both branch ends before recovery, then opens speed after gold gain, without a dungeon gate',()=>{
  let now=START,p=normalizeCampaign({});
  for(const id of ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage']){
   if(id!=='stat:maxHp')assert.ok(labPrerequisites(id).length>0);
@@ -51,10 +51,12 @@ test('combat advances one completed level at a time, both branch ends before rec
   [p,now]=completeLv1(p,id,now);
  }
  assert.equal(labTechLevel(p,'battleSpeed'),0);
- const step10=normalizeCampaign({...p,labV50:{...p.labV50,legacySpeedResearch:9},growth:{...p.growth,clears:[1,1,0,0,0]}});
- assert.equal(labQuote(step10,'battleSpeed'),null);
+ const step10=normalizeCampaign({...p,labV50:{...p.labV50,legacySpeedResearch:9},growth:{...p.growth,clears:[0,0,0,0,0]}});
+ const noGoldGain={...step10,permanent:{...step10.permanent,goldGain:0}};
+ assert.equal(labQuote(noGoldGain,'battleSpeed'),null);
+ assert.equal(labQuote(step10,'battleSpeed').level,1);
  const cleared=normalizeCampaign({...step10,growth:{...step10.growth,clears:[2,3,4,0,0]}});
- assert.equal(labQuote(cleared,'battleSpeed').level,1);
+ assert.deepEqual(labQuote(step10,'battleSpeed'),labQuote(cleared,'battleSpeed'));
 });
 
 test('grandfathered research progress and both persisted orders survive reordered trees',()=>{

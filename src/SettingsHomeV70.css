@@ -49,3 +49,18 @@
 }
 .sr102-research-notification input{width:19px;height:19px;flex:none;margin:0;accent-color:#52ccff}
 .sr102-research-notification:has(input:focus-visible){outline:2px solid #c1efff;outline-offset:2px}
+
+/* The isolated test profile's research controls use compact, tappable steppers. */
+.sr113-beta-research,#sr113-beta-research-list,#sr113-beta-research-list>section{
+ display:grid;gap:6px;min-width:0;
+}
+#sr113-beta-research-list h3{margin:4px 0 0;text-align:start;font-size:12px;color:#addaf5}
+.sr113-beta-research-row{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;
+ border-bottom:1px solid #3b536c;text-align:start;font-size:12px;line-height:1.25;
+}
+.sr113-beta-research-row>span{min-width:0;overflow-wrap:anywhere}
+.sr113-beta-stepper{display:grid;align-items:center;grid-template-columns:40px 37px 40px;gap:2px}
+.sr113-beta-stepper output{text-align:center;white-space:nowrap;color:#ddf3ff;font-variant-numeric:tabular-nums}
+.v20-modal .sr113-beta-stepper button{width:40px;min-width:0;min-height:40px;margin:0;padding:0;font-size:19px;line-height:1}
+.v20-modal .sr113-beta-stepper button:disabled{opacity:.45}

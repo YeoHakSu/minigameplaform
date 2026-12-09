@@ -70,3 +70,14 @@
 @media(prefers-reduced-motion:reduce){.sr85-missile-trail,.sr85-impact-spark{display:none}.sr85-practice-missile{filter:none}}
 
 .sr72-arena .sr100-arena-return{flex:0 0 auto;margin-top:auto;padding:0;letter-spacing:normal}
+
+/* All five approved shields remain readable at leaderboard size. */
+.sr113-arena-tier{display:inline-flex;align-items:center;justify-content:center;gap:3px;vertical-align:middle;white-space:nowrap}
+.sr113-arena-shield{display:block;width:26px;height:26px;flex:none;filter:contrast(1.28);mix-blend-mode:screen;overflow:hidden}
+.sr113-arena-tier-name{font-weight:700;line-height:1}
+.sr113-arena-ladder{list-style:none;margin:4px 0 10px;padding:4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border:1px solid #365470;border-radius:10px;background:#091728}
+.sr113-arena-ladder li{display:flex;justify-content:center;padding:4px 0;color:#d6eaff;border:1px solid transparent;border-radius:7px}
+.sr113-arena-ladder li[aria-current=true]{background:#163859;border-color:#62c6f6}
+.sr113-arena-ladder .sr113-arena-tier{flex-direction:column;gap:4px;font-size:clamp(9px,2.75vw,12px)}
+.sr113-arena-ladder .sr113-arena-shield{width:clamp(28px,9vw,42px);height:clamp(28px,9vw,42px)}
+.sr72-arena-profile-head h2 .sr113-arena-tier{margin-inline-start:6px;font-size:.55em}

@@ -417,9 +417,9 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       {(picker.kind==='target'?Array.from({length:MAX_UPGRADE_TARGET},(_,i)=>i+1):[ALL_UPGRADES,...DEFAULT_UPGRADE_ORDER]).map(item=>footerLabel(item,picker.index))}
     </div>}
     <div className="sr62-order-actions" ref={actions} inert={discardOpen||undefined}>
-      {custom&&<button type="button" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>}
-      <button type="button" autoFocus onClick={cancel}>{cancelLabel}</button>
+      {custom&&<button type="button" className="sr113-order-add" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>}
       <button type="button" className="sr88-order-apply" onClick={apply}>{applyLabel}</button>
+      <button type="button" autoFocus onClick={cancel}>{cancelLabel}</button>
     </div>
     {discardOpen&&<div className="sr88-order-confirm-backdrop">
       <section className="sr88-order-confirm" role="alertdialog" aria-modal="true" aria-labelledby={confirmTitle}>

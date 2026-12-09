@@ -10,10 +10,10 @@ import { statResearchBonus } from './games/star-breaker/core/campaignV30.js';
 import {battleSkillEffects,battleSkillEffectAt,BATTLE_SKILLS} from './games/star-breaker/core/battleSkillsV88.js';
 import {skillCopyV88,getSkillCopy} from './games/star-breaker/SkillPanelV88.jsx';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
-import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
+import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
+  LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -47,7 +47,6 @@ const strings = {
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
   'stat:goldGain': ['골드 획득','Gold from kills','撃破ゴールド獲得','击杀金币收益','Oro por bajas','Or des éliminations','Gold pro Abschuss','Ouro por abates'],
-  speedGate: ['일일 던전 {n}/3종 클리어','Daily dungeons cleared {n}/3','デイリーダンジョン {n}/3種クリア','每日地下城通关 {n}/3种','Mazmorras diarias superadas {n}/3','Donjons quotidiens terminés {n}/3','Tagesverliese abgeschlossen {n}/3','Masmorras diárias concluídas {n}/3'],
   startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
   queued: ['다음 레벨 예약됨', 'Next level queued', '次のレベルを予約済み', '已预约下一级', 'Siguiente nivel en cola', 'Niveau suivant programmé', 'Nächste Stufe vorgemerkt', 'Próximo nível na fila'],
@@ -65,11 +64,11 @@ const strings = {
 };
 const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
-  outerIntercept: ['장착한 가장 바깥 부하 영역 밖에서 기본탄 피해만 증가','Boosts only basic-shot damage outside the outermost equipped follower ring','装備した最外周の部下エリアより外側で、通常弾のダメージのみ増加','仅提升已装备的最外层随从区域外的基础弹伤害','Solo aumenta el daño del disparo básico fuera del anillo equipado más externo','Augmente uniquement les dégâts du tir de base au-delà du dernier anneau équipé','Erhöht nur den Basisschaden außerhalb des äußersten ausgerüsteten Begleiterrings','Aumenta somente o dano básico fora do anel equipado mais externo']
+  outerIntercept: ['가장 바깥쪽 부하 영역 밖에 있는 적에게 적중하면 피해가 증가합니다.','Basic shots deal more damage when they hit enemies outside the outermost follower area.','一番外側の部下エリアより外にいる敵に通常弾が当たると、ダメージが増加します。','基础弹命中最外层随从区域之外的敌人时，伤害提高。','Los disparos básicos infligen más daño a los enemigos fuera de la zona de seguidores más externa.','Les tirs de base infligent plus de dégâts aux ennemis hors de la zone d’alliés la plus éloignée.','Basisschüsse verursachen mehr Schaden an Gegnern außerhalb des äußersten Begleiterbereichs.','Tiros básicos causam mais dano a inimigos fora da área de seguidores mais externa.']
 };
 const categories = ['categoryCombat','categoryGear','categorySkills','categoryOperations'];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-const techName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
+export const researchTechName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
@@ -218,19 +217,17 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   };
   const lvl=n=>'Lv.'+number(n);
   const ko=locale==='ko';
-  const nameFor=id=>getLabTech(id)?techName(getLabTech(id),locale):'';
+  const nameFor=id=>getLabTech(id)?researchTechName(getLabTech(id),locale):'';
   const capLabel=entry=>lvl(Math.min(labTechLevel(p,entry.id),entry.cap))+' / '+number(entry.cap);
   const status=entry=>{
     if(active?.id===entry.id)return 'active';
     if(queued?.id===entry.id)return 'queued';
-    if(labMissingPrerequisites(p,entry.id).length||
-       entry.id==='battleSpeed'&&labPreview(p,entry.id)?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3)return 'locked';
+    if(labMissingPrerequisites(p,entry.id).length)return 'locked';
     if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
   const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
-  const layout=treeRows.flat().map(getLabTech);
   const isSkills=treeId==='skills';
   const pointX=(i,total)=>total===1?180:i===0?90:270;
   const renderLinks=(row,preceding)=>{
@@ -251,19 +248,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const quote=entry?labQuote(p,entry.id):null;
   const running=entry&&active?.id===entry.id, isQueued=entry&&queued?.id===entry.id;
   const target=running?active.legacySpeedGrant??active.level:isQueued?queued.legacySpeedGrant??queued.level:preview?.level;
-  const required=entry?labMissingPrerequisites(p,entry.id):[];
-  const requirement=required.length>0;
-  const speedGate=entry?.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
-  const children=entry?layout.filter(next=>labPrerequisites(next.id).includes(entry.id)):[];
+  const requirement=!!entry&&labMissingPrerequisites(p,entry.id).length>0;
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
   const loadout=getBattleSkillLoadout(p);
   const skillEquipped=skill ? loadout.includes(skill.id) : false;
   const skillAvailable=skill&&isLoadoutSkillUnlocked(p,skill.id);
   const canEquip=skillAvailable&&(skillEquipped||loadout.length<3);
-  const afterFirst=children.filter(next=>labMissingPrerequisites(p,next.id).every(id=>id===entry.id));
-  const withOthers=children.filter(next=>!afterFirst.includes(next));
   const renderNode=id=>{
-    const node=getLabTech(id),st=status(node),name=techName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
+    const node=getLabTech(id),st=status(node),name=researchTechName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
     const loadoutIndex=id.startsWith('skill:')?loadout.indexOf(id.slice(6)):-1;
     const statusText=st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':null;
     return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st}
@@ -327,7 +319,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     {entry&&<dialog className="sr100-lab-detail" ref={dialog} aria-labelledby="sr100-research-title"
       onCancel={event=>{event.preventDefault();closeDetail();}} {...backdropDismiss(closeDetail,true)}>
       <div className="sr100-lab-sheet">
-        <header><span style={{'--research-ink':researchInk(entry.id,BATTLE_SKILLS)}} aria-hidden="true"><ResearchGlyph id={entry.id}/></span><div><h2 id="sr100-research-title">{techName(entry,locale)}</h2>
+        <header><span style={{'--research-ink':researchInk(entry.id,BATTLE_SKILLS)}} aria-hidden="true"><ResearchGlyph id={entry.id}/></span><div><h2 id="sr100-research-title">{researchTechName(entry,locale)}</h2>
         <small>{capLabel(entry)}</small></div><button type="button" autoFocus onClick={closeDetail}>{translate('닫기',locale)}</button></header>
         <div className="sr100-lab-compare">
           <div>{get('current',locale)}<b data-lab-effect="current">{effectLabel(p,entry,current,locale)}</b></div>
@@ -343,10 +335,6 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           }}>{skillEquipped?(ko?'장착 해제':'Unequip'):!skillAvailable?(ko?'해금 필요':'Locked'):!canEquip?(ko?'3개 장착 중':'Slots full'):(ko?'장착':'Equip')}</button>
         </div>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
-        {requirement&&<p className="sr100-lab-prereq">{ko?'해금 조건: ':'Unlock: '}{required.map(id=>nameFor(id)+' Lv.1').join(' · ')} {ko?'완료':'required'}</p>}
-        {speedGate&&<p className="sr100-lab-prereq">{get('speedGate',locale).replace('{n}',labSpeedDungeonProgress(p))}</p>}
-        {!requirement&&current===0&&afterFirst.length>0&&<p className="sr100-lab-prereq">{ko?'Lv.1 완료 시 해금: ':'Unlocks at Lv.1: '}{afterFirst.map(node=>techName(node,locale)).join(' · ')}</p>}
-        {!requirement&&current===0&&withOthers.length>0&&<p className="sr100-lab-prereq">{ko?'다른 선행 연구와 함께 Lv.1 완료 시 해금: ':'Unlocks once all prerequisites reach Lv.1: '}{withOthers.map(node=>techName(node,locale)).join(' · ')}</p>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
             <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
@@ -355,7 +343,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
             <button type="button" className="sr100-lab-primary" disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
-              {requirement||speedGate?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
+              {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}
         </div>
       </div>

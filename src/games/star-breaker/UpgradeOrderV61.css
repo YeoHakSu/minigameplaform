@@ -40,7 +40,7 @@ dialog.sr62-order.sr72-order[open] {
 .sr72-order .sr72-order-intro {font-size:.78rem;line-height:1.25}
 .sr72-order .sr62-order-actions {margin:0;padding-top:4px;border-top:1px solid #3b566f}
 .sr72-order .sr62-order-actions button {min-height:40px}
-.sr72-order .sr62-order-actions button:first-child{background:#2a4f6b;border-color:#6bb0d3;color:#e4f7ff}
+.sr72-order .sr62-order-actions .sr113-order-add{background:#2a4f6b;border-color:#6bb0d3;color:#e4f7ff}
 .sr72-order .sr68-step {grid-template-columns:2ch minmax(0,1fr) minmax(59px,4.5em) 36px}
 .sr72-order .sr72-order-field {
   display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:38px;
@@ -76,11 +76,15 @@ dialog.sr62-order.sr72-order[open] {
 }
 .sr72-order .sr68-step {grid-template-columns:43px minmax(0,1fr) minmax(59px,4.5em) 36px 33px;gap:4px}
 .sr72-order .sr88-step-move{
- display:grid;place-items:center;width:100%;min-height:44px;margin:0;padding:0;border-radius:5px;
+ display:grid;place-items:center;width:100%;margin:0;padding:0;border-radius:5px;
  color:#c8e6ff;background:#1a3047;border:1px solid #526b87;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab
 }
 .sr72-order .sr88-step-move:focus-visible{outline:2px solid #a7ddff;outline-offset:-2px}
 .sr72-order .sr68-step-remove{width:100%}
+/* Keep the drag handle flush with both pickers and the remove button. */
+.sr72-order .sr68-step > :is(.sr72-order-field,.sr88-step-move,.sr68-step-remove){
+ box-sizing:border-box;block-size:38px;min-block-size:38px;align-self:center;
+}
 .sr72-order .sr88-step-enabled{
  display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;
  border-radius:6px;cursor:pointer;touch-action:manipulation;

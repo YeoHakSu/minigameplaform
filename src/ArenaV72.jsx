@@ -10,9 +10,10 @@ import {abilityValues,formationFollower,FOLLOWER_BY_ID,followerRank,normalizeGro
 import {ARENA_REPLAY_IMPACT_TAIL,buildArenaReplayFx,sampleArenaReplayFx} from './arenaReplayFxV85.js';
 import './ArenaV72.css';
 import LobbyReturnButton from './LobbyReturnButton.jsx';
+import ArenaShield from './ArenaShieldV113.jsx';
+import {arenaTierKeys,resolveArenaTier} from './arenaShieldV113.js';
 
 const origin=isNativeAndroid?'https://minigameplaform.vercel.app':'';
-const leagues={bronze:'브론즈',silver:'실버',gold:'골드',diamond:'다이아',master:'마스터'};
 const errorCopy={UNAVAILABLE:'온라인 랭킹은 아직 서버 연결이 준비되지 않았습니다. 연습 대결은 바로 할 수 있습니다.',LOGIN_REQUIRED:'온라인 순위는 게임 계정으로 로그인한 뒤 이용할 수 있습니다.',NO_OPPONENT:'현재 대결 가능한 상대가 없습니다.',RATE_LIMIT:'잠시 후 다시 도전해 주세요.',PROFILE_REQUIRED:'공개 닉네임을 등록해 주세요.'};
 async function call(action,{params={},body,signal}={}){
  const token=cloud?(await cloud.auth.getSession()).data?.session?.access_token:null;
@@ -24,7 +25,6 @@ async function call(action,{params={},body,signal}={}){
 }
 const point=n=>20+20*n;
 const fmt=(n,locale='ko')=>Number(n||0).toLocaleString(locale);
-const league=n=>typeof n==='number'?(n>=1600?'마스터':n>=1400?'다이아':n>=1200?'골드':n>=1050?'실버':'브론즈'):leagues[String(n||'').toLowerCase()]||n||'브론즈';
 const neutralOpponent={
  campaign:{growth:{followers:[],equipped:[],formation:[],ringLayouts:[]},permanent:{damage:0,attackSpeed:0,maxHp:0,regen:0}},
 };
@@ -125,7 +125,7 @@ function Replay({match,onClose,locale}){
     {effects&&<PracticeEffects flashes={effects.flashes} missiles={finished?[]:effects.missiles} locale={locale}/>}
    </svg>
   </div>
-  {finished?<div className="sr72-arena-outcome" role="status"><strong>{state}</strong><span>{match.practice?'연습 결과 · 랭킹에 반영되지 않습니다.':`아레나 점수 ${fmt(match.rating?.rating??match.rating,locale)}`}</span><button type="button" onClick={onClose}>결과 닫기</button></div>:
+  {finished?<div className="sr72-arena-outcome" role="status"><strong>{state}</strong><span>{match.practice?'연습 결과 · 랭킹에 반영되지 않습니다.':<><ArenaShield league={match.league} rating={match.rating?.rating??match.rating}/> · 아레나 점수 {fmt(match.rating?.rating??match.rating,locale)}</>}</span><button type="button" onClick={onClose}>결과 닫기</button></div>:
   <small className="sr72-arena-hint">기체는 마주 보며 공전하고 슬롯 방향은 고정됩니다.</small>}
  </section>;
 }
@@ -174,22 +174,25 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const register=e=>{e.preventDefault();task(async()=>{await flushProfile?.();await call('register',{body:{nickname:form.trim()}});setForm('');setVersion(v=>v+1);});};
  const refresh=()=>task(async()=>{await flushProfile?.();await call('register',{body:{nickname:data.me.nickname}});setVersion(v=>v+1);});
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
- const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?league(r.league):'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
+ const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?<ArenaShield league={r.league} rating={r.rating}/>:'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  return <main className="sr72-arena">
   <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong></header>
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
-   <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
+   <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}{board==='arena'&&<ArenaShield league={publicProfile.league} rating={publicProfile.rating}/>}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
     <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
    </section>:
    <>{!practiceOnly&&<nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>}
    <section className="sr72-arena-body">
-   {board==='arena'?<p>시즌 점수로 브론즈부터 마스터까지 · 최대 30초, 남은 체력 비율로 판정</p>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
+   {board==='arena'?<><p>시즌 점수로 브론즈부터 마스터까지 · 최대 30초, 남은 체력 비율로 판정</p>
+   <ul className="sr113-arena-ladder" aria-label="아레나 계급">
+    {arenaTierKeys.map(tier=><li key={tier} aria-current={data?.me&&resolveArenaTier(data.me.league,data.me.rating)===tier?'true':undefined}><ArenaShield league={tier}/></li>)}
+   </ul></>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
    {board==='stage'&&!data?.me&&<p>내 기기 기록 · {new Set((campaign?.clear??[]).filter(n=>Number.isInteger(n)&&n>0)).size}개 클리어</p>}
    {board==='arena'&&data?.season?.endsAt&&<small>시즌 종료 {new Date(data.season.endsAt).toLocaleDateString(locale)}</small>}
    {note?<p className="sr72-arena-note" role="status">{note}</p>:!data?<p role="status">순위를 불러오는 중…</p>:<>
-    {data.me&&<div className="sr72-arena-me"><b>{data.me.nickname}</b><span>{data.me.rank}위 · {board==='arena'?league(data.me.league):fmt(data.me.stageCount,locale)+'개 클리어'}</span><button onClick={refresh} disabled={busy}>배치 갱신</button><button onClick={withdraw} disabled={busy}>공개 중지</button></div>}
-    {data.previousAward&&board==='arena'&&<p>지난 시즌 최고 리그: {league(data.previousAward.league??data.previousAward.peak)}</p>}
+    {data.me&&<div className="sr72-arena-me"><b>{data.me.nickname}</b><span>{data.me.rank}위 · {board==='arena'?<ArenaShield league={data.me.league} rating={data.me.rating}/>:fmt(data.me.stageCount,locale)+'개 클리어'}</span><button onClick={refresh} disabled={busy}>배치 갱신</button><button onClick={withdraw} disabled={busy}>공개 중지</button></div>}
+    {data.previousAward&&board==='arena'&&<p>지난 시즌 최고 리그: <ArenaShield league={data.previousAward.league??data.previousAward.peak}/></p>}
     {data.rows?.length?results(data.rows):<p>아직 등록된 기록이 없습니다.</p>}
     {data.nearby?.length>0&&<><h3>내 순위 주변</h3>{results(data.nearby)}</>}
    </>}

@@ -18,3 +18,22 @@
  color:var(--sr103-rim,#e8f7ff);border:1px solid currentColor;border-radius:4px 4px 6px 6px;background:#0b192d;
  box-shadow:0 1px 3px #0713228a;
 }
+
+/* Initial hangar: current draw balances alongside the codex control. */
+.sr95-hangar .sr95-formation>header.sr113-hangar-header{
+ display:grid;grid-template-columns:minmax(50px,1fr) auto auto;align-items:center;gap:5px;
+}
+.sr95-hangar .sr95-formation>header.sr113-hangar-header>strong{
+ font-size:clamp(12px,3.4vw,16px);line-height:1.12;word-break:keep-all;overflow-wrap:anywhere;
+}
+.sr113-hangar-header>.sr66-slot-link{white-space:nowrap;padding-inline:5px;min-height:44px}
+.sr113-hangar-wallet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0}
+.sr113-hangar-balance{
+ --draw-ink:#a3e8fa;display:grid;justify-items:center;gap:2px;padding:3px 5px;
+ border:1px solid color-mix(in srgb,var(--draw-ink) 42%,#243851);border-radius:6px;
+ background:#102034;color:var(--draw-ink);line-height:1.1;
+}
+.sr113-hangar-balance[data-draw-balance=slots]{--draw-ink:#dcb9f7}
+.sr113-hangar-balance small,.sr113-hangar-balance b{white-space:nowrap}
+.sr113-hangar-balance small{font-size:9px}
+.sr113-hangar-balance b{font-size:clamp(9px,3vw,12px);font-variant-numeric:tabular-nums}

@@ -43,8 +43,8 @@ test('legacy production grant continues in gold from its original accrual marker
  assert.equal(next.growth.coins,19);assert.equal(claimMission(next,'daily','runs',now).growth.coins,19);
 });
 
-test('time-only battle-speed research completes one level at a time and is capped at level three',()=>{
- let p=applyTestWallet({testWalletVersion:2,permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1},growth:{clears:[1,1,1,0,0]}});
+test('time-only battle-speed research completes one level at a time and is capped at level three, with no dungeon clears needed',()=>{
+ let p=applyTestWallet({testWalletVersion:2,permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1},growth:{clears:[0,0,0,0,0]}});
  for(let i=1;i<=3;i++){
   p=scheduleLabResearch(p,'battleSpeed',1_000_000*i);
   const job=readLabSchedule(p).active;

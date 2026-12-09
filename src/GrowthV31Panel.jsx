@@ -2,6 +2,7 @@ import LobbyReturnButton from './LobbyReturnButton.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import './FacilityDocksV108.css';
 import './HangarSummaryV103.css';
+import {walletAmount} from './walletAmountsV58.js';
 import {hangarBaseStats} from './games/star-breaker/core/hangarStatsV103.js';
 import DrawRevealV102 from './DrawRevealV102.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
@@ -66,6 +67,20 @@ function HangarStats({campaign,effects,locale}){
    <ul>{stats.map(([key,label,en,suffix=''])=><li key={key}><span>{ko?label:en}</span><b>{n(base[key]*(suffix==='%'?100:1))}{suffix}</b></li>)}</ul>
   </section>
   <EquipmentEffects effects={effects} locale={locale}/>
+ </div>;
+}
+function HangarDrawBalances({growth,locale}){
+ const names=locale==='ko'?['부하 뽑기 조각','부하 슬롯 뽑기 조각']:['부하 호출 칩','부하 슬롯 조각'].map(name=>translate(name,locale));
+ const shortNames=({ko:['부하 뽑기','슬롯 뽑기'],en:['Allies','Slots'],ja:['部下','スロット'],'zh-CN':['随从','槽位'],es:['Aliados','Ranuras'],fr:['Alliés','Slots'],de:['Rufchips','Slots'],pt:['Aliados','Slots']})[locale]??['Allies','Slots'];
+ return <div className="sr113-hangar-wallet" role="group" aria-label={locale==='ko'?'뽑기 재화':'Draw currencies'}>
+  {[growth.followerEggShards,growth.slotShards].map((value,index)=>{
+   const {exact,shown}=walletAmount(value,locale),name=names[index];
+   return <span key={index} className="sr113-hangar-balance" data-draw-balance={index===0?'followers':'slots'} title={name+' '+exact}>
+    <span className="sr96-visually-hidden">{name} {exact}</span>
+    <small aria-hidden="true">{shortNames[index]}</small>
+    <b aria-hidden="true">{value<10_000_000?exact:shown}</b>
+   </span>;
+  })}
  </div>;
 }
 function StageRecruitInfo({locale='ko',cleared}){
@@ -192,7 +207,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  return <>
  {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
-   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}}/>
+   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}

@@ -17,7 +17,7 @@ function wedge(inner,outer,lo,hi){
   +' L'+point(inner,hi)+' A'+inner+','+inner+' 0 '+large+' 0 '+point(inner,lo)+' Z';
 }
 
-export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex}){
+export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex,headerBalances}){
  const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
  const bands=focusedFormationBands(formationPreviewBands(campaign,snapshot),viewedArea);
  function choose(event,slot,angle,mid){
@@ -25,7 +25,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
   onSelect(slot,{anchor,x:rect.left+(150+mid*Math.cos(angle))*rect.width/300,y:rect.top+(150+mid*Math.sin(angle))*rect.height/300});
  }
  return <section className="sr40-formation sr66-formation sr93-formation sr94-formation sr95-formation sr96-formation" data-follower-formation data-focus-area={viewedArea??'none'}>
-  <header><strong>{t('formationTitle')}</strong>{onOpenCodex&&<button className="sr66-slot-link" type="button" onClick={onOpenCodex}>{tr('부하 도감')} <span aria-hidden="true">›</span></button>}</header>
+  <header className={headerBalances?'sr113-hangar-header':undefined}><strong>{t('formationTitle')}</strong>{headerBalances}{onOpenCodex&&<button className="sr66-slot-link" type="button" aria-haspopup="dialog" onClick={onOpenCodex}>{tr('부하 도감')} <span aria-hidden="true">›</span></button>}</header>
   <div className="sr67-formation-stage">
    <ShipPreview campaign={campaign} snapshot={snapshot} formation className="sr67-formation-ship"/>
    <svg viewBox="0 0 300 300" className="sr66-formation-map" role="group" aria-label={t('formationTitle')}>
