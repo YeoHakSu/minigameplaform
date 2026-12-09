@@ -11,7 +11,7 @@ import './EquipmentStorageV50.css';
 import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
 import {gearCompareText} from './equipmentCompareTextV80.js';
-import {GEAR_RESULT_PAGE_SIZE,gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
+import {gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
 import ShipPreview from './ShipPreviewV34.jsx';
 import './EquipmentHangarV86.css';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
@@ -103,7 +103,7 @@ function DrawCrate({reveal,lap}){
 }
 function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
- const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventoryPage,setInventoryPage]=useState(0),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null),[summaryOpen,setSummaryOpen]=useState(false),[showResults,setShowResults]=useState(true),[promotionPreview,setPromotionPreview]=useState(null);
+ const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventorySelected,setInventorySelected]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null),[summaryOpen,setSummaryOpen]=useState(false),[showResults,setShowResults]=useState(true),[promotionPreview,setPromotionPreview]=useState(null);
  const latest=useRef(null),summaryDialog=useRef(null),summaryButton=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null),promotionDialog=useRef(null),promotionButton=useRef(null),releaseSelection=useRef(null);
  latest.current={value,onChange};
  function saveGrowth(growth){
@@ -186,7 +186,12 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const optionLabels=items=>items.map(opt=>translate(options[opt.key][1],locale)+' '+gearMetric(opt,locale).number).join(' · ');
  const result=liveResult,active=p.partEquipped[slot],inventoryCount=p.partInventory.reduce((n,items)=>n+items.length,0);
  const entries=sortEquipmentEntries(p.partInventory[slot],active,sort,(a,b)=>translate(options[a.key][1],locale).localeCompare(translate(options[b.key][1],locale),locale));
- const entryPageSize=GEAR_RESULT_PAGE_SIZE,entryPages=Math.max(1,Math.ceil(entries.length/entryPageSize)),shownEntryPage=Math.min(inventoryPage,entryPages-1);
+ const installed=entries.find(it=>it.id===active);
+ const candidates=entries.filter(it=>it.id!==active);
+ const selected=inventorySelected?.slot===slot?candidates.find(it=>it.id===inventorySelected.id):null;
+ const selectedId=selected?.id;
+ // Pin the selected inventory item through automated draws; stale IDs never act on a replacement.
+ useEffect(()=>!resultsVisible&&selectedId?pinSelection?.(selectedId):undefined,[resultsVisible,selectedId]);
  const mounted=PARTS.flatMap((part,i)=>{const item=p.partInventory[i].find(x=>x.id===p.partEquipped[i]);return item?[{part,item,i}]:[];});
  const mountedParts=new Map(mounted.map(({i,item})=>[i,item]));
  const batch=availableEquipmentDraws(p.relicTickets,lab.batch),drawProgress=equipmentDrawProgress(p);
@@ -212,16 +217,23 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const detailOwned=resultDetails?p.partInventory[resultDetails.slot].find(it=>it.id===resultDetails.id):null;
  const hasEquipCandidate=Boolean(detailOwned&&detailCurrent?.id!==detailOwned.id);
  const equipDrawHint=running&&hasEquipCandidate?(equip?gearCompareText('tryAfterDraw',locale):gearCompareText('stopToEquip',locale)):null;
- const activateDetail=()=>{
-  if(!detailOwned)return;
-  const target=resultDetails.slot,unequip=detailCurrent?.id===detailOwned.id;
-  if(equip){if(equip(target,detailOwned.id,unequip))closeResult();return;}
+ const changeEquipped=(target,id,unequip=false)=>{
+  if(equip)return equip(target,id,unequip);
+
   // Standalone idle fallback for views not supplying the shared live draw controller.
   if(running)return;
   const at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);
-  const next=equipPart(current,target,unequip?null:detailOwned.id,at);
-  if(next.partEquipped[target]===current.partEquipped[target])return;
-  saveGrowth(next);closeResult();
+  const next=equipPart(current,target,unequip?null:id,at);
+  if(next.partEquipped[target]===current.partEquipped[target])return false;
+  saveGrowth(next);return true;
+ };
+ const activateDetail=()=>{
+  if(detailOwned&&changeEquipped(resultDetails.slot,detailOwned.id,detailCurrent?.id===detailOwned.id))closeResult();
+ };
+ const confirmInventorySale=event=>{
+  if(!selected||running)return;
+  gearAction.current=pane.current?.querySelector('[aria-pressed="true"]')||event.currentTarget;
+  setGearDecision({id:selected.id,slot});
  };
  const requestSell=()=>{
   if(!detailOwned||running||detailCurrent?.id===detailOwned.id)return;
@@ -242,7 +254,13 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
    </li>;
   })}</ul>:<p className="sr100-gear-compare-empty">{gearText(compareItemLabels[2],locale)}</p>}
  </section>;
- const selectSlot=i=>{setSlot(i);setInventoryPage(0);setShowResults(false);};
+ const selectSlot=i=>{if(i!==slot)setInventorySelected(null);setSlot(i);setShowResults(false);};
+ const renderInventoryValues=(item,withQuality=false)=>equipmentOptions(item).map((opt,i)=>(
+  <li key={opt.key+':'+i} style={{'--item-ink':equipmentEffectColor(opt.key)}}>
+   <span className="sr110-ability-name"><EffectGlyph kind={opt.key}/>{effectName(opt.key)}</span><b>{gearMetric(opt,locale).number}</b>
+   {withQuality&&<small>{translate('품질',locale)} {fmt(opt.quality,locale)}</small>}
+  </li>
+ ));
  return <div className="sr50-equipment sr51-equipment">
   <section className="sr51-gear-mounted" aria-label="장착 장비">
    <div className="sr54-gear-mounted-head"><strong>{deck('hangar',locale)} <span>{mounted.length}/8</span></strong><button type="button" className="sr78-gear-summary-toggle" ref={summaryButton} aria-haspopup="dialog" onClick={()=>setSummaryOpen(true)}>{copy('summary')}</button></div>
@@ -269,7 +287,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     })}
    </div>
   </section>
-  <section className={'sr51-gear-pane'+(resultsVisible?' sr66-gear-results':'')} id="sr51-gear-pane" aria-label={resultsVisible?resultText('result'):'부위 보유 장비'}>
+  <section className={'sr51-gear-pane'+(resultsVisible?' sr66-gear-results':' sr110-inventory-pane')} id="sr51-gear-pane" aria-label={resultsVisible?resultText('result'):'부위 보유 장비'}>
    {resultsVisible?<>
     <div className="sr51-gear-pane-head sr66-gear-result-head"><strong>{resultText('result')}</strong><small>{format(latestItems.length)}{result?.recycled>0?' · ◇ +'+formatEffectAmount(result.gold??result.recycled):''}</small><button type="button" className="sr79-gear-view" onClick={()=>setShowResults(false)}>{copy('hideRolls')}</button></div>
     {latestItems.length>0?<>
@@ -279,13 +297,32 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     </div>
     <small className="sr66-gear-result-hint">{resultText('pick')}</small>
    </>:<p className="sr51-gear-empty">{resultText('loading')}</p>}</>:<>
-    <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');setInventoryPage(0);}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
-    <div className="sr66-gear-result-grid sr77-gear-inventory" ref={pane} tabIndex={0}>
-     {entries.length?entries.slice(shownEntryPage*entryPageSize,(shownEntryPage+1)*entryPageSize).map(it=><EquipmentCard
-      key={it.id} item={it} slot={slot} locale={locale} owned equipped={active===it.id}
-      onClick={event=>showResult(event,{...it,slot,owned:true})}/>)
-     :<p className="sr51-gear-empty">장비를 뽑아 이 부위를 채우세요.</p>}
-    </div>{entryPages>1&&<div className="sr72-pager"><button type="button" aria-label={resultText('prev')} disabled={!shownEntryPage} onClick={()=>setInventoryPage(shownEntryPage-1)}>‹</button><span>{shownEntryPage+1} / {entryPages}</span><button type="button" aria-label={resultText('next')} disabled={shownEntryPage+1>=entryPages} onClick={()=>setInventoryPage(shownEntryPage+1)}>›</button></div>}
+    <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');if(pane.current)pane.current.scrollTop=0;}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
+    <article className="sr110-equipped-card" style={partHue(PARTS[slot][0])} aria-label={gearText(compareItemLabels[0],locale)}>
+     <header><EquipmentPartArt part={PARTS[slot][0]}/><strong>{PARTS[slot][1]}</strong><small>{gearText(installed?mountedLabel:emptyMountedLabel,locale)}</small></header>
+     {installed&&<ul>{renderInventoryValues(installed)}</ul>}
+     {installed&&entries.length>1&&<button type="button" className="sr110-unequip" disabled={running&&!equip} onClick={()=>changeEquipped(slot,installed.id,true)}>{translate('해제',locale)}</button>}
+    </article>
+    <div className="sr110-inventory-split">
+     <section className="sr110-inventory-left">
+      <h3>{translate('보유 장비',locale)} <small>{format(candidates.length)}</small></h3>
+      <div className="sr110-inventory-list" ref={pane} tabIndex={0}>
+       {candidates.map(it=><button type="button" className="sr110-inventory-entry" aria-pressed={selectedId===it.id} key={it.id} onClick={()=>setInventorySelected({slot,id:it.id})}>
+        {equipmentOptions(it).map((opt,i)=><span className="sr110-ability-name" style={{'--item-ink':equipmentEffectColor(opt.key)}} key={opt.key+':'+i}><EffectGlyph kind={opt.key}/>{effectName(opt.key)}</span>)}
+       </button>)}
+       {!candidates.length&&<p className="sr51-gear-empty">{translate('보유 장비 없음',locale)}</p>}
+      </div>
+     </section>
+     <section className="sr110-inventory-right" aria-label={gearText(compareItemLabels[1],locale)}>
+      <h3>{gearText(compareItemLabels[1],locale)}</h3>
+      {selected?<><ul className="sr110-inline-values" aria-live="polite">{renderInventoryValues(selected,true)}</ul>
+      <div className="sr110-inline-actions">
+       {running&&<small className="sr109-live-equip-hint">{compText(equip?'tryAfterDraw':'stopToEquip')}</small>}
+       <button type="button" disabled={running&&!equip} onClick={()=>{if(changeEquipped(slot,selected.id))setInventorySelected(null);}}>{translate('장착',locale)}</button>
+       <button type="button" disabled={running} onClick={confirmInventorySale}>{translate('판매',locale)}</button>
+      </div></>:<p className="sr51-gear-empty">{translate('왼쪽에서 장비를 선택하세요.',locale)}</p>}
+     </section>
+    </div>
    </>}
   </section>
 
