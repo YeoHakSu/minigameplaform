@@ -93,3 +93,19 @@ html[data-native-android] .sr33-home:has(.sr61-launch-footer) .sr32-home-main {
   #root .sr33-home .sr32-hub button.sr32-facility[data-cel] {min-height:44px}
   #root .sr33-home .sr32-hub button.sr32-facility[data-cel]>span {font-size:clamp(10px,3.25vw,13px)!important}
 }
+
+/* Restore the whole ON face, not just the state badge, over the lobby metal finish. */
+#root .sr33-home .sr61-launch-inner .sr70-battle-launch button:is(
+  .sr67-home-boss-auto,.sr74-home-boss-priority,.sr84-home-auto-upgrade
+)[aria-pressed=true],
+#root .sr33-home .sr61-launch-inner .sr70-battle-launch
+.sr84-home-upgrade-controls[data-upgrade-mode=ai] > .sr67-home-upgrade-order {
+  background:linear-gradient(170deg,#ffffff25,transparent 53%,#0007),var(--sr99-toggle-fill)!important;
+  border-color:var(--sr99-toggle-rim)!important;
+  color:var(--sr99-white)!important;
+  box-shadow:inset 0 1px #fff5,inset 0 -2px #040614aa,0 0 8px color-mix(in srgb,var(--sr99-toggle-rim) 34%,transparent)!important;
+}
+#root .sr33-home .sr61-launch-inner .sr70-battle-launch
+.sr84-home-upgrade-controls[data-upgrade-mode=ai] > .sr67-home-upgrade-order > svg {
+  color:var(--sr99-toggle-rim);
+}

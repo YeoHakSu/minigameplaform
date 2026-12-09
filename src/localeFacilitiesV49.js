@@ -68,6 +68,7 @@ export const facilityRows = [["장비 뽑기권","Equipment Tickets","装備抽�
 ["부하 도감","Ally codex","味方図鑑","盟友图鉴","Códice de aliados","Codex des alliés","Verbündetenlexikon","Códice de aliados"],
 ["연구 완료","Research complete","研究完了","研究完成","Investigación completada","Recherche terminée","Forschung abgeschlossen","Pesquisa concluída"],
 ["보상 저장 용량","Reward storage capacity","報酬の保管容量","奖励存储容量","Capacidad de almacenamiento de recompensas","Capacité de stockage des récompenses","Belohnungsspeicherkapazität","Capacidade de armazenamento de recompensas"],
+["보상 저장 시간","Reward storage time","報酬の保管時間","奖励存储时长","Tiempo de almacenamiento de recompensas","Durée de stockage des récompenses","Belohnungsspeicherzeit","Tempo de armazenamento de recompensas"],
 ["현재 효과","Current effect","現在の効果","当前效果","Efecto actual","Effet actuel","Aktueller Effekt","Efeito atual"],
 ["다음 효과","Next effect","次の効果","下一级效果","Siguiente efecto","Effet suivant","Nächster Effekt","Próximo efeito"],
 ["영구 기술 개발","Permanent upgrades","永続技術開発","永久技术升级","Mejoras permanentes","Améliorations permanentes","Dauerhafte Upgrades","Melhorias permanentes"],

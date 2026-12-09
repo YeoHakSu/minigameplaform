@@ -106,3 +106,34 @@
 .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=research]>.sr38-return.sr54-return button.sr77-main-menu-return{
  height:57.2px;min-height:57.2px;
 }
+
+/* V108: keep touch targets large while weaving seven skills down the mobile view. */
+.sr100-lab-scroll{touch-action:pan-y pinch-zoom}
+.sr103-lab-tree[data-lab-tree=skills]{
+ padding-block:3px 5px;
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row:nth-of-type(even) .sr100-lab-node{grid-column:2}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-lab-node{
+ width:min(100%,144px);min-height:44px;padding:2px 2px;
+ grid-template-columns:32px minmax(0,auto);align-items:center;align-content:center;
+ justify-content:center;gap:3px;
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-node-icon{width:30px;height:30px;border-radius:8px;font-size:19px}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-node-icon>svg{width:20px;height:20px}
+.sr103-lab-tree[data-lab-tree=skills] .sr101-node-text{justify-items:start;gap:0;text-align:start}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-node-level{justify-content:start;gap:0}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-node-state{display:none}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-edges path{stroke-dasharray:3 3}
+/* Alternate columns can share vertical space without shrinking the touch targets. */
+.sr100-lab-scroll{container-type:size}
+.sr103-lab-tree[data-lab-tree=skills]{
+ --skill-step:clamp(28px,calc((100cqh - 52px) / 6),57px);
+ grid-template-rows:repeat(6,var(--skill-step) 0px) 44px;
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-row{align-items:start}
+.sr103-lab-tree[data-lab-tree=skills] .sr103-lab-edges{
+ height:20px;transform:translateY(calc((44px - var(--skill-step)) / 2 - 10px));
+ position:relative;z-index:0;
+}
+.sr103-lab-tree[data-lab-tree=skills] .sr100-lab-node{position:relative;z-index:1}

@@ -1,0 +1,46 @@
+/* Both facilities reserve a single safe-area row for navigation and actions. */
+#root .sr108-facility-dock {
+ box-sizing:border-box;
+ min-width:0;
+ align-items:stretch;
+ padding:0 0 calc(8px + env(safe-area-inset-bottom,0px));
+ padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px));
+}
+#root .sr94-hangar-dock.sr108-facility-dock {
+ grid-template-columns:auto repeat(2,minmax(0,1fr));
+}
+#root .sr51-equipment .sr51-gear-bottom>.sr55-gear-controls.sr108-facility-dock {
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr) auto;
+ width:100%;
+ max-width:none;
+ margin-inline:0;
+}
+#root .sr51-equipment .sr51-gear-bottom:has(>.sr108-facility-dock) {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:3px;
+}
+#root .sr51-equipment .sr108-facility-dock>.sr50-draw-control {
+ min-height:54px;
+ padding-inline:4px;
+}
+#root .sr51-equipment .sr108-facility-dock>.sr50-equipment-details {width:54px;min-height:54px}
+#root .sr94-hangar-dock>[aria-pressed="false"] {
+ background:linear-gradient(180deg,#21334c,#0d192b);
+ color:#e4f0ff;
+ border-color:#496781;
+}
+#root .sr94-hangar-dock>[aria-pressed="true"] {
+ background:linear-gradient(180deg,#325fa2,#101d40);
+ color:#f4fbff;
+ border-color:#61d7ff;
+ box-shadow:inset 0 1px 0 #fff5,0 0 8px #49bfff55!important;
+}
+.sr95-hangar,.sr84-paid-preview {touch-action:pan-y pinch-zoom}
+@media (orientation:landscape) and (max-height:460px) {
+ #root .sr51-equipment .sr51-gear-bottom:has(>.sr108-facility-dock) {grid-template-columns:auto auto minmax(0,1fr)}
+ #root .sr51-equipment .sr108-facility-dock {padding-block-end:env(safe-area-inset-bottom,0px)}
+}
+
+.sr84-paid-preview {min-height:0;overflow-y:auto;overscroll-behavior-y:contain}

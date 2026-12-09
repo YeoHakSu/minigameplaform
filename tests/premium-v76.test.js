@@ -5,7 +5,7 @@ import {readLabSchedule,finishLabWithStarCrystals,labTechLevel,scheduleLabResear
 import {instantResearchCrystalCost,STAR_CRYSTAL_PACKS,starCrystalBalance} from '../src/games/star-breaker/core/premiumV76.js';
 
 const hour=3_600_000, now=24*hour;
-const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{maxHp:1,damage:13},storageLevel:1});
+const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{maxHp:1,damage:13},labV50:{startGold:1},storageLevel:1});
 const quote=p=>{const active=readLabSchedule(p).active;return {...active,cost:instantResearchCrystalCost(active.endsAt-now)};};
 test('star crystal price proposal and piecewise ceiling',()=>{
  assert.deepEqual(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>[krw,crystals]),[[1500,100],[4900,350],[9900,750],[19900,1600],[49900,4200]]);
@@ -41,7 +41,7 @@ test('a changed job, higher quote, insufficient balance, and natural finish cann
 });
 
 test('regular research never enters the instant-completion path even when given a valid test quote',()=>{
- const running=scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1,damage:13}}),'stat:damage',now);
+ const running=scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1,damage:13},labV50:{startGold:1}}),'stat:damage',now);
  const approval=quote(running);
  assert.equal(finishLabWithStarCrystals(running,approval,now),running);
  assert.equal(labTechLevel(running,'stat:damage'),13);

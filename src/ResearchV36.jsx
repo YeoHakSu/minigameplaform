@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import {useSwipeTabsV108} from './useSwipeTabsV108.js';
 import useAndroidBack from './useAndroidBack.js';
 import {backdropDismiss} from './backdropDismissV101.js';
 import {ResearchGlyph,ResearchLock,researchInk} from './ResearchGlyphsV101.jsx';
@@ -12,7 +13,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, LAB_SPEED_MILESTONES, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, LAB_START_GOLD_PER_LEVEL, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
+  LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
@@ -105,7 +106,7 @@ function effectLabel(campaign, tech, level, locale) {
   }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);
-  if (tech.id === 'startGold') return '+' + (level*LAB_START_GOLD_PER_LEVEL).toLocaleString(locale) + ' ◇';
+  if (tech.id === 'startGold') return '+' + labStartingGoldAt(level).toLocaleString(locale) + ' ◇';
   if (tech.id === 'storage') {
     const mins=Math.round(storageHours({...campaign,storageLevel:level})*60);
     return clock(mins*60000,locale);
@@ -137,6 +138,12 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const [category,setCategory]=useState('categoryCombat'),[selected,setSelected]=useState(null);
   const dialog=useRef(null), mapScroll=useRef(null);
   const closeDetail=()=>setSelected(null);
+  const changeCategory=key=>{setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
+  const swipe=useSwipeTabsV108(direction=>{
+    if(selected)return;
+    const next=categories[categories.indexOf(category)+direction];
+    if(next)changeCategory(next);
+  });
   useLayoutEffect(()=>{
     const node=dialog.current;
     if(selected&&node&&!node.open)node.showModal();
@@ -202,14 +209,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
   const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
   const layout=treeRows.flat().map(getLabTech);
-  const pointX=(i,total)=>total===1?180:i===0?90:270;
-  const renderLinks=(row,preceding)=>{
+  const pointX=(i,total,rowIndex)=>treeId==='skills'?(rowIndex%2===0?90:270):total===1?180:i===0?90:270;
+  const renderLinks=(row,preceding,rowIndex)=>{
     const links=row.flatMap((id,i)=>labPrerequisites(id).flatMap(parentId=>{
       const pIndex=preceding.indexOf(parentId);
       if(pIndex<0)return [];
-      const x=pointX(pIndex,preceding.length),to=pointX(i,row.length);
+      const x=pointX(pIndex,preceding.length,rowIndex-1),to=pointX(i,row.length,rowIndex);
       const locked=labTechLevel(p,parentId)<1||!labTechUnlocked(p,parentId);
-      const trace=x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
+      const trace=treeId==='skills'?`M ${x} 0 L ${to} 24`:x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
       return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
         vectorEffect="non-scaling-stroke" d={trace}/>];
     }));
@@ -261,15 +268,15 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </div>
       </section>
       <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
-        <button type="button" key={key} aria-pressed={key===category} onClick={()=>{setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;}}>
+        <button type="button" key={key} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
           {get(key,locale)}
         </button>)}</nav>
     </div>
-    <div ref={mapScroll} className="sr100-lab-scroll">
+    <div ref={mapScroll} className="sr100-lab-scroll" {...swipe}>
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
       <div className="sr103-lab-tree" data-lab-tree={treeId}>
         {treeRows.map((row,i)=><React.Fragment key={row.join('|')}>
-          {i>0&&renderLinks(row,treeRows[i-1])}
+          {i>0&&renderLinks(row,treeRows[i-1],i)}
           <div className="sr103-lab-row" data-lab-row={i+1} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>
         </React.Fragment>)}
       </div>

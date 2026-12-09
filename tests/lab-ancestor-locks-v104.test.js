@@ -5,9 +5,9 @@ import {LAB_TREE,labAncestorPrerequisites,labMissingPrerequisites,labPrerequisit
 
 const NOW=2_100_000;
 test('legacy attack Lv1 does not unlock attack speed while maximum HP is Lv0',()=>{
- const before=normalizeCampaign({permanent:{damage:1,attackSpeed:4}});
+ const before=normalizeCampaign({permanent:{damage:1,attackSpeed:4},labV50:{startGold:1}});
  assert.deepEqual(labPrerequisites('stat:attackSpeed'),['stat:damage']);
- assert.deepEqual(labAncestorPrerequisites('stat:attackSpeed'),['stat:maxHp','stat:damage']);
+ assert.deepEqual(labAncestorPrerequisites('stat:attackSpeed'),['stat:maxHp','startGold','stat:damage']);
  assert.deepEqual(labMissingPrerequisites(before,'stat:attackSpeed'),['stat:maxHp']);
  assert.equal(labTechLevel(before,'stat:damage'),1);
  assert.equal(labTechLevel(before,'stat:attackSpeed'),4);
@@ -30,7 +30,7 @@ test('gear, skills and support require earlier ancestors even if their direct pa
  const examples=[
   [normalizeCampaign({growth:{relicLab:{drawCooldown:1,capacity:2}}}),'relic:capacity','relic:batch'],
   [normalizeCampaign({labV50:{'skill:gravity':1,'skill:orbital':2}}),'skill:orbital','skill:shockwave'],
-  [normalizeCampaign({labV50:{time:1,upgradeCap:2}}),'upgradeCap','storage'],
+  [normalizeCampaign({labV50:{upgradeCap:1},storageLevel:2}),'storage','time'],
  ];
  for(const [p,node,root] of examples){
   assert.equal(labTechLevel(p,node),2);

@@ -1,3 +1,4 @@
+import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
 import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
 import {starCrystalBalance} from './games/star-breaker/core/premiumV76.js';
@@ -31,10 +32,11 @@ export const paidPreviewTitle=locale=>(copy[locale]??copy.en).title;
 export default function ShopPaidPreview({locale,p}){
  const [category,setCategory]=useState('crystals');
  const t=copy[locale]??copy.en;
+ const swipe=useSwipeTabsV108(direction=>setCategory(current=>tabs[tabs.indexOf(current)+direction]??current));
  const number=n=>n.toLocaleString(locale);
  const currency=new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0});
  const price=krw=><span className="sr84-preview-price" aria-label={currency.format(krw)+' · '+t.badge}>{currency.format(krw)}</span>;
- return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title}>
+ return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title} {...swipe}>
    <header className="sr86-paid-heading"><strong>{t.title}</strong><small className="sr84-preview-badge">{t.badge}</small></header>
    <nav aria-label={t.title} className="sr84-preview-nav">{tabs.map(id=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{t[id]}</button>)}</nav>
    {category==='crystals'&&<>

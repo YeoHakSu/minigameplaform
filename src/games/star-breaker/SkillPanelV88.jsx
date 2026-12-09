@@ -55,23 +55,24 @@ function SkillGlyph({id}){
 export default function SkillPanelV88({engine,locale='ko',disabled=false}){
   const [,redraw]=useReducer(n=>n+1,0);
   const [opened,setOpened]=useState(null),titleId=useId();
-  const press=useRef(null),suppress=useRef(null),tooltip=useRef(null);
+  const press=useRef(null),suppress=useRef(false),tooltip=useRef(null),row=useRef(null);
   const available=useRef(false);
   available.current=Boolean(!disabled&&engine&&!engine.state.gameOver);
   const clearPress=()=>{if(press.current)clearTimeout(press.current.timer);press.current=null;};
-  const inspect=(skill,button,kind)=>{
+  const inspect=(id,button,kind)=>{
     if(!available.current)return;
     const rect=button.getBoundingClientRect();
     const width=Math.min(232,window.innerWidth-16);
     const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+rect.width/2-width/2));
-    setOpened({id:skill.id,kind,width,left,bottom:window.innerHeight-rect.top+7,maxHeight:Math.max(80,rect.top-15)});
+    setOpened({id,kind,width,left,bottom:window.innerHeight-rect.top+7,maxHeight:Math.max(80,rect.top-15)});
   };
   const dismiss=()=>{clearPress();setOpened(null);};
   useAndroidBack(130,()=>{if(!opened)return false;dismiss();return true;});
   useEffect(()=>()=>{if(press.current)clearTimeout(press.current.timer);},[]);
   useEffect(()=>{if(disabled||engine?.state.gameOver)dismiss();},[disabled,engine?.state.gameOver]);
+  const inspecting=Boolean(opened);
   useEffect(()=>{
-    if(!opened)return;
+    if(!inspecting)return;
     const tip=tooltip.current;
     const hide=()=>dismiss();
     const hideOnBackground=()=>{if(document.hidden)hide();};
@@ -80,29 +81,41 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     window.addEventListener('blur',hide);
     document.addEventListener('visibilitychange',hideOnBackground);
     return ()=>{tip?.removeEventListener('dismiss-skill-tip',hide);window.removeEventListener('resize',hide);window.removeEventListener('blur',hide);document.removeEventListener('visibilitychange',hideOnBackground);};
-  },[opened]);
+  },[inspecting]);
   const pointerDown=(event,skill)=>{
     if(disabled||event.button!==0||!event.isPrimary||press.current)return;
-    clearPress();setOpened(null);suppress.current=null;
+    clearPress();setOpened(null);suppress.current=false;
     const button=event.currentTarget,pointer=event.pointerId;
     const data={pointer,id:skill.id,x:event.clientX,y:event.clientY};
     button.setPointerCapture?.(pointer);
     data.timer=setTimeout(()=>{
       if(press.current!==data||!available.current)return;
-      data.held=true;suppress.current=skill.id;
-      inspect(skill,button,'pointer');
+      data.held=true;suppress.current=true;
+      inspect(skill.id,button,'pointer');
     },480);
     press.current=data;
   };
   const pointerMove=event=>{
     const start=press.current;
-    if(start?.pointer!==event.pointerId||start.held||Math.hypot(event.clientX-start.x,event.clientY-start.y)<=12)return;
-    suppress.current=start.id;clearPress();
+    if(start?.pointer!==event.pointerId)return;
+    if(start.held){
+      // Captured pointer events stay on the first button. Hit-test the finger's
+      // actual position instead, and leave the current tip up between buttons.
+      const button=document.elementFromPoint(event.clientX,event.clientY)?.closest('button[data-skill]');
+      const id=button?.dataset.skill;
+      if(button?.parentElement===row.current&&id!==start.id){
+        start.id=id;
+        inspect(id,button,'pointer');
+      }
+      return;
+    }
+    if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<=12)return;
+    suppress.current=true;clearPress();
   };
   const pointerEnd=event=>{
     const start=press.current;
     if(start?.pointer!==event.pointerId)return;
-    if(start.held||event.type==='pointercancel')suppress.current=start.id;
+    if(start.held||event.type!=='pointerup')suppress.current=true;
     dismiss();
   };
   if(!engine||engine.campaignTrial||engine.state.gameOver)return null;
@@ -126,24 +139,23 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     ...(selected.activeRemaining>0?[['active',sec(Math.ceil(selected.activeRemaining))]]:[]),
     ...(selected.remaining>0?[['left',sec(Math.ceil(selected.remaining))]]:[])
   ];
-  return <div className="sr88-skills" role="group" aria-label={getSkillCopy('categorySkills',locale)}>
+  return <div className="sr88-skills" ref={row} role="group" aria-label={getSkillCopy('categorySkills',locale)}>
     {engine.skillStatus.map(skill=>{
       const name=getSkillCopy(skill.id,locale);
       const time=Math.ceil(skill.remaining);
       const seconds=sec(time);
       const cooling=skill.remaining>0;
       const fill=Math.max(0,Math.min(100,100*(1-skill.remaining/skill.cooldown)));
-      return <button type="button" key={skill.id} data-skill={skill.id} data-ready={skill.ready} data-cooling={cooling} data-active={skill.activeRemaining>0} data-locked={!skill.unlocked||undefined} disabled={disabled}
+      return <button type="button" key={skill.id} data-skill={skill.id} data-inspecting={selected?.id===skill.id||undefined} data-ready={skill.ready} data-cooling={cooling} data-active={skill.activeRemaining>0} data-locked={!skill.unlocked||undefined} disabled={disabled}
         title={name+' · '+nameFor('inspect')} aria-keyshortcuts="Shift+Enter" aria-describedby={selected?.id===skill.id?titleId:undefined}
         aria-label={name+' · '+(!skill.unlocked?nameFor('locked'):skill.activeRemaining>0?nameFor('active'):time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
         onPointerDown={event=>pointerDown(event,skill)} onPointerMove={pointerMove}
         onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
         onContextMenu={event=>event.preventDefault()}
         onBlur={()=>{if(opened?.kind==='keyboard')dismiss();}}
-        onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill,event.currentTarget,'keyboard');}else if(event.key==='Escape'&&opened){event.stopPropagation();dismiss();}}}
+        onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill.id,event.currentTarget,'keyboard');}else if(event.key==='Escape'&&opened){event.stopPropagation();dismiss();}}}
         onClick={event=>{
-          const click=suppress.current;
-          if((event.detail!==0||event.nativeEvent.pointerType)&&click===skill.id){suppress.current=null;event.preventDefault();return;}
+          if((event.detail!==0||event.nativeEvent.pointerType)&&suppress.current){suppress.current=false;event.preventDefault();return;}
           if(!opened&&!disabled&&skill.ready&&engine.activateSkill(skill.id))redraw();
         }}>
         {cooling&&<svg className="sr100-skill-cooldown" aria-hidden="true" viewBox="0 0 44 44">

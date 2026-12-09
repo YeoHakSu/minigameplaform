@@ -29,11 +29,11 @@ test('starting-gold research uses timed lab without currency cost, queues, saves
  const queued=scheduleLabResearch(underway,'startGold',100_001);
  const persisted=normalizeCampaign(JSON.parse(JSON.stringify(queued)));
  const levelOne=settleLabResearch(persisted,schedule.active.endsAt);
- assert.equal(labStartingGold(levelOne),50);
+ assert.equal(labStartingGold(levelOne),25);
  const levelTwo=settleLabResearch(levelOne,readLabSchedule(levelOne).active.endsAt);
- assert.equal(labStartingGold(levelTwo),100);
+ assert.equal(labStartingGold(levelTwo),50);
  assert.equal(levelTwo.growth.coins,3000);
- assert.equal(labStartingGold({labV50:{startGold:200}}),1000);
+ assert.equal(labStartingGold({labV50:{startGold:200}}),750);
  assert.equal(labQuote(normalizeCampaign({currency:1000,labV50:{startGold:20}}),'startGold'),null);
 });
 
@@ -43,7 +43,7 @@ test('starting-gold bonus applies to fresh standard and dungeon battles but neve
  const campaign=normalizeCampaign({growth:{coins:17_000},labV50:{startGold:4}});
  for(const [campaignTrial,base] of [[0,START_GOLD],[101,40]]){
   const fresh=new GameEngine(canvas,{campaign,campaignTrial});
-  assert.equal(fresh.gold,base+200);
+  assert.equal(fresh.gold,base+100);
   assert.equal(fresh.campaign.growth.coins,17_000);
   fresh.gold=42;
   const resumed=new GameEngine(canvas,{campaign,campaignTrial});

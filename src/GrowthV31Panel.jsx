@@ -1,3 +1,6 @@
+import LobbyReturnButton from './LobbyReturnButton.jsx';
+import useSwipeTabsV108 from './useSwipeTabsV108.js';
+import './FacilityDocksV108.css';
 import './HangarSummaryV103.css';
 import {hangarBaseStats} from './games/star-breaker/core/hangarStatsV103.js';
 import DrawRevealV102 from './DrawRevealV102.jsx';
@@ -83,7 +86,7 @@ function FollowerEggDraw({locale,balance,disabled,onDraw}){
   <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
  </div>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
  const [followerResults,setFollowerResults]=useState(null);
  const [codexOpen,setCodexOpen]=useState(false),[hangarView,setHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
@@ -98,6 +101,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   setInspection(null);setPendingInvest(null);setPendingExchange(null);setPickedSlot(null);setFollowerResults(null);
   setHangarView(current=>current===view?null:view);
  };
+ const swipeHangar=useSwipeTabsV108(direction=>{
+  if(hangarView==='followers'&&direction===1)toggleHangarView('slots');
+  if(hangarView==='slots'&&direction===-1)toggleHangarView('followers');
+ },Boolean(hangarView)&&!pickedSlot&&!codexOpen&&!inspection&&!pendingInvest&&!pendingExchange&&!followerResults);
  const inspect=(type,area=null,slot=null)=>{setPendingInvest(null);setPendingExchange(null);setInspection(v=>v?.type===type&&v.slot===slot&&v.area===area?null:{type,area,slot});};
  const inspected=inspection?.type&&(inspection.area!==null||groups.some(group=>group.type===inspection.type))?inspection:null;
  const inspectedArea=inspected?.area!=null?inspected:null;
@@ -182,7 +189,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  };
 
  return <>
- {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"}>
+ {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
    <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} onOpenCodex={()=>setCodexOpen(true)}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
@@ -296,13 +303,14 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});
   }}/>}
-  <div className="sr94-hangar-dock" role="group" aria-label={translate('부하 격납고',locale)}>
+  <div className={'sr94-hangar-dock'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row':'')} data-no-tab-swipe role="group" aria-label={translate('부하 격납고',locale)}>
+   {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby}/>}
    <button type="button" data-open-followers aria-pressed={hangarView==='followers'} onClick={()=>toggleHangarView('followers')}>{translate('부하',locale)}</button>
    <button type="button" data-open-slots aria-pressed={hangarView==='slots'} onClick={()=>toggleHangarView('slots')}>{translate('부하 슬롯',locale)}</button>
   </div>
  </div>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
- {tab==='relics'&&<PartsV47 equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
+ {tab==='relics'&&<PartsV47 returnToLobby={returnToLobby} equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
  {tab==='trial'&&<DailyDungeonsV50 askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
 
 

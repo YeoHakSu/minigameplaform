@@ -9,7 +9,7 @@ import {
 } from '../src/games/star-breaker/core/labV50.js';
 
 const time = 24*3600*1000;
-const newCampaign = (properties={}) => normalizeCampaign({currency:1000, permanent:{maxHp:1}, ...properties});
+const newCampaign = (properties={}) => normalizeCampaign({currency:1000, permanent:{maxHp:1}, labV50:{startGold:1}, ...properties});
 
 test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
   const original = newCampaign({permanent:{maxHp:1,damage:4}});
@@ -65,7 +65,7 @@ test('free queue cancellation refunds no gold, but legacy paid queue refund is o
 });
 
 test('time discount persists; retired point-saving tech cannot be ordered and affects nothing', () => {
-  const base=newCampaign({permanent:{maxHp:1,damage:4},labV50:{cost:5},storageLevel:1});
+  const base=newCampaign({permanent:{maxHp:1,damage:4},labV50:{cost:5,startGold:1},storageLevel:1});
   const normal=labQuote(base,'stat:damage');
   assert.equal(getLabTech('cost'),null);
   assert.equal(scheduleLabResearch(base,'cost',time),base);
@@ -79,7 +79,7 @@ test('time discount persists; retired point-saving tech cannot be ordered and af
 });
 
 test('storage accrual is not reset or claimable twice on timed completion', () => {
-  const original = newCampaign({storageLevel:1,production:{gold:time-100_000,research:time-100_000,relic:time-100_000}});
+  const original = newCampaign({storageLevel:1,labV50:{time:1,upgradeCap:1},production:{gold:time-100_000,research:time-100_000,relic:time-100_000}});
   const running = scheduleLabResearch(original,'storage',time);
   const active = readLabSchedule(running).active;
   const complete = settleLabResearch(running, active.endsAt);

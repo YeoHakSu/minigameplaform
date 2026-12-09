@@ -1,5 +1,5 @@
 const copy={
- ko:['자동 강화','OFF','ON','AI 강화','AI 성향','강화 순서','강화 설정','균형형','안정형','골드 수급형','공격형','보스 돌파형'],
+ ko:['순서 강화','OFF','ON','자동 강화','강화 성향','강화 순서','강화 설정','균형형','안정형','골드 수급형','공격형','보스 돌파형'],
  en:['Auto-upgrade','OFF','ON','AI upgrade','AI styles','My order','Upgrade settings','Balanced','Defensive','Gold income','Offensive','Boss breaker'],
  ja:['自動強化','OFF','ON','AI強化','AI方針','強化順序','強化設定','バランス','安定型','ゴールド重視','攻撃型','ボス特化'],
  'zh-CN':['自动强化','关闭','开启','AI强化','AI策略','强化顺序','强化设置','均衡型','防守型','金币型','进攻型','首领特化'],
@@ -20,5 +20,5 @@ const hints={
 };
 export function aiUpgradeCopy(locale,mode){
  const [label,off,on,ai,styles,order,settings,...profiles]=copy[locale]??copy.en;
- return {label,modeLabel:mode==='ai'?ai:label,status:mode==='ai'?'AI':mode==='plan'?on:off,styles,order,settings,profiles,hints:hints[locale]??hints.en};
+ return {label,modeLabel:mode==='ai'?ai:mode==='manual'&&locale==='ko'?'강화':label,status:mode==='ai'?(locale==='ko'?on:'AI'):mode==='plan'?on:off,styles,order,settings,profiles,hints:hints[locale]??hints.en};
 }

@@ -10,7 +10,7 @@ const now=1_820_000_000_000, a='stat:damage', b='stat:maxHp';
 const campaign=(props={})=>normalizeCampaign({growth:{coins:10_000},...props});
 
 test('one cross-tech reservation uses its own level and persists through reload and offline completion',()=>{
- const first=scheduleLabResearch(campaign({permanent:{maxHp:5}}),a,now);
+ const first=scheduleLabResearch(campaign({permanent:{maxHp:5},labV50:{startGold:1}}),a,now);
  const {active}=readLabSchedule(first);
  const q=scheduleLabResearch(first,b,now+1000);
  const {queued}=readLabSchedule(q);
@@ -41,7 +41,7 @@ test('time research discounts unrelated queued tech when it starts at natural co
 });
 
 test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>{
- const first=scheduleLabResearch(campaign(),a,now);
+ const first=scheduleLabResearch(campaign(),b,now);
  const q=scheduleLabResearch(first,b,now+1000);
  const before=readLabSchedule(q);
  const onlyQueue=cancelQueuedLabResearch(q,now+2000);
@@ -55,8 +55,8 @@ test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>
 });
 
 test('saved research time credit rolls over into an independently queued track',()=>{
- const different='storage';
- const p=scheduleLabResearch(scheduleLabResearch(campaign({permanent:{maxHp:1}}),a,now),different,now);
+ const different='time';
+ const p=scheduleLabResearch(scheduleLabResearch(campaign({permanent:{maxHp:1},labV50:{startGold:1}}),a,now),different,now);
  const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:85_000}},now);
  assert.equal(credited.permanent.damage,1);
  assert.equal(credited.storageLevel,0);
@@ -66,8 +66,8 @@ test('saved research time credit rolls over into an independently queued track',
 });
 
 test('unrelated stale queue level is not loaded or allowed to skip a level',()=>{
- const first=scheduleLabResearch(campaign(),a,now);
- const p={...first,labV50:{...first.labV50,queued:{id:b,level:2,paid:0,durationMs:45_000}}};
+ const first=scheduleLabResearch(campaign(),b,now);
+ const p={...first,labV50:{...first.labV50,queued:{id:'time',level:2,paid:0,durationMs:45_000}}};
  assert.equal(readLabSchedule(p).queued,null);
  assert.equal(readLabSchedule(settleLabResearch(p,now+75_000)).active,null);
 });

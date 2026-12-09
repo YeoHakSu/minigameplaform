@@ -17,7 +17,7 @@ test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
  assert.equal(labDuration('relic:batch',10,20),457_920_000);
  assert.equal(labDuration('relic:drawCooldown',15,20),457_920_000);
  const p=base({storageLevel:20,permanent:{maxHp:1},labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
- assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),1000);
+ assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),750);
  assert.equal(relicLabEffects(p.growth.relicLab).batch,10);assert.equal(relicLabEffects(p.growth.relicLab).capacity,15);
  assert.equal(labQuote(p,'stat:damage').durationMs,60_000);
  for(const id of ['upgradeCap','time','startGold','relic:batch'])assert.equal(labQuote(p,id),null);
@@ -28,7 +28,7 @@ test('V77 preserves paid active and queued research above the former cap',()=>{
  assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.24);assert.equal(labQuote(p,id),null);
  const done=settleLabResearch(JSON.parse(JSON.stringify(p)),T+90000);
  assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id),null);
- assert.equal(labQuote({...done,permanent:{...done.permanent,maxHp:1}},id).level,27);
+ assert.equal(labQuote({...done,permanent:{...done.permanent,maxHp:1},labV50:{...done.labV50,startGold:1}},id).level,27);
 });
 test('battle speed preserves legacy tiers and stage grants but new players unlock at 10/15/20',()=>{
  for(let old=1;old<=3;old++)assert.equal(speeds(base({labV50:{battleSpeed:old}})).at(-1),2+old);
@@ -58,7 +58,7 @@ test('V73 speed work above old level three migrates without moving its deadlines
 test('the ordered 467-step path preserves timing, including the two new first-level branch gates',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
  const partial=new Set(['pierceChance','outerIntercept']);
- const sequence=[{...getLabTech('storage'),limit:1},getLabTech('time'),
+ const sequence=[getLabTech('time'),
   ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time'&&!id.startsWith('skill:')).map(id=>({...getLabTech(id),limit:partial.has(id)?1:undefined}))];
  for(const tech of sequence){
   for(let i=labTechLevel(p,tech.id);i<(tech.limit??tech.cap);i++){
@@ -85,14 +85,14 @@ test('3× needs three distinct dungeon clears, timing milestones are retained',(
  const done=settleLabResearch(charged,readLabSchedule(charged).active.endsAt);
  assert.equal(speeds(done).at(-1),3);
 });
-test('regular V77 and legacy stat bonuses keep distinct gold production and kill reward',()=>{
+test('current and legacy saves apply fixed research rates',()=>{
  const fresh=base({}); const sample={...fresh,permanent:{...fresh.permanent,maxHp:30,goldRate:30,goldGain:15}};
  const values=bonuses(sample);
- assert.equal(values.goldRate,30*20/35*.02);
- assert.equal(values.goldGain,15*20/35*.02);
- assert.equal(values.maxHp,30*20/35*.02);
+ assert.equal(values.goldRate,.30);
+ assert.equal(values.goldGain,.15);
+ assert.equal(values.maxHp,.30);
  const legacy=base({permanent:{maxHp:20,goldRate:10}});
- assert.equal(bonuses(legacy).maxHp,.4);
- assert.equal(bonuses(legacy).goldRate,.2);
+ assert.equal(bonuses(legacy).maxHp,.2);
+ assert.equal(bonuses(legacy).goldRate,.1);
  assert.equal(bonuses(legacy).goldGain,0);
 });

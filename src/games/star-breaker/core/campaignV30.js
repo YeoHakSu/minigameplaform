@@ -25,10 +25,12 @@ function legacyLabEffects(profile){
  };
 }
 // Research keeps historical bonuses unless the track has an explicit retune.
+const RETUNED_LAB_PER_LEVEL={maxHp:.01,regen:.005,goldRate:.01,goldGain:.01};
 export function statResearchBonus(profile,key,level=profile?.permanent?.[key]){
  const row=STAT_RESEARCH[key];if(!row)return 0;
  if(key==='damage')return cap(level,row[0])/100;
  if(key==='critDamage')return Math.max(cap(level,LAB_RESEARCH_MAX_LEVEL)*.10,cap(profile?.labEffectsV77?.stats?.[key]??profile?.permanent?.[key],row[0])*row[1]);
+ if(Object.hasOwn(RETUNED_LAB_PER_LEVEL,key))return cap(level,row[0])*RETUNED_LAB_PER_LEVEL[key];
  const legacy=key==='goldGain'?0:(profile?.labEffectsV77?.stats?.[key]??(!profile?.labEffectsV77 ? profile?.permanent?.[key] : 0));
  return Math.max(cap(level,row[0])*20/35,cap(legacy,row[0]))*row[1];
 }

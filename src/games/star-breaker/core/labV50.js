@@ -41,10 +41,13 @@ const maxDurationMs = 10 * 24 * HOUR * SECOND;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 1;
 export const LAB_START_GOLD_CAP = 20;
-export const LAB_START_GOLD_PER_LEVEL = 50;
+export function labStartingGoldAt(level) {
+  const lv=integer(level,LAB_START_GOLD_CAP);
+  return Math.min(10,lv)*25+Math.max(0,lv-10)*50;
+}
 export const LAB_TECHS = [
   { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
-  { id: 'storage', name: '보상 저장 용량', cap: LAB_RESEARCH_MAX_LEVEL },
+  { id: 'storage', name: '보상 저장 시간', cap: LAB_RESEARCH_MAX_LEVEL },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: LAB_RESEARCH_MAX_LEVEL, legacyCap: STAT_RESEARCH[key][0] })),
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
   { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_BATTLE_SPEED_MAX },
@@ -66,16 +69,16 @@ const tree = (id, rows, paths) => Object.freeze({
 const linearTree = (id, sequence) => tree(id,sequence.map(tech=>[tech]),[sequence]);
 export const LAB_TREE = Object.freeze([
   tree('combat', [
-    ['stat:maxHp'], ['stat:damage'], ['stat:attackSpeed'],
+    ['stat:maxHp'], ['startGold'], ['stat:damage'], ['stat:attackSpeed'],
     ['stat:crit','pierceChance'], ['stat:critDamage','outerIntercept'],
-    ['stat:regen'], ['stat:goldRate'], ['stat:goldGain'], ['startGold'], ['battleSpeed'],
+    ['stat:regen'], ['stat:goldRate'], ['stat:goldGain'], ['battleSpeed'],
   ], [
-    ['stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','stat:regen','stat:goldRate','stat:goldGain','startGold','battleSpeed'],
+    ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'],
     ['stat:attackSpeed','pierceChance','outerIntercept','stat:regen'],
   ]),
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
   linearTree('skills', BATTLE_SKILLS.map(skill=>skill.tech)),
-  linearTree('lab', ['storage','time','upgradeCap'])
+  linearTree('lab', ['time','upgradeCap','storage'])
 ]);
 const graph = new Map();
 for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;i++){
@@ -151,7 +154,7 @@ export function labTechLevel(campaign, id) {
   return integer(id.startsWith('stat:') ? campaign?.permanent?.[tech.key] : campaign?.growth?.relicLab?.[tech.key], Math.max(tech.cap,tech.legacyCap||0));
 }
 export const labBattleUpgradeCap = campaign => BATTLE_UPGRADE_BASE_CAP + labTechLevel(campaign, 'upgradeCap');
-export const labStartingGold = campaign => LAB_START_GOLD_PER_LEVEL * labTechLevel(campaign, 'startGold');
+export const labStartingGold = campaign => labStartingGoldAt(labTechLevel(campaign, 'startGold'));
 export const labAttackResearch = campaign => ({
   pierceChance: labTechLevel(campaign, 'pierceChance') / 100,
   outerIntercept: labTechLevel(campaign, 'outerIntercept') / 100

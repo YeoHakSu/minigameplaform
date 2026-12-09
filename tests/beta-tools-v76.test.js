@@ -36,7 +36,7 @@ test('ranked simulation can neutralize research without changing local practice'
 
 test('beta max research applies every individual cap and clears both jobs without spending balances',()=>{
  const now=Date.UTC(2026,11,7);
- const regular=normalizeCampaign({storageLevel:1,growth:{coins:15,dungeonResearchMs:61},production:{gold:now-999999999}});
+ const regular=normalizeCampaign({storageLevel:1,labV50:{time:1,upgradeCap:1},growth:{coins:15,dungeonResearchMs:61},production:{gold:now-999999999}});
  assert.equal(maxBetaLabResearch(regular,now),regular);
  const loaded=scheduleLabResearch(scheduleLabResearch({...regular,betaV76:{crystals:30}},'storage',now),'time',now);
  // These tests exercise accumulated dungeon credit separately from ordinary scheduling.
@@ -46,7 +46,7 @@ test('beta max research applies every individual cap and clears both jobs withou
  assert.equal(before.queued?.id,'time');
  const next=normalizeCampaign(maxBetaLabResearch(beta,now));
  for(const tech of LAB_TECHS)assert.equal(labTechLevel(next,tech.id),tech.cap,tech.id);
- assert.equal(labTechLevel(regular,'time'),0);
+ assert.equal(labTechLevel(regular,'time'),1);
  assert.equal(readLabSchedule(next).active,null);
  assert.equal(readLabSchedule(next).queued,null);
  assert.equal(next.growth.coins,15);

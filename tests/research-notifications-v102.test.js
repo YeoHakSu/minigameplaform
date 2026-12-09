@@ -4,7 +4,7 @@ import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {cancelQueuedLabResearch,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
 import {enabledNotificationTime,researchNotificationPayload,researchNotificationPlan} from '../src/researchNotificationsV102.js';
 const now=1_000_000;
-const initial=()=>scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1}}),'stat:damage',now);
+const initial=()=>scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1},labV50:{startGold:1,time:1,upgradeCap:1}}),'stat:damage',now);
 const plan=(campaign,options={})=>researchNotificationPlan(campaign,{now,enabledAt:now-50,...options});
 const payload=(campaign,options)=>researchNotificationPayload(plan(campaign,options));
 

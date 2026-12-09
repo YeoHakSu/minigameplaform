@@ -13,15 +13,15 @@ const completeLv1=(p,id,now)=>{
 };
 
 test('all four tabs expose only their actual starter, and the representation covers 28 distinct retained caps',()=>{
- const combat=['stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','startGold','battleSpeed'];
+ const combat=['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'];
  const equipment=['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra'];
  const skills=['skill:shockwave','skill:gravity','skill:orbital','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
- const support=['storage','time','upgradeCap'];
+ const support=['time','upgradeCap','storage'];
  const caps=[
-  30,30,30,30,30,30,30,30,30,30,20,20,
+  30,20,30,30,30,30,30,30,30,30,30,20,
   10,15,10,30,20,30,
   30,30,30,30,31,30,30,
-  30,20,20
+  20,20,30
  ];
  const raw=normalizeCampaign({});
  const actual=LAB_TREE.flatMap(tab=>tab.rows.flat());
@@ -29,14 +29,14 @@ test('all four tabs expose only their actual starter, and the representation cov
  assert.equal(new Set(actual).size,28);
  assert.deepEqual(actual.map(id=>LAB_TECHS.find(x=>x.id===id).cap),caps);
  assert.deepEqual(LAB_TREE.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
-  ['stat:maxHp'],['relic:batch'],['skill:shockwave'],['storage']
+  ['stat:maxHp'],['relic:batch'],['skill:shockwave'],['time']
  ]);
  assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent))))));
 });
 
 test('combat advances one completed level at a time, both branch ends before recovery, and keeps the speed dungeon gate',()=>{
  let now=START,p=normalizeCampaign({});
- for(const id of ['stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage']){
+ for(const id of ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage']){
   if(id!=='stat:maxHp')assert.ok(labPrerequisites(id).length>0);
   [p,now]=completeLv1(p,id,now);
  }
@@ -47,7 +47,7 @@ test('combat advances one completed level at a time, both branch ends before rec
  assert.strictEqual(scheduleLabResearch(running,'stat:regen',now+1),running);
  now=readLabSchedule(running).active.endsAt;
  p=settleLabResearch(running,now);
- for(const id of ['stat:regen','stat:goldRate','stat:goldGain','startGold','battleSpeed']){
+ for(const id of ['stat:regen','stat:goldRate','stat:goldGain','battleSpeed']){
   [p,now]=completeLv1(p,id,now);
  }
  assert.equal(labTechLevel(p,'battleSpeed'),1);
@@ -71,6 +71,6 @@ test('grandfathered research progress and both persisted orders survive reordere
  const final=settleLabResearch(parsed,START+queued.durationMs);
  assert.equal(labTechLevel(final,'time'),1);
  assert.equal(labTechLevel(final,'stat:regen'),1);
- assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),['stat:maxHp','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept']);
+ assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),['stat:maxHp','startGold','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept']);
  assert.equal(labQuote(final,'stat:regen'),null);
 });
