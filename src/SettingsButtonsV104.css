@@ -44,7 +44,9 @@
 #root .sr33-home button.sr63-production-claim:not(:disabled) .sr63-production-amounts,
 #root .sr33-home button.sr63-production-claim:not(:disabled) .sr63-production-amounts span{color:#e9cc98}
 #root .sr33-home button.sr63-production-claim[data-full="true"]:not(:disabled){border-color:#e4cc98}
-#root .v51-achievements .v64-ach-condition{font-size:clamp(13px,3.8vw,17px)}
+#root .v51-achievements .v64-ach-condition{font-size:clamp(12px,3.35vw,15px)}
 @media(prefers-reduced-motion:reduce){
  #root button:active{translate:none}
 }
+
+#root .v51-achievements > header h2 {font-size:clamp(16px,4.2vw,19px)}

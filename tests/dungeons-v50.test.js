@@ -25,8 +25,8 @@ test('existing dungeon IDs and clears are stable; old-tier choices contain clear
  assert.equal(dungeonAllowed(raw,forKind(0,3),now,true),true);
 });
 
-test('five independent rewards use their existing inventories without inflating other resources',()=>{
- const ids=[1,2,3,4,5];
+test('four active rewards use their existing inventories without inflating other resources',()=>{
+ const ids=[1,2,3,4];
  let growth=normalized({slotTickets:0,areaInventory:{expand:2,double:3,triple:4},areaSlots:['expand','double',null,null,null,null]});
  for(const id of ids){
   const r=rewardDungeon(growth,id,'run-'+id,now);
@@ -34,13 +34,13 @@ test('five independent rewards use their existing inventories without inflating 
   assert.equal(r.points,0);
   growth=r.growth;
  }
- assert.deepEqual(growth.used,[1,1,1,1,1]);
- assert.deepEqual(growth.clears,[1,1,1,1,1]);
+ assert.deepEqual(growth.used,[1,1,1,1,0]);
+ assert.deepEqual(growth.clears,[1,1,1,1,0]);
  assert.equal(growth.relicTickets,10);
  assert.equal(growth.ascensionStones,0);
- assert.equal(growth.coins,15);assert.equal(growth.followerEggShards,10);
+ assert.equal(growth.coins,0);assert.equal(growth.followerEggShards,10);
  assert.equal(growth.dungeonResearchMs,20_000);
- assert.equal(growth.dungeonStartGoldQueue[0],30);
+ assert.deepEqual(growth.dungeonStartGoldQueue,[]);
  assert.equal(growth.fusionCores,0);
  assert.equal(growth.xpTickets.xp1000,0);
  assert.equal(growth.slotShards,10);
@@ -48,7 +48,7 @@ test('five independent rewards use their existing inventories without inflating 
  assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
  for(const level of [1,4,5,8,10]){
   const workshop=dungeonInfo(forKind(4,level));
-  assert.equal(workshop.reward,'다음 전투 시작 골드');
+  assert.equal(workshop.retired,true);
   assert.equal(workshop.amount,25+5*level);
  }
  assert.equal(dungeonInfo(forKind(2)).reward,'부하 슬롯 조각');
@@ -62,16 +62,16 @@ test('daily limits and idempotency include the two newly active dungeons',()=>{
  assert.equal(rewardDungeon(growth,3,'one',now,true).awarded,false);
  growth=rewardDungeon(growth,3,'two',now,true).growth;
  assert.equal(rewardDungeon(growth,3,'three',now,true).awarded,false);
- assert.equal(rewardDungeon(growth,5,'four',now,true).awarded,true);
+ assert.equal(rewardDungeon(growth,5,'four',now,true).awarded,false);
  assert.deepEqual(dungeonTierOptions(growth,3,now+86400000),{highest:2,cleared:1,prior:[1],remain:2});
  const trial={id:'done',trialId:5,stage:1,won:true};
  const lost=finishCampaign({growth}, {...trial,id:'loss',won:false},now);
  assert.equal(lost.growth.used[4],0);
  const won=finishCampaign({growth},trial,now);
- assert.equal(won.growth.dungeonStartGoldQueue[0],30);
+ assert.equal(won.growth.dungeonStartGoldQueue.length,0);
  assert.deepEqual(won.growth.areaInventory,growth.areaInventory);
- assert.equal(won.growth.used[4],1);
- assert.equal(finishCampaign(won,trial,now).growth.dungeonStartGoldQueue[0],30);
+ assert.equal(won.growth.used[4],0);
+ assert.equal(finishCampaign(won,trial,now).growth.dungeonStartGoldQueue.length,0);
 });
 
 test('V86 keeps 100 tiers independent and preserves extended rewards through normalization',()=>{
@@ -79,13 +79,13 @@ test('V86 keeps 100 tiers independent and preserves extended rewards through nor
  const raw=normalized({clears:[10,50,99,100,99]});
  assert.deepEqual(raw.clears,[10,50,99,100,99]);
  assert.deepEqual(DUNGEONS.map((_,i)=>dungeonId(100,i)),[496,497,499,498,500]);
- assert.equal(dungeonAllowed(raw,forKind(4,100),now),true);
+ assert.equal(dungeonAllowed(raw,forKind(4,100),now),false);
  assert.equal(dungeonAllowed(raw,forKind(4,100),now,true),false);
  const {growth,awarded}=rewardDungeon(raw,forKind(4,100),'last',now);
- assert.equal(awarded,true);
- assert.equal(normalizeGrowth(growth,now).dungeonStartGoldQueue[0],525);
+ assert.equal(awarded,false);
+ assert.deepEqual(normalizeGrowth(growth,now).dungeonStartGoldQueue,[]);
  assert.equal(dungeonTierOptions(growth,4,now).highest,100);
- assert.equal(dungeonAllowed(growth,forKind(4,100),now,true),true);
+ assert.equal(dungeonAllowed(growth,forKind(4,100),now,true),false);
  assert.equal(dungeonAllowed(growth,forKind(4,101),now),false);
  assert.equal(dungeonInfo(0),null);
  for(let tier=1;tier<=100;tier++){

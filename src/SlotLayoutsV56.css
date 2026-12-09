@@ -296,7 +296,7 @@
 .sr95-hangar .sr101-hangar-draw{display:grid;gap:5px;justify-items:center;align-content:end;width:100%;box-sizing:border-box;margin:0;padding:4px 3px 2px;border:0;background:transparent;font-variant-numeric:tabular-nums}
 .sr95-hangar .sr101-hangar-draw-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,44%) minmax(0,1fr);width:min(100%,360px);align-items:center;column-gap:6px}
 .sr95-hangar .sr101-draw-wallet{grid-column:1;grid-row:2;justify-self:start;white-space:nowrap;max-width:100%;font-size:clamp(9px,3.15vw,12px);color:#f0f6ff}
-.sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{grid-column:2;grid-row:2;width:100%;height:42px;display:grid;place-content:center;gap:1px;min-width:0;padding:2px 5px;border:1px solid #678aff;border-radius:9px;background:linear-gradient(180deg,#245bff,#14378b);box-shadow:inset 0 1px 0 #bac7ff9c,inset 0 -2px 0 #091e52;color:white;font:800 13px/1.15 system-ui;text-wrap:balance}
+.sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{grid-column:2;grid-row:2;width:100%;height:84px;display:grid;place-content:center;gap:1px;min-width:0;padding:2px 5px;border:1px solid #678aff;border-radius:9px;background:linear-gradient(180deg,#245bff,#14378b);box-shadow:inset 0 1px 0 #bac7ff9c,inset 0 -2px 0 #091e52;color:white;font:800 13px/1.15 system-ui;text-wrap:balance}
 .sr95-hangar .sr101-hangar-draw-primary>small{font-size:10px;color:#eef2ff;white-space:nowrap}
 .sr95-hangar .sr101-hangar-draw-controls>[data-draw-count]{grid-column:3;grid-row:2;justify-self:end;min-height:32px;padding:3px 8px;border:1px solid #7893a7;border-radius:7px;background:#182a45;color:#eff6ff;font-size:11px}
 .sr95-hangar .sr101-hangar-draw-controls>.sr85-draw-shortfall{grid-column:1/-1;grid-row:1;text-align:center;margin:0 0 2px}
@@ -321,7 +321,7 @@
 .sr101-hangar-draw button:disabled{opacity:.53}
 @media(max-height:425px) and (orientation:landscape){
  .sr95-hangar .sr101-hangar-draw{gap:3px;padding:2px 1px}
- .sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{height:35px}
+ .sr95-hangar .sr101-hangar-draw-controls .sr101-hangar-draw-primary{height:70px}
  .sr95-hangar .sr101-slot-extra button,.sr95-hangar .sr101-slot-progress [data-slot-view-odds]{min-height:25px;height:25px}
 }
 @media(max-height:425px) and (orientation:landscape) and (min-width:650px){

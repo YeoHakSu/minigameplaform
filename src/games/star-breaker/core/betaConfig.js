@@ -1,7 +1,7 @@
 // V44 per-run configuration. Beta never writes the normal save or best score.
 export const BETA_START_GOLD=1_000_000, BETA_START_SHARDS=0;
-// Temporary public-beta rule; does not enable other test-mode behavior.
-export const PUBLIC_BETA_ALL_SPEEDS=true;
+// Normal play observes research unlocks. The engine can still opt into explicit test speeds.
+export const PUBLIC_BETA_ALL_SPEEDS=false;
 export function normalizeBetaStartingGold(value){
   const n=Number(value);
   return Number.isFinite(n)?Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(n))):0;

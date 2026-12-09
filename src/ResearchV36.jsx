@@ -1,3 +1,4 @@
+import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,followerDrawChance} from './games/star-breaker/core/followerDrawResearch.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {useSwipeTabsV108} from './useSwipeTabsV108.js';
 import useAndroidBack from './useAndroidBack.js';
@@ -21,6 +22,11 @@ import { instantResearchCrystalCost, starCrystalBalance } from './games/star-bre
 import './ResearchV50.css';
 
 const strings = {
+  [FOLLOWER_DRAW_DISCOUNT_TECH]: ['부하 뽑기 할인','Follower draw discount','部下抽選の割引','随从抽取折扣','Descuento de aliados','Remise sur les alliés','Rabatt für Begleiterziehungen','Desconto de seguidores'],
+  [FOLLOWER_DRAW_EXTRA_TECH]: ['부하 추가 뽑기 확률','Bonus follower draw chance','部下の追加抽選確率','额外随从抽取概率','Probabilidad de aliado extra','Chance de tirage d’allié bonus','Chance auf Bonus-Begleiterziehung','Chance de sorteio extra de seguidor'],
+  [SLOT_DRAW_DISCOUNT_TECH]: ['부하 슬롯 뽑기 할인','Follower-slot draw discount','部下スロット抽選の割引','随从槽位抽取折扣','Descuento de ranuras','Remise sur les emplacements','Rabatt für Slotziehungen','Desconto de espaços'],
+  [SLOT_DRAW_EXTRA_TECH]: ['부하 슬롯 추가 뽑기 확률','Bonus follower-slot draw chance','部下スロットの追加抽選確率','额外随从槽位抽取概率','Probabilidad de ranura extra','Chance d’emplacement bonus','Chance auf Bonus-Slotziehung','Chance de sorteio extra de espaço'],
+  categoryFollowers: ['부하','Followers','部下','随从','Aliados','Alliés','Begleiter','Seguidores'],
   categorySkills: skillCopyV88.categorySkills,
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
   baseStatNote: ['장비·부하 효과를 제외한 전투 시작 수치입니다.','Starting battle stats without gear or followers.','装備・部下の効果を除いた戦闘開始時の数値です。','显示不含装备和随从效果的战斗初始数值。','Estadísticas iniciales en combate, sin equipo ni seguidores.','Statistiques au début du combat sans équipement ni alliés.','Kampfstartwerte ohne Ausrüstung und Begleiter.','Atributos iniciais em combate, sem equipamento nem seguidores.'],
@@ -68,7 +74,7 @@ const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
   outerIntercept: ['가장 바깥쪽 부하 영역 밖에 있는 적에게 적중하면 피해가 증가합니다.','Basic shots deal more damage when they hit enemies outside the outermost follower area.','一番外側の部下エリアより外にいる敵に通常弾が当たると、ダメージが増加します。','基础弹命中最外层随从区域之外的敌人时，伤害提高。','Los disparos básicos infligen más daño a los enemigos fuera de la zona de seguidores más externa.','Les tirs de base infligent plus de dégâts aux ennemis hors de la zone d’alliés la plus éloignée.','Basisschüsse verursachen mehr Schaden an Gegnern außerhalb des äußersten Begleiterbereichs.','Tiros básicos causam mais dano a inimigos fora da área de seguidores mais externa.']
 };
-const categories = ['categoryCombat','categoryGear','categorySkills','categoryOperations'];
+const categories = ['categoryCombat','categoryGear','categorySkills','categoryFollowers','categoryOperations'];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
 export const researchTechName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
@@ -106,6 +112,10 @@ function effectLabel(campaign, tech, level, locale) {
     if(id==='shockwave')return number(values.distance/CRAFT_BASE_DIAMETER)+(locale==='ko'?' × 기체 지름':' × craft diameter');
     if(id==='gravity')return secondsLabel(values.duration,locale);
     return number(values.projectiles)+(locale==='ko'?'발':'');
+  }
+  if (DRAW_RESEARCH_TECHS.includes(tech.id)) {
+    const percent=(followerDrawChance(level)*100).toLocaleString(locale,{maximumFractionDigits:1});
+    return [FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(tech.id)?'−'+percent+'%':percent+'%';
   }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);
@@ -239,7 +249,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
-  const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
+  const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
   const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
   const isSkills=treeId==='skills';
   const pointX=(i,total)=>total===1?180:i===0?90:270;
@@ -351,6 +361,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             commit(value=>setBattleSkillEquipped(value,skill.id,!skillEquipped));
           }}>{skillEquipped?(ko?'장착 해제':'Unequip'):!skillAvailable?(ko?'해금 필요':'Locked'):!canEquip?(ko?'3개 장착 중':'Slots full'):(ko?'장착':'Equip')}</button>
         </div>}
+        {[FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(entry.id)&&<p>{ko?(entry.id===SLOT_DRAW_DISCOUNT_TECH?'부하 슬롯':'부하')+' 뽑기 비용이 레벨당 0.5% 줄어듭니다. 최종 소모량은 정수로 올림합니다.':'Draw costs in this category drop by 0.5% per level. The final cost is rounded up.'}</p>}
+        {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>

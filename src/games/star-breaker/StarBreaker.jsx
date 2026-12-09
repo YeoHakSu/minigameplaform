@@ -1,3 +1,4 @@
+import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
 import {BattleEntranceV118,BattleOutcomeArtV118,SHUTTER_OPEN_MS,SHUTTER_END_MS} from './BattleTransitionV118.jsx';
 import {finalThreatWarning} from './core/finalThreatV90.js';
 import SkillPanelV88 from './SkillPanelV88.jsx';
@@ -7,6 +8,7 @@ import {nativeAndroidApp, watchAppBackground} from '../../androidLifecycle.js';
 import './BattleHudV72.css';
 import './BattleCompactV89.css';
 import './BattleHudV100.css';
+import './BattleVoyageV121.css';
 import UpgradeOrderV62,{useUpgradeOrder,useUpgradeSettings} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference,readBossPriorityPreference,writeBossPriorityPreference} from './core/bossAutoPreferenceV67.js';
 import {upgradePlanDecision} from './core/upgradeOrderV61.js';
@@ -18,7 +20,7 @@ import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
 import {STAGE_COUNT} from './core/campaignV30.js';
-import {chapterStageLabel} from './core/stagePickerV78.js';
+import {chapterStageLabel,chapterPageForStage} from './core/stagePickerV78.js';
 import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
 import Achievements from './Achievements.jsx';
@@ -42,12 +44,12 @@ const GAME_CONFIG = {
   height: 1440,
 };
 
-const upgradeBreakdown=(item,locale,compact=false)=>{
+const upgradeBreakdown=(item,locale)=>{
   const battle=item.battleLevel??item.level,research=item.researchLevel??0;
-  if(compact)return locale==='ko'?`(${battle}+연구${research})`:`(${battle}+R${research})`;
   return locale==='ko'?`(전투 ${battle} + 연구소 ${research})`:`(Battle ${battle} + Research ${research})`;
 };
 const SHORT_UPGRADE_NAMES={damage:'기본 공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'체력',regen:'체력회복',goldRate:'골드생산'};
+const COMPACT_UPGRADE_NAMES_KO={damage:'공격',attackSpeed:'공속',critDamage:'치명 피해',crit:'치명 확률',maxHp:'체력',regen:'회복',goldRate:'골드 생산'};
 function UpgradeGlyph({id}){const shapes={damage:<path d="M19 3 16 12 8 20 4 16 12 8 19 3ZM4 11l9 9M3 21l4-4"/>,attackSpeed:<path d="m14 2-9 12h7l-2 8 9-12h-7z"/>,critDamage:<path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/>,crit:<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></>,piercing:<path d="m3 5 18 7-18 7 4-7z"/>,maxHp:<path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/>,goldRate:<><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></>,regen:<><path d="M12 21 3.5 12.5C-2 6 6 1 12 7c6-6 14-1 8.5 5.5Z"/><path d="M12 9v7m-3.5-3.5h7"/></>};return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[id]||shapes.damage}</svg>;}
 const QUICK_BOSS_GUIDE = '두 번째 보스에 도전할 차례입니다. 남은 시간을 건너뛰고 바로 도전하려면 ‘즉시 소환’ 버튼을 눌러 보세요.';
 const AUTO_BOSS_GUIDE = '잘하셨습니다! 두 번째 보스를 소환했습니다. 이번에는 ‘보스 자동소환’입니다. 상단에서 켜 두면 보스 처치 후 다음 일반 보스를 자동 소환합니다. 자동소환이 켜져 있으면 첫 보스부터 즉시 소환하며, 꺼져 있을 때 직접 소환 후 30초 대기합니다. 같은 버튼을 눌러 끌 수 있습니다.';
@@ -650,7 +652,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const capLabel=translate('강화 상한 Lv.{0}',locale).replace(/\s*[^\s]+\s*\{0\}.*$/,'').trim()||'MAX';
   const upgradeControlsUnavailable=!started||gameOver||guideReading.current||!!(manualPause||fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen);
   return localizeTree(
-    <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle ${started ? "tower-active" : ""}`}>
+    <main data-voyage-zone={Math.min(4,Math.floor(chapterPageForStage(stageNumber)/10))} data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       <div className="tower-shell" inert={entrance?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined}>
@@ -665,7 +667,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   <button type="button" className="sr72-auto-upgrade-toggle" aria-label={upgradeCopy.modeLabel+' · '+upgradeCopy.status} aria-pressed={autoUpgradeOn} disabled={upgradeControlsUnavailable}
     onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{upgradeCopy.modeLabel}</span><b>{upgradeCopy.status}</b></button>
   {autoUpgradeOn&&<button type="button" className="sr72-auto-upgrade-settings" aria-label={aiMode?upgradeCopy.styles:(locale==='ko'?'순서 설정':upgradeCopy.order)} disabled={upgradeControlsUnavailable} onClick={openBattleUpgradeOrder}><span aria-hidden="true">⚙</span><small>{aiMode?upgradeCopy.styles:(locale==='ko'?'순서 설정':upgradeCopy.order)}</small></button>}
-</div><button type="button" className="sr100-speed-cycle" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined} aria-label={translate('게임 배속',locale)+' ×'+speed} disabled={!started||gameOver||manualPause||fleetGuide||menuOpen||life.speeds.length<2||Boolean(rewardOptions||exitOpen||detailOpen)} onClick={changeSpeed}><span>×{speed.toLocaleString(locale)}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6a4.7 4.7 0 0 1 8.2-1L13 6.5m0 0V3m0 3.5H9.5M12.5 10a4.7 4.7 0 0 1-8.2 1L3 9.5m0 0V13m0-3.5h3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.2"/></svg></button></div>}
+</div><div className="sr121-speed-block"><button type="button" className="sr100-speed-cycle" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined} aria-label={translate('게임 배속',locale)+' ×'+speed} disabled={!started||gameOver||manualPause||fleetGuide||menuOpen||life.speeds.length<2||Boolean(rewardOptions||exitOpen||detailOpen)} onClick={changeSpeed}><span>×{speed.toLocaleString(locale)}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6a4.7 4.7 0 0 1 8.2-1L13 6.5m0 0V3m0 3.5H9.5M12.5 10a4.7 4.7 0 0 1-8.2 1L3 9.5m0 0V13m0-3.5h3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.2"/></svg></button><div className="sr121-speed-track" aria-hidden="true">{[.5,1,2,3,4,5].map(value=><span key={value} data-speed-step={value} data-unlocked={life.speeds.includes(value)} data-speed-current={value===speed||undefined}>{value.toLocaleString(locale)}</span>)}</div></div></div>}
 
         </header>
         <div ref={arenaRef} className="tower-arena">
@@ -718,22 +720,22 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             </div>
           )}
         </div>
-        {!(gameOver&&trialId)&&<div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
+        {!gameOver&&<div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
 
           <div className="sr89-battle-dock" data-skills={started&&!trialId&&!gameOver||undefined}>
             <div className="sr89-cap" aria-label={translate('강화 상한 Lv.{0}',locale).replace('{0}',upgradeCap)}>
               <span>{capLabel}</span><strong>Lv.{upgradeCap}</strong>
             </div>
-            <div className="sr89-gold"><span>◆ GOLD</span><strong>{goldParts.map(({type,value},index)=>
+            <div className="sr89-gold"><span><CurrencyIcon kind="gold"/> GOLD</span><strong>{goldParts.map(({type,value},index)=>
               hideGoldFraction&&(type==='decimal'||type==='fraction')?null:<span key={index}>{value}</span>
             )}</strong><small>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:1})}/s</small></div>
           {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
-          {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label="빠른 강화"><style>{`
+          {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label="빠른 강화"><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}
 .v48-compact-orb[data-guide=true]::after{content:'';position:absolute;inset:-4px;border:2px solid #ffdf82;border-right-color:transparent;border-bottom-color:#ffbd5260;border-radius:50%;box-shadow:0 0 7px #ffce65a0;pointer-events:none;animation:upgrade-guide-orbit 1.1s linear infinite;z-index:2}
 @media(prefers-reduced-motion:reduce){.v48-compact-orb[data-guide=true]::after{animation:none;border-color:#ffdf82}}
-`}</style>{manualShop.map(item=><button type="button" key={item.id} className="v48-compact-button" aria-label={item.name+' Lv.'+item.level+' '+upgradeBreakdown(item,locale)+' · '+item.level+'/'+item.max+' · 터치 강화'+(aiMode&&aiTarget===item.id?(locale==='ko'?' · 자동 강화 목표':' · AI upgrade target'):'')} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onPointerDown={event=>holdUpgrade(event,item.id)} onPointerUp={releaseUpgrade} onPointerCancel={releaseUpgrade} onPointerLeave={releaseUpgrade} onClick={event=>pressUpgrade(event,item.id)}><span className="v48-compact-orb" data-auto={aiMode&&aiTarget===item.id&&!item.capped&&!item.locked&&!gameOver||undefined} data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span>{item.locked&&<span className="v48-lock">🔒</span>}</span><span className="v48-compact-name">{SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small><small className="sr114-upgrade-total">Lv.{item.level}{item.capped?' MAX':''}</small><small className="sr114-upgrade-source" title={upgradeBreakdown(item,locale)}>{upgradeBreakdown(item,locale,true)}</small>{controlMode===1&&!item.capped&&<small><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></small>}</button>)}</div>}
+`}</style>{manualShop.map(item=><button type="button" key={item.id} className="v48-compact-button" aria-label={item.name+' Lv.'+item.level+' '+upgradeBreakdown(item,locale)+' · '+item.level+'/'+item.max+' · 터치 강화'+(aiMode&&aiTarget===item.id?(locale==='ko'?' · 자동 강화 목표':' · AI upgrade target'):'')} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onPointerDown={event=>holdUpgrade(event,item.id)} onPointerUp={releaseUpgrade} onPointerCancel={releaseUpgrade} onPointerLeave={releaseUpgrade} onClick={event=>pressUpgrade(event,item.id)}><span className="v48-compact-orb" data-auto={aiMode&&aiTarget===item.id&&!item.capped&&!item.locked&&!gameOver||undefined} data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><span className="v43-orb-icon"><UpgradeGlyph id={item.id}/></span>{item.locked&&<span className="v48-lock">🔒</span>}<span className="sr114-upgrade-badge" aria-hidden="true" title={upgradeBreakdown(item,locale)}>{item.capped?'MAX':'L'+item.level.toLocaleString(locale)}</span></span><span className="v48-compact-name">{locale==='ko'?COMPACT_UPGRADE_NAMES_KO[item.id]:SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small>{controlMode===1&&!item.capped&&<small><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></small>}</button>)}</div>}
           <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
         <section data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} className={`command-dock ${recruitUnlocked?"":"early-upgrades"}`} aria-label="실시간 강화">
           <div className="command-caption"><strong>강화</strong></div>
@@ -773,9 +775,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       {fleetGuide&&fleetGuide!=='buffs'&&fleetGuide!=='stats'&&fleetGuide!=='trialHelp'&&started&&<GameGuide onClose={toggleGuide} growth={guideGrowth??profile.campaign?.growth} initialTab={fleetGuide==="collection"?"collection":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} locale={locale}/>}
 
       {!exitOpen&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay" {...backdropDismiss(closeUnitDetails)}><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name}</h2><p>{fleet[selectedSlot].details}</p><p>같은 능력의 부하를 모아 최대 2단계까지 승급할 수 있습니다.</p><button onClick={closeUnitDetails}>닫기</button></div></div>}
-      {started&&!gameOver&&guideReading.current&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
+      {started&&!gameOver&&guideReading.current&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
       {gameOver&&result&&<div className="sr118-result-fade" aria-hidden="true"/>}
-      {entrance&&<BattleEntranceV118 trial={trialInfo} stage={stageNumber} open={entrance==='open'}/>}
+      {entrance&&<BattleEntranceV118 trial={trialInfo} open={entrance==='open'}/>}
     </main>,locale
   );
 }

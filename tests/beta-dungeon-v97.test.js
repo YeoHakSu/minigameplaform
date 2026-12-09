@@ -21,9 +21,9 @@ test('test seed is exactly 1,000,000 for three draw resources once per session a
  assert.equal(changed.growth.followerEggShards,0);
  assert.equal(changed.growth.relicTickets,50);
 });
-test('beta can challenge all 100 tiers at every dungeon, but cannot sweep one it has not cleared',()=>{
+test('beta can challenge all 100 tiers at every active dungeon, but cannot sweep one it has not cleared',()=>{
  const clean=normalizeCampaign({}), practice=createBetaCampaign(clean);
- for(let index=0;index<5;index++){
+ for(let index=0;index<4;index++){
   const id=dungeonId(100,index);
   assert.equal(dungeonPickerV97(clean,index,now).max,100);
   assert.equal(dungeonPickerV97(clean,index,now).highest,1);
@@ -34,14 +34,14 @@ test('beta can challenge all 100 tiers at every dungeon, but cannot sweep one it
  }
 });
 test('sandbox real clear records only exact tier; one clear plus one sweep exhausts that dungeon',()=>{
- const initial=createBetaCampaign(normalizeCampaign({})), id=dungeonId(100,4);
+ const initial=createBetaCampaign(normalizeCampaign({})), id=dungeonId(100,1);
  const next=finishCampaign(initial,{id:'trial100',stage:1,trialId:id,won:true},now);
  const kind=dungeonInfo(id).kind;
  assert.equal(dungeonClearRecorded(next,id,now),true);
- assert.equal(dungeonClearRecorded(next,dungeonId(99,4),now),false);
+ assert.equal(dungeonClearRecorded(next,dungeonId(99,1),now),false);
  assert.equal(next.growth.clears[kind],0);
  assert.equal(next.growth.used[kind],1);
- assert.equal(next.lastDungeonReward.amount,525);
+ assert.equal(next.lastDungeonReward.amount,2000);
  assert.equal(canChallengeDungeon(next,id,now,true),true);
  assert.equal(rewardCampaignDungeon(next,id,'trial100',now,true).awarded,false);
  const result=rewardCampaignDungeon(next,id,'sweep100',now,true);
@@ -51,9 +51,10 @@ test('sandbox real clear records only exact tier; one clear plus one sweep exhau
  assert.equal(canChallengeDungeon(after,id,now),false);
  assert.equal(canChallengeDungeon(after,dungeonId(100,0),now),true);
  const first=takeBattleSupplies(after,now), second=takeBattleSupplies(first.campaign,now), third=takeBattleSupplies(second.campaign,now);
- assert.equal(first.boost.gold,525);
- assert.equal(second.boost.gold,525);
+ assert.equal(first.boost.gold,0);
+ assert.equal(second.boost.gold,0);
  assert.equal(third.boost.gold,0);
+ assert.equal(canChallengeDungeon(after,dungeonId(100,4),now),false);
 });
 
 test('daily dungeon arrows wrap at both ends without changing cleared status',()=>{

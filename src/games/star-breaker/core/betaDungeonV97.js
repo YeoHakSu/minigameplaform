@@ -19,7 +19,7 @@ export function dungeonClearRecorded(campaign,id,now=Date.now()){
 }
 export function canChallengeDungeon(campaign,id,now=Date.now(),sweep=false){
  const d=dungeonInfo(id);
- if(!d)return false;
+ if(!d||d.retired)return false;
  if(!betaDungeonsOpen(campaign))return dungeonAllowed(campaign?.growth,id,now,sweep);
  const p=normalizeGrowth(campaign?.growth,now);
  return p.used[d.kind]<DUNGEON_DAILY_LIMIT&&(!sweep||dungeonClearRecorded(campaign,id,now));

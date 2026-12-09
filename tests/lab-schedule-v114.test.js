@@ -5,8 +5,8 @@ import { getLabTech, LAB_TECHS, labDuration, labBattleStartingLevels, labPreview
 import { instantResearchCrystalCost } from '../src/games/star-breaker/core/premiumV76.js';
 
 const minute=60_000, day=1440*minute;
-test('28 tracks have the advertised complete V116 base time and instant crystal ceiling',()=>{
- const counts={3:1,10:2,15:1,20:1,30:12,50:11};
+test('32 tracks use the advertised base time and instant crystal ceiling',()=>{
+ const counts={3:1,10:2,15:1,20:1,30:16,50:11};
  const first={3:2*day,10:432*minute,15:240*minute,20:360*minute,30:minute,50:minute};
  const final={3:5*day,10:3*day,15:2.5*day,20:5*day,30:2*day,50:4*day};
  const lvMinutes=[1,3,5,10,15,20,28,37,48,60,75,95,120,150,180,220,270,330,400,480,600,780,990,1230,1500,1800,2100,2400,2670,2880];
@@ -26,9 +26,9 @@ test('28 tracks have the advertised complete V116 base time and instant crystal 
    }
  }
  assert.deepEqual(seen,counts);
- assert.equal(gross/minute,1_581_711);
- assert.equal(Math.ceil(gross/(10*minute)),158_172);
- assert.equal(crystal,158_366);
+ assert.equal(gross/minute,1_659_699);
+ assert.equal(Math.ceil(gross/(10*minute)),165_970);
+ assert.equal(crystal,166_182);
 });
 
 test('legacy research durations above five days persist; scoped display caps preserve old earned data',()=>{

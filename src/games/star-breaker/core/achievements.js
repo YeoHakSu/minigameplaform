@@ -61,10 +61,10 @@ const account=[
   ['labCapacity','수장고','장비 보관 용량 연구 완료','relic:capacity'],
   ['labSale','경제 전문가','장비 판매 보상 연구 완료','relic:sale']
  ].map(args=>labMilestone(...args)),
- ...DUNGEONS.map((d,i)=>[
+ ...DUNGEONS.flatMap((d,i)=>d.retired?[]:[[
    ['dungeonBoss','dungeonResearch','dungeonGold','dungeonTraining','chips'][i],
    d.name+' 정복',d.name+' 10단계 클리어',10,p=>num(g(p).clears?.[d.legacyKind])
- ]),
+ ]]),
  ...PART_OPTIONS.map(([key,name])=>['gearOption:'+key,name+' 발견',name+' 능력이 있는 장비 뽑기',1,p=>+arr(g(p).partDiscoveries).includes(key)])
 ].map(v=>milestone(...v));
 
@@ -80,6 +80,7 @@ make('first:upgrade','성장의 시작','전투 중 합계 강화 Lv.50 달성',
 
 const retired=(id,name,stat,amount)=>({...make(id,name,'이전 버전에서 달성한 업적',stat,amount,()=>false),retired:true});
 const LEGACY_ACHIEVEMENTS=[
+ {...retired('account:chips','기체 부품 정비소 정복','damage',0),reward:20},
 ...RELICS.map((r,i)=>retired('relic:'+r.id,r.name+'의 주인',stats[i%stats.length],i===6?.03:.01)),
 ...SET_COLORS.map((color,i)=>retired('hex:'+color,colors[i]+' 정예','fleet',.01)),
 ...SET_COLORS.map((color,i)=>retired('max:'+color,colors[i]+' 마스터',stats[i],.02)),

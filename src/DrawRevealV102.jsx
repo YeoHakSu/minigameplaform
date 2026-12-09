@@ -9,7 +9,9 @@ export default function DrawRevealV102({title,items,close,locale='ko'}){
  const finished=visible>=total;
  useEffect(()=>{
   if(finished)return;
-  const ticker=setInterval(()=>setVisible(n=>Math.min(total,n+1)), Math.max(42,Math.min(135,2400/total)));
+  // Large draws reveal in waves so the full batch still takes only a few seconds.
+  const perTick=Math.max(1,Math.ceil(total/58));
+  const ticker=setInterval(()=>setVisible(n=>Math.min(total,n+perTick)), Math.max(42,Math.min(135,2400/total)));
   return ()=>clearInterval(ticker);
  },[finished,total]);
  useEffect(()=>{

@@ -1,3 +1,4 @@
+import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, localized } from '../../i18n.jsx';
@@ -6,7 +7,7 @@ import './AchievementsV51.css';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
-const Crystal = () => <svg className="v64-ach-crystal" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="m10 1.8 7 5.2-2.5 7.6-4.5 3.7-4.5-3.7L3 7l7-5.2Z" stroke="currentColor" strokeWidth="1.6"/><path d="m10 5 3.6 4.6L10 15l-3.6-5.4L10 5Z" fill="currentColor"/></svg>;
+const Crystal = () => <CurrencyIcon className="v64-ach-crystal" kind="crystal"/>;
 const crystalLabels=['크리스탈','Crystals','クリスタル','水晶','Cristales','Cristaux','Kristalle','Cristais'];
 
 function achievementCategory(id) {

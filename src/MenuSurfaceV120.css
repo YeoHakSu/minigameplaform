@@ -1,0 +1,88 @@
+/* Settings-style bevel on existing UI surfaces. Inset light/shade follow the
+   existing radius and keep the original surface colors, art and geometry. */
+#root :is(
+  /* Lobby, stage selection, missions, achievements, guide */
+  .sr33-header-actions > button,
+  .sr61-home-mission, .sr63-production-claim, .sr47-stage-info, .sr50-achievements-button,
+  .sr32-stage-select > button, .sr36-stage-grid > button, .sr36-stage-jump > button,
+  .sr32-subtabs > button, .sr48-box > button, .sr48-mission-row button,
+  .v74-ach-tabs button, .v54-ach-close, .v51-ach-bulk, .v51-ach-claim,
+  .sr60-guide-actions > button, .sr60-guide-tabs > button, .sr86-guide-jumps > button,
+  .sr86-guide-codex-link, .sr106-lobby-return,
+  /* Hangar: equipment, followers, slots and codex */
+  .sr110-inventory-entry, .sr50-equipment-details, .sr72-gear-sort,
+  .sr50-draw-control:not(.is-running), .sr78-draw-promote, .sr78-gear-summary-toggle,
+  .sr55-gear-controls button, .sr78-gear-actions button, .sr86-gear-comparison button,
+  .sr51-gear-pager button, .sr72-pager button, .sr51-equipment-dialog button,
+  .sr66-gear-results button, .sr66-slot-link, .sr57-ring-options > button,
+  .sr94-hangar-dock > button, .sr93-follower-option, .sr94-slot-equipped > button,
+  .sr94-shared-materials > button, .sr101-hangar-draw button,
+  .sr101-slot-progress button, .sr97-slot-filter button, .sr101-slot-batch,
+  .sr99-slot-catalog > button, .sr111-codex-tabs > button,
+  /* Research, store, dungeons, fleet, arena and ranking */
+  .sr100-lab-tabs > button, .sr100-lab-small, .sr100-lab-primary,
+  .sr100-lab-sheet-actions > button,
+  .sr84-preview-nav > button, .sr84-paid-preview button,
+  .sr66-dungeon-detail button, .sr66-dungeon-list button, .sr66-dungeon-tier-picker button,
+  .sr50-dungeon-card, .sr76-dungeon-reset, .sr77-dungeon-start, .sr85-dungeon-sweep,
+  .fleet115-tabs > button, .fleet115-actions > button, .fleet115-card button,
+  .sr72-arena-tabs button, .sr72-arena-actions button:not(.sr72-arena-play),
+  .sr72-quick-dialog button, .sr72-quick-pane button,
+  /* Battle UI and enhancement settings (not the battle result or scene) */
+  .sr89-top-button, .sr32-pause-compact, .sr93-vitals button, .sr93-battle-menu button,
+  .sr72-battle-controls > button, .sr72-auto-upgrade, .v48-compact-button,
+  .sr72-order button, .sr100-speed-cycle, .sr88-skills > button, .ability-hud-toggle,
+  .sr32-boss-ring, .sr72-auto-upgrade-toggle, .tower-pause-button, .v51-buff-toggle,
+  .sr86-stat-return, .sr77-main-menu-return, .sr93-battle-menu-slot
+):not(.sr93-settings-shell *, .sr61-launch-inner .sr70-battle-launch *, .sr72-stage-result *, .sr118-iris-result *, .sr118-entrance *) {
+  box-shadow: inset 0 1px 0 var(--sr120-edge, #ffffff35),
+    inset 0 10px 17px -10px var(--sr120-sheen, #ffffff18),
+    inset 0 -2px 0 var(--sr120-foot, #020510b3),
+    inset 0 -10px 16px -10px #0008,
+    0 2px 4px var(--sr120-halo, #0006) !important;
+}
+
+/* Panels use a softer edge. Keep research nodes, item art and animation
+   layers as authored; only their enclosing UI surfaces get a bevel. */
+#root :is(
+  .sr69-wallet-token, .sr83-stage-chapter, .sr48-mission-row, .v47-ach-row,
+  .sr86-guide-topic, .sr112-overview-section, .sr51-gear-slot, .sr51-gear-item,
+  .sr66-gear-result, .sr100-gear-compare-item, .sr86-gear-comparison,
+  .sr51-gear-bottom, .sr66-gear-results, .sr51-equipment-dialog, .sr51-gear-disclosure,
+  .sr50-follower-row, .sr93-follower-card, .sr97-slot-odds-list > li,
+  .sr100-lab-status, .sr109-lab-status-card, .sr100-lab-sheet,
+  .sr66-dungeon-detail, .sr66-dungeon-choice, .sr76-crystal-packs > li,
+  .fleet115-card, .sr72-arena-ladder > li, .sr113-arena-ladder > li,
+  .sr72-arena-panel, .v52-stat-row
+):not(.sr93-settings-shell *, .sr72-stage-result *) {
+  box-shadow: inset 0 1px 0 #ffffff26,
+    inset 0 12px 20px -13px #ffffff13,
+    inset 0 -2px 0 #020510ad,
+    inset 0 -14px 22px -15px #000a,
+    0 2px 4px #0005;
+}
+
+#root :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [data-current="true"]) {
+  --sr120-edge: #ffffff68;
+  --sr120-sheen: #ffffff28;
+  --sr120-halo: color-mix(in srgb, currentColor 20%, transparent);
+}
+#root button:disabled {
+  --sr120-edge: #ffffff1c;
+  --sr120-sheen: #ffffff0e;
+  --sr120-foot: #02051088;
+  --sr120-halo: transparent;
+}
+/* Existing animation/gesture handling is unchanged. Briefly sink the upper
+   lip on actual presses, independently from persistent selected color. */
+#root button:active:not(:disabled):not(.sr93-settings-shell *, .sr61-launch-inner .sr70-battle-launch *) {
+  --sr120-edge: #0008;
+  --sr120-sheen: #0003;
+  --sr120-foot: #ffffff24;
+  --sr120-halo: transparent;
+}
+
+/* The existing ship stats open over the lobby, not in a facility page. */
+.sr72-quick-dialog:has(.sr120-lobby-core-info) {width:min(calc(100vw - 28px),350px)}
+.sr120-lobby-core-info {display:grid;gap:7px;padding:7px 3px;color:#dce9fa}
+.sr120-lobby-core-info>small {font-size:12px;line-height:1.4}

@@ -16,6 +16,10 @@ const icons={
  startGold:'M5 20h14M5 17h7V9H5v8Zm4-11V3m-1 1 1-1 1 1m6 3 4 4-4 4m0-8v8',
  battleSpeed:'m4 6 7 6-7 6V6Zm10 0 7 6-7 6V6Z',
  upgradeCap:'M4 21h16M6 18v-4h3v4m2 0v-7h3v7m2 0V7h3v11m-7-13 4-3 4 3',
+ followerDrawDiscount:'M3 5h7l11 11-5 5L4 9 3 5Zm4 2h.01m7 6h5',
+ followerDrawExtra:'M4 8h13v12H4V8Zm3-4h11l3 3v10m-10-6v6m-3-3h6',
+ slotDrawDiscount:'M3 4h7v7H3V4Zm9 0h7v7h-7V4ZM3 13h7v7H3v-7Zm10 3h8',
+ slotDrawExtra:'M3 4h7v7H3V4Zm9 0h7v7h-7V4ZM3 13h7v7H3v-7Zm10 3h8m-4-4v8',
  storage:'M3 6h18v4H3V6Zm2 4v10h14V10m-10 4h6m-3 0v3',
  time:'M8 2h8M12 2v3m5 1 2-2m0 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-7-4v4l3 2',
  'relic:batch':'M4 5h10v6H4V5Zm0 9h10v6H4v-6Zm14-5v6m-3-3h6',
@@ -36,7 +40,7 @@ const combatColor={
  'stat:damage':'#81eaff','stat:attackSpeed':'#81eaff','stat:critDamage':'#e1abff','stat:crit':'#d4aaff',
  pierceChance:'#edaeff',outerIntercept:'#9ee5ff','stat:maxHp':'#79f0ae','stat:regen':'#8aefc1',
  upgradeCap:'#8eeafd','stat:goldRate':'#ffe17a','stat:goldGain':'#f8d999',startGold:'#ffd787',
- battleSpeed:'#95caff',storage:'#8aefda',time:'#aacdff',
+ battleSpeed:'#95caff',storage:'#8aefda',time:'#aacdff',followerDrawDiscount:'#eacd81',followerDrawExtra:'#baadff',slotDrawDiscount:'#78e3db',slotDrawExtra:'#e4a9ff',
 };
 const equipmentColor={
  'relic:batch':'#97c8ff','relic:drawCooldown':'#83e1ff','relic:capacity':'#92dfeb','relic:sale':'#ffcf82',

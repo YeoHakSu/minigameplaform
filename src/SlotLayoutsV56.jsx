@@ -1,4 +1,4 @@
-import SlotGradeRimV116 from './SlotGradeRimV116.jsx';
+import {followerDrawCost} from './games/star-breaker/core/followerDrawResearch.js';
 import {DrawTicketAmount,ticketName} from './DrawTicketV115.jsx';
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
@@ -39,9 +39,8 @@ export function SlotLayoutMap({ids,layer=null,selected=null,numbered=false,faceO
 }
 export function SlotDiscArt({item,layer=0,muted=false}) {
  const grade=slotCoverage(item);
- return <span className="sr116-slot-disc-art sr116-rim-host" data-slot-disc-grade={grade} data-muted={muted||undefined}>
+ return <span className="sr116-slot-disc-art" data-slot-disc-grade={grade} data-muted={muted||undefined}>
   <SlotLayoutMap ids={[item.id,item.id]} layer={layer} faceOnly collectionTint={!muted}/>
-  <SlotGradeRimV116 grade={grade}/>
  </span>;
 }
 const areaNames={
@@ -80,20 +79,20 @@ const oddsCopy={
  pt:['Ver probabilidades','Probabilidades por grau','Requisito','Próximo desbloqueio','Próxima promoção','Nível máximo'],
 };
 function LockGlyph({unlocked=false}){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d={unlocked?"M5 7V5a3 3 0 0 1 6 0":"M5 7V5a3 3 0 0 1 6 0v2"} stroke="currentColor" strokeWidth="1.6"/></svg>;}
-export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,onDraw,follower=false,payable=batch}){
- const t=key=>translate(key,locale),total=batch*price,kind=follower?'follower':'slot',name=ticketName(kind,locale);
+export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,onDraw,follower=false,payable=batch,discountLevel=0}){
+ const t=key=>translate(key,locale),total=followerDrawCost(payable,price,discountLevel),kind=follower?'follower':'slot',name=ticketName(kind,locale);
  const action=follower?t('부하 뽑기'):t('부하 슬롯 뽑기 · 조각 {count}개').split(' · ')[0];
  const priceLabel=action+' · '+name+' '+total.toLocaleString(locale);
  return <div className="sr101-hangar-draw-controls">
   <span className="sr101-draw-wallet"><DrawTicketAmount kind={kind} locale={locale} amount={balance}/></span>
   <button type="button" className="sr101-hangar-draw-primary" data-slot-draw={!follower||undefined}
-   data-follower-egg-draw={follower||undefined} aria-label={priceLabel} disabled={disabled||balance<payable*price} onClick={()=>onDraw(batch)}>
+   data-follower-egg-draw={follower||undefined} aria-label={priceLabel} disabled={disabled||balance<total} onClick={()=>onDraw(batch)}>
    <span>{action}</span><small><DrawTicketAmount kind={kind} locale={locale} amount={total}/></small>
   </button>
-  <FollowerBulkControls locale={locale} balance={balance} price={price} count={batch} onCount={onCount} disabled={disabled}/>
+  <FollowerBulkControls locale={locale} balance={balance} total={total} count={batch} onCount={onCount} disabled={disabled}/>
  </div>;
 }
-function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST}){
+function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST,discountLevel=0}){
  const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
  const [detailNotice,setDetailNotice]=useState('');
  const [quick,setQuick]=useState(null),[bulkReview,setBulkReview]=useState(null),[bulkStatus,setBulkStatus]=useState(null);
@@ -184,7 +183,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      return <button key={id} type="button" data-slot-group={id} data-slot-tier={tier} style={{'--layout-ink':g.color}}
       aria-label={t(g.name)+' · '+itemText(item)+' · '+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
       onClick={e=>viewDetail(e,item,upgrade?.copy??0)}>
-       <span className="sr99-slot-disc sr102-slot-metal sr116-rimmed-slot" data-metal-tier={tier}><SlotDiscArt item={item}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}{tier>0&&<b className="sr100-slot-tier" aria-label={c.tier(tier)}>{tier===2?'Ⅱ':'Ⅰ'}</b>}</span>
+       <span className="sr99-slot-disc sr102-slot-metal" data-metal-tier={tier}><SlotDiscArt item={item}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}{tier>0&&<b className="sr100-slot-tier" aria-label={c.tier(tier)}>{tier===2?'Ⅱ':'Ⅰ'}</b>}</span>
        <span className="sr99-slot-meta"><span data-slot-collection-level>Lv.{rank}</span><b data-slot-held-needed title={ko?'강화 재료 보유량 / 필요량':'Materials owned / required'}>{count(materials)+'/'+(needed?count(needed):'MAX')}</b>{!!needed&&<progress aria-label={ko?'사용 가능한 강화 재료':'Eligible duplicate materials'} value={Math.min(available,needed)} max={needed}/>}</span>
      </button>;
     })}
@@ -199,14 +198,14 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      <div className="sr101-slot-progress-inner">
       <div className="sr101-slot-progress-text">
        <b data-slot-draw-level>{c.drawLv} Lv.{count(drawStatus.drawLevel)}</b>
-       <span>{c.tier(drawStatus.drawTier)} <i aria-hidden="true">·</i> <b data-slot-draw-count>{drawStatus.drawXpTarget?count(drawStatus.drawXp)+' / '+count(drawStatus.drawXpTarget):maxLevelLabel}</b></span>
+       <span>{drawStatus.drawTier>0&&<>{c.tier(drawStatus.drawTier)} <i aria-hidden="true">·</i> </>}<b data-slot-draw-count>{drawStatus.drawXpTarget?count(drawStatus.drawXp)+' / '+count(drawStatus.drawXpTarget):maxLevelLabel}</b></span>
       </div>
       <progress aria-label={c.drawLv} value={drawStatus.drawXpTarget?drawStatus.drawXp:1} max={drawStatus.drawXpTarget||1}/>
      </div>
      {drawStatus?.canPromote&&<button type="button" data-slot-promote disabled={disabled||!onPromote} onClick={onPromote}>{c.promotion}</button>}
      {drawOdds.length>0&&<button type="button" data-slot-view-odds ref={oddsButton} aria-haspopup="dialog" onClick={()=>setOddsOpen(true)}>{oddsLabel}</button>}
     </div>}
-    <HangarDrawControls locale={locale} balance={shards} price={drawCost} batch={batch} onCount={setBatch} onDraw={attemptDraw} disabled={disabled} payable={overflowRisk?remaining:batch}/>
+    <HangarDrawControls locale={locale} balance={shards} price={drawCost} discountLevel={discountLevel} batch={batch} onCount={setBatch} onDraw={attemptDraw} disabled={disabled} payable={overflowRisk?remaining:batch}/>
    </div>
   </section>
   <FacilityQuickDialog open={open&&oddsOpen} onClose={closeOdds} title={oddsTitle} locale={locale}>
@@ -223,7 +222,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   </FacilityQuickDialog>
   <FacilityQuickDialog open={open&&Boolean(quickItem)} onClose={closeQuick} title={quickItem?itemText(quickItem):c.reinforce} locale={locale} hideHeaderClose>
    {quickItem&&quickQuote&&<div className="sr100-slot-quick" data-slot-quick-reinforce>
-    <div className="sr99-slot-disc sr100-slot-quick-icon sr102-slot-metal sr116-rimmed-slot" data-metal-tier={slotItemTier(quickItem)} style={{'--layout-ink':slotGrade(quickItem).color}}>
+    <div className="sr99-slot-disc sr100-slot-quick-icon sr102-slot-metal" data-metal-tier={slotItemTier(quickItem)} style={{'--layout-ink':slotGrade(quickItem).color}}>
      <SlotDiscArt item={quickItem}/>
     </div>
     <b>Lv.{quickQuote.level}{quickQuote.used>0?' → Lv.'+quickQuote.nextLevel:''}</b>
@@ -252,12 +251,12 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
    <div className="sr94-slot-confirm sr102-slot-overflow">
     <p>{ko?'승급에 필요한 횟수를 초과한 뽑기는 다음 단계에 반영되지 않습니다.':'Draws beyond the promotion requirement do not count toward the next tier.'}</p>
     <button type="button" onClick={()=>setOverflow(false)}>{t('취소')}</button>
-    <button type="button" data-slot-draw-clamped disabled={disabled||remaining<=0||shards<remaining*drawCost} onClick={()=>runDraw(remaining,true)}>{ko?'필요한 만큼만 뽑기':'Draw only what’s needed'}</button>
+    <button type="button" data-slot-draw-clamped disabled={disabled||remaining<=0||shards<followerDrawCost(remaining,drawCost,discountLevel)} onClick={()=>runDraw(remaining,true)}>{ko?'필요한 만큼만 뽑기':'Draw only what’s needed'}</button>
    </div>
   </FacilityQuickDialog>
   {open&&drawResult&&<DrawRevealV102 title={ko?'부하 슬롯 뽑기 결과':'Follower slot results'} locale={locale} close={()=>setDrawResult(null)}
    items={drawResult.map(({id},i)=>{const item=getSlotLayout(id),slotTier=slotItemTier(item),rank=slotGrade(item);return <div key={i} className="sr102-slot-draw-result" data-slot-reveal-id={id}>
-    <span className="sr99-slot-disc sr102-slot-metal sr116-rimmed-slot" data-metal-tier={slotTier} style={{'--layout-ink':rank.color}}>
+    <span className="sr99-slot-disc sr102-slot-metal" data-metal-tier={slotTier} style={{'--layout-ink':rank.color}}>
      <SlotDiscArt item={item}/>
      {slotTier>0&&<b className="sr100-slot-tier" aria-label={c.tier(slotTier)}>{slotTier===2?'Ⅱ':'Ⅰ'}</b>}
     </span>
@@ -266,7 +265,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   <FacilityQuickDialog open={open&&Boolean(detailItem)} onClose={goBack} title={detailItem?itemText(detailItem):t('부하 슬롯')} locale={locale}>
    {detailItem&&<article className="sr96-slot-detail" data-slot-detail={detailKey} data-equipped={equippedArea>=0} data-slot-grade={slotCoverage(detailItem)} style={{'--layout-ink':detailGrade.color}}>
     <button type="button" className="sr96-detail-lock" data-slot-lock aria-pressed={detailLocked} title={detailLocked?c.unlock:c.lock} aria-label={detailLocked?c.unlock:c.lock} disabled={disabled||!onToggleLock} onClick={()=>onToggleLock(detail.id,detail.copy,!detailLocked)}><LockGlyph unlocked={!detailLocked}/></button>
-    <div className="sr96-slot-diagram sr96-slot-frame sr116-rimmed-slot" data-slot-grade={slotCoverage(detailItem)}>
+    <div className="sr96-slot-diagram sr96-slot-frame" data-slot-grade={slotCoverage(detailItem)}>
      <SlotDiscArt item={detailItem} layer={Math.max(0,equippedArea)}/>
     </div>
     <div className="sr96-slot-grade-label"><b>{t(detailGrade.name)}</b>{equippedArea>=0&&<small>{area[equippedArea]} · {t('장착 중')}</small>}</div>

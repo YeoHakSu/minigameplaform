@@ -20,8 +20,8 @@
 .sr89-gold>small{font-size:9px;color:#e5c87b;white-space:nowrap}
 .tower-screen .v48-compact-upgrades{padding-block:1px 2px;align-items:stretch}
 .tower-screen .v48-compact-button .v48-compact-name{
- font-size:clamp(10px,2.8vw,12px);font-weight:750;line-height:1.06;display:grid;place-items:center;
- white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-height:2.12em;height:auto;max-height:none;text-wrap:balance;text-align:center;
+ font-size:clamp(9px,2.7vw,11px);font-weight:750;line-height:1.13;display:grid;place-items:center;
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-height:1.18em;height:auto;max-height:none;text-wrap:balance;text-align:center;
 }
 @media (orientation:landscape) and (max-height:480px){
  .tower-top .sr89-topline{min-height:36px}
@@ -59,6 +59,33 @@
 .sr93-hp-time{display:grid;min-width:0;gap:1px}
 .sr93-hp-time time{margin-inline-start:3px;color:#c1d5ef;font-size:.63rem;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 
-.tower-screen .v48-compact-button .sr114-upgrade-total{font-weight:800;color:#dbedff}
-.tower-screen .v48-compact-button .sr114-upgrade-source{font-size:clamp(7px,2vw,9px);letter-spacing:-.035em;color:#9ce1ff}
+.tower-screen .v48-compact-button .sr114-upgrade-badge{
+ position:absolute;inset-inline-end:-2px;inset-block-end:-2px;z-index:1;pointer-events:none;
+ border:1px solid #527ca3;border-radius:7px;background:#172b4a;color:#d1ebff;
+ font-size:clamp(7px,2.05vw,9px);font-weight:800;line-height:1.1;padding:1px 4px;
+ font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.tower-screen .v48-compact-button[data-capped=true] .sr114-upgrade-badge {border-color:#ad8b50;color:#ffe1a0;background:#3b2f21}
+.tower-screen .v48-compact-button .v54-upgrade-value {font-size:clamp(9px,2.8vw,12px);font-weight:800;line-height:1.1}
 .tower-screen .v39-content .sr114-upgrade-detail-source{font-size:clamp(8px,2vw,11px);color:#9ce1ff}
+
+/* The invisible full-screen tutorial hit target is a div, not a native
+   button. Clear mobile WebView's full-rectangle press paint on that surface. */
+.tower-screen .sr121-tutorial-tap-sheet,
+.tower-screen .sr60-tutorial[role="button"] {
+ -webkit-tap-highlight-color:transparent;
+ -webkit-user-select:none;
+ user-select:none;
+}
+.tower-screen .sr121-tutorial-tap-sheet:focus:not(:focus-visible){outline:none}
+
+/* Tutorial messages can temporarily block input, independent of affordability.
+   Do not re-dim the whole upgrade strip at each guide step. */
+#root .tower-screen .v48-compact-upgrades[data-tutorial-upgrades] > .v48-compact-button {
+ opacity:.68;
+ --sr120-edge:#ffffff35;
+ --sr120-sheen:#ffffff18;
+ --sr120-foot:#020510b3;
+ --sr120-halo:#0006;
+}
+#root .tower-screen .v48-compact-upgrades[data-tutorial-upgrades] > .v48-compact-button:has(.v48-compact-orb[data-affordable="true"]) {opacity:1}

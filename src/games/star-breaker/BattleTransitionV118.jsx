@@ -1,21 +1,20 @@
 import React from 'react';
 import {DungeonEmblem} from '../../DungeonThemeV51.jsx';
 import {localized} from '../../i18n.jsx';
-import {chapterStageLabel} from './core/stagePickerV78.js';
 import './BattleTransitionV118.css';
 
 export const SHUTTER_OPEN_MS = 1180;
 export const SHUTTER_END_MS = 1500;
 
-function BattleEntrance({trial,stage,open}) {
+function BattleEntrance({trial,open}) {
   return <div className="sr118-entrance" data-open={open} data-variant={trial?'dungeon':'stage'}
     style={{'--sr118-open':SHUTTER_OPEN_MS+'ms','--sr118-opening':(SHUTTER_END_MS-SHUTTER_OPEN_MS)+'ms'}}>
     <div aria-hidden="true" className="sr118-shutter sr118-shutter-top"/>
     <div aria-hidden="true" className="sr118-shutter sr118-shutter-bottom"/>
-    <div className="sr118-entry-label" role="status">
-      <span>{trial?trial.name:'스테이지'}</span>
-      {trial?<b>{trial.difficulty}단계</b>:<b>{chapterStageLabel(stage)}</b>}
-    </div>
+    {trial&&<div className="sr118-entry-label" role="status">
+      <span>{trial.name}</span>
+      <b>{trial.difficulty}단계</b>
+    </div>}
   </div>;
 }
 export const BattleEntranceV118=localized(BattleEntrance);

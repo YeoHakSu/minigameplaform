@@ -1,5 +1,5 @@
-import {paintSatinSector} from './slotSurfaceV119.js';
-import {layoutArc,activeLayoutSlots,slotLayoutColor} from './slotLayouts.js';
+import {paintEmptyOrbit,paintSatinSector} from './slotSurfaceV119.js';
+import {layoutArc,layoutArcs,activeLayoutSlots,slotLayoutColor} from './slotLayouts.js';
 import {sectorAngle,sectorBands,sectorSlots} from './combatModules.js';
 import {FOLLOWER_BY_ID} from './growthV31.js';
 import {followerVisualInk} from './followerGlyphs.js';
@@ -28,6 +28,10 @@ export function drawBase(ctx,e){
  const {x,y}=e.player;
  ctx.save();
  const id=e.campaign?.growth?.ringLayouts, slots=id?activeLayoutSlots(id):[0,1,2,3,4,5];
+ if(e.showSectors!==false&&id){
+  for(const [layer,band] of sectorBands(e).entries())
+   paintEmptyOrbit(ctx,x,y,(band.inner+band.outer)/2,layoutArcs(id,layer));
+ }
  if(e.showSectors!==false)for(const i of slots){
   const {a,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null;
   const lo=arc?.lo??a-Math.PI/3,hi=arc?.hi??a+Math.PI/3;

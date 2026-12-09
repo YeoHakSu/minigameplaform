@@ -13,8 +13,8 @@ const localeCopy={
  pt:['Número de sorteios','{n} sorteios','Faltam {n}','{n} obtidos'],
 };
 const label=(locale,index,value)=> (localeCopy[locale]||localeCopy.en)[index].replace('{n}',value?.toLocaleString(locale));
-export function FollowerBulkControls({locale,balance,price,count,onCount,disabled}){
- const total=count*price,next=FOLLOWER_DRAW_COUNTS[(FOLLOWER_DRAW_COUNTS.indexOf(count)+1)%FOLLOWER_DRAW_COUNTS.length];
+export function FollowerBulkControls({locale,balance,total,count,onCount,disabled}){
+ const next=FOLLOWER_DRAW_COUNTS[(FOLLOWER_DRAW_COUNTS.indexOf(count)+1)%FOLLOWER_DRAW_COUNTS.length];
  return <>
   <button className="sr85-cycle-count" type="button" data-draw-count={count}
    aria-label={label(locale,0)+': '+label(locale,1,count)} disabled={disabled}

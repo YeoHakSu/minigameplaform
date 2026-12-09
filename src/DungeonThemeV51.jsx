@@ -1,3 +1,4 @@
+import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
 import React from 'react';
 import FacilityIconV51 from './FacilityIconV51.jsx';
@@ -25,7 +26,7 @@ function RewardList({info,count,actual,className,locale}){
   const parts=dungeonRewardParts(info,count,actual), ticket=ticketKindForDungeon(info?.kind);
   return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
     {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
-      {ticket&&label!=='골드'?<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/>:<><span>{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
+      {ticket&&label!=='골드'?<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/>:<><span>{info.kind===0&&<CurrencyIcon kind="relic"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
     </li>)}
   </ul>;
 }

@@ -1,3 +1,4 @@
+import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,FOLLOWER_GACHA_RESEARCH_CAP,followerDrawResearchLevel} from './followerDrawResearch.js';
 import {coreBaseDamage, coreEvolutionHp} from './balance.js';
 import {totalUpgradeLevel, upgradeCooldown} from './betaConfig.js';
 import {recordLabCompletion} from './labInboxV112.js';
@@ -24,7 +25,7 @@ const defaultResearchSeconds = level => MINUTE*(defaultResearchMinutes[level-1]?
 const attackResearchIds=['pierceChance','outerIntercept'];
 const isAttackResearch = id => attackResearchIds.includes(id);
 const isSkillResearch = id => id.startsWith('skill:');
-const storesLevelInLab = id => id === 'time' || id === 'startGold' || id === 'upgradeCap' || isAttackResearch(id) || isSkillResearch(id);
+const storesLevelInLab = id => id === 'time' || id === 'startGold' || id === 'upgradeCap' || DRAW_RESEARCH_TECHS.includes(id) || isAttackResearch(id) || isSkillResearch(id);
 const maxDurationMs = 10 * 24 * HOUR * SECOND;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 1;
@@ -46,6 +47,10 @@ export const LAB_TECHS = [
   ...BATTLE_SKILLS.map(skill=>({id:skill.tech,name:skill.name,cap:skill.cap,...(skill.id==='repair'?{legacyCap:31}:{})})),
   ...RELIC_LAB.filter(([key]) => key !== 'duration').map(([key, name, legacyCap]) => ({ id: 'relic:' + key, key, name, cap: key==='batch'?EQUIPMENT_BATCH_RESEARCH_MAX:key==='capacity'?EQUIPMENT_CAPACITY_RESEARCH_MAX:key==='quality'?EQUIPMENT_QUALITY_RESEARCH_MAX:key==='sale'?EQUIPMENT_SALE_RESEARCH_MAX:LAB_RESEARCH_MAX_LEVEL, legacyCap })),
   { id: 'relic:drawCooldown', key: 'drawCooldown', name: '장비 뽑기 시간 단축', cap: EQUIPMENT_COOLDOWN_RESEARCH_MAX, legacyCap: 20 },
+  { id: FOLLOWER_DRAW_DISCOUNT_TECH, name: '부하 뽑기 할인', cap: FOLLOWER_GACHA_RESEARCH_CAP },
+  { id: FOLLOWER_DRAW_EXTRA_TECH, name: '부하 추가 뽑기 확률', cap: FOLLOWER_GACHA_RESEARCH_CAP },
+  { id: SLOT_DRAW_DISCOUNT_TECH, name: '부하 슬롯 뽑기 할인', cap: FOLLOWER_GACHA_RESEARCH_CAP },
+  { id: SLOT_DRAW_EXTRA_TECH, name: '부하 슬롯 추가 뽑기 확률', cap: FOLLOWER_GACHA_RESEARCH_CAP },
   { id: 'time', name: '연구 시간 단축', cap: LAB_TIME_MAX_LEVEL }
 ];
 const byId = Object.fromEntries(LAB_TECHS.map(tech => [tech.id, tech]));
@@ -68,6 +73,7 @@ export const LAB_TREE = Object.freeze([
   ]),
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
   linearTree('skills', BATTLE_SKILLS.map(skill=>skill.tech)),
+  linearTree('followers', DRAW_RESEARCH_TECHS),
   linearTree('lab', ['time','upgradeCap','storage'])
 ]);
 const graph = new Map();
@@ -128,6 +134,7 @@ export function readLabSchedule(campaign) {
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     ...normalizeLabAttackResearch(raw),
     ...skillResearchLevels(raw),
+    ...Object.fromEntries(DRAW_RESEARCH_TECHS.map(id=>[id,followerDrawResearchLevel(raw?.[id])])),
     active,
     queued: active && queued && (
       queued.level === (queued.id === active.id

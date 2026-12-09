@@ -60,9 +60,8 @@ test('eggs and keys are independent and cost 50, all three reward curves pay tie
  assert.equal(d.relicTickets,5);assert.equal(d.followerEggShards,6);assert.equal(d.lastPartDraw.count,1);
  for(const id of [1,3,4]){assert.equal(dungeonInfo(id).amount,10);assert.equal(dungeonInfo(id+45).amount,19);}
 });
-test('new starting gold rewards do not stack on a single battle and earned amounts survive reload',()=>{
- let p=rewardDungeon(save({clears:[0,0,0,0,9]}),5,'workshop1',now,true).growth;
- p=rewardDungeon(p,50,'workshop10',now).growth;
+test('previously earned starting gold survives retirement and does not stack on one battle',()=>{
+ const p=rewardDungeon(save({clears:[0,0,0,0,9],dungeonStartGoldQueue:[30,75]}),50,'retired-workshop',now).growth;
  assert.deepEqual(p.dungeonStartGoldQueue,[30,75]);
  let r=takeBattleSupplies({growth:p});assert.equal(r.boost.gold,30);
  r=takeBattleSupplies(r.campaign);assert.equal(r.boost.gold,75);

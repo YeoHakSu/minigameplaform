@@ -38,3 +38,32 @@ export function paintSatinSector(ctx,{x,y,inner,outer,lo,hi,color,occupied,inset
  const r=outer-1,[a,b]=satinArcBounds(r,lo,hi,inset);
  ctx.beginPath();ctx.arc(x,y,r,a,b);ctx.strokeStyle=satinHex(color,.75);ctx.lineWidth=1.5;ctx.stroke();
 }
+
+// Gaps in a layout are decorative only: an empty ring still has a guide,
+// but a painted slot must never have a second dashed line across its face.
+export function emptyOrbitArcs(arcs){
+ const cells=Array(12).fill(false);
+ for(const {start,length} of arcs)
+  for(let i=0;i<length;i++)cells[(start+i)%12]=true;
+ if(!cells.some(Boolean))return [[0,Math.PI*2]];
+ const ranges=[];
+ for(let i=0;i<12;i++)if(!cells[i]&&cells[(i+11)%12]){
+  let length=1;
+  while(!cells[(i+length)%12])length++;
+  const angle=(cell)=>cell*Math.PI/6-Math.PI/2;
+  ranges.push([angle(i)+.022,angle(i+length)-.022]);
+ }
+ return ranges;
+}
+export function paintEmptyOrbit(ctx,x,y,r,arcs){
+ const ranges=emptyOrbitArcs(arcs);
+ if(!ranges.length)return;
+ ctx.save();
+ ctx.strokeStyle='rgba(155,181,214,.43)';
+ ctx.lineWidth=1.25;
+ ctx.setLineDash([4,6]);
+ for(const [lo,hi] of ranges){
+  ctx.beginPath();ctx.arc(x,y,r,lo,hi);ctx.stroke();
+ }
+ ctx.restore();
+}

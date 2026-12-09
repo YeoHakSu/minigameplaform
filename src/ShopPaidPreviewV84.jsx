@@ -1,3 +1,4 @@
+import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
@@ -45,7 +46,7 @@ export default function ShopPaidPreview({locale,p}){
     <strong className="sr109-crystal-balance">{p?.betaV76?t.beta:t.balance} · {number(starCrystalBalance(p))}</strong>
     <ul className="sr76-crystal-packs sr109-crystal-packs">{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals,bonusRate})=><li key={krw}>
      <div className="sr109-crystal-grant">
-      <strong><i aria-hidden="true">◆</i> {number(crystals)} <small>{t.crystals}</small></strong>
+      <strong><CurrencyIcon kind="crystal"/> {number(crystals)} <small>{t.crystals}</small></strong>
       {bonusRate>0&&<span className="sr109-crystal-bonus">{t.bonus(percent.format(bonusRate))}</span>}
      </div>{price(krw)}
     </li>)}</ul>
@@ -53,7 +54,7 @@ export default function ShopPaidPreview({locale,p}){
    </>}
    {category==='pass'&&<>
     <ul className="sr76-crystal-packs"><li>
-     <span>{t.pass} <small>{t.quantity(number(DUNGEON_PASS_PREVIEW.quantity))}</small></span>{price(DUNGEON_PASS_PREVIEW.krw)}
+     <span><CurrencyIcon kind="pass"/> {t.pass} <small>{t.quantity(number(DUNGEON_PASS_PREVIEW.quantity))}</small></span>{price(DUNGEON_PASS_PREVIEW.krw)}
     </li></ul>
     <small>{t.passLimit(number(DUNGEON_PASS_PREVIEW.dailyUsesPerDungeon))}</small>
    </>}

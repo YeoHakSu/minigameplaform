@@ -151,3 +151,17 @@ html[data-native-android] .sr33-home:has(.sr61-launch-footer) .sr32-home-main {
 @media (orientation:landscape) and (max-height:470px) {
  .sr33-home .sr32-hub button[data-facility-tile="shop"]{top:89%!important}
 }
+
+/* Darken the main lobby without replacing its gently twinkling SVG stars
+   or changing the inherited starfield on facility pages. */
+#root .sr33-home:not(:has(.sr36-facility-active)) {
+ --sr96-space:
+  radial-gradient(circle at 17% 16%,#dcefff8c 0 .6px,transparent 1.25px) 0 0/127px 153px,
+  radial-gradient(circle at 74% 62%,#e2edffd0 0 .65px,transparent 1.4px) 0 0/169px 129px,
+  radial-gradient(circle at 84% 19%,#a7c1fa6e 0 .65px,transparent 1.5px) 0 0/191px 174px,
+  radial-gradient(ellipse at 50% 43%,#0c121a 0%,#080a0f 56%,#040509 100%);
+ background:var(--sr96-space);
+}
+#root .sr33-home .sr32-command:not(.sr36-facility-active) {
+ background:radial-gradient(ellipse 66% 36% at 49% 48%,#20384617,transparent 100%);
+}

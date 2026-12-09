@@ -1,3 +1,5 @@
+import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH} from './games/star-breaker/core/followerDrawResearch.js';
+import {labTechLevel} from './games/star-breaker/core/labV50.js';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import LobbyReturnButton from './LobbyReturnButton.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
@@ -94,10 +96,10 @@ function StageRecruitInfo({locale='ko',cleared}){
  };
  return <div style={box}><small>{(messages[locale]??messages.en)[cleared?1:0]}</small></div>;
 }
-function FollowerEggDraw({locale,balance,disabled,onDraw}){
+function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel}){
  const [batch,setBatch]=useState(1);
  return <div className="sr101-hangar-draw" role="group" data-hangar-draw="followers" aria-label={translate('부하 뽑기',locale)}>
-  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
+  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
  </div>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,hangarSection,onHangarSection,disabled=false}){
@@ -191,9 +193,13 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   if(growth.followers.length===current.followers.length-1)state.onChange({...state.value,growth});
  };
  const count=n=>n.toLocaleString(locale);
+ const drawResearch=(campaign,slot=false)=>({
+  discountLevel:labTechLevel(campaign,slot?SLOT_DRAW_DISCOUNT_TECH:FOLLOWER_DRAW_DISCOUNT_TECH),
+  extraLevel:labTechLevel(campaign,slot?SLOT_DRAW_EXTRA_TECH:FOLLOWER_DRAW_EXTRA_TECH),
+ });
  const drawEgg=batch=>{
   const current=latest.current;if(current.disabled||followerResults)return;
-  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now());
+  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now(),drawResearch(current.value));
   if(!result.items.length)return;
   current.onChange({...current.value,growth:result.growth});
   setFollowerResults(result.items);
@@ -273,7 +279,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     {inspected?.area===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} exchange={{pending:pendingExchange,onChoose:startExchange,onConfirm:confirmExchange,onCancel:()=>setPendingExchange(null),renderIcon:type=><FollowerIcon type={type}/>}}/>}
    </section>
    </div>
-   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} disabled={disabled} onDraw={drawEgg}/>
+   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
   items={followerResults.map(({received})=><React.Fragment><FollowerIcon type={received}/><strong>{translate(FOLLOWER_BY_ID[received].name,locale)}</strong></React.Fragment>)}/>}
@@ -290,7 +296,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'강화하기':'Upgrade'}</button>
   </div>}
  </FacilityQuickDialog>
- {hangarView==='slots'&&<SlotLayouts open current={p.ringLayouts} copies={p.ringCopies}
+ {hangarView==='slots'&&<SlotLayouts open discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}
@@ -315,7 +321,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   equipDisplaces={(layer,id,copy)=>equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length}
   disabled={disabled} onDraw={(batch,clamped=false)=>{
    const current=latest.current;if(current.disabled)return [];
-   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),0,{clamped});
+   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),0,{clamped,...drawResearch(current.value,true)});
    if(result.ids.length)current.onChange({...current.value,growth:result.growth});
    return result.outcomes??[];
   }} onPromote={()=>{

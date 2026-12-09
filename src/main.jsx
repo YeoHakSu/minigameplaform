@@ -10,6 +10,7 @@ import "./ActionColorsV77.css";
 import "./NeonV99.css";
 import "./SettingsButtonsV104.css";
 import "./LobbyV105.css";
+import "./MenuSurfaceV120.css";
 
 if (isNativeAndroid) {
   document.documentElement.dataset.nativeAndroid = "";

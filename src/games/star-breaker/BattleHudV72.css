@@ -44,6 +44,13 @@
   box-shadow:inset 0 1px #fff5d7,0 2px #735025;font-size:.94rem;font-weight:900
 }
 .sr72-stage-result[data-outcome=failed] button.sr72-result-primary {background:linear-gradient(#a04d51,#74343d);border-color:#dd8684;color:#fff4ef;box-shadow:inset 0 1px #d47b77,0 2px #49242d}
+/* The clear-screen primary has its own palette and breathing room. */
+.tower-screen .sr72-stage-result[data-outcome=cleared] > .sr42-next-stage {
+  background:linear-gradient(165deg,#464f93 0%,#32386d 43%,#22254e 100%)!important;
+  border-color:#a0acf2!important;
+  box-shadow:inset 0 1px #e0e6ff52,inset 0 -2px #141735,0 2px 4px #080b1866;
+}
+.sr72-stage-result[data-outcome=cleared] > .sr42-next-stage + .sr72-result-alternates {margin-block-start:8px}
 .sr72-result-primary span {margin-inline-start:.25em}
 .sr72-result-alternates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sr72-stage-result button:focus-visible,.sr72-auto-upgrade-group button:focus-visible {outline:2px solid #a5dcff;outline-offset:1px}

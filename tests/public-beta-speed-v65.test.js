@@ -9,11 +9,12 @@ import { dungeonId } from '../src/games/star-breaker/core/growthV31.js';
 const canvas = { width: 960, height: 1200, getContext: () => ({}) };
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 
-test('public beta battle entry opts in without changing the separate cheat mode', () => {
+test('public battle entry enforces unlocks; explicit test mode still supports all speeds', () => {
   const entry = readFileSync(new URL('../src/games/star-breaker/StarBreaker.jsx', import.meta.url), 'utf8');
   assert.match(entry, /betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS/);
+  assert.equal(PUBLIC_BETA_ALL_SPEEDS,false);
   for (const campaignTrial of [0, dungeonId(1, 0)]) {
-    const engine = new GameEngine(canvas, { campaignTrial, publicBetaAllSpeeds: PUBLIC_BETA_ALL_SPEEDS });
+    const engine = new GameEngine(canvas, { campaignTrial, publicBetaAllSpeeds: true });
     assert.equal(engine.betaMode, false);
     assert.equal(engine.campaign.labV50.battleSpeed ?? 0, 0);
     assert.deepEqual(engine.availableSpeeds, [.5, 1, 2, 3, 4, 5]);

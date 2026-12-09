@@ -1,5 +1,5 @@
 import React,{useId} from 'react';
-import {satinArcBounds} from './games/star-breaker/core/slotSurfaceV119.js';
+import {emptyOrbitArcs,satinArcBounds} from './games/star-breaker/core/slotSurfaceV119.js';
 import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import ShipPreview,{formationPreviewBands} from './ShipPreviewV34.jsx';
@@ -36,8 +36,12 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
     {bands.map(({inner,outer},area)=>{
      const mid=(inner+outer)/2,state=viewedArea===null?'neutral':area===viewedArea?'focus':'secondary';
      const layout=getSlotLayout(growth.ringLayouts[area]),grade=slotGrade(layout),quality=slotCoverage(layout),trim=grade?.color??EMPTY_INK;
+     const arcs=layoutArcs(growth.ringLayouts,area);
      return <g key={area} data-formation-ring={area} data-ring-state={state} data-ring-grade={quality} data-viewed-area={state==='focus'||undefined} style={{'--ring-grade-ink':trim}}>
-      {layoutArcs(growth.ringLayouts,area).map(({slot,lo,hi,angle,length})=>{
+      <g data-empty-formation-guide fill="none" stroke={EMPTY_INK} strokeOpacity=".43" strokeWidth="1" strokeDasharray="4 5" pointerEvents="none" aria-hidden="true">
+       {arcs.length===0?<circle cx="150" cy="150" r={mid}/>:emptyOrbitArcs(arcs).map(([lo,hi])=><path key={lo} d={arcLine(mid,lo,hi)}/>)}
+      </g>
+      {arcs.map(({slot,lo,hi,angle,length})=>{
        const record=formationFollower(growth,growth.formation[slot]),unit=FOLLOWER_BY_ID[record?.type],color=unit?followerVisualInk(unit.id):EMPTY_INK,number=slot%3+1;
        const rank=unit?Math.max(followerRank(record.stars),areaFollowerUpgrade(growth,unit.id,area).rank):0;
        const name=tr(area?'바깥쪽 2번 영역':'안쪽 1번 영역')+' · '+t('slot',{slot:number,unit:unit?tr(unit.name):t('empty')});

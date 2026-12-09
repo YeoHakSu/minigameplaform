@@ -1,3 +1,4 @@
+import {followerDrawChance,followerDrawCost} from './followerDrawResearch.js';
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
 import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
@@ -204,7 +205,7 @@ export const DUNGEONS=[
  {name:'연구 기지',reward:'연구 시간 단축',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
  {name:'부하 보급 기지',reward:'부하 호출 칩',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
  {name:'부하 훈련소',reward:'부하 슬롯 조각',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:2},
- {name:'기체 부품 정비소',reward:'다음 전투 시작 골드',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4}
+ {name:'기체 부품 정비소',reward:'다음 전투 시작 골드',mode:'armor',desc:'제한시간 내 보호막 보스 처치',legacyKind:4,retired:true}
 ];
 export const dungeonId=(difficulty,index)=>(difficulty-1)*5+DUNGEONS[index].legacyKind+1;
 export function dungeonTierOptions(raw,index,now=Date.now()){
@@ -539,21 +540,26 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),_ring=0,
  const p=normalizeGrowth(raw,now);
  return Array.isArray(materials)&&slotUpgradeQuote(p,id,copy)?.level===expected?reinforceSlot(p,id,copy,materials,now).growth:p;
 }
-export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50]);
-export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0,{clamped=false}={}){
+export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50,500]);
+export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0,{clamped=false,discountLevel=0,extraLevel=0}={}){
  const p=normalizeGrowth(raw,now);
  const status=slotDrawStatus(p),remaining=status.levelDrawTarget-status.tierDraws;
  const crossing=!status.finalTier&&remaining>0&&count>remaining;
  const allowedCount=FOLLOWER_DRAW_COUNTS.includes(count)||clamped&&Number.isInteger(count)&&count>0&&count<=Math.max(...FOLLOWER_DRAW_COUNTS)&&count===remaining;
- if(!validRing(ring)||!allowedCount||crossing||p.slotShards<GACHA_COST*count)return {growth:p,ids:[]};
-
- const ids=Array.from({length:count},()=>rollSlotLayout(random,p)),added={},outcomes=[];
+ if(!validRing(ring)||!allowedCount||crossing)return {growth:p,ids:[]};
+ const cost=followerDrawCost(count,GACHA_COST,discountLevel);
+ if(p.slotShards<cost)return {growth:p,ids:[]};
+ const chance=followerDrawChance(extraLevel),ids=[],added={},outcomes=[];
+ for(let i=0;i<count;i++){
+  ids.push(rollSlotLayout(random,p));
+  if(chance>0&&random()<chance)ids.push(rollSlotLayout(random,p));
+ }
  for(const id of ids){
   outcomes.push({id,duplicate:p.slotInventory[id]+(added[id]||0)>0});
   added[id]=(added[id]||0)+1;
   if(p.slotInventory[id]+added[id]>SHARED_SLOT_MAX_STOCK)return {growth:p,ids:[]};
  }
- p.slotShards-=GACHA_COST*count;
+ p.slotShards-=cost;
  for(const [id,n] of Object.entries(added)){if(p.slotInventory[id]===0)p.slotPrimaryV102[id]=0;p.slotInventory[id]+=n;}
  p.slotDiscoveriesV111=slotCodexDiscoveries(p);
  const {levelDrawTarget}=slotDrawStatus(p);
@@ -571,14 +577,21 @@ export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
  const {growth,ids}=drawRingLayouts(raw,1,random,now,ring);return {growth,id:ids[0]??null};
 }
 export function drawFollowerSlot(raw,now=Date.now(),random=Math.random){return drawRingLayout(raw,random,now,0);}
-export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now()){
+export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now(),{discountLevel=0,extraLevel=0}={}){
  const p=normalizeGrowth(raw,now),items=[];
- if(!FOLLOWER_DRAW_COUNTS.includes(count)||p.followerEggShards<GACHA_COST*count)return {growth:p,items};
- for(let i=0;i<count;i++){
+ if(!FOLLOWER_DRAW_COUNTS.includes(count))return {growth:p,items};
+ const cost=followerDrawCost(count,GACHA_COST,discountLevel);
+ if(p.followerEggShards<cost)return {growth:p,items};
+ const chance=followerDrawChance(extraLevel);
+ const award=()=>{
   const received=BASIC[Math.min(BASIC.length-1,Math.max(0,Math.floor((Number(random())||0)*BASIC.length)))].id;
   addFollower(p,received);items.push({id:p.followers.at(-1).id,received});
+ };
+ for(let i=0;i<count;i++){
+  award();
+  if(chance>0&&random()<chance)award();
  }
- p.followerEggShards-=GACHA_COST*count;p.followerRecruited+=count;
+ p.followerEggShards-=cost;p.followerRecruited+=items.length;
  return {growth:p,items};
 }
 export function drawFollowerEgg(raw,random=Math.random,now=Date.now()){
@@ -631,7 +644,7 @@ export function dungeonInfo(id){
  const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);
  if(!d)return null;
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
- const fragments=9+difficulty,bonusCoins=[0,2,3].includes(kind)?4+difficulty:0;
+ const fragments=9+difficulty,bonusCoins=0;
  const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:fragments;
  const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;
  const slotTotal=kind===2?fragments*(split?2:1):0;
@@ -640,7 +653,7 @@ export function dungeonInfo(id){
  const slot1Amount=slotTotal-slot2Amount;
  return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount};
 }
-export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
+export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&!d.retired&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
 export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  const p=normalizeGrowth(raw,now),d=dungeonInfo(id);
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
@@ -653,8 +666,6 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(d.kind===1)p.dungeonResearchMs=sum(p.dungeonResearchMs,d.amount*1000);
  if(d.kind===2)p.slotShards=sum(p.slotShards,slot1Amount+slot2Amount);
  if(d.kind===3)p.followerEggShards=sum(p.followerEggShards,d.amount);
- if(d.kind===4)p.dungeonStartGoldQueue.push(d.amount);
- p.coins+=d.bonusCoins;
  return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
 }
 export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=formationFollower(p,id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
