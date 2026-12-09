@@ -1,3 +1,4 @@
+import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
 import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
@@ -58,7 +59,10 @@ export default function ShopPaidPreview({locale,p}){
    </>}
    {category==='draw'&&<>
     <ul className="sr76-crystal-packs">{DRAW_PREVIEW_PACKS.map(({id,krw,chips,draws})=><li key={id}>
-     <span className="sr84-preview-draw-name">{t.names[id]} {number(chips)}<small>{t.draws(number(draws))}</small></span>{price(krw)}
+     <span className="sr84-preview-draw-name">
+      {id==='equipment'?<>{t.names[id]} {number(chips)}</>:<DrawTicketAmount kind={id==='follower'?'follower':'slot'} locale={locale} amount={chips}/>}
+      <small>{t.draws(number(draws))}</small>
+     </span>{price(krw)}
     </li>)}</ul>
     <small>{t.weekly(number(DRAW_PREVIEW_PACKS[0].weeklyPurchases))} · {t.odds}</small>
    </>}

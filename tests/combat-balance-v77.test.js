@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
-import {campaignContactDamage,nominalUpgradeGold,stageGoldProfile,stageGoldRate} from '../src/games/star-breaker/core/stageEconomyV77.js';
+import {campaignBossKillGold,CAMPAIGN_BOSS_GOLD_COLORS,campaignContactDamage,nominalUpgradeGold,stageGoldProfile,stageGoldRate} from '../src/games/star-breaker/core/stageEconomyV77.js';
 import {combatDungeonMission,trialBossStats} from '../src/games/star-breaker/core/dungeonCombatV64.js';
 import {stageScale} from '../src/games/star-breaker/core/campaignV30.js';
 
@@ -45,7 +45,7 @@ test('stage gold checkpoints use all seven nominal tracks and a separate continu
  assert.ok(stageGoldRate(400)<stageGoldRate(399));
  assert.equal(engine({campaignStage:1000}).campaignStage,500);
 });
-test('campaign kill budget is earned before the last boss; excess normal kills retain the one-gold floor',()=>{
+test('campaign retains the one-gold floor and all seven bosses award gold',()=>{
  const e=active({campaignStage:400});
  const kill=type=>e.awardEnemy({type,isBoss:type==='boss',getReward:()=>({score:0,xp:0})});
  e.state.elapsedTime=250;
@@ -56,11 +56,12 @@ test('campaign kill budget is earned before the last boss; excess normal kills r
  resume.awardEnemy({type:'normal',getReward:()=>({score:0,xp:0})});
  assert.equal(resume.totalGold,budget.normalBudget+31);
  for(let i=0;i<6;i++)kill('boss');
- assert.equal(e.totalGold,budget.target+30);
+ const firstSix=CAMPAIGN_BOSS_GOLD_COLORS.slice(0,6).reduce((sum,color)=>sum+campaignBossKillGold(budget,color),0);
+ assert.equal(e.totalGold,budget.normalBudget+30+firstSix);
  assert.equal(e.campaignWon,false);
  e.bossSpawnCount=7;kill('boss');
  assert.equal(e.campaignWon,true);
- assert.equal(e.totalGold,budget.target+30);
+ assert.equal(e.totalGold,budget.normalBudget+30+firstSix+campaignBossKillGold(budget,'purple'));
 });
 test('kill research boosts kill gold only, and passive production boosts only timed gold',()=>{
  const e=active({campaignStage:100});
@@ -107,21 +108,22 @@ test('crit preview and actual gain five points; HP research scales new purchases
 });
 test('starter clears with the kill floor and continuous passive production',()=>{
  const strategies=[
-  {target:22,sequence:['damage','regen','damage','attackSpeed','regen','maxHp','damage']},
-  {target:22,sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
+  {sequence:['damage','regen','damage','attackSpeed','regen','maxHp','damage']},
+  {sequence:['goldRate','damage','attackSpeed','regen','damage','regen','maxHp','damage']}
  ];
  // Removing XP-level damage in V87 changes the margin of close fights.
- // Count the newly paid regular kills separately from the existing budget.
- for(const {target,sequence} of strategies){
+ // Count regular and boss gold separately from passive production.
+ for(const {sequence} of strategies){
   let clears=0;
   for(const seed of [27,41,53]){
    const restore=seedRandom(seed);
    try{
     const game=active({campaignStage:1});
     game.bossPriority=true;
-    let pick=0,overflowKills=0,passiveGold=0;
+    let pick=0,overflowKills=0,passiveGold=0,bossGold=0;
     const award=game.awardEnemy.bind(game),profile=stageGoldProfile(1);
     game.awardEnemy=enemy=>{
+     if(!enemy.rewardGiven&&enemy.isBoss)bossGold+=campaignBossKillGold(profile,enemy.colorId,game.bossKills+1);
      if(!enemy.rewardGiven&&!enemy.isBoss&&game.campaignNormalGoldPoints>=profile.normalPoints)overflowKills++;
      return award(enemy);
     };
@@ -130,7 +132,7 @@ test('starter clears with the kill floor and continuous passive production',()=>
      passiveGold+=game.goldRate/60;
      game.update(1/60);
     }
-    assert.ok(Math.abs(game.totalGold-target-overflowKills-passiveGold)<1e-6,JSON.stringify({gold:game.totalGold,target,overflowKills,passiveGold,seed}));
+    assert.ok(Math.abs(game.totalGold-profile.normalBudget-bossGold-overflowKills-passiveGold)<1e-6,JSON.stringify({gold:game.totalGold,bossGold,normalBudget:profile.normalBudget,overflowKills,passiveGold,seed}));
     if(game.campaignWon)clears++;
    }finally{restore();}
   }
@@ -147,4 +149,18 @@ test('quarter HP four-boss setup stays an independent 30s dungeon and preserves 
   assert.ok(stats.every(s=>s.maxHp===one.bossHp/4));
   assert.ok(stats[1].speed>stats[0].speed);
  }
+});
+
+test('campaign boss gold follows actual color from 3x to 5x, even out of order',()=>{
+ for(const stage of [1,2,10,100,500]){
+  const p=stageGoldProfile(stage),normal=Math.max(1,Math.round(p.normalBudget/p.normalPoints));
+  const rewards=CAMPAIGN_BOSS_GOLD_COLORS.map(color=>campaignBossKillGold(p,color,1));
+  assert.equal(rewards[0],3*normal);
+  assert.equal(rewards.at(-1),5*normal);
+  assert.deepEqual(rewards,[...rewards].sort((a,b)=>a-b));
+ }
+ const e=active({campaignTrial:1});
+ e.trialStatus[1]='active';
+ e.awardEnemy({type:'boss',isBoss:true,colorId:'yellow',trialId:1,getReward:()=>({score:0,xp:0})});
+ assert.equal(e.totalGold,75);
 });

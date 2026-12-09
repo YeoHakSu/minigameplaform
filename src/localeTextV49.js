@@ -15,6 +15,11 @@ import { equipmentRows } from './localeEquipmentV50.js';
 import { equipmentKorean, equipmentLocale, followerRows } from './localeTermsV50.js';
 
 export const LANGUAGES=[['ko','한국어','Korean'],['en','English','English'],['ja','日本語','Japanese'],['zh-CN','简体中文','Chinese (Simplified)'],['es','Español','Spanish'],['fr','Français','French'],['de','Deutsch','German'],['pt','Português','Portuguese']];
+const hangarV115Rows=[
+ ['격납고','Hangar','格納庫','机库','Hangar','Hangar','Hangar','Hangar'],
+ ['격납고 개요','Hangar overview','格納庫の概要','机库总览','Vista del hangar','Vue du hangar','Hangarübersicht','Visão do hangar'],
+ ['함대','Fleet','艦隊','舰队','Flota','Flotte','Flotte','Frota'],
+];
 const androidRows=[
  ['앱 종료','Exit app','アプリを終了','退出应用','Salir de la aplicación','Quitter l’application','App beenden','Sair do aplicativo'],
  ['앱을 종료하시겠습니까?','Exit the app?','アプリを終了しますか？','要退出应用吗？','¿Salir de la aplicación?','Quitter l’application ?','App beenden?','Sair do aplicativo?'],
@@ -167,7 +172,7 @@ const homeV63Rows=[
  ['받음','Collected','受取済み','已领取','Recogido','Reçu','Erhalten','Recolhido']
 ];
 const autoV63Rows=[["목표 레벨", "Target level", "目標レベル", "目标等级", "Nivel objetivo", "Niveau cible", "Zielstufe", "Nível alvo"], ["단계 추가", "Add step", "段階を追加", "添加阶段", "Añadir paso", "Ajouter une étape", "Schritt hinzufügen", "Adicionar etapa"], ["단계 삭제", "Delete step", "段階を削除", "删除阶段", "Eliminar paso", "Supprimer l’étape", "Schritt entfernen", "Excluir etapa"], ["예시 플랜", "Example plan", "プランの例", "示例计划", "Plan de ejemplo", "Exemple de plan", "Beispielplan", "Plano de exemplo"], ["설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.", "Upgrade to each target in order. If gold runs short, the plan waits at that step.", "設定した順に目標レベルまで強化します。ゴールドが足りなければ、その段階で待機します。", "按设定顺序强化到目标等级。金币不足时将在该阶段等待。", "Mejora hasta cada objetivo por orden. Si falta oro, espera en ese paso.", "Atteignez chaque niveau dans l’ordre. Si l’or manque, le plan attend à cette étape.", "Upgrades folgen den Zielstufen der Reihe nach. Fehlt Gold, wartet der Plan beim aktuellen Schritt.", "Melhore até cada nível na ordem. Se faltar ouro, o plano espera na etapa atual."], ["현재 상한 초과: 전투에서 건너뜁니다.", "Above the current cap: skipped in combat.", "現在の上限を超えるため、戦闘中はスキップします。", "超过当前上限：战斗中跳过。", "Supera el límite actual: se omite en combate.", "Au-delà de la limite actuelle : ignoré en combat.", "Über dem aktuellen Limit: im Kampf übersprungen.", "Acima do limite atual: pulado no combate."], ["자동 강화 플랜을 먼저 설정해 주세요.", "Set up an auto-upgrade plan first.", "先に自動強化プランを設定してください。", "请先设置自动强化计划。", "Configura primero un plan de mejora automática.", "Configurez d’abord un plan d’amélioration automatique.", "Lege zuerst einen Auto-Upgrade-Plan fest.", "Configure primeiro um plano de melhoria automática."], ["플랜 완료", "Plan complete", "プラン完了", "计划完成", "Plan completado", "Plan terminé", "Plan abgeschlossen", "Plano concluído"], ["도달 불가", "Unreachable", "到達不可", "无法达到", "Inalcanzable", "Inaccessible", "Nicht erreichbar", "Inalcançável"], ["골드 대기", "Waiting for gold", "ゴールド待ち", "等待金币", "Esperando oro", "En attente d’or", "Wartet auf Gold", "Aguardando ouro"], ["강화 항목", "Upgrade", "強化項目", "强化项目", "Mejora", "Amélioration", "Upgrade", "Melhoria"], ["모든 목표 달성", "All targets reached", "目標達成", "已达成所有目标", "Objetivos alcanzados", "Objectifs atteints", "Alle Ziele erreicht", "Todos os objetivos alcançados"]];
-const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows,...slotLayoutRows,...followerEconomyRows,...followerV59Rows,...tutorialV59Rows,...guideV60Rows,...purposeV61Rows,...uiV62Rows,...homeV63Rows,...autoV63Rows,...androidRows];
+const allRows=[...releaseRows,...rows,...homeRows,...facilityRows,...battleRows,...followerRows,...equipmentRows,...equipmentCompactRows,...dungeonRows,...dungeonResultRows,...slotLayoutRows,...followerEconomyRows,...followerV59Rows,...tutorialV59Rows,...guideV60Rows,...purposeV61Rows,...uiV62Rows,...homeV63Rows,...autoV63Rows,...androidRows,...hangarV115Rows];
 const dictionary=new Map();
 for(const row of allRows){
  const translated=row.map(equipmentLocale);

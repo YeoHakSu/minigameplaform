@@ -1,3 +1,4 @@
+import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
 import React,{useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
@@ -11,14 +12,14 @@ import {combatDungeonMission} from './games/star-breaker/core/dungeonCombatV64.j
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 
 const dungeonUi={
-  ko:['열기','이전 단계','다음 단계','부하 슬롯 조각'],
-  en:['Open','Previous tier','Next tier','Ally slot fragments'],
-  ja:['開く','前の段階','次の段階','部下スロットのかけら'],
-  'zh-CN':['打开','上一阶','下一阶','部下槽位碎片'],
-  es:['Abrir','Nivel anterior','Nivel siguiente','Fragmentos de ranura'],
-  fr:['Ouvrir','Palier précédent','Palier suivant','Fragments d’emplacement'],
-  de:['Öffnen','Vorherige Stufe','Nächste Stufe','Slotfragmente'],
-  pt:['Abrir','Nível anterior','Próximo nível','Fragmentos de espaço'],
+  ko:['열기','이전 단계','다음 단계'],
+  en:['Open','Previous tier','Next tier'],
+  ja:['開く','前の段階','次の段階'],
+  'zh-CN':['打开','上一阶','下一阶'],
+  es:['Abrir','Nivel anterior','Nivel siguiente'],
+  fr:['Ouvrir','Palier précédent','Palier suivant'],
+  de:['Öffnen','Vorherige Stufe','Nächste Stufe'],
+  pt:['Abrir','Nível anterior','Próximo nível'],
 };
 const ui=(locale,index)=>(dungeonUi[locale]||dungeonUi.en)[index];
 const namesOfTiers={ko:'{n}단계',en:'Stage {n}',ja:'ステージ {n}','zh-CN':'第 {n} 阶段',es:'Nivel {n}',fr:'Palier {n}',de:'Stufe {n}',pt:'Nível {n}'};
@@ -88,14 +89,15 @@ function DailyDungeons(props){
   <div className="sr66-dungeon-choices">
     {DUNGEONS.map((d,index)=>{
       const {highest,remain}=dungeonTierOptions(props.value.growth,index,props.now);
-      const mission=combatDungeonMission(dungeonInfo(dungeonId(highest,index)));
+      const preview=dungeonInfo(dungeonId(highest,index));
+      const mission=combatDungeonMission(preview), ticket=ticketKindForDungeon(d.legacyKind);
       return <button type="button" key={d.legacyKind} className="sr66-dungeon-choice" aria-pressed={chosen===index}
         data-dungeon-kind={d.legacyKind} onClick={()=>setChosen(index)}>
         <DungeonEmblem kind={d.legacyKind} size={29}/>
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
           <small className="sr66-dungeon-row-condition">{dungeonCombatText(mission.mode,props.locale,{goal:mission.goal})}</small>
-          <small className="sr66-dungeon-row-reward">{d.legacyKind===2?ui(props.locale,3):d.legacyKind===4?'전투 시작 골드':d.reward}</small>
+          <small className="sr66-dungeon-row-reward">{ticket?<DrawTicketAmount kind={ticket} locale={props.locale} amount={d.legacyKind===2?preview.slot1Amount+preview.slot2Amount:preview.amount}/>:d.legacyKind===4?'전투 시작 골드':d.reward}</small>
         </span>
         <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
       </button>;

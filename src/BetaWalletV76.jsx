@@ -1,3 +1,4 @@
+import {DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
 import React,{useState} from 'react';
 import {BETA_WALLET_LIMIT,betaWallet} from './games/star-breaker/core/betaToolsV76.js';
 import {LAB_TECHS,LAB_TREE,getLabTech,labTechLevel,readLabSchedule} from './games/star-breaker/core/labV50.js';
@@ -23,10 +24,10 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxResearch,onR
  const treeNames=ko?['전투','장비','스킬','지원']:['Combat','Equipment','Skills','Support'];
  const researchMaxed=Boolean(onMaxResearch&&LAB_TECHS.every(tech=>labTechLevel(campaign,tech.id)>=tech.cap)&&!readLabSchedule(campaign).active);
  return <div className="sr76-beta-wallet">
-  <div className="sr76-beta-fields">{ids.map((id,index)=><label key={id}><span>{names[index]}</span>
-   <input type="number" inputMode="numeric" min="0" max={id==='startingGold'?undefined:BETA_WALLET_LIMIT} step="1" required
+  <div className="sr76-beta-fields">{ids.map((id,index)=>{const ticket=id==='followerEggShards'?'follower':id==='slotShards'?'slot':null;return <label key={id}><span>{ticket?<DrawTicketIcon kind={ticket} locale={locale} decorative/>:names[index]}</span>
+   <input type="number" aria-label={ticket?ticketName(ticket,locale):undefined} inputMode="numeric" min="0" max={id==='startingGold'?undefined:BETA_WALLET_LIMIT} step="1" required
     value={draft?.id===id?draft.raw:values[id]} onBlur={()=>setDraft(null)} onChange={event=>edit(id,event.target.value)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/>
-  </label>)}
+  </label>;})}
   <label><span>{locale==='ko'?'장비 뽑기 승급 단계':'Equipment draw promotion'}</span>
     <select className="sr78-promotion-select" value={values.partDrawPromotion} onChange={event=>onApply({partDrawPromotion:Number(event.target.value)})}>
      {[0,1,2,3].map(rank=><option key={rank} value={rank}>{locale==='ko'?rank+'단계':'Rank '+rank}</option>)}

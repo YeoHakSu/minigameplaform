@@ -42,13 +42,17 @@ export function campaignReferenceContactDamage(s){
  return s<=50?{normal:normalDamage,boss:bossDamage}:{normal:16+(normalDamage-16)*.78,boss:50+(bossDamage-50)*.78};
 }
 const normalGoldAt=(profile,points)=>Math.floor(profile.normalBudget*Math.min(profile.normalPoints,points)/profile.normalPoints);
-const bossGoldAt=(profile,kills)=>Math.floor((profile.target-profile.normalBudget)*Math.min(6,kills)/6);
-// Finishing a stage does not award any of its battle-only budget. The first six
-// bosses and the regular waves supply it so it can be spent against the seventh.
+export const CAMPAIGN_BOSS_GOLD_COLORS=Object.freeze(['red','orange','yellow','green','blue','indigo','purple']);
+export function campaignBossKillGold(profile,color,bossKills){
+ const colorIndex=CAMPAIGN_BOSS_GOLD_COLORS.indexOf(color);
+ const index=colorIndex>=0?colorIndex:Math.max(0,Math.min(6,(Math.floor(Number(bossKills))||1)-1));
+ // Use the stage's baseline for a one-point enemy, not the exhausted
+ // wave-budget floor or a premium tank, so boss gold is independent of kill order.
+ const normal=Math.max(1,Math.round(profile.normalBudget/profile.normalPoints));
+ return Math.round(normal*(3+index/3));
+}
 export function stageKillGold(profile,progress,enemy,bossKills){
- if(enemy.isBoss){
-  return bossGoldAt(profile,bossKills)-bossGoldAt(profile,Math.max(0,bossKills-1));
- }
+ if(enemy.isBoss)return campaignBossKillGold(profile,enemy.colorId,bossKills);
  const points=Math.min(profile.normalPoints, progress+(enemy.type==='tank'?3:1));
  // The budget limits bonus gold, not the guaranteed gold per ordinary kill.
  return Math.max(1,normalGoldAt(profile,points)-normalGoldAt(profile,progress));

@@ -1,3 +1,4 @@
+import {DrawTicketAmount,ticketName} from './DrawTicketV115.jsx';
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
@@ -72,13 +73,14 @@ const oddsCopy={
 };
 function LockGlyph({unlocked=false}){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d={unlocked?"M5 7V5a3 3 0 0 1 6 0":"M5 7V5a3 3 0 0 1 6 0v2"} stroke="currentColor" strokeWidth="1.6"/></svg>;}
 export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,onDraw,follower=false,payable=batch}){
- const t=key=>translate(key,locale),total=batch*price,form=n=>(Number(n)||0).toLocaleString(locale);
- const priceLabel=t(follower?'부하 호출 · 칩 {count}개':'부하 슬롯 뽑기 · 조각 {count}개').replace('{count}',form(total));
+ const t=key=>translate(key,locale),total=batch*price,kind=follower?'follower':'slot',name=ticketName(kind,locale);
+ const action=follower?t('부하 뽑기'):t('부하 슬롯 뽑기 · 조각 {count}개').split(' · ')[0];
+ const priceLabel=action+' · '+name+' '+total.toLocaleString(locale);
  return <div className="sr101-hangar-draw-controls">
-  <b className="sr101-draw-wallet" aria-label={t(follower?'부하 호출 칩':'부하 슬롯 조각')}>◇ {form(balance)}</b>
+  <span className="sr101-draw-wallet"><DrawTicketAmount kind={kind} locale={locale} amount={balance}/></span>
   <button type="button" className="sr101-hangar-draw-primary" data-slot-draw={!follower||undefined}
    data-follower-egg-draw={follower||undefined} aria-label={priceLabel} disabled={disabled||balance<payable*price} onClick={()=>onDraw(batch)}>
-   <span>{follower?t('부하 뽑기'):locale==='ko'?'부하 슬롯 뽑기':priceLabel.split(' · ')[0]}</span><small>◇ {form(total)}</small>
+   <span>{action}</span><small><DrawTicketAmount kind={kind} locale={locale} amount={total}/></small>
   </button>
   <FollowerBulkControls locale={locale} balance={balance} price={price} count={batch} onCount={onCount} disabled={disabled}/>
  </div>;

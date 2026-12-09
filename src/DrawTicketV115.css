@@ -1,0 +1,6 @@
+.sr115-draw-ticket-icon{display:inline-block;flex:0 0 auto;object-fit:contain;width:1.9em;height:1em;vertical-align:-.12em}
+.sr115-draw-ticket-amount{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}
+.sr115-draw-ticket-amount>b{font:inherit;font-weight:800;font-variant-numeric:tabular-nums}
+.sr101-draw-wallet .sr115-draw-ticket-icon{width:1.6em}
+.sr113-hangar-balance .sr115-draw-ticket-amount{max-width:100%;font-size:clamp(8px,2.8vw,12px)}
+.sr113-hangar-balance .sr115-draw-ticket-amount>b{font-size:inherit}

@@ -1,3 +1,4 @@
+import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import LobbyReturnButton from './LobbyReturnButton.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import './FacilityDocksV108.css';
@@ -70,15 +71,12 @@ function HangarStats({campaign,effects,locale}){
  </div>;
 }
 function HangarDrawBalances({growth,locale}){
- const names=locale==='ko'?['부하 뽑기 조각','부하 슬롯 뽑기 조각']:['부하 호출 칩','부하 슬롯 조각'].map(name=>translate(name,locale));
- const shortNames=({ko:['부하 뽑기','슬롯 뽑기'],en:['Allies','Slots'],ja:['部下','スロット'],'zh-CN':['随从','槽位'],es:['Aliados','Ranuras'],fr:['Alliés','Slots'],de:['Rufchips','Slots'],pt:['Aliados','Slots']})[locale]??['Allies','Slots'];
+
  return <div className="sr113-hangar-wallet" role="group" aria-label={locale==='ko'?'뽑기 재화':'Draw currencies'}>
   {[growth.followerEggShards,growth.slotShards].map((value,index)=>{
-   const {exact,shown}=walletAmount(value,locale),name=names[index];
-   return <span key={index} className="sr113-hangar-balance" data-draw-balance={index===0?'followers':'slots'} title={name+' '+exact}>
-    <span className="sr96-visually-hidden">{name} {exact}</span>
-    <small aria-hidden="true">{shortNames[index]}</small>
-    <b aria-hidden="true">{value<10_000_000?exact:shown}</b>
+   const {exact,shown}=walletAmount(value,locale);
+   return <span key={index} className="sr113-hangar-balance" data-draw-balance={index===0?'followers':'slots'}>
+    <DrawTicketAmount kind={index===0?'follower':'slot'} locale={locale} amount={value} display={value<10_000_000?exact:shown}/>
    </span>;
   })}
  </div>;
@@ -102,10 +100,12 @@ function FollowerEggDraw({locale,balance,disabled,onDraw}){
   <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
  </div>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,hangarSection,onHangarSection,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
  const [followerResults,setFollowerResults]=useState(null);
- const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[hangarView,setHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
+ const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[innerHangarView,setInnerHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
+ const hangarView=onHangarSection?hangarSection:innerHangarView;
+ const setHangarView=onHangarSection??setInnerHangarView;
  const latest=useRef(null);
  latest.current={value,onChange,disabled};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
@@ -120,7 +120,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const swipeHangar=useSwipeTabsV108(direction=>{
   if(hangarView==='followers'&&direction===1)toggleHangarView('slots');
   if(hangarView==='slots'&&direction===-1)toggleHangarView('followers');
- },Boolean(hangarView)&&!pickedSlot&&!codexOpen&&!inspection&&!pendingInvest&&!pendingExchange&&!followerResults);
+ },!onHangarSection&&Boolean(hangarView)&&!pickedSlot&&!codexOpen&&!inspection&&!pendingInvest&&!pendingExchange&&!followerResults);
  const inspect=(type,area=null,slot=null)=>{setPendingInvest(null);setPendingExchange(null);setInspection(v=>v?.type===type&&v.slot===slot&&v.area===area?null:{type,area,slot});};
  const inspected=inspection?.type&&(inspection.area!==null||groups.some(group=>group.type===inspection.type))?inspection:null;
  const inspectedArea=inspected?.area!=null?inspected:null;
@@ -322,11 +322,11 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});
   }}/>}
-  <div className={'sr94-hangar-dock'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row':'')} data-no-tab-swipe role="group" aria-label={translate('부하 격납고',locale)}>
+  {!onHangarSection&&<div className={'sr94-hangar-dock'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row':'')} data-no-tab-swipe role="group" aria-label={translate('부하 격납고',locale)}>
    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby}/>}
    <button type="button" data-open-followers aria-pressed={hangarView==='followers'} onClick={()=>toggleHangarView('followers')}>{translate('부하',locale)}</button>
    <button type="button" data-open-slots aria-pressed={hangarView==='slots'} onClick={()=>toggleHangarView('slots')}>{translate('부하 슬롯',locale)}</button>
-  </div>
+  </div>}
  </div>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
  {tab==='relics'&&<PartsV47 returnToLobby={returnToLobby} equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
