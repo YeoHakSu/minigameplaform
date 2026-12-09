@@ -8,17 +8,17 @@ export const BATTLE_SKILLS=Object.freeze([
   {id:'gravity',tech:'skill:gravity',name:'중력장',cap:30,cooldown:30,ink:'#aaaeff',glyph:'◎'},
   {id:'orbital',tech:'skill:orbital',name:'궤도 지원',cap:30,cooldown:25,ink:'#8febdb',glyph:'◈'},
   {id:'barrier',tech:'skill:barrier',name:'긴급 방벽',cap:30,cooldown:30,ink:'#56bdff',glyph:'⬡',effect:true},
-  {id:'repair',tech:'skill:repair',name:'응급 복구',cap:31,cooldown:45,ink:'#60f19b',glyph:'✚',effect:true},
+  {id:'repair',tech:'skill:repair',name:'응급 복구',cap:30,cooldown:45,ink:'#60f19b',glyph:'✚',effect:true},
   {id:'amplify',tech:'skill:amplify',name:'화력 증폭',cap:30,cooldown:30,ink:'#ff677e',glyph:'✦',effect:true},
   {id:'rapid',tech:'skill:rapid',name:'속사 모드',cap:30,cooldown:30,ink:'#ffde56',glyph:'ϟ',effect:true}
 ]);
 const timedSkills=BATTLE_SKILLS.filter(skill=>skill.effect);
 const capLevel=(n,cap=SKILL_RESEARCH_CAP)=>Math.max(0,Math.min(cap,Math.floor(Number(n)||0)));
 export function battleSkillEffectAt(id,rawLevel){
-  const level=capLevel(rawLevel,id==='repair'?31:30);
+  const level=capLevel(rawLevel);
   const tierDuration=level===0?0:level<=10?5:level<=20?8:12;
   if(id==='barrier')return {duration:level===0?0:(30+2*(level-1))/10};
-  if(id==='repair')return {duration:level===0?0:10,rate:level===0?0:(10+level-1)/200};
+  if(id==='repair')return {duration:level===0?0:10,rate:level===0?0:(10+level)/200};
   if(id==='amplify')return {duration:tierDuration,rate:level/100};
   if(id==='rapid')return {duration:tierDuration,rate:level/200};
   return null;
@@ -55,7 +55,7 @@ export function battleSkillStatus(e){
     return {...skill,remaining,hasTarget,unlocked,equipped,activeRemaining,ready:equipped&&unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
   });
 }
-function pushOut(e,enemy,distance){
+export function pushOut(e,enemy,distance){
   const dx=enemy.x-e.player.x,dy=enemy.y-e.player.y,length=Math.hypot(dx,dy);
   const angle=length?Math.atan2(dy,dx):-(Math.PI/2);
   enemy.x+=Math.cos(angle)*distance;enemy.y+=Math.sin(angle)*distance;

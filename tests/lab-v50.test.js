@@ -75,7 +75,7 @@ test('time discount persists; retired point-saving tech cannot be ordered and af
   const earned=settleLabResearch(speed,speedJob.endsAt);
   assert.equal(labTechLevel(earned,'time'),1);
   assert.equal(labQuote(earned,'stat:damage').paid,0);
-  assert.equal(labQuote(earned,'stat:damage').durationMs,1000*Math.ceil(normal.durationMs*.99/1000));
+  assert.equal(labQuote(earned,'stat:damage').durationMs,Math.ceil(normal.durationMs*.99));
 });
 
 test('storage accrual is not reset or claimable twice on timed completion', () => {

@@ -1,7 +1,7 @@
 // Keep persistent level normalization, the lab preview, and combat on one cap.
 export const BATTLE_UPGRADE_BASE_CAP = 10;
 export const LAB_RESEARCH_MAX_LEVEL = 30;
-export const LAB_UPGRADE_CAP_MAX_LEVEL = 20;
+export const LAB_UPGRADE_CAP_MAX_LEVEL = 30;
 export const LAB_TIME_MAX_LEVEL = 20;
 const oldMilestones = Object.freeze([10, 15, 20]);
 export const LAB_SPEED_MILESTONES = Object.freeze([1, 2, 3]);
@@ -65,7 +65,7 @@ export function normalizeUpgradeCapResearch(value) {
     ? Math.max(0, Math.min(LAB_UPGRADE_CAP_MAX_LEVEL, Math.floor(value))) : 0;
 }
 
-export const LAB_ATTACK_RESEARCH_MAX = 30;
+export const LAB_ATTACK_RESEARCH_MAX = 50;
 function attackResearchLevel(value) {
   return Number.isFinite(value)
     ? Math.max(0, Math.min(LAB_ATTACK_RESEARCH_MAX, Math.floor(value))) : 0;

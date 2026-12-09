@@ -26,9 +26,9 @@ test('V77 ten paid draws leave optional bonuses intact and never charge for the 
 });
 
 test('V100 equipment research uses fixed per-level rates without deleting inherited overflow',()=>{
- const fresh=relicLabEffects(buildLab({quality:30,extra:30,capacity:30,sale:30}));
- assert.deepEqual([fresh.quality,fresh.capacity],[20,15]);
- assert.ok(Math.abs(fresh.sale-1.30)<1e-12);
+ const fresh=relicLabEffects(buildLab({quality:30,extra:30,capacity:30,sale:50}));
+ assert.deepEqual([fresh.quality,fresh.capacity],[30,15]);
+ assert.ok(Math.abs(fresh.sale-1.50)<1e-12);
  assert.ok(Math.abs(fresh.extra-.15)<1e-12);
  const saved=normalizeRelicLab({quality:20,capacity:20,extra:20,batch:5,sale:20});
  assert.deepEqual(relicLabEffects(saved),{quality:20,extra:.10,batch:8,duration:3000,capacity:15,sale:1.2});

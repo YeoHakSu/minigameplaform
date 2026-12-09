@@ -53,17 +53,36 @@ test('legacy consumable revival is no longer listed, purchasable, or activated i
   assert.equal(game.revive,undefined);
 });
 
-test('equipment passive revival still works once and does not apply a core damage multiplier',()=>{
+test('equipment revival restores full HP and pushes each live enemy once per success, at most three times',()=>{
   const game=engine();
   Object.defineProperty(game,'relicEffects',{get:()=>({revive:1})});
-  game.player.alive=false;game.player.hp=0;
-  game.checkPlayerCollisions();
-  assert.equal(game.player.alive,true);
-  assert.equal(game.player.hp,game.player.maxHp);
-  assert.equal(game.relicReviveUsed,true);
-  assert.equal(game.state.gameOver,false);
-  assert.equal(game.lifeMultiplier,1);
-  game.player.alive=false;game.player.hp=0;
-  game.checkPlayerCollisions();
+  const enemies=[{x:game.player.x+10,y:game.player.y,radius:3,alive:true},
+    {x:game.player.x,y:game.player.y+10,radius:3,alive:true,isBoss:true,orbitDuration:10},
+    {x:game.player.x,y:game.player.y-10,radius:3,alive:false}];
+  game.enemies=enemies;
+  for(let i=1;i<=3;i++){
+    const positions=enemies.map(({x,y})=>[x,y]);
+    game.player.alive=false;game.player.hp=0;game.checkPlayerCollisions();
+    assert.equal(game.player.alive,true);
+    assert.equal(game.player.hp,game.player.maxHp);
+    assert.equal(game.relicReviveUsed,true);
+    assert.equal(game.relicReviveCount,i);
+    assert.equal(game.snapshot().relicReviveCount,i);
+    assert.equal(game.state.gameOver,false);
+    assert.equal(game.lifeMultiplier,1);
+    for(let j=0;j<2;j++)assert.ok(Math.abs(Math.hypot(enemies[j].x-positions[j][0],enemies[j].y-positions[j][1])-72)<1e-9);
+    assert.deepEqual([enemies[2].x,enemies[2].y],positions[2]);
+  }
+  game.player.alive=false;game.player.hp=0;game.checkPlayerCollisions();
   assert.equal(game.state.gameOver,true);
+  assert.equal(game.relicReviveCount,3);
+});
+
+test('revival attempt history persists, including the old once-used flag',()=>{
+  const game=engine();game.relicReviveCount=2;
+  const snapshot=game.snapshot(),restored=engine();restored.restore(snapshot);
+  assert.equal(restored.relicReviveCount,2);
+  delete snapshot.relicReviveCount;
+  const migrated=engine();migrated.restore(snapshot);
+  assert.equal(migrated.relicReviveCount,1);
 });

@@ -6,14 +6,14 @@ import {createEquipmentDrawLoop} from '../src/equipmentDrawV50.js';
 const now=100000;
 const profile=(overrides={})=>normalizeGrowth({equipmentGachaV65:true,partsV48:true,relicTickets:GACHA_COST*20,...overrides},now);
 
-test('new draw quality is 0% at Lv.0, rises one point per level and caps at 20%',()=>{
- for(const level of [0,1,20,30]){
+test('new draw quality is 0% at Lv.0, rises one point per level and caps at 30%',()=>{
+ for(const level of [0,1,20,30,40]){
   const p=profile({relicLab:{quality:level}});
-  const floor=Math.min(level,20),draw=drawParts(p,1,now,()=>0);
+  const floor=Math.min(level,30),draw=drawParts(p,1,now,()=>0);
   const restored=normalizeGrowth(JSON.parse(JSON.stringify(draw)),now+1);
   assert.equal(relicLabEffects(p.relicLab).quality,floor);
   assert.equal(restored.partInventory[0][0].quality,floor);
-  assert.equal(equipmentOptions(restored.partInventory[0][0])[0].value,floor*.12);
+  assert.ok(Math.abs(equipmentOptions(restored.partInventory[0][0])[0].value-floor*.12)<1e-9);
  }
 });
 

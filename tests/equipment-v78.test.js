@@ -38,7 +38,7 @@ test('summary only combines identical equipped options using actual combat total
  assert.equal(totals.freeze,partTotals(p).freeze*100);
  assert.ok(totals.freeze>=4.5);
  assert.equal(totals.revive,partTotals(p).revive*100);
- assert.ok(totals.revive>=5);
+ assert.equal(totals.revive,7.5); // 3% basic + 4.5% ascended secondary
  assert.equal(totals.luck,partTotals(p).luck*100);
  assert.equal(new Set(['freeze','slow','revive'].map(equipmentEffectColor)).size,3);
  const allLucky=normalizeGrowth(source({partInventory:Array.from({length:8},(_,i)=>[piece('l'+i,'luck',3)]),partEquipped:Array.from({length:8},(_,i)=>'l'+i)}),now);

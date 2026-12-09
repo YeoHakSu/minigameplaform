@@ -22,16 +22,16 @@ test('attack damage and rate are two percent per level on old and new saves; unr
  assert.equal(bonuses(fresh).crit,20*20/35*.004);
 });
 
-test('skill lab registers seven distinct nodes and canonical actual effects, preserving the old research timer curve',()=>{
+test('skill lab registers seven distinct nodes and canonical actual effects, using the unified level-30 duration curve',()=>{
  const skills=LAB_TREE.find(x=>x.id==='skills');
  assert.deepEqual(skills.rows.flat(),BATTLE_SKILLS.map(skill=>skill.tech));
- assert.deepEqual(skills.rows.flat().map(id=>getLabTech(id).cap),[30,30,30,30,31,30,30]);
- assert.equal(labDuration('skill:shockwave',30,20),68_739_000);
- assert.equal(labDuration('skill:barrier',1,20),60_000);
- assert.equal(labDuration('skill:repair',31,20),labDuration('skill:barrier',30,20));
- assert.equal(labDuration('skill:repair',32,20),0);
- assert.deepEqual(battleSkillEffectAt('repair',1),{rate:.05,duration:10});
- assert.deepEqual(battleSkillEffectAt('repair',31),{rate:.20,duration:10});
+ assert.deepEqual(skills.rows.flat().map(id=>getLabTech(id).cap),[30,30,30,30,30,30,30]);
+ assert.equal(labDuration('skill:shockwave',30,20),145_152_000);
+ assert.equal(labDuration('skill:barrier',1,20),4_838_400);
+ assert.equal(labDuration('skill:repair',30,20),labDuration('skill:barrier',30,20));
+ assert.equal(labDuration('skill:repair',31,20),0);
+ assert.deepEqual(battleSkillEffectAt('repair',1),{rate:.055,duration:10});
+ assert.deepEqual(battleSkillEffectAt('repair',30),{rate:.20,duration:10});
  assert.deepEqual(battleSkillEffectAt('amplify',11),{rate:.11,duration:8});
  assert.deepEqual(battleSkillEffectAt('rapid',21),{rate:.105,duration:12});
 });
@@ -51,8 +51,12 @@ test('legacy skill levels are preserved and completing Lv1 unlocks the next skil
  assert.equal(labTechLevel(ready,'skill:barrier'),1);
  assert.equal(labQuote(ready,'skill:repair').level,1);
  const at30=normalizeCampaign({labV50:{'skill:shockwave':1,'skill:gravity':1,'skill:orbital':1,'skill:barrier':1,'skill:repair':30}});
- const last=scheduleLabResearch(at30,'skill:repair',then);
- const maxed=settleLabResearch(last,readLabSchedule(last).active.endsAt);
- assert.equal(labTechLevel(normalizeCampaign(JSON.parse(JSON.stringify(maxed))),'skill:repair'),31);
+ assert.equal(labQuote(at30,'skill:repair'),null);
+ const oldLast={id:'skill:repair',level:31,paid:0,durationMs:75_000,endsAt:then};
+ const oldJob=normalizeCampaign({...at30,labV50:{...at30.labV50,active:oldLast}});
+ assert.deepEqual(readLabSchedule(oldJob).active,oldLast);
+ const maxed=settleLabResearch(oldJob,then);
+ assert.equal(labTechLevel(normalizeCampaign(JSON.parse(JSON.stringify(maxed))),'skill:repair'),30);
+ assert.equal(readLabSchedule(maxed).active,null);
  assert.equal(labQuote(maxed,'skill:repair'),null);
 });

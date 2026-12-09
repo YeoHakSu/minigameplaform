@@ -144,8 +144,8 @@ test('all three skill projects preserve levels and upgrade only their intended e
 test('new skills have exact cap, duration brackets, and rates',()=>{
  assert.deepEqual(battleSkillEffectAt('barrier',1),{duration:3});
  assert.deepEqual(battleSkillEffectAt('barrier',30),{duration:8.8});
- assert.deepEqual(battleSkillEffectAt('repair',1),{duration:10,rate:.05});
- assert.deepEqual(battleSkillEffectAt('repair',31),{duration:10,rate:.20});
+ assert.deepEqual(battleSkillEffectAt('repair',1),{duration:10,rate:.055});
+ assert.deepEqual(battleSkillEffectAt('repair',30),{duration:10,rate:.20});
  assert.deepEqual(battleSkillEffectAt('repair',999),{duration:10,rate:.20});
  for(const [level,duration] of [[0,0],[1,5],[10,5],[11,8],[20,8],[21,12],[30,12]]){
   assert.deepEqual(battleSkillEffectAt('amplify',level),{duration,rate:level/100});
@@ -176,9 +176,9 @@ test('repair heals each fraction of the actual ten second window and only while 
  e.player.hp=10;
  e.pause();assert.equal(e.activateSkill('repair'),false);
  e.resume();assert.ok(e.activateSkill('repair'));
- approx(e.healRate,5);
- e.state.elapsedTime=9.75;tickBattleSkills(e,9.75);approx(e.player.hp,58.75);
- e.state.elapsedTime=10.25;tickBattleSkills(e,.5);approx(e.player.hp,60);
+ approx(e.healRate,5.5);
+ e.state.elapsedTime=9.75;tickBattleSkills(e,9.75);approx(e.player.hp,63.625);
+ e.state.elapsedTime=10.25;tickBattleSkills(e,.5);approx(e.player.hp,65);
  assert.equal(e.healRate,0);
  assert.equal(e.skillStatus.find(skill=>skill.id==='repair').activeRemaining,0);
 });

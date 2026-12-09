@@ -41,13 +41,13 @@ test('Stage 200 real shop: all to 30 buys the final critical chance level with e
  globalThis.window??={addEventListener(){},removeEventListener(){}};
  const g=new GameEngine({width:360,height:780,getContext:()=>({})},{campaignStage:200,campaign:{labV50:{upgradeCap:20}}});
  g.running=true;g.state.start();
- g.shopLevels={damage:30,attackSpeed:20,critDamage:30,crit:24,maxHp:30,regen:30,goldRate:30};
+ g.shopLevels={damage:30,attackSpeed:30,critDamage:30,crit:29,maxHp:30,regen:30,goldRate:30};
  g.gold=9999;
  const plan=[{id:ALL_UPGRADES,target:30}];
  const next=upgradePlanDecision(plan,g.getShop(),g.gold);
  assert.equal(next.item?.id,'crit');
  assert.equal(g.buyUpgrade(next.item.id),true);
- assert.equal(g.shopLevels.crit,25);
+ assert.equal(g.shopLevels.crit,30);
  assert.equal(upgradePlanDecision(plan,g.getShop(),g.gold).kind,'done');
 });
 

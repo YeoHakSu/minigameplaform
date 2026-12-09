@@ -13,7 +13,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -23,6 +23,7 @@ import './ResearchV50.css';
 const strings = {
   categorySkills: skillCopyV88.categorySkills,
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
+  startLevel: ['전투 시작 Lv.','Starting battle Lv.','戦闘開始 Lv.','战斗初始 Lv.','Nivel inicial en combate ','Niv. de départ en combat ','Kampfstart-Stufe ','Nível inicial em combate '],
   current: ['현재 효과','Current effect','現在の効果','当前效果','Efecto actual','Effet actuel','Aktueller Effekt','Efeito atual'],
   nextEffect: ['다음 효과','Next effect','次の効果','下一级效果','Próximo efecto','Prochain effet','Nächster Effekt','Próximo efeito'],
   runningEffect: ['완료 후 효과','After completion','完了後の効果','完成后效果','Al completar','Après la fin','Nach Abschluss','Ao concluir'],
@@ -73,12 +74,13 @@ const clock = (millis, locale) => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
   if (seconds >= 86400) {
-    const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600);
-    return unit(days,'day') + (hours ? ' ' + unit(hours,'hour') : '');
+    const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600), minutes=Math.floor(seconds % 3600 / 60);
+    return [unit(days,'day'),hours?unit(hours,'hour'):'',minutes?unit(minutes,'minute'):''].filter(Boolean).join(' ');
   }
   if (seconds >= 3600) {
     const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60);
-    return unit(hours,'hour') + (minutes ? ' ' + unit(minutes,'minute') : '');
+    const rest=seconds%60;
+    return [unit(hours,'hour'),minutes?unit(minutes,'minute'):'',rest?unit(rest,'second'):''].filter(Boolean).join(' ');
   }
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
@@ -96,6 +98,7 @@ function effectLabel(campaign, tech, level, locale) {
     if(timed){
       if(!level)return locale==='ko'?'미해금':'Not unlocked';
       const duration=secondsLabel(timed.duration,locale);
+      if(id==='repair')return number(timed.rate*100)+(locale==='ko'?'%/초':'%/s')+' · '+duration;
       return timed.rate===undefined?duration:'+'+number(timed.rate*100)+'% · '+duration;
     }
     const values=battleSkillEffects({[id]:level});
@@ -118,6 +121,7 @@ function effectLabel(campaign, tech, level, locale) {
   if (tech.id === 'outerIntercept') return '+' + level.toLocaleString(locale) + '%';
   if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
+    if (LAB_BATTLE_START_STAT_KEYS.includes(tech.key)) return get('startLevel',locale)+Math.min(level,tech.cap).toLocaleString(locale);
     const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(1));
     return '+' + value.toLocaleString(locale) + (['crit','critDamage'].includes(tech.key) ? '%p' : '%');
   }

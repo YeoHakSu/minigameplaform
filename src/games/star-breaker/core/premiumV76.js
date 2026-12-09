@@ -1,7 +1,6 @@
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
+export const RESEARCH_CRYSTAL_INTERVAL_MS = 10 * 60_000;
 export const STAR_CRYSTAL_PACKS = Object.freeze([
-  [1500, 100], [4900, 350], [9900, 750], [19900, 1600], [49900, 4200]
+  [1500, 54], [4900, 189], [9900, 405], [19900, 864], [49900, 2268]
 ].map(([krw, crystals]) => Object.freeze({ krw, crystals })));
 function crystalAmount(balance) {
   return Number.isSafeInteger(balance) && balance >= 0 ? balance : 0;
@@ -25,5 +24,5 @@ export function debitStarCrystals(campaign, amount) {
 }
 export function instantResearchCrystalCost(remainingMs) {
   if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 0;
-  return Math.max(1, Math.ceil((4 * Math.min(remainingMs, DAY_MS) + 2 * Math.max(0, remainingMs - DAY_MS)) / HOUR_MS));
+  return Math.ceil(remainingMs / RESEARCH_CRYSTAL_INTERVAL_MS);
 }

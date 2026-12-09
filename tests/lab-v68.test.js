@@ -30,14 +30,14 @@ test('one cross-tech reservation uses its own level and persists through reload 
 test('time research discounts unrelated queued tech when it starts at natural completion',()=>{
  const running=scheduleLabResearch(campaign({storageLevel:1,labV50:{time:9}}),'time',now);
  const normal=labQuote(campaign({labV50:{time:9}}),'stat:maxHp');
- assert.equal(normal.durationMs,69_000);
- assert.equal(labPreview(running,'stat:maxHp').durationMs,68_000);
+ assert.equal(normal.durationMs,5_503_680);
+ assert.equal(labPreview(running,'stat:maxHp').durationMs,5_443_200);
  const q=scheduleLabResearch(running,'stat:maxHp',now+1000);
  const finishedAt=readLabSchedule(q).active.endsAt;
  const result=settleLabResearch(q,finishedAt);
  assert.equal(result.labV50.time,10);
  assert.equal(result.growth.coins,q.growth.coins);
- assert.deepEqual(readLabSchedule(result).active,{id:'stat:maxHp',level:1,paid:0,durationMs:68_000,endsAt:finishedAt+68_000});
+ assert.deepEqual(readLabSchedule(result).active,{id:'stat:maxHp',level:1,paid:0,durationMs:5_443_200,endsAt:finishedAt+5_443_200});
 });
 
 test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>{
@@ -57,11 +57,11 @@ test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>
 test('saved research time credit rolls over into an independently queued track',()=>{
  const different='time';
  const p=scheduleLabResearch(scheduleLabResearch(campaign({permanent:{maxHp:1},labV50:{startGold:1}}),a,now),different,now);
- const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:85_000}},now);
+ const credited=applyDungeonResearchCredit({...p,growth:{...p.growth,dungeonResearchMs:labDuration(a,1)+10_000}},now);
  assert.equal(credited.permanent.damage,1);
  assert.equal(credited.storageLevel,0);
  assert.equal(readLabSchedule(credited).active.id,different);
- assert.equal(readLabSchedule(credited).active.endsAt,now+65_000);
+ assert.equal(readLabSchedule(credited).active.endsAt,now+labDuration(different,1)-10_000);
  assert.equal(credited.growth.dungeonResearchMs,0);
 });
 
@@ -69,5 +69,5 @@ test('unrelated stale queue level is not loaded or allowed to skip a level',()=>
  const first=scheduleLabResearch(campaign(),b,now);
  const p={...first,labV50:{...first.labV50,queued:{id:'time',level:2,paid:0,durationMs:45_000}}};
  assert.equal(readLabSchedule(p).queued,null);
- assert.equal(readLabSchedule(settleLabResearch(p,now+75_000)).active,null);
+ assert.equal(readLabSchedule(settleLabResearch(p,readLabSchedule(first).active.endsAt)).active,null);
 });

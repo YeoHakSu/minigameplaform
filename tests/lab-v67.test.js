@@ -12,14 +12,14 @@ const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCamp
 test('stop atomically clears active and dependent queue, loses elapsed time and charges nothing',()=>{
  const p=pending(), approval=readLabSchedule(p).active;
  assert.equal(labQuote(p,'stat:attackSpeed'),null);
- assert.equal(labPreview(p,'stat:attackSpeed').durationMs,75_000);
+ assert.equal(labPreview(p,'stat:attackSpeed').durationMs,6_048_000);
  assert.equal(labPreview(p,id).durationMs,labDuration(id,2));
  const stopped=stopLabResearch(p,approval,now+9000);
  assert.deepEqual([readLabSchedule(stopped).active,readLabSchedule(stopped).queued],[null,null]);
  assert.equal(stopped.permanent.damage,0);
  assert.equal(stopped.growth.coins,p.growth.coins);
  const resumed=scheduleLabResearch(stopped,id,now+9000);
- assert.equal(readLabSchedule(resumed).active.endsAt,now+84_000);
+ assert.equal(readLabSchedule(resumed).active.endsAt,now+9000+labDuration(id,1));
  assert.equal(stopLabResearch(resumed,approval,now+9100),resumed);
 });
 

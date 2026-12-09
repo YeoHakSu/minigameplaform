@@ -58,3 +58,7 @@
 .sr93-battle-menu .sr93-exit-cancel{justify-self:center;width:min(110px,60%);min-height:44px;margin-top:3px;padding:4px 8px;font-size:.83rem}
 .sr93-hp-time{display:grid;min-width:0;gap:1px}
 .sr93-hp-time time{margin-inline-start:3px;color:#c1d5ef;font-size:.63rem;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.tower-screen .v48-compact-button .sr114-upgrade-total{font-weight:800;color:#dbedff}
+.tower-screen .v48-compact-button .sr114-upgrade-source{font-size:clamp(7px,2vw,9px);letter-spacing:-.035em;color:#9ce1ff}
+.tower-screen .v39-content .sr114-upgrade-detail-source{font-size:clamp(8px,2vw,11px);color:#9ce1ff}

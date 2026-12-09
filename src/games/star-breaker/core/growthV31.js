@@ -31,7 +31,7 @@ export const RELIC_TYPES=[
 // V47 equipment: one option per part; retain the strongest roll for each part/option.
 export const PARTS=[['reactor','동력로','◉'],['barrel','포신','╋'],['drive','추진기','➤'],['armor','장갑판','⬟'],['sensor','센서','◎'],['circuit','회로','⚙'],['battery','축전기','▣'],['module','제어 모듈','◇']];
 // V48: individual relics; the historical RELIC_TYPES registry remains for old achievement IDs.
-export const PART_OPTIONS=[['boss','보스 추가 피해',12,'보스에게 주는 피해 증가'],['slayer','일반 적 추가 피해',12,'일반 적에게 주는 피해 증가'],['execute','일반 적 즉사',3,'공격 후 남은 체력이 표시 비율 이하인 일반 적 즉사 · 보스 제외'],['first','첫 타격 추가 피해',25,'체력이 가득 찬 적에게 추가 피해'],['shield','30초마다 방어막',5,'최대 체력 비례 · 30초마다'],['guard','받는 피해 감소',5,'받는 피해 감소'],['revive','부활 확률',5,'최대 체력으로 부활 · 전투당 1회 성공'],['slow','적 이동속도 감소',4,'적 이동속도 감소'],['freeze','빙결 확률',3,'명중 시 1초 · 보스 0.3초'],['luck','처치 골드 3배 확률',12.5,'처치 골드 3배']];
+export const PART_OPTIONS=[['boss','보스 추가 피해',12,'보스에게 주는 피해 증가'],['slayer','일반 적 추가 피해',12,'일반 적에게 주는 피해 증가'],['execute','일반 적 즉사',3,'공격 후 남은 체력이 표시 비율 이하인 일반 적 즉사 · 보스 제외'],['first','첫 타격 추가 피해',25,'체력이 가득 찬 적에게 추가 피해'],['shield','30초마다 방어막',5,'최대 체력 비례 · 30초마다'],['guard','받는 피해 감소',5,'받는 피해 감소'],['revive','부활 확률',3,'최대 체력으로 부활하고 모든 적을 밀어냄 · 전투당 최대 3회 성공'],['slow','적 이동속도 감소',4,'적 이동속도 감소'],['freeze','빙결 확률',3,'명중 시 1초 · 보스 0.3초'],['luck','처치 골드 3배 확률',12.5,'처치 골드 3배']];
 export const OPTION_RANGES=Object.fromEntries(PART_OPTIONS.map(([id,,max])=>[id,[max,max*100]]));
 const optionKeys=PART_OPTIONS.map(r=>r[0]),oldKeys=RELIC_TYPES.map(r=>r[0]);
 export const EQUIPMENT_ASCENSION_MAX=3;
@@ -88,8 +88,8 @@ export function equipmentEquippedSummary(raw){
 // Registry ceilings also retain historical values for old-research save migration.
 export const RELIC_LAB=[['quality','장비 최소 품질 보장',30,1],['extra','장비 추가 획득 확률',100,.5],['batch','장비 동시 뽑기 수',20,1],['duration','장비 뽑기 소요 시간 감소',50,1],['capacity','장비 부위별 보관 용량',30,1],['sale','장비 판매 보상 증가',100,2]];
 export const EQUIPMENT_BATCH_RESEARCH_MAX=10,EQUIPMENT_PAID_BATCH_MAX=10;
-export const EQUIPMENT_CAPACITY_BASE=5,EQUIPMENT_CAPACITY_RESEARCH_MAX=10,EQUIPMENT_QUALITY_RESEARCH_MAX=20;
-export const EQUIPMENT_RATE_RESEARCH_MAX=30,EQUIPMENT_SALE_PER_LEVEL=.01,EQUIPMENT_EXTRA_PER_LEVEL=.005;
+export const EQUIPMENT_CAPACITY_BASE=5,EQUIPMENT_CAPACITY_RESEARCH_MAX=10,EQUIPMENT_QUALITY_RESEARCH_MAX=30;
+export const EQUIPMENT_RATE_RESEARCH_MAX=30,EQUIPMENT_SALE_RESEARCH_MAX=50,EQUIPMENT_SALE_PER_LEVEL=.01,EQUIPMENT_EXTRA_PER_LEVEL=.005;
 export const EQUIPMENT_COOLDOWN_RESEARCH_MAX=15,EQUIPMENT_DRAW_START_MS=3000;
 export const EQUIPMENT_DRAW_STEP_MS=50,EQUIPMENT_DRAW_CURRENT_FLOOR_MS=2250,EQUIPMENT_DRAW_ABSOLUTE_FLOOR_MS=1500;
 const legacyRelicMax={quality:30,extra:100,batch:20,capacity:20,sale:100,drawCooldown:20};
@@ -110,7 +110,7 @@ export function relicLabEffects(raw){
   // Old reductions still apply if they were not faster than this release permits.
   duration:Math.max(EQUIPMENT_DRAW_CURRENT_FLOOR_MS,Math.min(EQUIPMENT_DRAW_START_MS-EQUIPMENT_DRAW_STEP_MS*l.drawCooldown,previousDuration)),
   capacity:EQUIPMENT_CAPACITY_BASE+Math.min(EQUIPMENT_CAPACITY_RESEARCH_MAX,l.capacity),
-  sale:1+Math.min(EQUIPMENT_RATE_RESEARCH_MAX,l.sale)*EQUIPMENT_SALE_PER_LEVEL
+  sale:1+Math.min(EQUIPMENT_SALE_RESEARCH_MAX,l.sale)*EQUIPMENT_SALE_PER_LEVEL
  };
 }
 export function normalizeParts(raw){

@@ -8,7 +8,7 @@ const copy={
  ko:{
   title:'유료 상품 미리보기',badge:'한국 출시 가격안 · 결제 불가',
   crystals:'스타 크리스탈',pass:'던전 추가 입장권',draw:'뽑기 재료',
-  crystalUse:'연구 즉시 완료에 사용하는 재화입니다.',beta:'베타 잔액',balance:'보유',bonus:p=>'보너스 +'+p,bonusBasis:'기본 묶음 대비 같은 금액당 추가 지급 비율입니다.',
+  crystalUse:'연구 시간 10분마다 크리스탈 1개로 즉시 완료합니다.',beta:'베타 잔액',balance:'보유',bonus:p=>'보너스 +'+p,bonusBasis:'기본 묶음 대비 같은 금액당 추가 지급 비율입니다.',
   passLimit:n=>`추가 입장은 던전별 하루 최대 ${n}회로 제한할 예정입니다.`,
   odds:'유료 뽑기 판매를 열기 전에 품목별 확률을 공개할 예정입니다.',
   weekly:n=>`상품별 주 ${n}회 구매 제한 예정`,
@@ -18,7 +18,7 @@ const copy={
  en:{
   title:'Paid product preview',badge:'Proposed Korean prices · Purchases unavailable',
   crystals:'Star Crystals',pass:'Extra dungeon passes',draw:'Draw materials',
-  crystalUse:'Use Star Crystals to finish research instantly.',beta:'Beta balance',balance:'Balance',bonus:p=>'Bonus +'+p,bonusBasis:'Extra crystals per won versus the smallest pack.',
+  crystalUse:'Finish research instantly for 1 Star Crystal per 10 minutes remaining.',beta:'Beta balance',balance:'Balance',bonus:p=>'Bonus +'+p,bonusBasis:'Extra crystals per won versus the smallest pack.',
   passLimit:n=>`Planned limit: ${n} extra entry per dungeon per day.`,
   odds:'Item odds will be disclosed before paid draws are offered.',
   weekly:n=>`Planned limit: ${n} purchase per product per week.`,

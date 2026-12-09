@@ -8,18 +8,19 @@ import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
 const base=raw=>normalizeCampaign(raw);
 const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
-test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
- const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:3,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20,'skill:repair':31};
+test('V114 uses exact durations and preserves separate design caps',()=>{
+ const exceptions={startGold:40,time:20,battleSpeed:3,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:sale':50,pierceChance:50,outerIntercept:50,
+ ...Object.fromEntries(['damage','attackSpeed','maxHp','crit','critDamage','goldGain','goldRate'].map(id=>['stat:'+id,50]))};
  assert.equal(LAB_TECHS.length,28);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
- assert.equal(labDuration('stat:damage',30,20),457_920_000);
- assert.equal(labDuration('upgradeCap',20,20),457_920_000);
- assert.equal(labDuration('relic:batch',10,20),457_920_000);
- assert.equal(labDuration('relic:drawCooldown',15,20),457_920_000);
- const p=base({storageLevel:20,permanent:{maxHp:1},labV50:{upgradeCap:20,startGold:20,time:20},growth:{relicLab:{batch:20,capacity:20}}});
- assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),30);assert.equal(labStartingGold(p),750);
+ assert.equal(labDuration('stat:damage',50,20),241_920_000);
+ assert.equal(labDuration('upgradeCap',30,20),145_152_000);
+ assert.equal(labDuration('relic:batch',10,20),207_360_000);
+ assert.equal(labDuration('relic:drawCooldown',15,20),172_800_000);
+ const p=base({storageLevel:20,permanent:{maxHp:1},labV50:{upgradeCap:30,startGold:40,time:20},growth:{relicLab:{batch:20,capacity:20}}});
+ assert.equal(storageHours(p),18);assert.equal(labBattleUpgradeCap(p),40);assert.equal(labStartingGold(p),2500);
  assert.equal(relicLabEffects(p.growth.relicLab).batch,10);assert.equal(relicLabEffects(p.growth.relicLab).capacity,15);
- assert.equal(labQuote(p,'stat:damage').durationMs,60_000);
+ assert.equal(labQuote(p,'stat:damage').durationMs,4_838_400);
  for(const id of ['upgradeCap','time','startGold','relic:batch'])assert.equal(labQuote(p,id),null);
 });
 test('V77 preserves paid active and queued research above the former cap',()=>{
@@ -55,13 +56,11 @@ test('V73 speed work above old level three migrates without moving its deadlines
  assert.equal(speeds(next).at(-1),4);
  assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
 });
-test('the ordered 450-step path preserves timing, including the two new first-level branch gates',()=>{
+test('all 958 steps complete through actual queues with the time discount track first',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
- const partial=new Set(['pierceChance','outerIntercept']);
- const sequence=[getLabTech('time'),
-  ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time'&&!id.startsWith('skill:')).map(id=>({...getLabTech(id),limit:partial.has(id)?1:undefined}))];
+ const sequence=[getLabTech('time'), ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time').map(getLabTech)];
  for(const tech of sequence){
-  for(let i=labTechLevel(p,tech.id);i<(tech.limit??tech.cap);i++){
+  for(let i=labTechLevel(p,tech.id);i<tech.cap;i++){
    const q=labQuote(p,tech.id);
    assert.equal(q.level,i+1);
    p=scheduleLabResearch(p,tech.id,now);
@@ -69,10 +68,10 @@ test('the ordered 450-step path preserves timing, including the two new first-le
    p=settleLabResearch(JSON.parse(JSON.stringify(p)),now);
    count++;
   }
-  if(!tech.limit)assert.equal(labQuote(p,tech.id),null);
+  assert.equal(labQuote(p,tech.id),null);
  }
- assert.equal(count,450);
- assert.ok((now-T)/86_400_000>500&&(now-T)/86_400_000<532);
+ assert.equal(count,958);
+ assert.equal((now-T)/86_400_000,1169.05);
 });
 
 test('3× follows gold gain research without dungeon eligibility, timing milestones are retained',()=>{
@@ -81,7 +80,7 @@ test('3× follows gold gain research without dungeon eligibility, timing milesto
  const noGoldGain={...p,permanent:{...p.permanent,goldGain:0},growth:{clears:[1,1,1,1,1]}};
  assert.equal(labQuote(noGoldGain,id),null);
  assert.equal(labQuote(p,id).level,1);
- for(const [lv,hours] of [[1,24],[2,72],[3,240]]) assert.equal(labDuration(id,lv),hours*3_600_000);
+ for(const [lv,hours] of [[1,48],[2,84],[3,120]]) assert.equal(labDuration(id,lv),hours*3_600_000);
  const charged=scheduleLabResearch(p,id,T);
  const done=settleLabResearch(charged,readLabSchedule(charged).active.endsAt);
  assert.equal(speeds(done).at(-1),3);

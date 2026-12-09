@@ -9,5 +9,5 @@ test('hangar shows start stats including research without modifying the saved ca
  assert.deepEqual(Object.keys(researched),['damage','attackSpeed','maxHp','regen','crit','critDamage']);
  assert.ok(researched.damage>plain.damage&&researched.attackSpeed>plain.attackSpeed&&researched.maxHp>plain.maxHp);
  assert.ok(researched.crit>plain.crit&&researched.critDamage>plain.critDamage);
- assert.equal(researched.regen,0);
+ assert.equal(researched.regen,9);
 });

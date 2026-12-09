@@ -46,17 +46,17 @@ test('old completed, running and reserved tracks retain effects, ceilings and cl
  assert.equal(labQuote(done,'relic:capacity'),null);
 });
 
-test('capacity, quality, sale, extra drop and production use the explicit V100 rates',()=>{
- const track=[1,6,12,24,48,72,96,108,120,128];
- assert.deepEqual(track.map((_,i)=>labDuration('relic:capacity',i+1,20)/HOUR),track);
- assert.equal(track.reduce((a,b)=>a+b,0),615);
- assert.equal(labDuration('relic:capacity',1),1.25*HOUR);
+test('capacity, quality, sale, extra drop and production use the explicit V114 rates',()=>{
+ const track=Array.from({length:10},(_,i)=>(i+1)*7.2*.8);
+ assert.deepEqual(track.map((_,i)=>labDuration('relic:capacity',i+1,20)/HOUR),track.map(h=>Math.round(h*100)/100));
+ assert.equal(Array.from({length:10},(_,i)=>labDuration('relic:capacity',i+1)).reduce((a,b)=>a+b,0),16.5*24*HOUR);
+ assert.equal(labDuration('relic:capacity',1),7.2*HOUR);
  assert.equal(labDuration('relic:capacity',11,20),0);
- assert.equal(labDuration('relic:quality',21,20),0);
+ assert.equal(labDuration('relic:quality',31,20),0);
  const tier=[0,1,5,10,20,30,100].map(level=>relicLabEffects({capacity:level,quality:level,sale:level,extra:level}));
  assert.deepEqual(tier.map(x=>x.capacity),[5,6,10,15,15,15,15]);
- assert.deepEqual(tier.map(x=>x.quality),[0,1,5,10,20,20,20]);
- assert.deepEqual(tier.map(x=>Math.round(x.sale*100)),[100,101,105,110,120,130,130]);
+ assert.deepEqual(tier.map(x=>x.quality),[0,1,5,10,20,30,30]);
+ assert.deepEqual(tier.map(x=>Math.round(x.sale*100)),[100,101,105,110,120,130,150]);
  assert.deepEqual(tier.map(x=>Math.round(x.extra*1_000)),[0,5,25,50,100,150,150]);
  assert.deepEqual([0,1,30].map(storageLevel=>storageHours({storageLevel})),[8,8.5,23]);
  const now=100*HOUR;

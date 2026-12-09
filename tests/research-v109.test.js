@@ -27,11 +27,11 @@ test('V109 preserves both V77 jobs at their paid amounts and times when mapped t
 });
 
 test('ordinary crystals can complete the confirmed job without changing gold; stale approval cannot double debit',()=>{
- const p=scheduleLabResearch(normalizeCampaign({starCrystals:3,growth:{coins:30}}),'stat:maxHp',now);
+ const p=scheduleLabResearch(normalizeCampaign({starCrystals:20,growth:{coins:30}}),'stat:maxHp',now);
  const job=readLabSchedule(p).active;
  const quote={...job,cost:instantResearchCrystalCost(job.endsAt-now)};
  const done=finishLabWithStarCrystals(p,quote,now);
- assert.equal(starCrystalBalance(done),3-quote.cost);
+ assert.equal(starCrystalBalance(done),20-quote.cost);
  assert.equal(done.growth.coins,30);
  assert.equal(labTechLevel(done,'stat:maxHp'),1);
  assert.equal(finishLabWithStarCrystals(done,quote,now),done);

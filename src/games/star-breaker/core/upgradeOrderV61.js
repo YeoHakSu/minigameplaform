@@ -57,29 +57,31 @@ export function readUpgradePlan(storage) {
 
 export function upgradePlanDecision(plan,items,gold) {
   const byId=new Map(items.map(item=>[item.id,item])),skipped=[];
+  const level=item=>item?.battleLevel??item?.level;
+  const cap=item=>item?.battleMax??item?.max;
   for(const [index,step] of plan.entries()){
     if(step.enabled===false)continue;
     if(step.id===ALL_UPGRADES){
       const eligible=[];
       for(const id of DEFAULT_UPGRADE_ORDER){
         const item=byId.get(id);
-        const effectiveTarget=Math.min(step.target,item?.max??step.target);
-        if(item?.level>=effectiveTarget)continue;
+        const effectiveTarget=Math.min(step.target,cap(item)??step.target);
+        if(level(item)>=effectiveTarget)continue;
         if(!item||item.locked||item.capped){
-          skipped.push({index,id,target:effectiveTarget,max:item?.max});
+          skipped.push({index,id,target:effectiveTarget,max:cap(item)});
           continue;
         }
         eligible.push(item);
       }
       if(!eligible.length)continue;
-      const lowest=(best,item)=>!best||item.level<best.level?item:best;
+      const lowest=(best,item)=>!best||level(item)<level(best)?item:best;
       const affordable=eligible.filter(item=>gold>=item.cost).reduce(lowest,null);
       return {kind:affordable?'buy':'wait',item:affordable??eligible.reduce(lowest,null),step,index,skipped};
     }
     const item=byId.get(step.id);
-    if(item?.level>=step.target)continue;
-    if(!item||item.locked||item.capped||step.target>item.max){
-      skipped.push({index,...step,max:item?.max});
+    if(level(item)>=step.target)continue;
+    if(!item||item.locked||item.capped||step.target>cap(item)){
+      skipped.push({index,...step,max:cap(item)});
       continue;
     }
     return {kind:gold>=item.cost?'buy':'wait',item,step,index,skipped};

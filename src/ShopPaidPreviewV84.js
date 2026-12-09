@@ -4,7 +4,7 @@ import {GACHA_COST} from './games/star-breaker/core/slotLayouts.js';
 // Display-only price proposals in KRW. These are not billing product IDs.
 const basicPack=STAR_CRYSTAL_PACKS[0];
 export const CRYSTAL_PREVIEW_PACKS=Object.freeze([
-  ...STAR_CRYSTAL_PACKS, {krw:69900,crystals:6200}, {krw:99900,crystals:9200},
+  ...STAR_CRYSTAL_PACKS, {krw:69900,crystals:3348}, {krw:99900,crystals:4968},
 ].map(({krw,crystals})=>Object.freeze({
   krw, crystals, bonusRate:(crystals * basicPack.krw) / (krw * basicPack.crystals) - 1,
 })));

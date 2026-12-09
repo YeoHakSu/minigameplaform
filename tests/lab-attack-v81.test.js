@@ -12,9 +12,9 @@ test('both new combat researches begin at zero independently of all legacy pierc
   const legacy=normalizeCampaign({legacyPiercingLevel:30,legacyPiercingGear:[1,2,3],permanent:{piercing:50}});
   assert.deepEqual(labAttackResearch(legacy),{pierceChance:0,outerIntercept:0});
   const p=normalizeCampaign({labV50:{pierceChance:93,outerIntercept:3.7}});
-  assert.equal(p.labV50.pierceChance,30);
+  assert.equal(p.labV50.pierceChance,50);
   assert.equal(p.labV50.outerIntercept,3);
-  assert.deepEqual(labAttackResearch(p),{pierceChance:.3,outerIntercept:.03});
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.5,outerIntercept:.03});
   assert.equal(labQuote(p,'pierceChance'),null);
   assert.equal(labQuote(p,'outerIntercept'),null);
 });
@@ -42,7 +42,7 @@ test('beta max and reset include both new research levels and clear their jobs',
   p=scheduleLabResearch(p,'pierceChance',T);
   p=scheduleLabResearch(p,'outerIntercept',T+1000);
   p=maxBetaLabResearch(p,T+1000);
-  assert.deepEqual(labAttackResearch(p),{pierceChance:.30,outerIntercept:.30});
+  assert.deepEqual(labAttackResearch(p),{pierceChance:.50,outerIntercept:.50});
   assert.equal(readLabSchedule(p).active,null);
   assert.equal(readLabSchedule(p).queued,null);
   p=resetBetaLabResearch(p);
@@ -50,13 +50,14 @@ test('beta max and reset include both new research levels and clear their jobs',
   assert.equal(p.betaV76.crystals,100);
 });
 
-test('new research takes about ten extra days with full time discount, without changing old calibration',()=>{
+test('pierce and interception each follow the main level-50 timing curve and earn the usual discount',()=>{
   let ms=0;
   for(const id of ['pierceChance','outerIntercept']){
-    const durations=Array.from({length:30},(_,i)=>labDuration(id,i+1,20));
-    assert.equal(durations[0],60_000);
+    const durations=Array.from({length:50},(_,i)=>labDuration(id,i+1,20));
+    assert.equal(durations[0],4_838_400);
+    assert.equal(durations.at(-1),241_920_000);
     assert.ok(durations.every((v,i)=>i===0||v>durations[i-1]));
     ms+=durations.reduce((a,b)=>a+b);
   }
-  assert.ok(ms/86_400_000>9.5&&ms/86_400_000<10);
+  assert.equal(ms/86_400_000,142.8);
 });
