@@ -171,6 +171,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
         {!skill.unlocked&&<small aria-hidden="true" className="sr101-skill-lock"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.2" y="5.5" width="7.6" height="5.3" rx="1"/><path d="M4 5.5V3.4a2 2 0 0 1 4 0v2.1"/></svg></small>}
         {time>0&&<small aria-hidden="true">{Math.ceil(skill.activeRemaining)||time}</small>}
         </span>
+        <span className="sr122-skill-label" aria-hidden="true">{name}</span>
       </button>;
     })}
     {selected&&createPortal(<div id={titleId} data-skill-inspect className="sr93-skill-tooltip" role="tooltip" ref={tooltip}

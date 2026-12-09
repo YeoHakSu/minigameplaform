@@ -1,0 +1,131 @@
+/* Thumb Fan: floating skills on the left, a two-arc upgrade fan on the right. */
+#root .sr122-thumb-fan .sr122-fan-deck {
+ position:relative;isolation:isolate;display:grid;
+ grid-template-columns:minmax(94px,31%) minmax(0,1fr);
+ grid-template-rows:minmax(48px,auto) var(--fan-height);
+ --fan-height:156px;--fan-step:22px;--fan-inner:79px;
+ gap:0 4px;width:min(100%,520px);margin-inline:auto;
+}
+#root .sr122-thumb-fan .fleet-controls {
+ padding-bottom:max(9px,env(safe-area-inset-bottom,0px));
+}
+#root .sr122-thumb-fan .sr89-battle-dock {display:contents}
+.sr122-thumb-fan .sr122-funds {
+ grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;min-width:0;align-self:start;
+}
+#root .sr122-thumb-fan .sr122-funds .sr89-gold {
+ order:-1;display:flex;flex-wrap:wrap;max-width:100%;min-height:0;padding:0 2px;
+ border:0;border-radius:0;background:none;box-shadow:none;
+}
+.sr122-thumb-fan .sr122-funds .sr89-gold>span {width:100%;text-align:center;font-size:8px;letter-spacing:.09em}
+.sr122-thumb-fan .sr122-funds .sr89-gold>strong {font-size:clamp(16px,5vw,23px)}
+.sr122-thumb-fan .sr122-funds .sr89-cap {display:flex;max-width:none;gap:3px;font-size:8px}
+.sr122-thumb-fan .sr122-funds .sr89-cap strong {font-size:inherit}
+#root .sr122-thumb-fan .sr122-fan-deck .sr32-boss-ring {
+ position:relative;inset:auto;grid-area:1/2;justify-self:end;align-self:center;
+ width:48px;height:48px;margin-inline-end:12px;border:0;background:transparent;box-shadow:none;
+}
+#root .sr122-thumb-fan .sr122-fan-deck .sr32-boss-ring:not([data-summon-guide]) svg>circle:first-child {
+ fill:#17112272;
+}
+#root .sr122-thumb-fan .sr89-battle-dock[data-skills] .sr88-skills {
+ grid-area:2/1;place-self:center;display:grid;grid-template-columns:repeat(2,44px);
+ grid-template-rows:repeat(2,50px);gap:1px 3px;margin-block-end:7px;
+}
+.sr122-thumb-fan .sr88-skills>:nth-child(1) {grid-area:2/1}
+.sr122-thumb-fan .sr88-skills>:nth-child(2) {grid-area:1/1/2/3;justify-self:center}
+.sr122-thumb-fan .sr88-skills>:nth-child(3) {grid-area:2/2}
+#root .sr122-thumb-fan .sr88-skills>button>.sr109-skill-face {
+ width:36px;height:36px;background:#10172055;box-shadow:none;
+ border-width:1px;border-block-color:transparent;border-radius:50%;
+}
+#root .sr122-thumb-fan .sr88-skills>button[data-ready=true]:not(:disabled)>.sr109-skill-face {
+ box-shadow:none;border-inline-color:var(--skill-ink);
+}
+#root .sr122-thumb-fan .sr88-skills>button[data-inspecting=true]>.sr109-skill-face,
+#root .sr122-thumb-fan .sr88-skills>button[data-active=true]>.sr109-skill-face,
+#root .sr122-thumb-fan .sr88-skills>button:active:not(:disabled)>.sr109-skill-face {
+ background:#25324f;box-shadow:0 0 9px color-mix(in srgb,var(--skill-ink) 50%,transparent);
+}
+.sr122-thumb-fan .sr122-skill-label {
+ position:absolute;inset-block-start:42px;pointer-events:none;
+ color:#e1dae9;font-size:8px;line-height:1.05;white-space:nowrap;max-width:49px;
+ overflow:hidden;text-overflow:ellipsis;
+}
+#root .sr122-thumb-fan .sr122-fan-deck .v48-compact-upgrades {
+ grid-area:2/2;position:relative;display:block;width:100%;height:100%;
+ max-width:none;margin:0;padding:0;background:none;
+}
+.sr122-fan-arcs {position:absolute;inset:0;width:100%;height:100%;color:#bc9ef883;pointer-events:none}
+#root .sr122-thumb-fan .sr122-fan-deck .v48-compact-button {
+ position:absolute;inset-inline-start:var(--node-x);inset-block-start:var(--node-y);
+ translate:-50% 0;width:clamp(44px,13.5vw,63px);min-height:64px;gap:1px;
+ padding:2px 1px;justify-content:start;
+ border:0;border-radius:10px;background:none;box-shadow:none;
+}
+.sr122-thumb-fan [data-upgrade-node=damage]      {--node-x:12%;--node-y:calc(var(--fan-step)*1.3);--ring:#ff90ac}
+.sr122-thumb-fan [data-upgrade-node=attackSpeed] {--node-x:37%;--node-y:calc(var(--fan-step)*.4);--ring:#ffc184}
+.sr122-thumb-fan [data-upgrade-node=critDamage]  {--node-x:62%;--node-y:0px;--ring:#d7adff}
+.sr122-thumb-fan [data-upgrade-node=crit]       {--node-x:87%;--node-y:calc(var(--fan-step)*.7);--ring:#a7c9ff}
+.sr122-thumb-fan [data-upgrade-node=maxHp]      {--node-x:26%;--node-y:calc(var(--fan-inner) + var(--fan-step)*.3);--ring:#8af1ce}
+.sr122-thumb-fan [data-upgrade-node=regen]      {--node-x:54%;--node-y:var(--fan-inner);--ring:#9ee5af}
+.sr122-thumb-fan [data-upgrade-node=goldRate]   {--node-x:83%;--node-y:calc(var(--fan-inner) + var(--fan-step)*.45);--ring:#ffe099}
+#root .sr122-thumb-fan .v48-compact-button .v48-compact-orb {
+ width:31px;height:31px;border:1px solid var(--ring);color:var(--ring);
+ background:radial-gradient(circle,#232038c9,#101320 80%);box-shadow:0 0 0 3px #141224ba,0 0 0 4px color-mix(in srgb,var(--ring) 34%,transparent);
+}
+#root .sr122-thumb-fan .v48-compact-orb .v43-orb-icon {color:inherit;filter:none}
+#root .sr122-thumb-fan .v48-compact-orb .v43-orb-icon svg {width:15px;height:15px}
+#root .sr122-thumb-fan .v48-compact-button:active:not(:disabled) {scale:.93;filter:brightness(1.25)}
+#root .sr122-thumb-fan .v48-compact-button:focus-visible {outline:2px solid #e6d1ff;outline-offset:0}
+#root .sr122-thumb-fan .v48-compact-button .v48-compact-name {font-size:clamp(8px,2.4vw,10px);line-height:1.1;color:#f0eaff}
+#root .sr122-thumb-fan .v48-compact-button>.v54-upgrade-value {font-size:clamp(8px,2.5vw,10px)!important}
+#root .sr122-thumb-fan .v48-compact-button .sr114-upgrade-badge {
+ border-color:color-mix(in srgb,var(--ring) 52%,#121829);background:#16152b;color:#efe6ff;
+}
+#root .sr122-thumb-fan .v48-compact-button:disabled {opacity:.62}
+
+/* Edge controls float above the field without large filled boxes. */
+#root .sr122-thumb-fan .tower-top .sr72-battle-controls > button.v43-toggle:not([data-boss-guide]),
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-group,
+#root .sr122-thumb-fan .tower-top .sr100-speed-cycle,
+#root .sr122-thumb-fan .tower-top .sr89-top-button,
+#root .sr122-thumb-fan .tower-top .sr93-vitals .v52-stats-toggle:not([data-boss-guide=true]),
+#root .sr122-thumb-fan .tower-top .sr32-pause-compact {
+ border:0;border-radius:4px;background:transparent;box-shadow:inset 0 -1px #a2a9ce55;min-height:32px;
+}
+#root .sr122-thumb-fan .tower-top .sr72-battle-controls > button.v43-toggle[aria-pressed=true]:not([data-boss-guide]),
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-auto-on=true] {
+ box-shadow:inset 0 -2px var(--sr99-toggle-rim,#d5b2ff);
+}
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-settings {background:none;box-shadow:none}
+#root .sr122-thumb-fan .tower-top .sr100-speed-cycle {color:#eadcff}
+#root .sr122-thumb-fan .tower-top .sr100-speed-cycle svg {color:#d3b5ff}
+
+@media (max-height:650px) {
+ #root .sr122-thumb-fan .sr122-fan-deck {--fan-height:142px;--fan-step:15px;--fan-inner:71px}
+ #root .sr122-thumb-fan .v48-compact-button .v48-compact-orb {width:27px;height:27px}
+}
+@media (orientation:landscape) and (max-height:480px) {
+ #root .sr122-thumb-fan .sr122-fan-deck {--fan-height:130px;--fan-step:12px;--fan-inner:60px}
+}
+
+/* The previous global bevel still applies outside this HUD. */
+#root .sr122-thumb-fan .sr122-fan-deck :is(.v48-compact-button,.sr88-skills>button,.sr32-boss-ring),
+#root .sr122-thumb-fan .tower-top :is(.sr89-top-button,.sr32-pause-compact,.sr100-speed-cycle,.sr72-auto-upgrade-toggle,.v43-toggle:not([data-boss-guide]),.v52-stats-toggle:not([data-boss-guide=true])) {
+ box-shadow:none!important;
+}
+#root .sr122-thumb-fan .tower-top .sr72-battle-controls > button.v43-toggle[aria-pressed=true]:not([data-boss-guide]) {
+ box-shadow:inset 0 -2px var(--sr99-toggle-rim,#d5b2ff)!important;
+}
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-group > button.sr72-auto-upgrade-toggle {
+ background:none;
+}
+#root .sr122-thumb-fan .tower-vitals .tower-hp {
+ border-color:#a88fdc55;background:#121225;box-shadow:none;
+}
+#root .sr122-thumb-fan .tower-vitals .tower-hp>div {background:linear-gradient(90deg,#433b79,#8061ba);box-shadow:none}
+#root .sr122-thumb-fan .sr122-fan-deck .sr88-skills>button {background:none}
+#root .sr122-thumb-fan .sr122-fan-deck .sr88-skills>button:focus-visible {outline-offset:1px}
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-auto-on=false] {background:none;box-shadow:inset 0 -1px #a2a9ce55}

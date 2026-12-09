@@ -85,15 +85,5 @@
 }
 @media(prefers-reduced-motion:reduce){.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle[data-boss-guide=true]{animation:none;}}
 
-.tower-screen.sr100-battle .sr72-battle-controls {margin-block-end:13px}
-.sr121-speed-block{position:relative;display:grid;min-width:0}
+.sr121-speed-block{display:grid;min-width:0}
 .tower-screen.sr100-battle .sr121-speed-block > .sr100-speed-cycle {width:100%;min-width:0}
-.sr121-speed-track{
- position:absolute;inset-inline:0;inset-block-start:calc(100% + 2px);
- display:flex;justify-content:space-between;align-items:center;gap:1px;
- color:#c8d7ec;font-size:clamp(7px,2.05vw,9px);line-height:10px;
- font-weight:780;font-variant-numeric:tabular-nums;pointer-events:none;
-}
-.sr121-speed-track span{min-width:0;box-sizing:border-box;text-align:center}
-.sr121-speed-track [data-unlocked="false"]{color:#63728b}
-.sr121-speed-track [data-speed-current="true"]{color:#d6f3ff;background:#214a86;border-radius:3px;box-shadow:0 0 4px #56b6ff66}
