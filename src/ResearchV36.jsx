@@ -284,7 +284,6 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     <span>{nameFor(job.id)} <small>{lvl(job.level)}</small></span>
   </button>;
   const request=id=>{choose(id);closeDetail();};
-  const legend=[['completed',ko?'Lv.1 달성':'Lv.1 reached'],['ready',ko?'연구 가능':'Available'],['locked',ko?'잠김':'Locked']];
   return <section className="sr100-lab" aria-label={get('list',locale)}>
     <div className="sr100-lab-top">
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
@@ -325,7 +324,6 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </React.Fragment>)}
       </div>
     </div>
-    <div className="sr100-lab-legend">{legend.map(([id,label])=><span key={id} data-state={id}><i/>{label}</span>)}</div>
     {entry&&<dialog className="sr100-lab-detail" ref={dialog} aria-labelledby="sr100-research-title"
       onCancel={event=>{event.preventDefault();closeDetail();}} {...backdropDismiss(closeDetail,true)}>
       <div className="sr100-lab-sheet">

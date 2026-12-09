@@ -161,7 +161,14 @@ dialog.sr62-order.sr72-order[open] {
 }
 
 
-/* Keep the popup mode face identical to the corresponding lobby state. */
+/* Compact popup mode control; retain lobby colors and the existing touch height. */
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode {
+ box-sizing:border-box; width:min(78%,248px); justify-self:center;
+ gap:8px; padding-inline:clamp(9px,3.4vw,14px); text-align:start;
+}
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode > span {
+ min-width:0; overflow-wrap:anywhere;
+}
 dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=plan] {
  --sr111-mode-fill:#12523d; --sr111-mode-accent:#39f0a0;
 }
@@ -173,16 +180,20 @@ dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=ai] {
  color:#edfaff;
  border-color:var(--sr111-mode-accent)!important;
  background:linear-gradient(170deg,#ffffff25,transparent 53%,#0007),var(--sr111-mode-fill)!important;
- box-shadow:inset 0 1px #fff5,inset 0 -2px #040614aa,0 0 8px color-mix(in srgb,var(--sr111-mode-accent) 34%,transparent)!important;
+ box-shadow:inset 0 0 0 1px var(--sr111-mode-accent),inset 0 2px #fff5,inset 0 -2px #040614aa,0 0 12px color-mix(in srgb,var(--sr111-mode-accent) 48%,transparent)!important;
 }
 dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode strong {
- color:var(--sr111-mode-accent,#9dabbc);
+ flex:none; display:inline-flex; align-items:center; gap:3px;
+ border:1px solid currentColor; border-radius:999px;
+ padding:2px 6px; color:var(--sr111-mode-accent,#c5ccd6);
+ background:#090e19a6; font-size:.72em; line-height:1.1; letter-spacing:.04em;
 }
 dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode[data-upgrade-mode=manual] {
  background:linear-gradient(178deg,#2b3d4c,#172638 28%,#101a2b 75%,#121c2d)!important;
  border-color:#54748d9c!important;
  border-bottom-color:#29394b!important;
 }
+dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode:active:not(:disabled) {filter:brightness(.76);}
 dialog.sr62-order.sr72-order .sr69-auto-upgrade-mode:focus-visible {outline:2px solid #eaf6ff;outline-offset:2px;}
 
 /* Profile identity is a compact accent, not a differently colored card. */

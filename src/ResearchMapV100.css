@@ -1,6 +1,11 @@
 .sr32-command.sr36-facility-active .sr36-facility-page[data-facility=research]>.sr36-facility-content{
  overflow:hidden;display:flex;min-height:0;
 }
+/* Keep the same facility sky visible through the bottom dock, rather than
+   blurring the stars away as the global return bar normally does. */
+#root .sr36-facility-page[data-facility=research]>.sr38-return.sr54-return{
+ background:transparent;backdrop-filter:none;
+}
 .sr100-lab{width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;color:#f1f8ff;gap:6px}
 .sr100-lab-top{z-index:1;flex:0 0 auto;display:grid;gap:8px}
 .sr100-lab-status{display:grid;gap:5px;padding:8px 10px;border:1px solid #4d7495;border-radius:11px;background:linear-gradient(135deg,#172d49,#101c36);box-shadow:inset 0 1px #8bc4ed27}
@@ -43,10 +48,6 @@
 .sr100-lab-node[data-state=locked]{color:#aebdd2}
 .sr100-lab-node[data-state=active] .sr100-node-icon{outline:2px solid #a8fbff;outline-offset:2px}
 .sr100-lab-node[data-state=queued] .sr100-node-icon{outline:2px dotted #d7a7ff;outline-offset:2px}
-.sr100-lab-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:10px;color:#bfd1e9;flex:none}
-.sr100-lab-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:4px;background:#67e6ff}
-.sr100-lab-legend [data-state=completed] i{background:#95f5db}
-.sr100-lab-legend [data-state=locked] i{background:#8395ac}
 .sr100-lab-detail{box-sizing:border-box;width:min(100%,510px);max-height:min(75dvh,460px);margin:auto auto 0;inset:auto 0 0;padding:0;border-radius:18px 18px 0 0;color:#f0f6ff;background:linear-gradient(135deg,#1c2e4f,#111b31 65%);border:1px solid #6b86a6;box-shadow:0 -12px 30px #0008;overflow:auto}
 .sr100-lab-detail::backdrop{background:#04091868}
 .sr100-lab-sheet{padding:9px 15px max(14px,env(safe-area-inset-bottom));font-size:12px}

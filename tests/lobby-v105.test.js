@@ -7,7 +7,7 @@ test('lobby keeps the live ship canvas and gives the rotating orbit the same mea
  const hub=source('SpaceHubV32.jsx');
  assert.match(hub,/<ShipPreview className="sr34-map-ship"/);
  assert.match(hub,/querySelector\('\[data-hub-sweep\]'\).*translate\(\$\{from.x\} \$\{from.y\}\)/);
- assert.match(hub,/<HubNeonPort facility=\{d.id\} drawing=\{drawState==='drawing'\}/);
+ assert.match(hub,/<HubNeonPort facility=\{d.id\} drawing=\{drawState==='drawing'\|\|active\}/);
  assert.match(source('HubNeonV105.jsx'),/facility==='arena'\?'shield':'hex'/);
  assert.match(source('LobbyV105.css'),/prefers-reduced-motion:reduce/);
 });

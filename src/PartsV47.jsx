@@ -217,18 +217,18 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const detailOwned=resultDetails?p.partInventory[resultDetails.slot].find(it=>it.id===resultDetails.id):null;
  const hasEquipCandidate=Boolean(detailOwned&&detailCurrent?.id!==detailOwned.id);
  const equipDrawHint=running&&hasEquipCandidate?(equip?gearCompareText('tryAfterDraw',locale):gearCompareText('stopToEquip',locale)):null;
- const changeEquipped=(target,id,unequip=false)=>{
-  if(equip)return equip(target,id,unequip);
+ const changeEquipped=(target,id)=>{
+  if(equip)return equip(target,id);
 
   // Standalone idle fallback for views not supplying the shared live draw controller.
   if(running)return;
   const at=Date.now(),current=normalizeGrowth(latest.current.value.growth,at);
-  const next=equipPart(current,target,unequip?null:id,at);
+  const next=equipPart(current,target,id,at);
   if(next.partEquipped[target]===current.partEquipped[target])return false;
   saveGrowth(next);return true;
  };
  const activateDetail=()=>{
-  if(detailOwned&&changeEquipped(resultDetails.slot,detailOwned.id,detailCurrent?.id===detailOwned.id))closeResult();
+  if(hasEquipCandidate&&changeEquipped(resultDetails.slot,detailOwned.id))closeResult();
  };
  const confirmInventorySale=event=>{
   if(!selected||running)return;
@@ -301,7 +301,6 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     <article className="sr110-equipped-card" style={partHue(PARTS[slot][0])} aria-label={gearText(compareItemLabels[0],locale)}>
      <header><EquipmentPartArt part={PARTS[slot][0]}/><strong>{PARTS[slot][1]}</strong><small>{gearText(installed?mountedLabel:emptyMountedLabel,locale)}</small></header>
      {installed&&<ul>{renderInventoryValues(installed)}</ul>}
-     {installed&&entries.length>1&&<button type="button" className="sr110-unequip" disabled={running&&!equip} onClick={()=>changeEquipped(slot,installed.id,true)}>{translate('해제',locale)}</button>}
     </article>
     <div className="sr110-inventory-split">
      <section className="sr110-inventory-left">
@@ -367,8 +366,8 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     <div className="sr80-gear-compare-actions">
      {equipDrawHint&&<small className="sr109-live-equip-hint">{equipDrawHint}</small>}
      <button type="button" disabled={running||!detailOwned||detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
-     <button type="button" disabled={!detailOwned||(running&&!equip)||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
-      {detailOwned&&detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}
+     <button type="button" disabled={!hasEquipCandidate||(running&&!equip)} onClick={activateDetail}>
+      {detailOwned&&detailCurrent?.id===detailOwned.id?gearText(mountedLabel,locale):'장착'}
      </button>
     </div>
    </div>}

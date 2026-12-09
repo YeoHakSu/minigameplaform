@@ -1,8 +1,16 @@
+import {readLabSchedule} from './games/star-breaker/core/labV50.js';
+import {labCompletionUnread} from './games/star-breaker/core/labInboxV112.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
 import {localized} from './i18n.jsx';
 import ShipPreview from './ShipPreviewV34.jsx';
 import {HubNeonPort,HubNeonOrbit,HUB_ORBIT_RADIUS} from './HubNeonV105.jsx';
 import React,{useLayoutEffect,useRef} from 'react';import {GACHA_COST,hasAscensionReady} from './games/star-breaker/core/growthV31.js';import './SpaceHubV32.css';
+const researchLabels={
+ ko:['연구 중','연구 완료'],en:['Researching','Research complete'],ja:['研究中','研究完了'],
+ 'zh-CN':['研究中','研究完成'],es:['Investigando','Investigación completada'],
+ fr:['Recherche en cours','Recherche terminée'],de:['Forschung läuft','Forschung abgeschlossen'],
+ pt:['Pesquisando','Pesquisa concluída'],
+};
 const arenaLabels={ko:'아레나',en:'Arena',ja:'アリーナ','zh-CN':'竞技场',es:'Arena',fr:'Arène',de:'Arena',pt:'Arena'};
 export const FACILITIES=[
  {id:'research',name:'연구소',c:'#73dfff',s:'⚗',x:12.5,y:30,tabs:['upgrade']},
@@ -14,6 +22,8 @@ export const FACILITIES=[
 ];
 function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){
  const g=p.growth,hub=useRef(null),art=useRef(null);
+ const researchActive=(readLabSchedule(p).active?.endsAt??0)>now,researchDone=labCompletionUnread(p);
+ const [researching,researchComplete]=researchLabels[locale]||researchLabels.en;
  useLayoutEffect(()=>{
   const root=hub.current,svg=art.current,ship=root?.querySelector('.sr34-map-ship');
   if(!root||!svg||!ship)return;
@@ -48,5 +58,5 @@ function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){
    <circle cx={x} cy={y} r={bright?1.05:.46+(i%3)*.09}/>
    {glint&&<path d={['M',x-2.1,y,'h',4.2,'M',x,y-2.1,'v',4.2].join(' ')}/>}
   </g>;
- })}</g><circle data-hub-orbit="" cx="170" cy="168" r={HUB_ORBIT_RADIUS} fill="none" stroke="#385674"/>{FACILITIES.map(d=><line key={d.id} data-hub-link={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#638aaa" strokeWidth="1.75" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}<HubNeonOrbit/></svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;const drawState=d.id==='relics'?equipmentDrawStatus:undefined;return <button key={d.id} type="button" className="sr32-facility" data-draw-state={drawState} data-facility-tile={d.id} data-cel="" style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><HubNeonPort facility={d.id} drawing={drawState==='drawing'}/><span>{d.id==='arena'?arenaLabels[locale]||arenaLabels.en:d.name}</span>{notify&&<i aria-label="확인할 콘텐츠 있음"/>}{(drawState==='drawing'||drawState==='complete')&&<small className="sr78-hub-draw-label" role="status">{equipmentV78Text(drawState,locale)}</small>}</button>})}</div>}
+ })}</g><circle data-hub-orbit="" cx="170" cy="168" r={HUB_ORBIT_RADIUS} fill="none" stroke="#385674"/>{FACILITIES.map(d=><line key={d.id} data-hub-link={d.id} x1="170" y1="168" x2={d.x*3.4} y2={d.y*3.5} stroke="#638aaa" strokeWidth="1.75" strokeDasharray="5 5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}<HubNeonOrbit/></svg><ShipPreview className="sr34-map-ship" campaign={p} snapshot={snapshot}/><button className="sr32-core-hit" aria-label="기체 정보" onClick={()=>open('core')}/>{FACILITIES.map(d=>{const notify=d.id==='relics'?g.relicTickets>=GACHA_COST:d.id==='shop'?false:d.id==='followers'?hasAscensionReady(g):d.id==='trial'?[0,1,3].some(i=>g.used[i]<2):false;const drawState=d.id==='relics'?equipmentDrawStatus:undefined;const active=d.id==='research'&&researchActive,done=d.id==='research'&&researchDone;return <button key={d.id} type="button" className="sr32-facility" data-draw-state={drawState} data-research-active={active||undefined} data-research-complete={done||undefined} data-facility-tile={d.id} data-cel="" style={{left:d.x+'%',top:d.y+'%','--fc':d.c}} onClick={()=>open(d.id)}><HubNeonPort facility={d.id} drawing={drawState==='drawing'||active}/><span>{d.id==='arena'?arenaLabels[locale]||arenaLabels.en:d.name}</span>{(notify||done)&&<i className={done?'sr112-lab-completion-dot':undefined} aria-label={done?researchComplete:"확인할 콘텐츠 있음"}/>}{active&&<small className="sr78-hub-draw-label" role="status">{researching}</small>}{(drawState==='drawing'||drawState==='complete')&&<small className="sr78-hub-draw-label" role="status">{equipmentV78Text(drawState,locale)}</small>}</button>})}</div>}
 export default localized(SpaceHub);

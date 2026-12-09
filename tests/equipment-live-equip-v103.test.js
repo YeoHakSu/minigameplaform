@@ -25,6 +25,8 @@ test('live equip commits the exact item against current draw state, leaving draw
  assert(loop.isRunning());
  assert.equal(commitEquipmentSelection({...update,id:'sold'}),false);
  assert.equal(commitEquipmentSelection({...update,id:'old',unequip:true}),false);
+ assert.equal(commitEquipmentSelection({...update,id:'chosen',unequip:true}),false);
+ assert.equal(commitEquipmentSelection({...update,id:null}),false);
  assert.equal(state.partEquipped[0],'chosen');
 });
 
@@ -58,4 +60,18 @@ test('display caps precision without rounding the underlying equipment value',()
  assert.equal(option.value,2.883);
  assert.equal(gearMetric({key:'guard',value:.024}).number,'−<0.1%');
  assert.equal(gearMetric({key:'freeze',value:0}).number,'0%');
+});
+
+test('equipment selection can fill empty legacy slots and only replace installed gear',()=>{
+ const raw={partsV48:true,equipmentGachaV65:true,partInventory:partInventory([gear('first',50),gear('second',60)]),partEquipped:[]};
+ let state=raw,commits=0;
+ const change={getGrowth:()=>state,commitGrowth:next=>{state=next;commits++;},slot:0,now:1};
+ assert.equal(commitEquipmentSelection({...change,id:'first'}),true);
+ assert.equal(state.partEquipped[0],'first');
+ assert.equal(commitEquipmentSelection({...change,id:'second'}),true);
+ assert.equal(state.partEquipped[0],'second');
+ assert.equal(commitEquipmentSelection({...change,id:'second',unequip:true}),false);
+ assert.equal(state.partEquipped[0],'second');
+ assert.equal(state.partInventory[0].length,2);
+ assert.equal(commits,2);
 });

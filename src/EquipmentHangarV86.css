@@ -233,7 +233,6 @@
  font-size:clamp(11px,3.2vw,13px);padding-block:3px;border-top:1px solid #a0bbda38;
 }
 .sr110-equipped-card li b,.sr110-inline-values li b {color:var(--item-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.sr110-unequip {margin-block:3px 0!important;padding:3px 6px!important;min-height:25px;color:#e3f2ff;background:#203751;border:1px solid #57738c;border-radius:5px;font-size:11px}
 .sr110-inventory-split {
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
  min-height:165px;flex:1 0 165px;align-items:stretch;
@@ -255,7 +254,7 @@
  font-size:clamp(11px,3.2vw,13px);font-weight:700;line-height:1.2;
 }
 .sr110-inventory-entry[aria-pressed=true] {border-color:#98d7ff;background:linear-gradient(160deg,#254d71,#1c3758)}
-.sr110-ability-name {display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere}
+.sr110-inventory-left .sr110-ability-name {display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:clamp(10px,2.85vw,12px);line-height:1.15}
 .sr110-ability-name .sr102-effect-glyph {width:12px;height:12px;color:var(--item-ink)}
 .sr110-inline-values {overflow:auto;min-height:0}
 .sr110-inline-values li:first-child {border-top:0}

@@ -23,15 +23,22 @@ test('V87 base critical hit is 1x and battle +5pp and research +10pp are additiv
  e.shopLevels.critDamage=10;
  assert.equal(e.coreCombatStats.critDamage,4.5);
 });
-test('Display and actual PvE damage share the V101 research bonus before and after upgrading',()=>{
- const p=fresh(); p.permanent.damage=17;
+test('Display and actual PvE stats share both research bonuses before and after battle upgrades',()=>{
+ const p=fresh(); p.permanent.damage=17; p.permanent.attackSpeed=30;
  const e=engine({campaign:p}); e.running=true; e.state.start(); e.state.level=7; e.gold=10000;
- assert.equal(e.coreCombatStats.damage,1.17);
+ assert.equal(e.coreCombatStats.damage,1.34);
+ const base=engine({campaign:fresh()});
+ assert.equal(e.coreCombatStats.attackSpeed,base.coreCombatStats.attackSpeed*1.6);
  const before=e.getShop().find(x=>x.id==='damage');
  assert.equal(e.buyUpgrade('damage'),true);
  assert.equal(before.next,e.getShop().find(x=>x.id==='damage').value);
- assert.equal(e.coreCombatStats.damage,2.34);
- assert.equal(Number(before.next),2.3);
+ assert.equal(e.coreCombatStats.damage,2.68);
+ assert.equal(Number(before.next),2.7);
+ assert.equal(e.buyUpgrade('attackSpeed'),true);
+ base.running=true;base.state.start();base.gold=10000;
+ assert.equal(base.buyUpgrade('attackSpeed'),true);
+ assert.equal(e.weaponManager.weapons.laser.cooldown,base.weaponManager.weapons.laser.cooldown);
+ assert.equal(e.coreCombatStats.attackSpeed,1.6/e.weaponManager.weapons.laser.cooldown);
 });
 
 test('V87 restores a current-format snapshot without erasing gold, upgrades or XP',()=>{

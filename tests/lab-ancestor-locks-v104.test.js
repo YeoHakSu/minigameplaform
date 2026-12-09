@@ -11,7 +11,8 @@ test('legacy attack Lv1 does not unlock attack speed while maximum HP is Lv0',()
  assert.deepEqual(labMissingPrerequisites(before,'stat:attackSpeed'),['stat:maxHp']);
  assert.equal(labTechLevel(before,'stat:damage'),1);
  assert.equal(labTechLevel(before,'stat:attackSpeed'),4);
- assert.equal(bonuses(before).damage,.01);
+ assert.equal(bonuses(before).damage,.02);
+ assert.equal(bonuses(before).attackSpeed,.08);
  for(const id of ['stat:damage','stat:attackSpeed','stat:crit','pierceChance']){
   assert.equal(labTechUnlocked(before,id),false);
   assert.equal(labQuote(before,id),null);

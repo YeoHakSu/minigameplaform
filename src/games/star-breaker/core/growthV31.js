@@ -133,7 +133,7 @@ export function equipPart(raw,slot,key,now=Date.now(),{drawing=false}={}){
  const p=normalizeGrowth(raw,now),items=Number.isInteger(slot)?p.partInventory[slot]:null;
  if(!items)return p;
  const previous=p.partEquipped[slot];
- if(key===null){if(items.length>1)p.partEquipped[slot]=null;return p;}
+ if(typeof key!=='string'||!key)return p;
  if(previous===key||!items.some(item=>item.id===key))return p;
  const removed=items.find(item=>item.id===previous);
  p.partEquipped[slot]=key;

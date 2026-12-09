@@ -24,7 +24,7 @@ test('ordinary upgrade takes time, no currency, and keeps stat scaling', () => {
   assert.equal(settleLabResearch(running,active.endsAt-1),running);
   const complete = settleLabResearch(running, active.endsAt);
   assert.equal(complete.permanent.damage,5);
-  assert.equal(bonuses(complete).damage,.05); // V101 grants exactly +1% per level, including previously earned levels
+  assert.equal(bonuses(complete).damage,.10); // The 2% per level applies to previously earned levels too
   assert.equal(complete.currency,running.currency);
   assert.equal(settleLabResearch(complete,active.endsAt),complete);
 });

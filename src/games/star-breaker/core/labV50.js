@@ -1,3 +1,4 @@
+import {recordLabCompletion} from './labInboxV112.js';
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import {BATTLE_SKILLS,skillResearchLevels} from './battleSkillsV88.js';
 import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
@@ -204,10 +205,12 @@ function complete(campaign, job) {
   // Never double-apply or skip levels if the persisted profile already includes a completion.
   if (job.id === 'battleSpeed' && job.legacySpeedStep) {
     const lab=campaign.labV50;
+    const advanced = job.legacySpeedStep > lab.legacySpeedResearch;
     lab.legacySpeedResearch=Math.max(lab.legacySpeedResearch,job.legacySpeedStep);
     const tier=[10,15,20].filter(step=>lab.legacySpeedResearch>=step).length;
     lab.speedResearch=Math.max(lab.speedResearch,tier);
     lab.battleSpeed=Math.max(lab.battleSpeed,tier);
+    if (advanced) recordLabCompletion(campaign);
     return;
   }
   if (job.level !== level + 1) return;
@@ -233,6 +236,7 @@ function complete(campaign, job) {
     campaign.growth.relicLab[tech.key] = job.level;
     if (job.effectsV76 && Object.hasOwn(campaign.growth.relicLab.earnedV76||{},tech.key)) campaign.growth.relicLab.earnedV76[tech.key]=job.level;
   }
+  recordLabCompletion(campaign);
 }
 export function settleLabResearch(raw, now = Date.now()) {
   const schedule = readLabSchedule(raw);

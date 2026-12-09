@@ -19,6 +19,7 @@ import './FacilityHeaderV62.css';
 import UpgradeOrderV62,{useUpgradeOrder} from './games/star-breaker/UpgradeOrderV62.jsx';
 import {localized,translate} from './i18n.jsx';
 import ResearchV36 from './ResearchV36.jsx';
+import {labCompletionUnread,markLabCompletionSeen} from './games/star-breaker/core/labInboxV112.js';
 import {labBattleUpgradeCap} from './games/star-breaker/core/labV50.js';
 import {productionInfo} from './games/star-breaker/core/economyV36.js';
 import SpaceHub,{FACILITIES} from './SpaceHubV32.jsx';
@@ -52,6 +53,11 @@ const collectAll=()=>{const received=onProductionClaim?.();if(!received)return;c
 const stage=selectedStage||p.selectedStage||unlockedStage(p),limit=stageLimit(p),stageRef=useRef(stage);stageRef.current=stage;const setStageValue=(n,save=true)=>{const v=Math.max(1,Math.min(limit,n));stageRef.current=v;setSelectedStage(v);if(save)onChange({...p,selectedStage:v});};const moveStage=d=>setStageValue(stageRef.current+d,false);const commitStage=()=>onChange({...p,selectedStage:stageRef.current});const prod=productionInfo(p,now),open=id=>{if(id==='arena'){(onArena??onRankings)?.();return;}if(id==='achievements'){onAchievements?.();return;}setFacility(id);setTab(FACILITIES.find(d=>d.id===id)?.tabs[0]||id);if(id==='stage'){setStagePage(chapterPageForStage(stage));setStageInput('');}},group=FACILITIES.find(d=>d.id===facility);useEffect(()=>{window.scrollTo(0,0);},[facility]);
 const [selectedLabel,clearedLabel,lockedLabel]=stageSelectionCopy[locale]||stageSelectionCopy.en;
 const availableMissions=availableMissionRewards(p,now);
+const labUnread=labCompletionUnread(p);
+useEffect(()=>{
+ if(facility==='research'&&labUnread)onResearchUpdate?.(markLabCompletionSeen);
+},[facility,labUnread,onResearchUpdate]);
+
 const stageRank=campaignStageDifficulty(stage),stageHard=stageRank!=='normal',stageLabel=chapterStageLabel(stage);
  const hardName=rank=>rank==='very-hard'?'VERY HARD':'HARD';
  const picker=facility==='stage'?stagePickerPage(stagePage,STAGE_COUNT,limit,p.clear,stage):null;

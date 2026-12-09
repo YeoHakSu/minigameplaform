@@ -375,7 +375,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       onCancel={event=>{event.preventDefault();if(dragRef.current)dragRef.current.finish(false);else if(picker)closePicker();else cancel();}}>
     <h2 id={title} inert={discardOpen||undefined}>{copy.settings}</h2>
     <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+copy.status} data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
-      onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}><span>{copy.modeLabel}</span> <strong>{copy.status}</strong></button>
+      onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}><span>{copy.modeLabel}</span> <strong>{settings.mode!=='manual'&&<span aria-hidden="true">✓</span>}{copy.status}</strong></button>
     <div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined} aria-hidden={!custom&&!adaptive||undefined}>
       {adaptive&&<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{AI_PROFILES.map((profile,i)=><button key={profile} type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings(current=>({...current,profile}))}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small>{settings.profile===profile&&<span className="sr97-ai-selected" aria-hidden="true">✓</span>}</button>)}</div>}
       {custom&&<>

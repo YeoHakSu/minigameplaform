@@ -5,16 +5,20 @@ import {LAB_TREE,getLabTech,labDuration,labMissingPrerequisites,labQuote,labTech
 import {BATTLE_SKILLS,battleSkillEffectAt} from '../src/games/star-breaker/core/battleSkillsV88.js';
 const then=900_000;
 
-test('attack is exactly one percent per level on old and new saves, unrelated stats keep their balance',()=>{
+test('attack damage and rate are two percent per level on old and new saves; unrelated stats keep their balance',()=>{
  for(const lv of [0,1,5,30,75]){
-  const legacy=normalizeCampaign({permanent:{damage:lv,maxHp:10}});
+  const legacy=normalizeCampaign({permanent:{damage:lv,attackSpeed:lv,maxHp:10}});
   const migrated=normalizeCampaign(JSON.parse(JSON.stringify(legacy)));
   assert.equal(migrated.permanent.damage,lv);
-  assert.equal(statResearchBonus(migrated,'damage'),lv/100);
+  assert.equal(migrated.permanent.attackSpeed,lv);
+  assert.equal(statResearchBonus(migrated,'damage'),lv/50);
+  assert.equal(statResearchBonus(migrated,'attackSpeed'),lv/50);
   assert.equal(bonuses(migrated).maxHp,.10);
  }
- const fresh=normalizeCampaign({labEffectsV77:{stats:{}},permanent:{damage:6,crit:20}});
- assert.equal(bonuses(fresh).damage,.06);
+ const fresh=normalizeCampaign({labEffectsV77:{stats:{}},permanent:{damage:6,attackSpeed:7,crit:20}});
+ assert.equal(bonuses(fresh).damage,.12);
+ assert.equal(bonuses(fresh).attackSpeed,.14);
+ assert.equal(statResearchBonus(fresh,'attackSpeed',8),.16);
  assert.equal(bonuses(fresh).crit,20*20/35*.004);
 });
 

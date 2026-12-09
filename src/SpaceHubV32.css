@@ -179,3 +179,12 @@
  to{opacity:var(--star-alpha,.65)}
 }
 @media(prefers-reduced-motion:reduce){.sr100-home-star{animation:none}}
+
+/* Match the equipment activity ring without reusing its purple accent. */
+.sr32-facility[data-research-active] .sr105-hub-draw-path{
+ stroke:#9cf6ff;filter:drop-shadow(0 0 4px #46c7fa)
+}
+.sr32-facility[data-research-active] .sr78-hub-draw-label{color:#b9f5ff}
+.sr32-facility[data-research-complete] .sr112-lab-completion-dot{
+ background:#ffd57b;box-shadow:0 0 8px #ffb649b0
+}

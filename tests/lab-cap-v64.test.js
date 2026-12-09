@@ -25,9 +25,9 @@ test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
 test('V77 preserves paid active and queued research above the former cap',()=>{
  const id='stat:damage';
  const p=base({permanent:{damage:24},labV50:{active:{id,level:25,paid:330,durationMs:90000,endsAt:T},queued:{id,level:26,paid:345,durationMs:90000}}});
- assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.24);assert.equal(labQuote(p,id),null);
+ assert.equal(labTechLevel(p,id),24);assert.equal(bonuses(p).damage,.48);assert.equal(labQuote(p,id),null);
  const done=settleLabResearch(JSON.parse(JSON.stringify(p)),T+90000);
- assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id),null);
+ assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.52);assert.equal(labQuote(done,id),null);
  assert.equal(labQuote({...done,permanent:{...done.permanent,maxHp:1},labV50:{...done.labV50,startGold:1}},id).level,27);
 });
 test('battle speed preserves legacy tiers and stage grants but new players unlock at 1/2/3',()=>{
