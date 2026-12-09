@@ -1,3 +1,4 @@
+import {BattleEntranceV118,BattleOutcomeArtV118,SHUTTER_OPEN_MS,SHUTTER_END_MS} from './BattleTransitionV118.jsx';
 import {finalThreatWarning} from './core/finalThreatV90.js';
 import SkillPanelV88 from './SkillPanelV88.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
@@ -65,6 +66,9 @@ const ONBOARDING=[
 ];
 export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
+  const entranceRunning=useRef(false), entranceTimers=useRef([]);
+  const [entrance,setEntrance]=useState(()=>autoStart&&!resumeData?'title':null);
+  useEffect(()=>()=>{entranceTimers.current.forEach(clearTimeout);entranceRunning.current=false;},[]);
   const damageFlashRef=useRef(null);
   const threatTimer=useRef(null);
   const [threatNotice,setThreatNotice]=useState(null);
@@ -289,14 +293,14 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   const lastBack=useRef({time:0,source:''});
-  const handleBack=source=>{const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};const skillTip=document.querySelector('[data-skill-inspect]');if(skillTip){skillTip.dispatchEvent(new Event('dismiss-skill-tip'));return;}if(battleMenuGuide.current){menuGuideBack.current();return;}exitRef.current();};
+  const handleBack=source=>{if(entranceRunning.current)return;const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};const skillTip=document.querySelector('[data-skill-inspect]');if(skillTip){skillTip.dispatchEvent(new Event('dismiss-skill-tip'));return;}if(battleMenuGuide.current){menuGuideBack.current();return;}exitRef.current();};
   useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&(menuLayerRef.current==='upgrade'))return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
   const [autoReward,setAutoReward]=useState(false),[rewardSeconds,setRewardSeconds]=useState(1);const [selectedReward,setSelectedReward]=useState(null);const rewardSelectionLock=useRef(false);const chooseReward=(id,automatic=false)=>{const e=engineRef.current;if(rewardSelectionLock.current||!e?.rewardOptions?.includes(id))return;rewardSelectionLock.current=true;setSelectedReward({id,automatic});setTimeout(()=>{if(engineRef.current!==e){rewardSelectionLock.current=false;setSelectedReward(null);return;}if(e.chooseReward(id)){setRewardOptions(null);setManualPause(false);e.planning=false;setHp(Math.ceil(e.player.hp));setMaxHp(Math.ceil(e.player.maxHp));setShop(e.getShop());syncFleet(e);syncLife(e);if(!exitOpen&&!fleetGuide)e.resume();safeSave();}rewardSelectionLock.current=false;setSelectedReward(null);},150);};
   const [rewardPriority,setRewardPriority]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('star-rush-reward-priority')||'[]');return [0,1,2].map(i=>Object.hasOwn(BOSS_BUFFS,a[i])?a[i]:'');}catch{return ['','',''];}});const [priorityPicker,setPriorityPicker]=useState(null);const priorityRef=useRef(rewardPriority);priorityRef.current=rewardPriority;const changePriority=(i,id)=>{const next=rewardPriority.map((v,j)=>j===i?id:id&&v===id?'':v);setRewardPriority(next);try{localStorage.setItem('star-rush-reward-priority',JSON.stringify(next));}catch{}};const rewardChooseRef=useRef(chooseReward);rewardChooseRef.current=chooseReward;const rewardKey=rewardOptions?.join('|')||'';
   useEffect(()=>{setRewardSeconds(1);if(!started||!autoReward||!rewardKey||exitOpen||priorityPicker!==null)return;let left=1;const timer=setInterval(()=>{if(document.hidden)return;left--;setRewardSeconds(left);if(left<=0){clearInterval(timer);const opts=engineRef.current?.rewardOptions;if(opts?.length)rewardChooseRef.current(priorityRef.current.find(id=>opts.includes(id))||opts[Math.floor(Math.random()*opts.length)],true);}},1000);return()=>clearInterval(timer);},[started,autoReward,rewardKey,exitOpen,priorityPicker]);useEffect(()=>{setPriorityPicker(null);},[rewardKey]);
   useAndroidBack(60,()=>{
     const e=engineRef.current;
-    if(exitBusy.current||restartLock.current)return true;
+    if(entranceRunning.current||exitBusy.current||restartLock.current)return true;
     if(exitOpen){closeExit();return true;}
     if(restartOpen){setRestartOpen(false);return true;}
     if(settingsOpen){setSettingsOpen(false);return true;}
@@ -348,7 +352,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   }, [started]);
 
   const supplyUsed=useRef(false);
-  const startGame = (event,{restart=false,savedProfile=null}={}) => {
+  const startGameNow = (event,{restart=false,savedProfile=null}={}) => {
     event?.preventDefault?.();
     if (startLockRef.current || (started&&!gameOver&&!restart)) return;
     startLockRef.current = true;
@@ -407,6 +411,19 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     setGameOver(false);
     setResult(null);setRestartOpen(false);setRestartError('');setExitOpen(false);setDetailOpen(false);
     startLockRef.current=false;
+  };
+
+  const startGame=(event,options={})=>{
+    event?.preventDefault?.();
+    if(entranceRunning.current||startLockRef.current||(started&&!gameOver&&!options.restart))return;
+    if(resumeRef.current){startGameNow(null,options);return;}
+    entranceRunning.current=true;
+    setEntrance('title');
+    setRestartOpen(false);
+    entranceTimers.current=[
+      setTimeout(()=>{startGameNow(null,options);setEntrance('open');},SHUTTER_OPEN_MS),
+      setTimeout(()=>{entranceRunning.current=false;setEntrance(null);},SHUTTER_END_MS)
+    ];
   };
 
   const confirmRestart=async()=>{
@@ -635,7 +652,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   return localizeTree(
     <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
-      <div className="tower-shell">
+      <div className="tower-shell" inert={entrance?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
@@ -676,24 +693,27 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               alignItems: "center",
               background: "rgba(8,11,24,0.82)"
             }}>
-              {gameOver&&result&&!trialInfo?<div className="sr58-stage-result sr72-stage-result" data-outcome={result.won?'cleared':'failed'} role="dialog" aria-modal="true" aria-labelledby="sr58-stage-result-title">
+              {gameOver&&result&&<div className="sr118-orbit-reveal" aria-hidden="true"/>}
+              {gameOver&&result?<div className="sr118-iris-result">
+              {!trialInfo?<div className="sr58-stage-result sr72-stage-result" data-outcome={result.won?'cleared':'failed'} role="dialog" aria-modal="true" aria-labelledby="sr58-stage-result-title">
                 <span className="sr72-stage-eyebrow">{'스테이지 '+chapterStageLabel(result.stage)}</span>
-                <span className="sr72-result-emblem" aria-hidden="true">{result.won?'✓':'!'}</span>
+                <BattleOutcomeArtV118 won={result.won}/>
                 <h2 id="sr58-stage-result-title">{result.won?'클리어':'실패'}</h2>
                 {result.won&&result.stage<STAGE_COUNT&&onNextStage?<><button type="button" className="sr42-next-stage sr72-result-primary" onClick={onNextStage}>{'다음 스테이지'} <span aria-hidden="true">›</span></button>
                   <div className="sr72-result-alternates"><button type="button" onClick={startGame}>다시 도전</button><button type="button" className="sr77-main-menu-return" onClick={onExit}>메인 메뉴</button></div></>:<>
                   <button type="button" className="sr72-result-primary" onClick={startGame}>다시 도전</button>
                   <button type="button" className="sr72-result-menu sr77-main-menu-return" onClick={onExit}>메인 메뉴</button></>}
               </div>:<>
-                {gameOver&&result&&trialInfo
-                  ? <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} reward={result.dungeonReward} progress={result.trialProgress} locale={locale}/>
-                  : <h2 style={{color:"#8cecff",letterSpacing:"3px"}}>READY TO FIGHT?</h2>}
-
-                {gameOver&&trialId?<div className="sr64-dungeon-result-actions">
+                <BattleOutcomeArtV118 trial={trialInfo} won={result.won}/>
+                <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} reward={result.dungeonReward} progress={result.trialProgress} locale={locale}/>
+                <div className="sr64-dungeon-result-actions">
                   <button type="button" onClick={onDungeonExit||onExit}>{dungeonCombatText('list',locale)}</button>
                   <button type="button" className="sr77-main-menu-return" onClick={onExit}>메인 메뉴</button>
-                </div>:<button type="button" onClick={startGame} style={{marginTop:15,background:'#8cecff',color:'#080b18',border:'none',borderRadius:10,padding:'14px 32px',fontSize:16,fontWeight:'bold',cursor:'pointer'}}>START GAME</button>}
-
+                </div>
+              </>}
+              </div>:!entrance&&<>
+                <h2 style={{color:"#8cecff",letterSpacing:"3px"}}>READY TO FIGHT?</h2>
+                <button type="button" onClick={startGame} style={{marginTop:15,background:'#8cecff',color:'#080b18',border:'none',borderRadius:10,padding:'14px 32px',fontSize:16,fontWeight:'bold',cursor:'pointer'}}>START GAME</button>
               </>}
             </div>
           )}
@@ -754,6 +774,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
 
       {!exitOpen&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay" {...backdropDismiss(closeUnitDetails)}><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name}</h2><p>{fleet[selectedSlot].details}</p><p>같은 능력의 부하를 모아 최대 2단계까지 승급할 수 있습니다.</p><button onClick={closeUnitDetails}>닫기</button></div></div>}
       {started&&!gameOver&&guideReading.current&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
+      {gameOver&&result&&<div className="sr118-result-fade" aria-hidden="true"/>}
+      {entrance&&<BattleEntranceV118 trial={trialInfo} stage={stageNumber} open={entrance==='open'}/>}
     </main>,locale
   );
 }

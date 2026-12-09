@@ -1,0 +1,38 @@
+.sr118-entrance,.sr118-result-fade{position:absolute;inset:0;z-index:10050}
+.sr118-entrance{--sr118-accent:#77dcf6;display:grid;place-items:center;overflow:hidden;isolation:isolate;touch-action:none;animation:sr118-entry-in 150ms ease-out both}
+.sr118-entrance[data-variant=dungeon]{--sr118-accent:#e8c281}
+.sr118-shutter{position:absolute;inset-inline:0;height:calc(50% + 1px);background:#020408;box-sizing:border-box}
+.sr118-shutter-top{top:0;animation:sr118-open-top var(--sr118-opening) cubic-bezier(.22,.72,.32,1) var(--sr118-open) both}
+.sr118-shutter-bottom{bottom:0;animation:sr118-open-bottom var(--sr118-opening) cubic-bezier(.22,.72,.32,1) var(--sr118-open) both}
+.sr118-shutter::after{position:absolute;inset-inline:0;height:1px;content:"";opacity:0;background:linear-gradient(90deg, transparent,var(--sr118-accent),transparent);animation:sr118-edge var(--sr118-opening) linear var(--sr118-open) both}
+.sr118-shutter-top::after{bottom:0}.sr118-shutter-bottom::after{top:0}
+.sr118-entry-label{position:relative;text-align:center;display:grid;gap:5px;justify-items:center;width:min(66vw,280px);padding:13px 6px 18px;color:#f2f6fa;animation:sr118-label var(--sr118-open) both;background:linear-gradient(90deg,transparent,var(--sr118-accent),transparent) top/100% 1px no-repeat,linear-gradient(90deg,transparent,var(--sr118-accent),transparent) bottom/100% 1px no-repeat}
+.sr118-entry-label span{font-size:clamp(.9rem,4.1vw,1.25rem);font-weight:650}
+.sr118-entry-label b{font-size:clamp(1.85rem,10vw,3.35rem);line-height:1.1;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+@keyframes sr118-entry-in{from{opacity:0}to{opacity:1}}
+@keyframes sr118-open-top{from{transform:translateY(0)}to{transform:translateY(-101%)}}
+@keyframes sr118-open-bottom{from{transform:translateY(0)}to{transform:translateY(101%)}}
+@keyframes sr118-edge{0%,100%{opacity:0}35%,65%{opacity:.75}}
+@keyframes sr118-label{0%,16%,100%{opacity:0}30%,82%{opacity:1}}
+.sr118-result-fade{background:#020408;pointer-events:none;animation:sr118-result-fade 440ms ease both}
+@keyframes sr118-result-fade{0%,100%{opacity:0}31%,40%{opacity:1}}
+.sr118-iris-result{position:relative;display:grid;justify-items:center;width:100%;min-height:0;max-height:100%;overflow:auto;touch-action:pan-y;animation:sr118-iris 370ms cubic-bezier(.19,.74,.27,1) 155ms both}
+.sr118-iris-result>.sr72-stage-result{max-height:none;margin:0 auto}
+.sr118-iris-result .sr51-dungeon-outcome{box-sizing:border-box}
+.sr118-iris-result>.sr118-outcome-art{width:min(88%,290px);margin-block:5px}
+@keyframes sr118-iris{0%{visibility:hidden;opacity:0;transform:scale(.82);clip-path:circle(4% at 50% 50%)}35%{visibility:visible;opacity:.95}100%{visibility:visible;opacity:1;transform:scale(1);clip-path:circle(100% at 50% 50%)}}
+.sr118-orbit-reveal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;overflow:hidden}
+.sr118-orbit-reveal::before{content:"";width:min(42%,145px);aspect-ratio:1;border:1px solid #7ee6ff;border-inline-color:transparent;border-radius:50%;box-shadow:0 0 8px #6eccfc66;animation:sr118-orbit-reveal 440ms ease-out 125ms both}
+[data-dungeon-kind] .sr118-orbit-reveal::before{border-block-color:#f3cb84;box-shadow:0 0 8px #f3cb8455}
+@keyframes sr118-orbit-reveal{0%{opacity:0;transform:rotate(-24deg) scale(.55)}33%{opacity:.7}100%{opacity:0;transform:rotate(25deg) scale(1.8)}}
+.sr118-outcome-art{position:relative;display:grid;place-items:center;min-height:clamp(36px,8dvh,67px);overflow:hidden;color:#7eddf9;border:1px solid #6bdcff55;border-radius:8px;background:radial-gradient(ellipse at center,#1f3c58 0,#080e18 83%)}
+.sr118-outcome-art[data-variant=dungeon]{color:#f2c77e;border-color:#e9b87166;background:radial-gradient(ellipse at center,#4a3725 0,#130f12 83%)}
+.sr118-orbit-art{position:absolute;inset:0;width:100%;height:100%}
+.sr118-outcome-art>svg:not(.sr118-orbit-art),.sr118-outcome-mark{position:relative}
+.sr118-outcome-mark{display:grid;place-items:center;border:1px solid currentColor;background:#071018dd;width:28px;height:28px;border-radius:50%;font-weight:900}
+.sr72-stage-result[data-outcome=failed] .sr118-outcome-mark{color:#ffc1ba}
+@media(prefers-reduced-motion:reduce){
+ .sr118-entrance,.sr118-shutter,.sr118-entry-label{animation:none}
+ .sr118-entrance[data-open=true],.sr118-result-fade,.sr118-orbit-reveal{display:none}
+ .sr118-iris-result{animation:none}
+}
