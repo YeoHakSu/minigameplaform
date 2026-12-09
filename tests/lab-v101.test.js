@@ -26,8 +26,8 @@ test('skill lab registers seven distinct nodes and canonical actual effects, usi
  const skills=LAB_TREE.find(x=>x.id==='skills');
  assert.deepEqual(skills.rows.flat(),BATTLE_SKILLS.map(skill=>skill.tech));
  assert.deepEqual(skills.rows.flat().map(id=>getLabTech(id).cap),[30,30,30,30,30,30,30]);
- assert.equal(labDuration('skill:shockwave',30,20),145_152_000);
- assert.equal(labDuration('skill:barrier',1,20),4_838_400);
+ assert.equal(labDuration('skill:shockwave',30,20),138_240_000);
+ assert.equal(labDuration('skill:barrier',1,20),48_000);
  assert.equal(labDuration('skill:repair',30,20),labDuration('skill:barrier',30,20));
  assert.equal(labDuration('skill:repair',31,20),0);
  assert.deepEqual(battleSkillEffectAt('repair',1),{rate:.055,duration:10});

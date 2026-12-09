@@ -8,7 +8,7 @@ const at=(tier,draws,rest={})=>save({slotPoolV96:true,slotShards:8000,slotDrawV9
 
 test('each promotion tier shares the agreed weighted progression and equal maximum odds',()=>{
  for(let tier=0;tier<=2;tier++){
-  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[22,23,24,27,4]],[15,[21,22,23,26,8]],[20,[21,21,22,22,14]],[30,[20,20,20,20,20]]]){
+  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[23,24,25,28,0]],[14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[21,21,22,22,14]],[30,[20,20,20,20,20]]]){
    const p=at(tier,lv*100),rows=slotDrawOdds(p);
    assert.deepEqual(rows.map(x=>Math.round(x.probability*100)),expected);
    if(lv===30)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-.05)<1e-12)));
@@ -57,4 +57,17 @@ test('old equipped instance remains primary through reinforcement, unequip, relo
  assert.equal(on.slotLevels['starter:'+on.ringCopies[0]],2);
  assert.ok(Object.values(on.slotLevels).includes(8));
  assert.equal(Object.values(on.slotLocks).includes(true),true);
+});
+
+test('mythic roll is blocked before level 15 on legacy draws without deleting an owned mythic',()=>{
+ const p=at(2,1499,{slotDrawV96:{schema:101,tier:2,draws:1499,totalDraws:9999,legacyCoverage:12},
+   slotInventory:{'mythic-anchor':1},ringLayouts:['mythic-anchor',null]});
+ assert.equal(p.slotInventory['mythic-anchor'],1);
+ assert.equal(p.ringLayouts[0],'mythic-anchor');
+ assert.equal(slotDrawStatus(p).maxCoverage,10);
+ assert.equal(slotDrawOdds(p).at(-1).probability,0);
+ assert.doesNotMatch(rollSlotLayout(()=>.999999,p),/mythic/);
+ const next=at(2,1500);
+ assert.equal(slotDrawOdds(next).at(-1).probability,.04);
+ assert.match(rollSlotLayout(()=>.999999,next),/mythic/);
 });

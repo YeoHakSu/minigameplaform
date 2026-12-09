@@ -5,10 +5,11 @@ import { getLabTech, LAB_TECHS, labDuration, labBattleStartingLevels, labPreview
 import { instantResearchCrystalCost } from '../src/games/star-breaker/core/premiumV76.js';
 
 const minute=60_000, day=1440*minute;
-test('28 tracks have the advertised complete V114 base time and instant crystal ceiling',()=>{
- const counts={3:1,10:2,15:1,20:1,30:12,40:1,50:10};
- const first={3:2*day,10:432*minute,15:240*minute,20:360*minute,30:6_048_000,40:6_048_000,50:6_048_000};
- const final={3:5*day,10:3*day,15:2.5*day,20:5*day,30:2.1*day,40:2.8*day,50:3.5*day};
+test('28 tracks have the advertised complete V116 base time and instant crystal ceiling',()=>{
+ const counts={3:1,10:2,15:1,20:1,30:12,50:11};
+ const first={3:2*day,10:432*minute,15:240*minute,20:360*minute,30:minute,50:minute};
+ const final={3:5*day,10:3*day,15:2.5*day,20:5*day,30:2*day,50:4*day};
+ const lvMinutes=[1,3,5,10,15,20,28,37,48,60,75,95,120,150,180,220,270,330,400,480,600,780,990,1230,1500,1800,2100,2400,2670,2880];
  const seen={};
  let gross=0, crystal=0;
  for (const {id,cap} of LAB_TECHS) {
@@ -18,16 +19,16 @@ test('28 tracks have the advertised complete V114 base time and instant crystal 
    assert.equal(labDuration(id,cap+1),0,id);
    for(let lv=1;lv<=cap;lv++){
      const ms=labDuration(id,lv);
-     assert.equal(ms,id==='battleSpeed'?[2,3.5,5][lv-1]*day:first[cap]*lv);
+     assert.equal(ms,id==='battleSpeed'?[2,3.5,5][lv-1]*day:cap>=30 ? (lvMinutes[lv-1]??(2880+144*(lv-30)))*minute : first[cap]*lv);
      assert.equal(labDuration(id,lv,20),ms*.8);
      gross+=ms;
      crystal+=instantResearchCrystalCost(ms);
    }
  }
  assert.deepEqual(seen,counts);
- assert.equal(gross/day,1456.5);
- assert.equal(gross/(10*minute),209736);
- assert.equal(crystal,210194);
+ assert.equal(gross/minute,1_581_711);
+ assert.equal(Math.ceil(gross/(10*minute)),158_172);
+ assert.equal(crystal,158_366);
 });
 
 test('legacy research durations above five days persist; scoped display caps preserve old earned data',()=>{

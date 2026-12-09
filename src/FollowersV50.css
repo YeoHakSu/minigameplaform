@@ -322,12 +322,13 @@
  .sr95-hangar>.sr94-slot-window{overflow:auto;overscroll-behavior:contain;grid-template-rows:auto auto minmax(85px,1fr) auto}
 }
 
-/* Keep shared stock close to the draw button, below both independently upgradeable rows. */
-.sr95-follower-scroll{grid-template-rows:auto auto minmax(18px,1fr) auto;align-content:stretch}
-.sr95-follower-scroll::before{content:"";grid-row:3;grid-column:1;pointer-events:none}
-.sr95-follower-scroll>.sr94-equipped-list[data-equipped-area="1"]{grid-row:1;grid-column:1}
-.sr95-follower-scroll>.sr94-equipped-list[data-equipped-area="2"]{grid-row:2;grid-column:1}
-.sr95-follower-scroll>.sr94-material-list{grid-row:4;grid-column:1}
-.sr95-follower-scroll>.sr94-legacy-followers{grid-row:5;grid-column:1}
+/* Balanced follower view: equal, bounded spacing between three rows. */
+.sr95-follower-scroll{align-content:start;gap:clamp(6px,1.2dvh,12px)}
+.sr95-follower-scroll>.sr94-legacy-followers{order:4}
+.sr116-follower-legend{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;column-gap:10px;padding-inline:3px;font-size:10px;color:#bdcbdc}
+.sr116-follower-legend span{display:inline-flex;align-items:center;gap:4px}
+.sr116-follower-legend i{width:9px;height:9px;border-radius:2px;border:1px solid #79c7df;font-size:8px;line-height:7px;text-align:center;font-style:normal;color:#e4fbff;background:#23465e}
+.sr116-follower-legend span:last-child i{border-color:#587593;background:#1b3850}
 .sr95-area-followers button[data-equipped=false]>svg{filter:none}
 .sr95-area-followers b{font-size:clamp(8px,2.6vw,11px);white-space:nowrap;letter-spacing:-.035em}
+.sr95-follower-scroll>:is(.sr94-equipped-list,.sr94-material-list) .sr94-shared-materials button{min-height:clamp(48px,7.4dvh,64px)}

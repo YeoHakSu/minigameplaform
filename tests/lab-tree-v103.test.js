@@ -18,7 +18,7 @@ test('all four tabs expose only their actual starter, and the representation cov
  const skills=['skill:shockwave','skill:gravity','skill:orbital','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
  const support=['time','upgradeCap','storage'];
  const caps=[
-  50,40,50,50,50,50,50,50,30,50,50,3,
+  50,50,50,50,50,50,50,50,30,50,50,3,
   10,15,10,50,30,30,
   30,30,30,30,30,30,30,
   20,30,30

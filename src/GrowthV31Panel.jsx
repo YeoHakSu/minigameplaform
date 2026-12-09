@@ -226,6 +226,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    </dialog>}
  {hangarView==='followers'&&<div className="sr94-follower-window sr95-follower-inline" aria-label={translate('부하',locale)}>
   <div className="sr95-follower-scroll">
+   <div className="sr116-follower-legend" aria-label={locale==='ko'?'장착 상태':'Equip status'}>
+    <span><i aria-hidden="true">✓</i>{translate('장착 중',locale)}</span>
+    <span><i aria-hidden="true"/>{translate('미장착',locale)}</span>
+   </div>
    {[0,1].map(area=><section className="sr94-equipped-list" data-equipped-area={area+1} key={area}>
     <h3>{locale==='ko'?(area+1)+'번 영역':'Area '+(area+1)}</h3>
     <div className="sr94-shared-materials sr95-area-followers" data-area-follower-row={area+1}>

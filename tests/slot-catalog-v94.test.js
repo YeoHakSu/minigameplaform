@@ -43,7 +43,7 @@ test('each layout can roll and deployment preserves old inventory geometry and u
  assert.equal(ringSlotLevel(old,0),8);
  assert.equal(ringSlotLevel(old,1),6);
  const draw=drawRingLayout({...old,slotDrawV96:{tier:3}},()=>.999,now,0);
- assert.equal(draw.id,'mythic-cross-exalted');
+ assert.equal(draw.id,'tri-exalted');
  assert.equal(draw.growth.slotInventory.wide,2);
  assert.equal(draw.growth.slotInventory.full,1);
 });

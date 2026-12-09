@@ -327,9 +327,9 @@
 @media(max-height:425px) and (orientation:landscape) and (min-width:650px){
  .sr95-hangar .sr96-slot-window .sr94-slot-equipped>button{min-height:42px}
  .sr95-hangar .sr97-slot-filter>button{min-height:27px;padding-block:2px}
- .sr95-hangar .sr101-hangar-draw[data-hangar-draw=slots]{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:6px;margin-inline:auto;width:min(100%,415px)}
- .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-progress{grid-column:1;grid-row:1}
- .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-extra{grid-column:2;grid-row:1}
+ .sr95-hangar .sr101-hangar-draw[data-hangar-draw=slots]{grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:6px;margin-inline:auto;width:min(100%,415px)}
+ .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-progress{grid-column:2;grid-row:1}
+ .sr101-hangar-draw[data-hangar-draw=slots] .sr101-slot-extra{grid-column:1;grid-row:1}
  .sr95-hangar .sr101-slot-extra .sr101-slot-batch{min-width:76px;min-height:32px;height:32px;padding:3px 9px;font-size:12px}
  .sr101-hangar-draw[data-hangar-draw=slots] .sr101-hangar-draw-controls{grid-column:1/-1;grid-row:2}
 }
@@ -351,3 +351,18 @@
 .sr100-slot-quick .sr100-slot-commit:disabled,.sr96-slot-detail [data-slot-reinforce]:disabled{opacity:.44;box-shadow:none}
 .sr100-slot-quick .sr100-slot-close{border:1px solid #4b6386;background:#1a2d4a;color:#e0eaff;box-shadow:none;font-weight:700}
 .sr102-slot-overflow p{margin:0}
+
+/* Keep badge overlays, but let the approved art supply the inner grade rim. */
+.sr116-slot-disc-art{position:relative;display:grid;place-items:center;flex:none;width:100%;height:100%;min-width:0;isolation:isolate}
+.sr116-slot-disc-art>.sr56-preview-map{width:88%;height:88%;max-width:none;margin:0;display:block;filter:none}
+.sr116-slot-disc-art[data-muted]{filter:grayscale(.8);opacity:.68}
+.sr99-slot-disc.sr102-slot-metal.sr116-rimmed-slot{border-color:transparent;background:transparent;box-shadow:none}
+.sr96-slot-diagram.sr96-slot-frame.sr116-rimmed-slot{aspect-ratio:1;border-color:transparent;background:transparent;box-shadow:none}
+.sr94-slot-equipped>button>.sr116-slot-disc-art{width:36px;height:36px}
+.sr97-slot-odds-list li>.sr116-slot-disc-art{width:26px;height:26px}
+.sr111-slot-codex li>.sr116-slot-disc-art{width:34px;height:35px}
+.sr96-slot-reinforce .sr116-slot-detail-stock{grid-column:1/-1;font-size:11px;color:#c8daf1}
+.sr99-slot-disc.sr102-slot-metal.sr116-rimmed-slot:not([data-metal-tier="0"]){background:radial-gradient(circle,color-mix(in srgb,var(--sr102-metal) 55%,#172034),#151c29 58%,transparent 65%)}
+.sr116-rimmed-slot .sr100-slot-tier,.sr116-rimmed-slot .sr99-slot-mounted{z-index:3}
+.sr96-slot-reinforce:has(.sr116-slot-detail-stock){display:grid;grid-template-columns:minmax(0,1fr) auto}
+.sr96-slot-reinforce:has(.sr116-slot-detail-stock)>button{grid-column:2;grid-row:1}

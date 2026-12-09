@@ -146,7 +146,7 @@ export const SLOT_REINFORCE_MAX=10;
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
-const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,13]];
+const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,15]];
 const legacyCoverageByTier=[6,8,10,12];
 const legacyDrawGates=[100,250,500];
 function normalizedSlotDraw(raw){
@@ -171,7 +171,7 @@ export function slotDrawStatus(growth){
  const drawLevel=Math.floor(draws/SLOT_DRAWS_PER_LEVEL);
  const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
  const finalTier=tier===SLOT_DRAW_MAX_TIER;
- const maxCoverage=Math.max(legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
+ const maxCoverage=Math.max(drawLevel<15?Math.min(10,legacyCoverage):legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
  return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws%SLOT_DRAWS_PER_LEVEL,drawXpTarget:atMax?0:SLOT_DRAWS_PER_LEVEL,
   drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:SLOT_DRAW_STAGE_TARGET,levelDrawTarget:SLOT_DRAW_STAGE_TARGET,maxCoverage};
 }
@@ -252,7 +252,7 @@ const oddsAnchors=[
  [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
  [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
  [10,[27,29,35,9,0]],[12,[23,24,25,28,0]],
- [13,[22,23,24,27,4]],[15,[21,22,23,26,8]],[20,[21,21,22,22,14]],
+ [14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[21,21,22,22,14]],
  [25,[20,21,21,20,18]],[30,[20,20,20,20,20]],
 ];
 function drawGradeWeights(drawLevel,maxCoverage){

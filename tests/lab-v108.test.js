@@ -7,7 +7,7 @@ import { storageHours } from '../src/games/star-breaker/core/economyV36.js';
 test('V108 applies the specified laboratory bonus increments and gold level break',()=>{
  const p=normalizeCampaign({permanent:{maxHp:30,regen:30,goldRate:30,goldGain:30},labV50:{startGold:11}});
  assert.deepEqual(['maxHp','regen','goldRate','goldGain'].map(k=>statResearchBonus(p,k)),[.30,.15,.30,.30]);
- assert.deepEqual([0,1,9,10,11,19,20,21,30,31,40,41].map(labStartingGoldAt),[0,25,225,250,300,700,750,825,1500,1600,2500,2500]);
+ assert.deepEqual([0,1,9,10,11,19,20,21,30,31,40,41,49,50,51].map(labStartingGoldAt),[0,25,225,250,300,700,750,825,1500,1600,2500,2625,3625,3750,3750]);
  assert.equal(labStartingGold(p),300);
 });
 test('V108 draws the first combat and last support research in their actual unlock order',()=>{

@@ -85,11 +85,11 @@ test('V107 builds three Lv0–30 draw tiers with exactly 3,000 draws each',()=>{
 test('V101 advertised odds match rolls and all five grades unlock within each of three tiers',()=>{
  const state=(tier,draws)=>save({...save(),slotDrawV96:{schema:101,tier,draws,totalDraws:draws}});
  for(const [tier,gate] of [[0,3000],[1,3000],[2,3000]]){
-  for(const [grade,level] of [[4,0],[6,3],[8,5],[10,10],[12,13]]){
+  for(const [grade,level] of [[4,0],[6,3],[8,5],[10,10],[12,15]]){
    const draws=level*100,p=state(tier,draws),rows=slotDrawOdds(p);
    assert.equal(slotDrawStatus(p).maxCoverage,grade);
    if(draws>0)assert.equal(slotDrawStatus(state(tier,draws-1)).maxCoverage,grade-2);
-   assert.deepEqual(rows.map(({grade,unlockTier,unlockLevel})=>[grade,unlockTier,unlockLevel]),[[4,tier,0],[6,tier,3],[8,tier,5],[10,tier,10],[12,tier,13]]);
+   assert.deepEqual(rows.map(({grade,unlockTier,unlockLevel})=>[grade,unlockTier,unlockLevel]),[[4,tier,0],[6,tier,3],[8,tier,5],[10,tier,10],[12,tier,15]]);
    assert.equal(new Set(rows.flatMap(({outcomes})=>outcomes.map(x=>x.id))).size,20);
    let offset=0;
    for(const row of rows){
@@ -110,8 +110,8 @@ test('V101 advertised odds match rolls and all five grades unlock within each of
  }
 });
 
-test('V96 progression migration retains previously unlocked grades, draws, stock and levels',()=>{
- for(const [tier,coverage] of [[0,6],[1,8],[2,10],[3,12]]){
+test('V96 progression migration retains legacy non-Mythic gates, draws, stock and levels',()=>{
+ for(const [tier,coverage] of [[0,6],[1,8],[2,10],[3,10]]){
   const p=save({...save(),slotInventory:{starter:2},slotLevels:{'starter:0':4},slotDrawV96:{tier,draws:2,totalDraws:900}});
   const status=slotDrawStatus(p);
   assert.equal(status.maxCoverage,coverage);
@@ -122,7 +122,7 @@ test('V96 progression migration retains previously unlocked grades, draws, stock
  }
  const ready=save({...save(),slotDrawV96:{tier:2,draws:500,totalDraws:850}});
  assert.equal(slotDrawStatus(ready).canPromote,false);
- assert.equal(slotDrawStatus(promoteSlotDraw(ready,now)).maxCoverage,12);
+ assert.equal(slotDrawStatus(promoteSlotDraw(ready,now)).maxCoverage,10);
 });
 
 test('reinforcement consumes only selected spare slots across grades and retains fractional progress',()=>{

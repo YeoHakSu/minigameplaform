@@ -1,4 +1,5 @@
 import FleetV115 from './FleetV115.jsx';
+import {hangarSwipeV116} from './hangarSwipeV116.js';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import './HangarV115.css';
 import {RELEASE_VERSION} from './releaseVersion.js';
@@ -57,9 +58,7 @@ const stage=selectedStage||p.selectedStage||unlockedStage(p),limit=stageLimit(p)
 const hangarTabs=[['relics','장비'],['followers','부하'],['slots','부하 슬롯']];
 const chooseHangarSection=setHangarSection;
 const hangarSwipe=useSwipeTabsV108(direction=>{
- const i=hangarTabs.findIndex(([id])=>id===hangarSection);
- const next=i<0?(direction>0?0:hangarTabs.length-1):i+direction;
- if(hangarTabs[next])chooseHangarSection(hangarTabs[next][0]);
+ chooseHangarSection(current=>hangarSwipeV116(current,direction));
 },facility==='followers');
 const [selectedLabel,clearedLabel,lockedLabel]=stageSelectionCopy[locale]||stageSelectionCopy.en;
 const availableMissions=availableMissionRewards(p,now);

@@ -13,7 +13,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -23,6 +23,7 @@ import './ResearchV50.css';
 const strings = {
   categorySkills: skillCopyV88.categorySkills,
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
+  baseStatNote: ['장비·부하 효과를 제외한 전투 시작 수치입니다.','Starting battle stats without gear or followers.','装備・部下の効果を除いた戦闘開始時の数値です。','显示不含装备和随从效果的战斗初始数值。','Estadísticas iniciales en combate, sin equipo ni seguidores.','Statistiques au début du combat sans équipement ni alliés.','Kampfstartwerte ohne Ausrüstung und Begleiter.','Atributos iniciais em combate, sem equipamento nem seguidores.'],
   startLevel: ['전투 시작 Lv.','Starting battle Lv.','戦闘開始 Lv.','战斗初始 Lv.','Nivel inicial en combate ','Niv. de départ en combat ','Kampfstart-Stufe ','Nível inicial em combate '],
   current: ['현재 효과','Current effect','現在の効果','当前效果','Efecto actual','Effet actuel','Aktueller Effekt','Efeito atual'],
   nextEffect: ['다음 효과','Next effect','次の効果','下一级效果','Próximo efecto','Prochain effet','Nächster Effekt','Próximo efeito'],
@@ -121,7 +122,15 @@ function effectLabel(campaign, tech, level, locale) {
   if (tech.id === 'outerIntercept') return '+' + level.toLocaleString(locale) + '%';
   if (tech.id === 'time') return '−' + level * LAB_DISCOUNT_STEP + '%';
   if (tech.id.startsWith('stat:')) {
-    if (LAB_BATTLE_START_STAT_KEYS.includes(tech.key)) return get('startLevel',locale)+Math.min(level,tech.cap).toLocaleString(locale);
+    if (LAB_BATTLE_START_STAT_KEYS.includes(tech.key)) {
+      const value=labBattleStartingStat(campaign,tech.key,level);
+      const percent=tech.key==='crit'||tech.key==='critDamage';
+      const unit=tech.key==='attackSpeed'?(locale==='ko'?'회/초':' shots/s'):
+        tech.key==='regen'?(locale==='ko'?' HP/초':' HP/s'):
+        tech.key==='goldRate'?(locale==='ko'?' 골드/초':' gold/s'):
+        tech.key==='maxHp'?' HP':'';
+      return (percent?value*100:value).toLocaleString(locale,{maximumFractionDigits:1})+(percent?'%':unit);
+    }
     const value = Number((statResearchBonus(campaign,tech.key,level) * 100).toFixed(1));
     return '+' + value.toLocaleString(locale) + (['crit','critDamage'].includes(tech.key) ? '%p' : '%');
   }
@@ -247,6 +256,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     return links.length>0&&<svg className="sr103-lab-edges" viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">{links}</svg>;
   };
   const entry=selected?getLabTech(selected):null;
+  const hasBattleStat=!!entry&&entry.id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(entry.key);
   const current=entry?labTechLevel(p,entry.id):0;
   const preview=entry?labPreview(p,entry.id):null;
   const quote=entry?labQuote(p,entry.id):null;
@@ -326,9 +336,12 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         <header><span style={{'--research-ink':researchInk(entry.id,BATTLE_SKILLS)}} aria-hidden="true"><ResearchGlyph id={entry.id}/></span><div><h2 id="sr100-research-title">{researchTechName(entry,locale)}</h2>
         <small>{capLabel(entry)}</small></div><button type="button" autoFocus onClick={closeDetail}>{translate('닫기',locale)}</button></header>
         <div className="sr100-lab-compare">
-          <div>{get('current',locale)}<b data-lab-effect="current">{effectLabel(p,entry,current,locale)}</b></div>
-          {target>current&&<><span aria-hidden="true">→</span><div>{get(running?'runningEffect':isQueued?'reservedEffect':'nextEffect',locale)}<b data-lab-effect="target">{effectLabel(p,entry,target,locale)}</b></div></>}
+          <div>{get('current',locale)}<b data-lab-effect="current">{effectLabel(p,entry,current,locale)}</b>
+            {hasBattleStat&&<small data-lab-starting-level="current">{get('startLevel',locale)+Math.min(current,entry.cap).toLocaleString(locale)}</small>}</div>
+          {target>current&&<><span aria-hidden="true">→</span><div>{get(running?'runningEffect':isQueued?'reservedEffect':'nextEffect',locale)}<b data-lab-effect="target">{effectLabel(p,entry,target,locale)}</b>
+            {hasBattleStat&&<small data-lab-starting-level="target">{get('startLevel',locale)+Math.min(target,entry.cap).toLocaleString(locale)}</small>}</div></>}
         </div>
+        {hasBattleStat&&<p>{get('baseStatNote',locale)}</p>}
         {skill&&<p>{getSkillCopy('cooldown',locale)} · <b>{secondsLabel(skill.cooldown,locale)}</b>
           {skillDescriptions[skill.id]&&<><br/>{skillDescriptions[skill.id][ko?0:1]}</>}
         </p>}

@@ -39,25 +39,25 @@ test('batch reviews and then consumes exact eligible same-tier materials without
  assert.equal(batchReinforceSlotDuplicates(stale,preview,now).result,null);
 });
 
-test('V99 paid or upgraded stock, old tier unlock and counters remain intact',()=>{
+test('V99 paid or upgraded stock, old tier and counters remain intact',()=>{
  let p=fixture();
  p=save({...p,slotDrawV96:{schema:97,tier:3,draws:9,totalDraws:894}});
  assert.deepEqual(p.slotInventory,fixture().slotInventory);
  assert.deepEqual(p.slotLevels,fixture().slotLevels);
  assert.deepEqual(p.slotReinforcementXp,fixture().slotReinforcementXp);
  assert.equal(slotDrawStatus(p).drawTier,2);assert.equal(slotDrawStatus(p).tierDraws,9);
- assert.equal(slotDrawStatus(p).maxCoverage,12);assert.equal(slotDrawStatus(p).totalDraws,894);
+ assert.equal(slotDrawStatus(p).maxCoverage,10);assert.equal(slotDrawStatus(p).totalDraws,894);
  assert.deepEqual(p,save(p));
 });
 
-test('V101 migration preserves actual past draws, tiers, equipment and rarity without inflating progress',()=>{
+test('V101 migration preserves actual past draws, tiers, equipment and ownership without inflating progress',()=>{
  const old=save({...fixture(),slotDrawV96:{schema:100,tier:1,draws:185,totalDraws:450,legacyCoverage:0}});
  assert.equal(slotDrawStatus(old).drawTier,1);
  assert.equal(slotDrawStatus(old).tierDraws,185);
  assert.equal(slotDrawStatus(old).totalDraws,450);
  assert.equal(slotDrawStatus(old).drawLevel,1);
  assert.equal(slotDrawStatus(old).drawXp,85);
- assert.equal(slotDrawStatus(old).maxCoverage,12);
+ assert.equal(slotDrawStatus(old).maxCoverage,10);
  assert.deepEqual(old.ringLayouts,fixture().ringLayouts);
  assert.deepEqual(old.slotInventory,fixture().slotInventory);
  assert.deepEqual(old,save(old));

@@ -1,6 +1,6 @@
 import React from 'react';
 import {translate} from './i18n.jsx';
-import {SlotLayoutMap} from './SlotLayoutsV56.jsx';
+import {SlotDiscArt} from './SlotLayoutsV56.jsx';
 import {SLOT_DRAW_LAYOUTS,SLOT_GRADES,slotCoverage,slotCodexDiscoveries} from './games/star-breaker/core/slotLayouts.js';
 import './FollowerSlotCodexV111.css';
 
@@ -30,7 +30,7 @@ export default function FollowerSlotCodex({growth,locale}){
     <ul>{patterns.map(item=>{
      const isKnown=known.has(item.id),name=locale==='ko'?item.name:patternTranslations[SLOT_DRAW_LAYOUTS.indexOf(item)];
      return <li key={item.id} data-slot-design={item.id} data-discovered={isKnown}>
-      <SlotLayoutMap ids={[item.id,null]} layer={0} faceOnly collectionTint={isKnown}/>
+      <SlotDiscArt item={item} muted={!isKnown}/>
       <div><strong>{name}</strong><small>{isKnown?discovered:undiscovered}</small></div>
      </li>;
     })}</ul>

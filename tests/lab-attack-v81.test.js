@@ -54,10 +54,10 @@ test('pierce and interception each follow the main level-50 timing curve and ear
   let ms=0;
   for(const id of ['pierceChance','outerIntercept']){
     const durations=Array.from({length:50},(_,i)=>labDuration(id,i+1,20));
-    assert.equal(durations[0],4_838_400);
-    assert.equal(durations.at(-1),241_920_000);
+    assert.equal(durations[0],48_000);
+    assert.equal(durations.at(-1),276_480_000);
     assert.ok(durations.every((v,i)=>i===0||v>durations[i-1]));
     ms+=durations.reduce((a,b)=>a+b);
   }
-  assert.equal(ms/86_400_000,142.8);
+  assert.equal(ms,10_304_352_000);
 });
