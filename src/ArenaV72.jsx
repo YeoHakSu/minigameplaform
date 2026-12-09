@@ -9,6 +9,7 @@ import {followerText} from './FollowerStringsV54.js';
 import {abilityValues,FOLLOWER_BY_ID,followerRank,normalizeGrowth} from './games/star-breaker/core/growthV31.js';
 import {ARENA_REPLAY_IMPACT_TAIL,buildArenaReplayFx,sampleArenaReplayFx} from './arenaReplayFxV85.js';
 import './ArenaV72.css';
+import LobbyReturnButton from './LobbyReturnButton.jsx';
 
 const origin=isNativeAndroid?'https://minigameplaform.vercel.app':'';
 const leagues={bronze:'브론즈',silver:'실버',gold:'골드',diamond:'다이아',master:'마스터'};
@@ -195,6 +196,6 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    {!session&&data&&<button type="button" onClick={onSignIn}>게임 계정 로그인</button>}
    {session&&data&&!data.me&&<form className="sr72-arena-register" onSubmit={register}><label htmlFor="arena-nickname">공개 닉네임</label><input id="arena-nickname" value={form} onChange={e=>setForm(e.target.value)} minLength={2} maxLength={18} required/><button type="submit" disabled={busy}>랭킹 참가</button><small>등록하면 닉네임·장착 배치·순위가 공개됩니다.</small></form>}
    </section><div className="sr72-arena-actions sr72-arena-footer">{board==='arena'&&<button type="button" onClick={practice} disabled={busy}>연습 대결</button>}{board==='arena'&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy}>랭킹 대결 찾기</button>}</div></>}
-  <footer className="sr100-arena-return"><button type="button" className="sr77-main-menu-return" onClick={onClose} disabled={busy}>‹ 메인 메뉴</button></footer>
+  <footer className="sr100-arena-return"><LobbyReturnButton locale={locale} onClick={onClose} disabled={busy} /></footer>
  </main>;
 }
