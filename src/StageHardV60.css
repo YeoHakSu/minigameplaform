@@ -137,3 +137,16 @@
 .sr60-stage-hard[data-rank="very-hard"]{color:#ffd1e1;background:#52283c;border-color:#b96b85}
 .sr64-stage-legend small[data-rank="very-hard"]{color:#ffadca}
 .sr64-stage-legend small[data-rank="very-hard"] i{background:#ff8fab}
+
+/* Stage lookup and chapter navigation share one row, including portrait. */
+.sr36-facility-page[data-facility=stage] .sr78-stage-controls{
+ grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);
+ align-items:center;gap:6px;
+}
+.sr78-stage-controls .sr83-stage-pages{
+ grid-template-columns:44px minmax(0,1fr) 44px;gap:2px;
+}
+.sr78-stage-controls .sr83-stage-pages button{min-width:44px}
+.sr78-stage-controls .sr83-stage-pages strong{font-size:clamp(9px,2.65vw,14px);white-space:nowrap;line-height:1.1}
+.sr78-stage-controls .sr36-stage-jump input{padding-inline:4px}
+.sr78-stage-controls .sr36-stage-jump button{white-space:nowrap}

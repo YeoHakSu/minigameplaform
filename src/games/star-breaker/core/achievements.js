@@ -1,3 +1,4 @@
+import {creditStarCrystals} from './premiumV76.js';
 import {RELICS,SET_COLORS,SET_SHAPES} from './runProgress.js';
 import {BASIC,DUNGEONS,PART_OPTIONS,equipmentDrawProgress} from './growthV31.js';
 import {LAB_TECHS,labTechLevel} from './labV50.js';
@@ -47,7 +48,7 @@ const account=[
  ['specialist','한 우물','동일한 능력의 장비 8개 장착',8,p=>{const counts={};for(let i=0;i<8;i++){const v=arr(g(p).partInventory?.[i]).find(v=>v.id===g(p).partEquipped?.[i]);if(v)counts[v.key]=(counts[v.key]||0)+1;}return Math.max(0,...Object.values(counts));}],
  ['research','연구소장','기본 연구 레벨 합계 '+maxLab('stat:'),maxLab('stat:'),p=>totalLab(p,'stat:')],
  ['lab','장비 기술자','장비 연구 레벨 합계 '+maxLab('relic:'),maxLab('relic:'),p=>totalLab(p,'relic:')],
- ['storage','보급 책임자','보상 저장 용량 24시간',16,p=>level(p,'storage')],
+ ['storage','보급 책임자','보상 저장 시간 24시간',16,p=>level(p,'storage')],
  ...[
   ['researchDamage','화력 연구','공격력 연구 완료','stat:damage'],
   ['researchSpeed','가속 연구','공격속도 연구 완료','stat:attackSpeed'],
@@ -117,7 +118,13 @@ export function rewardFinishedRun(profile,runId,amount){if(!runId||typeof runId!
 // One-time reset of the temporary shard allocation; future earned rewards are preserved.
 export const START_STAR_SHARDS=0;
 export function withStartingShards(profile){const p=profile||{collection:[],best:0},q=p.startingShardsVersion===2?p:{...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};return q.achievementClaimVersion===1?q:{...q,achievementClaimVersion:1,achievementClaimed:[...new Set(q.achievements||[])]};}
-export function claimAchievementRewards(profile,id){const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]),earned=(p.achievements||[]).filter(a=>!claimed.has(a)&&isClaimableAchievement(a)&&(id==='all'||id===a));if(!earned.length)return p;return {...p,achievementClaimed:[...claimed,...new Set(earned)],campaign:{...(p.campaign||{}),growth:{...(p.campaign?.growth||{}),coins:Math.max(0,Number(p.campaign?.growth?.coins)||0)+[...new Set(earned)].reduce((sum,id)=>sum+achievementReward(id),0)}}};}
+export function claimAchievementRewards(profile,id){
+ const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]);
+ const earned=pendingAchievementIds(p.achievements,p.achievementClaimed).filter(key=>id==='all'||id===key);
+ if(!earned.length)return p;
+ const total=earned.reduce((sum,key)=>sum+achievementReward(key),0);
+ return {...p,achievementClaimed:[...claimed,...earned],campaign:creditStarCrystals(p.campaign,total)};
+}
 
 export function syncAccountAchievements(p){const ids=new Set(p?.achievements||[]);for(const v of ACHIEVEMENTS)if(v.read&&v.read(p||{})>=v.goal)ids.add(v.id);return {...p,achievements:[...ids]};}
 export const achievementReward=id=>rewardRegistry.get(id)?.reward??100;

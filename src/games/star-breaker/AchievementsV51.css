@@ -111,7 +111,7 @@
 }
 .v51-achievements .v51-ach-rp { color: inherit; font-size: 12px; font-weight: 900; }
 .v51-achievements .v64-ach-future { color: #adbbcd; font-size: 10px; }
-.v51-achievements .v64-ach-coin { width: 12px; height: 12px; flex: none; }
+.v51-achievements .v64-ach-crystal { width: 13px; height: 13px; flex: none; color:#d4adff; }
 .v51-achievements > .v51-ach-bulk.sr42-ach-reward {
   display: grid; place-items: center; min-height: 44px;
   margin: 0 0 8px auto; padding: 6px 10px;

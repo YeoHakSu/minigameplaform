@@ -40,7 +40,7 @@ test('a changed job, higher quote, insufficient balance, and natural finish cann
  assert.equal(starCrystalBalance(finished),500);
 });
 
-test('regular research never enters the instant-completion path even when given a valid test quote',()=>{
+test('regular research with no crystals cannot complete from a valid quote',()=>{
  const running=scheduleLabResearch(normalizeCampaign({permanent:{maxHp:1,damage:13},labV50:{startGold:1}}),'stat:damage',now);
  const approval=quote(running);
  assert.equal(finishLabWithStarCrystals(running,approval,now),running);

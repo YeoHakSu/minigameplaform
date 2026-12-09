@@ -119,7 +119,9 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     dismiss();
   };
   if(!engine||engine.campaignTrial||engine.state.gameOver)return null;
-  const selected=engine.skillStatus.find(skill=>skill.id===opened?.id);
+  const statuses=engine.skillStatus;
+  const equipped=engine.skillLoadout.map(id=>statuses.find(skill=>skill.id===id));
+  const selected=equipped.find(skill=>skill?.id===opened?.id);
   const nameFor=key=>getSkillCopy(key,locale);
   const num=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
   const sec=n=>n.toLocaleString(locale,{style:'unit',unit:'second',unitDisplay:'narrow',maximumFractionDigits:1});
@@ -140,7 +142,8 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     ...(selected.remaining>0?[['left',sec(Math.ceil(selected.remaining))]]:[])
   ];
   return <div className="sr88-skills" ref={row} role="group" aria-label={getSkillCopy('categorySkills',locale)}>
-    {engine.skillStatus.map(skill=>{
+    {Array.from({length:3},(_,i)=>equipped[i]).map((skill,index)=>{
+      if(!skill)return <span className="sr109-empty-skill" aria-hidden="true" key={'empty-'+index}><i/></span>;
       const name=getSkillCopy(skill.id,locale);
       const time=Math.ceil(skill.remaining);
       const seconds=sec(time);
@@ -158,6 +161,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
           if((event.detail!==0||event.nativeEvent.pointerType)&&suppress.current){suppress.current=false;event.preventDefault();return;}
           if(!opened&&!disabled&&skill.ready&&engine.activateSkill(skill.id))redraw();
         }}>
+        <span className="sr109-skill-face" aria-hidden="true">
         {cooling&&<svg className="sr100-skill-cooldown" aria-hidden="true" viewBox="0 0 44 44">
           <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100"/>
           <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100" strokeDasharray={fill+' 100'}/>
@@ -166,6 +170,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
         <SkillGlyph id={skill.id}/>
         {!skill.unlocked&&<small aria-hidden="true" className="sr101-skill-lock"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.2" y="5.5" width="7.6" height="5.3" rx="1"/><path d="M4 5.5V3.4a2 2 0 0 1 4 0v2.1"/></svg></small>}
         {time>0&&<small aria-hidden="true">{Math.ceil(skill.activeRemaining)||time}</small>}
+        </span>
       </button>;
     })}
     {selected&&createPortal(<div id={titleId} data-skill-inspect className="sr93-skill-tooltip" role="tooltip" ref={tooltip}

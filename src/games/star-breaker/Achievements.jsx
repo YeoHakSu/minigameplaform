@@ -1,12 +1,13 @@
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { LANGUAGES, localized, translate } from '../../i18n.jsx';
+import { LANGUAGES, localized } from '../../i18n.jsx';
 import { ACHIEVEMENTS, achievementReward, achievementRows, pendingAchievementIds } from './core/achievements.js';
 import './AchievementsV51.css';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
-const Coin = () => <svg className="v64-ach-coin" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6"/><path d="M10 5.5 13.6 10 10 14.5 6.4 10 10 5.5Z" fill="currentColor"/></svg>;
+const Crystal = () => <svg className="v64-ach-crystal" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="m10 1.8 7 5.2-2.5 7.6-4.5 3.7-4.5-3.7L3 7l7-5.2Z" stroke="currentColor" strokeWidth="1.6"/><path d="m10 5 3.6 4.6L10 15l-3.6-5.4L10 5Z" fill="currentColor"/></svg>;
+const crystalLabels=['크리스탈','Crystals','クリスタル','水晶','Cristales','Cristaux','Kristalle','Cristais'];
 
 function achievementCategory(id) {
   const [group, key] = id.split(':');
@@ -41,13 +42,14 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const listRef=useRef(null);
   useEffect(()=>{if(listRef.current)listRef.current.scrollTop=0;},[category]);
   const languageIndex=Math.max(0,LANGUAGES.findIndex(([code])=>code===locale));
+  const crystalLabel=crystalLabels[languageIndex];
   const earned = new Set(ids);
   const claimedIds = new Set(claimed);
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;
   const rows=achievementRows(ids);
   const pending = pendingAchievementIds(ids,claimed);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
-  const totalPendingGold = pending.reduce((sum,id) => sum + achievementReward(id), 0);
+  const totalPendingCrystals = pending.reduce((sum,id) => sum + achievementReward(id), 0);
   const format = new Intl.NumberFormat(locale);
   const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b));
   const oldClaimed=visible.filter(a=>a.retired&&rank(a)===2);
@@ -69,10 +71,10 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
                 {a.read && <small className="v51-ach-progress">{format.format(Math.min(a.goal, Math.floor(a.read(profile))))} / {format.format(a.goal)}</small>}
               </div>
               {status==='ready' && onClaim ? <button type="button" className="sr42-ach-reward v51-ach-claim" aria-describedby={'v64-ach-'+a.id} onClick={() => onClaim(a.id)}>
-                <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+reward,locale)}</span></strong>
+                <strong className="v51-ach-rp"><Crystal/><span>{crystalLabel} +{reward}</span></strong>
                 <span>보상 받기</span>
               </button> : <div className="v64-ach-state">
-                {status!=='claimed' && <span className="v64-ach-future"><Coin/><span>{reward} {translate('골드',locale)}</span></span>}
+                {status!=='claimed' && <span className="v64-ach-future"><Crystal/><span>{reward} {crystalLabel}</span></span>}
                 <span>{status==='claimed'?'수령 완료':status==='ready'?'달성 · 미수령':'진행 중'}</span>
               </div>}
             </div>
@@ -89,7 +91,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
       </header>
       <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
         <span className="v64-ach-bulk-content"><span>모든 보상 받기</span>
-        {pending.length>0 && <strong className="v51-ach-rp"><Coin/><span>{translate('골드 +'+format.format(totalPendingGold),locale)}</span></strong>}</span>
+        {pending.length>0 && <strong className="v51-ach-rp"><Crystal/><span>{crystalLabel} +{format.format(totalPendingCrystals)}</span></strong>}</span>
       </button>
       <nav className="v74-ach-tabs" aria-label="업적 분류">
         {categoryKeys.map(key=>{

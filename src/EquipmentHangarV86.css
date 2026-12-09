@@ -131,3 +131,71 @@
 .sr103-mounted-effect{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px;min-width:0;white-space:nowrap}
 .sr103-mounted-effect>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sr103-mounted-effect>b{justify-self:end;text-align:end}
+
+/* V109: show the results as a lifted surface without blocking the draw or part controls. */
+#root .sr51-equipment > .sr51-gear-pane.sr66-gear-results {
+ position:relative;
+ background:radial-gradient(ellipse at 52% 0%,#30214d 0%,transparent 60%),linear-gradient(160deg,#1e2440,#101a31 80%);
+ border-color:#b68afb;
+ box-shadow:inset 0 1px #e5bbff66,inset 0 0 22px #b278ff17,0 6px 15px #050610aa,0 0 10px #9b66f43d;
+ animation:sr109-results-in 155ms cubic-bezier(.2,.75,.28,1) both;
+}
+#root .sr51-equipment .sr66-gear-result-head {
+ border-bottom:1px solid #bb94ef55;
+ padding-bottom:4px;
+}
+#root .sr51-equipment .sr66-gear-result-head > strong {color:#f2ddff}
+#root .sr51-equipment .sr66-gear-result-head > .sr79-gear-view {
+ border-color:#ae89e8;
+ background:#30234a;
+ color:#f0deff;
+}
+@keyframes sr109-results-in {
+ from {transform:translateY(4px);opacity:.86}
+ to {transform:translateY(0);opacity:1}
+}
+@media (prefers-reduced-motion:reduce) {
+ #root .sr51-equipment > .sr51-gear-pane.sr66-gear-results {animation:none}
+}
+
+/* Summary is a compact list, but can scroll if the viewport or a long locale requires it. */
+#root .sr51-equipment .sr78-gear-summary {
+ width:min(calc(100% - 38px),354px);
+ max-height:calc(100dvh - 24px);
+}
+#root .sr78-gear-summary > .sr51-gear-modal {
+ gap:7px;
+ padding:9px;
+}
+#root .sr78-gear-summary .sr51-gear-modal > header {
+ min-height:44px;
+ line-height:1.2;
+}
+#root .sr78-gear-summary .sr51-gear-modal > header button {
+ width:44px;
+ min-width:44px;
+ min-height:44px;
+}
+#root .sr78-gear-summary .sr78-gear-summary-rows {
+ gap:4px;
+ max-height:none;
+ overflow:visible;
+}
+#root .sr78-gear-summary .sr78-gear-summary-rows li {
+ align-items:center;
+ min-height:26px;
+ box-sizing:border-box;
+ padding:5px 8px;
+ line-height:1.24;
+ font-size:clamp(12px,3.45vw,14px);
+}
+#root .sr78-gear-summary .sr78-gear-summary-rows li > strong {
+ white-space:nowrap;
+ text-align:end;
+}
+.sr109-live-equip-hint {
+ grid-column:1/-1;
+ color:#d4bee9;
+ font-size:12px;
+ line-height:1.35;
+}

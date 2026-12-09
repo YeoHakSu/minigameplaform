@@ -2,10 +2,10 @@ import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import {BATTLE_SKILLS,skillResearchLevels} from './battleSkillsV88.js';
 import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
-import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
+import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, LAB_SPEED_MILESTONES, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, legacySpeedRemainingFraction, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
 import { BETA_TOOLS_ENABLED } from './betaToolsV76.js';
-import { instantResearchCrystalCost, starCrystalBalance } from './premiumV76.js';
+import { instantResearchCrystalCost, starCrystalBalance, debitStarCrystals } from './premiumV76.js';
 
 const SECOND = 1000;
 const MINUTE = 60;
@@ -18,7 +18,7 @@ const referenceSeconds = [
 ];
 const drawBatchSeconds = [10,30,120,360,720,1200,2160,3600,5040,7632].map(v=>v*MINUTE);
 const equipmentCapacitySeconds = [1,6,12,24,48,72,96,108,120,128].map(hours=>hours*HOUR);
-const speedSeconds = [10,30,60,120,180,300,480,720,960,1152,1440,1800,2220,2700,3456,4320,5040,6000,7200,11520].map(v=>v*MINUTE);
+const speedSeconds = [1152,3456,11520].map(v=>v*MINUTE);
 const fitShape = 0.97870318120234; // Preserve the prior curve for all tracks not retuned in V100.
 function resampleCurve(cap) {
   return Array.from({length:cap},(_,i)=>{
@@ -116,7 +116,7 @@ function validJob(raw, withTime) {
       !Number.isSafeInteger(raw.paid) || raw.paid < 0 ||
       !Number.isSafeInteger(raw.durationMs) || raw.durationMs < SECOND || raw.durationMs > maxDurationMs) return null;
   const { id, level, paid, durationMs } = raw;
-  const grant = id==='battleSpeed' && LAB_SPEED_MILESTONES.includes(raw.legacySpeedGrant) ? {legacySpeedGrant:raw.legacySpeedGrant} : (raw.effectsV76===true?{effectsV76:true}:{});
+  const grant = id==='battleSpeed' && Number.isInteger(raw.legacySpeedStep) && raw.legacySpeedStep>=1 && raw.legacySpeedStep<=20 ? {legacySpeedStep:raw.legacySpeedStep} : (raw.effectsV76===true?{effectsV76:true}:{});
   if (!withTime) return { id, level, paid, durationMs, ...grant };
   if (!Number.isSafeInteger(raw.endsAt) || raw.endsAt < 0) return null;
   return { id, level, paid, durationMs, endsAt: raw.endsAt, ...grant };
@@ -132,6 +132,8 @@ export function readLabSchedule(campaign) {
     legacyStageSpeedMask: raw.legacyStageSpeedMask,
     speedModelV74: true,
     speedResearchV77: true,
+    speedResearchV109: true,
+    legacySpeedResearch: raw.legacySpeedResearch,
     speedResearch: raw.speedResearch,
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     ...normalizeLabAttackResearch(raw),
@@ -139,8 +141,8 @@ export function readLabSchedule(campaign) {
     active,
     queued: active && queued && (
       queued.level === (queued.id === active.id
-        ? (active.legacySpeedGrant??active.level) : labTechLevel(campaign, queued.id)) + 1
-      || (active.id==='battleSpeed' && queued.id==='battleSpeed' && active.legacySpeedGrant && queued.legacySpeedGrant>active.legacySpeedGrant)
+        ? active.level : labTechLevel(campaign, queued.id)) + 1
+      || (active.id==='battleSpeed' && queued.id==='battleSpeed' && active.legacySpeedStep && queued.legacySpeedStep>active.legacySpeedStep)
     ) ? queued : null
   };
 }
@@ -169,11 +171,11 @@ export function labDuration(id, nextLevel, timeLevel=0) {
   const maxReductionFactor = 100 - LAB_DISCOUNT_STEP * LAB_TIME_MAX_LEVEL;
   return SECOND*Math.ceil(track[nextLevel-1]*factor/maxReductionFactor);
 }
-function quote(id, currentLevel, timeLevel) {
+function quote(id, currentLevel, timeLevel, lab) {
   return {
     id, level: currentLevel + 1,
     paid: 0,
-    durationMs: labDuration(id,currentLevel+1,timeLevel)
+    durationMs: Math.max(SECOND,SECOND*Math.ceil(labDuration(id,currentLevel+1,timeLevel)/SECOND*(id==='battleSpeed'?legacySpeedRemainingFraction(lab,currentLevel+1):1)))
   };
 }
 // Preview uses precisely the same duration curve as the next order and works while another item is active.
@@ -183,10 +185,11 @@ export function labPreview(campaign, id) {
   const { active, queued, time } = readLabSchedule(campaign);
   if (queued?.id === id) return queued;
   const running = active?.id === id;
-  const level = Math.max(labTechLevel(campaign, id), running ? (active.legacySpeedGrant??active.level) : 0);
+  if(id==='battleSpeed'&&running&&active.legacySpeedStep)return null;
+  const level = Math.max(labTechLevel(campaign, id), running ? active.level : 0);
   // The timer reduction is already earned when a reserved job starts.
   const nextTimeLevel = active?.id === 'time' && active.level === time + 1 ? active.level : time;
-  return level < tech.cap ? quote(id, level, nextTimeLevel) : null;
+  return level < tech.cap ? quote(id, level, nextTimeLevel, campaign?.labV50) : null;
 }
 
 export function labQuote(campaign, id) {
@@ -199,10 +202,12 @@ function complete(campaign, job) {
   const tech = getLabTech(job.id);
   const level = labTechLevel(campaign, tech.id);
   // Never double-apply or skip levels if the persisted profile already includes a completion.
-  if (job.id === 'battleSpeed' && job.legacySpeedGrant && job.legacySpeedGrant > level) {
+  if (job.id === 'battleSpeed' && job.legacySpeedStep) {
     const lab=campaign.labV50;
-    lab.speedResearch=job.legacySpeedGrant;
-    lab.battleSpeed=Math.max(lab.battleSpeed,speedTierForResearch(lab.speedResearch));
+    lab.legacySpeedResearch=Math.max(lab.legacySpeedResearch,job.legacySpeedStep);
+    const tier=[10,15,20].filter(step=>lab.legacySpeedResearch>=step).length;
+    lab.speedResearch=Math.max(lab.speedResearch,tier);
+    lab.battleSpeed=Math.max(lab.battleSpeed,tier);
     return;
   }
   if (job.level !== level + 1) return;
@@ -277,7 +282,7 @@ export function resetBetaLabResearch(raw) {
     time:0,startGold:0,upgradeCap:0,battleSpeed:0,speedResearch:0,
     ...normalizeLabAttackResearch(),
     ...skillResearchLevels(),
-    legacyStageSpeedMask:0,speedModelV74:true,speedResearchV77:true,
+    legacyStageSpeedMask:0,speedModelV74:true,speedResearchV77:true,speedResearchV109:true,legacySpeedResearch:0,
     active:null,queued:null
   };
   for (const [key] of STATS) campaign.permanent[key]=0;
@@ -335,7 +340,7 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   if (!job || !approval || job.id !== approval.id || job.level !== approval.level || job.endsAt !== approval.endsAt) return settled;
   const campaign = normalizeCampaign(settled);
   // Only old, still-pending point payments use the existing point-to-gold refund rule.
-  const validStep = job.level === labTechLevel(settled, job.id) + 1 || (job.legacySpeedGrant||0)>labTechLevel(settled,job.id);
+  const validStep = job.level === labTechLevel(settled, job.id) + 1 || job.legacySpeedStep>schedule.legacySpeedResearch;
   if (validStep) campaign.growth.coins += job.paid;
   const queued = schedule.queued;
   if (queued && (queued.id !== job.id || validStep)) campaign.growth.coins += queued.paid;
@@ -343,19 +348,19 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   return campaign;
 }
 
-// Beta simulation only. The job and quoted maximum cost are bound to the
+// The job and quoted maximum cost are bound to the
 // confirmation; elapsed time can lower the price, never raise it.
 export function finishLabWithStarCrystals(raw, approval, now = Date.now()) {
-  if (!BETA_TOOLS_ENABLED || !raw?.betaV76 || !Number.isSafeInteger(now) || now < 0) return raw;
+  if (!Number.isSafeInteger(now) || now < 0) return raw;
   const settled = settleLabResearch(raw, now);
   const schedule = readLabSchedule(settled), job = schedule.active;
   if (!job || !approval || job.id !== approval.id || job.level !== approval.level ||
-      job.endsAt !== approval.endsAt || (job.level !== labTechLevel(settled, job.id) + 1 && (job.legacySpeedGrant||0)<=labTechLevel(settled,job.id))) return settled;
+      job.endsAt !== approval.endsAt || (job.level !== labTechLevel(settled, job.id) + 1 && !(job.legacySpeedStep>schedule.legacySpeedResearch))) return settled;
   const cost = instantResearchCrystalCost(job.endsAt - now);
   const balance = starCrystalBalance(settled);
   if (!cost || !Number.isSafeInteger(approval.cost) || cost > approval.cost || cost > balance) return settled;
-  const campaign = normalizeCampaign(settled);
-  campaign.betaV76 = { ...campaign.betaV76, crystals: balance - cost };
+  const campaign = debitStarCrystals(normalizeCampaign(settled),cost);
+  if(!campaign)return settled;
   schedule.active = { ...job, endsAt: now };
   campaign.labV50 = schedule;
   return applyDungeonResearchCredit(campaign, now);

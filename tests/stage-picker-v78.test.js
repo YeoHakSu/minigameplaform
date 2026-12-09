@@ -34,6 +34,16 @@ test('chapter names roundtrip all campaign stage IDs and direct entry keeps lega
 
 test('the 50 chapter route climbs from Earth through lunar and quantum regions',()=>{
  const titles=[1,11,21,131,181,291,391,401,491].map(s=>stageChapter(s).ko);
- assert.deepEqual(titles,['지구 전초기지','붉은 사막','푸른 빙하','황혼 대기권','달의 고요 바다','별 사이의 공허','우주적 황혼','양자 관측소','우주 너머의 여명']);
+ assert.deepEqual(titles,['지구 전초기지','붉은 사막','푸른 빙하','우주의 문턱','달의 고요 바다','별 사이의 공허','우주적 황혼','양자 관측소','우주 너머의 여명']);
  assert.equal(stageChapter(500).id,50);
+});
+
+test('the Earth ascent chapters use familiar names but keep their stage bounds and route sequence',()=>{
+ const names=['폭풍 구름','구름 위','별똥별','우주의 문턱','오로라','지구 궤도'];
+ for(const [i,name] of names.entries()){
+  const id=11+i, first=(id-1)*10+1, last=id*10;
+  assert.deepEqual([stageChapter(first).id,stageChapter(first).ko,stageChapter(last).id,stageChapter(last).ko],[id,name,id,name]);
+ }
+ assert.equal(stageChapter(100).ko,'지평선의 황혼');
+ assert.equal(stageChapter(161).ko,'궤도 잔해');
 });

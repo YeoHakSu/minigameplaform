@@ -210,6 +210,8 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const rollSold=item=>item.sold===true||!!item.id&&!p.partInventory[item.slot].some(gear=>gear.id===item.id);
  const detailCurrent=resultDetails?p.partInventory[resultDetails.slot].find(item=>item.id===p.partEquipped[resultDetails.slot]):null;
  const detailOwned=resultDetails?p.partInventory[resultDetails.slot].find(it=>it.id===resultDetails.id):null;
+ const hasEquipCandidate=Boolean(detailOwned&&detailCurrent?.id!==detailOwned.id);
+ const equipDrawHint=running&&hasEquipCandidate?(equip?gearCompareText('tryAfterDraw',locale):gearCompareText('stopToEquip',locale)):null;
  const activateDetail=()=>{
   if(!detailOwned)return;
   const target=resultDetails.slot,unequip=detailCurrent?.id===detailOwned.id;
@@ -309,8 +311,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
      {equippedEffects.map(opt=>{
       const metric=gearMetric(opt,locale);
       return <li key={opt.key} style={{'--effect-accent':equipmentEffectColor(opt.key)}}>
-       <b>{translate(options[opt.key][1],locale)}</b><strong>{metric.label} {metric.number}</strong>
-       <small>{metric.full||translate(options[opt.key][3],locale)}</small>
+       <b>{effectName(opt.key)}</b><strong>{metric.number}</strong>
       </li>;
      })}
     </ul>:<p className="sr51-gear-empty">{copy('empty')}</p>}
@@ -327,8 +328,9 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
      {!detailOwned&&<small className="sr80-gear-unavailable">{resultText(rollSold(resultDetails)?'sold':'unavailable')}</small>}
     </div>
     <div className="sr80-gear-compare-actions">
+     {equipDrawHint&&<small className="sr109-live-equip-hint">{equipDrawHint}</small>}
      <button type="button" disabled={running||!detailOwned||detailCurrent?.id===detailOwned.id} onClick={requestSell}>판매</button>
-     <button type="button" disabled={!detailOwned||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
+     <button type="button" disabled={!detailOwned||(running&&!equip)||(detailCurrent?.id===detailOwned.id&&p.partInventory[resultDetails.slot].length===1)} onClick={activateDetail}>
       {detailOwned&&detailCurrent?.id===detailOwned.id?(p.partInventory[resultDetails.slot].length===1?gearText(mountedLabel,locale):'해제'):'장착'}
      </button>
     </div>

@@ -64,3 +64,23 @@
   .tower-screen.sr100-battle :is(.sr100-speed-cycle,.sr72-auto-upgrade-group>button,.sr32-boss-ring),
   .tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle {transition:none;}
 }
+
+/* V109: top action uses the old speed position, speed fills the right HUD cell. */
+.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle {
+ width:60px;min-width:0;min-height:34px;padding:2px 4px;box-sizing:border-box;
+ border:1px solid #5e7caa;border-radius:7px;background:linear-gradient(145deg,#263d5b,#121f36 74%);
+ color:#eff7ff;font-size:clamp(9px,2.6vw,12px);font-weight:800;word-break:keep-all;
+ transition:transform 67ms ease,filter 67ms ease;touch-action:manipulation;
+}
+.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle:active:not(:disabled) {
+ transform:translateY(1px) scale(.95);filter:brightness(.86);
+}
+.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle:disabled {opacity:.65;}
+.tower-screen.sr100-battle .sr72-battle-controls>.sr100-speed-cycle {width:100%;min-width:0;}
+@media(prefers-reduced-motion:reduce){.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle{transition:none;}}
+.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle[data-boss-guide=true] {
+ border:2px solid transparent!important;
+ background:linear-gradient(#392c31,#392c31) padding-box,conic-gradient(from var(--boss-guide-angle),#70501a,#ffd04d,#fff7b1,#ffb928,#70501a 65%) border-box!important;
+ box-shadow:0 0 9px #ffca4770!important;animation:boss-guide-orbit 1.2s linear infinite;color:#fff6d4;
+}
+@media(prefers-reduced-motion:reduce){.tower-screen.sr100-battle .sr93-vitals .v52-stats-toggle[data-boss-guide=true]{animation:none;}}

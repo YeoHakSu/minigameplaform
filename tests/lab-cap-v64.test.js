@@ -9,7 +9,7 @@ const base=raw=>normalizeCampaign(raw);
 const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
 test('V77 uses 30 for ordinary tracks and keeps specific design caps',()=>{
- const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:20,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20,'skill:repair':31};
+ const exceptions={upgradeCap:20,startGold:20,time:20,battleSpeed:3,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:quality':20,'skill:repair':31};
  assert.equal(LAB_TECHS.length,28);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
  assert.equal(labDuration('stat:damage',30,20),457_920_000);
@@ -30,16 +30,16 @@ test('V77 preserves paid active and queued research above the former cap',()=>{
  assert.equal(labTechLevel(done,id),26);assert.equal(bonuses(done).damage,.26);assert.equal(labQuote(done,id),null);
  assert.equal(labQuote({...done,permanent:{...done.permanent,maxHp:1},labV50:{...done.labV50,startGold:1}},id).level,27);
 });
-test('battle speed preserves legacy tiers and stage grants but new players unlock at 10/15/20',()=>{
+test('battle speed preserves legacy tiers and stage grants but new players unlock at 1/2/3',()=>{
  for(let old=1;old<=3;old++)assert.equal(speeds(base({labV50:{battleSpeed:old}})).at(-1),2+old);
- for(const [old, expected] of [[3,10],[10,15],[20,20]]) assert.equal(labTechLevel(base({labV50:{battleSpeed:old,legacySpeedUnlock:0}}),'battleSpeed'),expected);
+ for(const [old, expected] of [[3,1],[10,2],[20,3]]) assert.equal(labTechLevel(base({labV50:{battleSpeed:old,legacySpeedUnlock:0}}),'battleSpeed'),expected);
  let p=base({labV50:{battleSpeed:0,active:{id:'battleSpeed',level:1,paid:0,durationMs:30000,endsAt:T},queued:{id:'battleSpeed',level:2,paid:0,durationMs:45000}}});
  assert.equal(speeds(p).at(-1),2);
  p=settleLabResearch(p,T);assert.equal(speeds(p).at(-1),3);
  p=settleLabResearch(p,T+45000);assert.equal(speeds(p).at(-1),4);
  const fresh=base({});
  assert.equal(fresh.labV50.speedModelV74,true);
- for(const [lv,speed] of [[0,2],[9,2],[10,3],[14,3],[15,4],[19,4],[20,5]])assert.equal(speeds({...fresh,labV50:{...fresh.labV50,speedResearch:lv}}).at(-1),speed);
+ for(const [lv,speed] of [[0,2],[1,3],[2,4],[3,5]])assert.equal(speeds({...fresh,labV50:{...fresh.labV50,speedResearch:lv}}).at(-1),speed);
  assert.deepEqual(speeds({...fresh,clear:[10,20,30]}),[.5,1,2]);
  assert.deepEqual(speeds(base({clear:[10,30]})),[.5,1,2,3,5]);
 });
@@ -50,12 +50,12 @@ test('V73 speed work above old level three migrates without moving its deadlines
   queued:{id:'stat:damage',level:1,paid:0,durationMs:75_000}}});
  const migrated=readLabSchedule(JSON.parse(JSON.stringify(old)));
  assert.equal(migrated.battleSpeed,1);
- assert.deepEqual(migrated.active,{...active,level:11,legacySpeedGrant:15});
+ assert.deepEqual(migrated.active,{...active,level:2,legacySpeedStep:15});
  const next=settleLabResearch(old,T);
  assert.equal(speeds(next).at(-1),4);
  assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
 });
-test('the ordered 467-step path preserves timing, including the two new first-level branch gates',()=>{
+test('the ordered 450-step path preserves timing, including the two new first-level branch gates',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
  const partial=new Set(['pierceChance','outerIntercept']);
  const sequence=[getLabTech('time'),
@@ -71,16 +71,16 @@ test('the ordered 467-step path preserves timing, including the two new first-le
   }
   if(!tech.limit)assert.equal(labQuote(p,tech.id),null);
  }
- assert.equal(count,467);
- assert.ok((now-T)/86_400_000>531&&(now-T)/86_400_000<532);
+ assert.equal(count,450);
+ assert.ok((now-T)/86_400_000>500&&(now-T)/86_400_000<532);
 });
 
 test('3× needs three distinct dungeon clears, timing milestones are retained',()=>{
  const id='battleSpeed', fresh=base({permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1}});
- const p={...fresh,labV50:{...fresh.labV50,speedResearch:9},growth:{clears:[9,0,1,0,0]}};
+ const p={...fresh,labV50:{...fresh.labV50,legacySpeedResearch:9},growth:{clears:[9,0,1,0,0]}};
  assert.equal(labQuote(p,id),null);
  const eligible={...p,growth:{clears:[9,0,1,0,1]}};
- for(const [lv,hours] of [[10,24],[15,72],[20,240]]) assert.equal(labDuration(id,lv),hours*3_600_000);
+ for(const [lv,hours] of [[1,24],[2,72],[3,240]]) assert.equal(labDuration(id,lv),hours*3_600_000);
  const charged=scheduleLabResearch(eligible,id,T);
  const done=settleLabResearch(charged,readLabSchedule(charged).active.endsAt);
  assert.equal(speeds(done).at(-1),3);

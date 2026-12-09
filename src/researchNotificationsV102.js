@@ -5,12 +5,12 @@ export const RESEARCH_NOTIFICATIONS_KEY='star-rush-research-notifications-v102';
 export const enabledNotificationTime=value=>Number.isSafeInteger(value?.enabledAt)&&value.enabledAt>0?value.enabledAt:0;
 
 function alarmFor(job,at,scope,locale){
-  const level=job.legacySpeedGrant??job.level;
+  const level=job.level;
   const tech=getLabTech(job.id);
-  const key=job.id+'|'+level;
+  const key=job.id+'|'+level+(job.legacySpeedStep?'|legacy-'+job.legacySpeedStep:'');
   return {key,id:scope+'|'+key+'|'+at,at,
     title:locale==='ko'?'연구 완료':'Research complete',
-    body:locale==='ko'?tech.name+' Lv.'+level+' 연구가 완료되었습니다.':'A lab upgrade has finished.'};
+    body:locale==='ko'?tech.name+(job.legacySpeedStep?'':' Lv.'+level)+' 연구가 완료되었습니다.':'A lab upgrade has finished.'};
 }
 
 // Keep a recently due alarm when the game itself settles a completed job

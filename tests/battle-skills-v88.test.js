@@ -156,7 +156,7 @@ test('new skills have exact cap, duration brackets, and rates',()=>{
  assert.equal(make().activateSkill('barrier'),false);
 });
 test('barrier blocks contact damage without spending relic shield, then expires exactly',()=>{
- const e=make({campaign:{labV50:{'skill:barrier':1}}}),a=enemy(e,0);
+ const e=make({campaign:{battleSkillLoadout:['barrier'],labV50:{'skill:barrier':1}}}),a=enemy(e,0);
  a.damage=20;
  e.enemies=[a];e.relicShield=5;
  const hp=e.player.hp;
@@ -171,7 +171,7 @@ test('barrier blocks contact damage without spending relic shield, then expires 
  assert.equal(e.relicShield,0);
 });
 test('repair heals each fraction of the actual ten second window and only while playing',()=>{
- const e=make({campaign:{labV50:{'skill:repair':1}}});
+ const e=make({campaign:{battleSkillLoadout:['repair'],labV50:{'skill:repair':1}}});
  assert.equal(e.activateSkill('repair'),false);
  e.player.hp=10;
  e.pause();assert.equal(e.activateSkill('repair'),false);
@@ -183,7 +183,7 @@ test('repair heals each fraction of the actual ten second window and only while 
  assert.equal(e.skillStatus.find(skill=>skill.id==='repair').activeRemaining,0);
 });
 test('firepower and rapid fire are distinct temporary additions and restore with the battle clock',()=>{
- const config={campaign:{labV50:{'skill:amplify':30,'skill:rapid':21}}};
+ const config={campaign:{battleSkillLoadout:['amplify','rapid'],labV50:{'skill:amplify':30,'skill:rapid':21}}};
  const e=make(config),old=e.coreCombatStats;
  assert.ok(e.activateSkill('amplify'));
  assert.ok(e.activateSkill('rapid'));

@@ -16,7 +16,8 @@ test('the five-minute survival achievement is hidden and no longer unlocks, with
  assert.deepEqual(pendingAchievementIds(profile.achievements,profile.achievementClaimed),[id]);
  assert.equal(achievementBonuses(profile.achievements).hp,.05);
  const claimed=claimAchievementRewards(profile,'all');
- assert.equal(claimed.campaign.growth.coins,103);
+ assert.equal(claimed.campaign.growth.coins,3);
+ assert.equal(claimed.campaign.starCrystals,100);
  assert.deepEqual(pendingAchievementIds(claimed.achievements,claimed.achievementClaimed),[]);
  assert.equal(claimAchievementRewards(claimed,'all'),claimed);
 });
@@ -28,7 +29,8 @@ test('Removed achievements never appear as new goals; earned history remains cla
  assert.equal(achievementRows(p.achievements).find(a=>a.id===legacy)?.retired,true);
  assert.ok(!earnedAchievements({state:{elapsedTime:0},lifeClaims:new Set(['passive:1']),fleet:{units:[]}}).some(a=>a.id==='relic:passive:1'));
  const next=claimAchievementRewards(p,'all');
- assert.equal(next.campaign.growth.coins,3+achievementReward(legacy)+achievementReward('relic:passive:1'));
+ assert.equal(next.campaign.growth.coins,3);
+ assert.equal(next.campaign.starCrystals,achievementReward(legacy)+achievementReward('relic:passive:1'));
  assert.deepEqual(next.achievementClaimed,[legacy,'relic:passive:1']);
  assert.equal(claimAchievementRewards(next,'all'),next);
 });

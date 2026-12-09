@@ -16,7 +16,7 @@ import {
   LAB_DISCOUNT_STEP, labStartingGoldAt, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labSpeedDungeonProgress, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
-import { BETA_TOOLS_ENABLED } from './games/star-breaker/core/betaToolsV76.js';
+import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
 import { instantResearchCrystalCost, starCrystalBalance } from './games/star-breaker/core/premiumV76.js';
 import './ResearchV50.css';
 
@@ -182,15 +182,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const number=n=>n.toLocaleString(locale);
   const cost=active?instantResearchCrystalCost(active.endsAt-now):0;
   const balance=starCrystalBalance(p);
-  const betaWalletActive=BETA_TOOLS_ENABLED&&Boolean(p.betaV76);
-  const canFinish=betaWalletActive&&Boolean(askConfirm)&&cost>0&&balance>=cost&&Boolean(getLabTech(active?.id));
-  const crystalName=locale==='ko'?'테스트 크리스탈':'Test Crystals';
+  const canFinish=Boolean(askConfirm)&&cost>0&&balance>=cost&&Boolean(getLabTech(active?.id));
   const finish=()=>{
     if(!active||!canFinish)return;
     const approval={...active,cost};
     const body=locale==='ko'
-      ? `테스트 크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
-      : `Use ${number(cost)} test crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
+      ? `크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
+      : `Use ${number(cost)} crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
     askConfirm(locale==='ko'?'연구를 즉시 완료할까요?':'Finish research now?',body,
       ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale));
   };
@@ -209,14 +207,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryOperations:'lab'}[category];
   const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
   const layout=treeRows.flat().map(getLabTech);
-  const pointX=(i,total,rowIndex)=>treeId==='skills'?(rowIndex%2===0?90:270):total===1?180:i===0?90:270;
+  const pointX=(i,total,rowIndex)=>treeId==='skills'?(rowIndex%2===0?45:225):total===1?180:i===0?90:270;
   const renderLinks=(row,preceding,rowIndex)=>{
     const links=row.flatMap((id,i)=>labPrerequisites(id).flatMap(parentId=>{
       const pIndex=preceding.indexOf(parentId);
       if(pIndex<0)return [];
       const x=pointX(pIndex,preceding.length,rowIndex-1),to=pointX(i,row.length,rowIndex);
       const locked=labTechLevel(p,parentId)<1||!labTechUnlocked(p,parentId);
-      const trace=treeId==='skills'?`M ${x} 0 L ${to} 24`:x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
+      const trace=treeId==='skills'?`M ${x} -22 L ${to} 46`:x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
       return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
         vectorEffect="non-scaling-stroke" d={trace}/>];
     }));
@@ -233,14 +231,20 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const speedGate=entry?.id==='battleSpeed'&&!running&&preview?.level===LAB_SPEED_MILESTONES[0]&&labSpeedDungeonProgress(p)<3;
   const children=entry?layout.filter(next=>labPrerequisites(next.id).includes(entry.id)):[];
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
+  const loadout=getBattleSkillLoadout(p);
+  const skillEquipped=skill ? loadout.includes(skill.id) : false;
+  const skillAvailable=skill&&isLoadoutSkillUnlocked(p,skill.id);
+  const canEquip=skillAvailable&&(skillEquipped||loadout.length<3);
   const afterFirst=children.filter(next=>labMissingPrerequisites(p,next.id).every(id=>id===entry.id));
   const withOthers=children.filter(next=>!afterFirst.includes(next));
   const renderNode=id=>{
     const node=getLabTech(id),st=status(node),name=techName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
+    const loadoutIndex=id.startsWith('skill:')?loadout.indexOf(id.slice(6)):-1;
     const statusText=st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':null;
     return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st}
       style={{'--research-ink':ink}} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
       <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={id}/>
+        {loadoutIndex>=0&&<i className="sr109-skill-number">{loadoutIndex+1}</i>}
         {st==='locked'&&<i className="sr101-lock-badge"><ResearchLock/></i>}
         {['completed','max'].includes(st)&&<i className="sr101-check-badge">✓</i>}
       </span>
@@ -255,16 +259,20 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   return <section className="sr100-lab" aria-label={get('list',locale)}>
     <div className="sr100-lab-top">
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
-        <div className="sr100-lab-line"><span>{ko?'진행 중':'In progress'}</span>
-          {active?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(active.id)}>{nameFor(active.id)} <small>{lvl(active.legacySpeedGrant??active.level)}</small></button>
-          <div className="sr102-lab-running-controls"><b data-lab-remaining>{clock(active.endsAt-now,locale)}</b>
+        <div className="sr109-lab-status-card">
+          <span>{ko?'진행 중':'In progress'}</span>
+          {active?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(active.id)}>{nameFor(active.id)} <small>{lvl(active.level)}</small></button>
+          <b data-lab-remaining>{clock(active.endsAt-now,locale)}</b>
+          <div className="sr102-lab-running-controls">
             <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
-          </div></>:<small>{ko?'진행 중인 연구 없음':'No active research'}</small>}
+            <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · {number(cost)}</button>
+          </div>
+          <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/></>:<small>{ko?'없음':'None'}</small>}
         </div>
-        {active&&<progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/>}
-        <div className="sr100-lab-line sr100-lab-queue" data-lab-queue={queued?'true':undefined}><span>{ko?'예약':'Queued'}</span>
-          {queued?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(queued.id)}>{nameFor(queued.id)} <small>{lvl(queued.legacySpeedGrant??queued.level)}</small></button>
-          <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'비어 있음':'Empty'}</small>}
+        <div className="sr109-lab-status-card sr100-lab-queue" data-lab-queue={queued?'true':undefined}>
+          <span>{ko?'예약':'Queued'}</span>
+          {queued?<><button type="button" className="sr100-status-link" onClick={()=>setSelected(queued.id)}>{nameFor(queued.id)} <small>{lvl(queued.level)}</small></button>
+          <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'없음':'None'}</small>}
         </div>
       </section>
       <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
@@ -294,6 +302,12 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {skill&&<p>{getSkillCopy('cooldown',locale)} · <b>{secondsLabel(skill.cooldown,locale)}</b>
           {skillDescriptions[skill.id]&&<><br/>{skillDescriptions[skill.id][ko?0:1]}</>}
         </p>}
+        {skill&&<div className="sr109-lab-loadout">
+          <small>{ko?'전투 스킬':'Battle skills'} · {loadout.length}/3</small>
+          <button type="button" data-lab-skill-equip aria-pressed={skillEquipped} disabled={!canEquip} onClick={()=>{
+            commit(value=>setBattleSkillEquipped(value,skill.id,!skillEquipped));
+          }}>{skillEquipped?(ko?'장착 해제':'Unequip'):!skillAvailable?(ko?'해금 필요':'Locked'):!canEquip?(ko?'3개 장착 중':'Slots full'):(ko?'장착':'Equip')}</button>
+        </div>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {requirement&&<p className="sr100-lab-prereq">{ko?'해금 조건: ':'Unlock: '}{required.map(id=>nameFor(id)+' Lv.1').join(' · ')} {ko?'완료':'required'}</p>}
         {speedGate&&<p className="sr100-lab-prereq">{get('speedGate',locale).replace('{n}',labSpeedDungeonProgress(p))}</p>}
@@ -302,7 +316,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
             <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
-            {betaWalletActive&&<button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button>}</>}
+            <button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}

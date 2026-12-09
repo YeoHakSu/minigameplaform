@@ -139,3 +139,8 @@ body:has(.sr52-shop){overflow:hidden;overscroll-behavior:none}
  .sr86-paid-heading{flex-direction:row;align-items:center}
  .sr84-paid-preview .sr76-crystal-packs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.sr84-paid-preview .sr109-crystal-balance{color:#d8b9ff;font-size:.86rem}
+.sr84-paid-preview .sr109-crystal-grant{display:grid;gap:3px;min-width:0}
+.sr84-paid-preview .sr109-crystal-grant>strong{font-variant-numeric:tabular-nums;line-height:1.2}
+.sr84-paid-preview .sr109-crystal-bonus{width:fit-content;border-radius:5px;padding:2px 6px;background:#392456;color:#edccff;font-size:.7rem;font-weight:750}

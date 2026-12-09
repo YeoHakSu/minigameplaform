@@ -51,7 +51,8 @@ export function battleSkillStatus(e){
     const hasTarget=skillTarget(skill,e,enemies);
     const unlocked=!skill.effect||e.skillEffects?.[skill.id]?.duration>0;
     const activeRemaining=Math.max(0,(activeBattleSkill(e,skill.id)?.endsAt??0)-e.state.elapsedTime);
-    return {...skill,remaining,hasTarget,unlocked,activeRemaining,ready:unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
+    const equipped=e.skillLoadout?.includes(skill.id)??true;
+    return {...skill,remaining,hasTarget,unlocked,equipped,activeRemaining,ready:equipped&&unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
   });
 }
 function pushOut(e,enemy,distance){
@@ -97,7 +98,7 @@ export function recordOrbitalImpact(e,x,y){
 }
 export function activateBattleSkill(e,id,effects){
   const skill=BATTLE_SKILLS.find(skill=>skill.id===id),time=e.state.elapsedTime;
-  if(!skill||!canUseBattleSkills(e)||(e.skills.readyAt[id]??0)>time)return false;
+  if(!skill||e.skillLoadout&&!e.skillLoadout.includes(id)||!canUseBattleSkills(e)||(e.skills.readyAt[id]??0)>time)return false;
   const enemies=e.enemies.filter(allowedEnemy);
   if(!skillTarget(skill,e,enemies))return false;
   if(skill.effect){
@@ -137,19 +138,21 @@ export function tickBattleSkills(e,dt=0){
 export function saveBattleSkills(state){
   return {readyAt:{...state.readyAt},pending:state.pending?{...state.pending}:null,active:Object.fromEntries(Object.entries(state.active||{}).map(([id,effect])=>[id,{...effect}]))};
 }
-export function restoreBattleSkills(saved,enemies,now,effects={}){
+export function restoreBattleSkills(saved,enemies,now,effects={},loadout){
   const state=freshBattleSkills();
   for(const {id,cooldown} of BATTLE_SKILLS){
+    if(loadout&&!loadout.includes(id))continue;
     const ready=saved?.readyAt?.[id];
     if(Number.isFinite(ready)&&ready>now)state.readyAt[id]=Math.min(ready,now+cooldown);
   }
   for(const {id} of timedSkills){
+    if(loadout&&!loadout.includes(id))continue;
     const endsAt=saved?.active?.[id]?.endsAt, effect=effects[id];
     if(effect?.duration&&Number.isFinite(endsAt)&&endsAt>now){
       state.active[id]={...effect,endsAt:Math.min(endsAt,now+effect.duration)};
     }
   }
-  const p=saved?.pending;
+  const p=!loadout||loadout.includes('orbital')?saved?.pending:null;
   if(p?.model===93&&Number.isFinite(p.startedAt)&&p.startedAt<=now&&now-p.startedAt<=ORBITAL_MAX_SPREAD&&
     Number.isFinite(p.damage)&&p.damage>0&&Number.isInteger(p.count)&&p.count>=40&&p.count<=340&&p.count%10===0&&
     Number.isInteger(p.next)&&p.next>=0&&p.next<p.count){

@@ -18,7 +18,7 @@ test('all four tabs expose only their actual starter, and the representation cov
  const skills=['skill:shockwave','skill:gravity','skill:orbital','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
  const support=['time','upgradeCap','storage'];
  const caps=[
-  30,20,30,30,30,30,30,30,30,30,30,20,
+  30,20,30,30,30,30,30,30,30,30,30,3,
   10,15,10,30,20,30,
   30,30,30,30,31,30,30,
   20,20,30
@@ -47,14 +47,14 @@ test('combat advances one completed level at a time, both branch ends before rec
  assert.strictEqual(scheduleLabResearch(running,'stat:regen',now+1),running);
  now=readLabSchedule(running).active.endsAt;
  p=settleLabResearch(running,now);
- for(const id of ['stat:regen','stat:goldRate','stat:goldGain','battleSpeed']){
+ for(const id of ['stat:regen','stat:goldRate','stat:goldGain']){
   [p,now]=completeLv1(p,id,now);
  }
- assert.equal(labTechLevel(p,'battleSpeed'),1);
- const step10=normalizeCampaign({...p,labV50:{...p.labV50,speedResearch:9},growth:{...p.growth,clears:[1,1,0,0,0]}});
+ assert.equal(labTechLevel(p,'battleSpeed'),0);
+ const step10=normalizeCampaign({...p,labV50:{...p.labV50,legacySpeedResearch:9},growth:{...p.growth,clears:[1,1,0,0,0]}});
  assert.equal(labQuote(step10,'battleSpeed'),null);
  const cleared=normalizeCampaign({...step10,growth:{...step10.growth,clears:[2,3,4,0,0]}});
- assert.equal(labQuote(cleared,'battleSpeed').level,10);
+ assert.equal(labQuote(cleared,'battleSpeed').level,1);
 });
 
 test('grandfathered research progress and both persisted orders survive reordered trees',()=>{

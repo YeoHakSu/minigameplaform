@@ -63,7 +63,14 @@ export function mergeGear(raw,i,g){const p=normalizeCampaign(raw);if(!p.gear[i]|
 export function settleResearch(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.job&&now>=p.job.end){p.research[p.job.id]=Math.min(30,p.research[p.job.id]+1);p.job=null;}return p;}
 export function beginResearch(raw,id,now=Date.now()){const p=settleResearch(raw,now),n=p.research[id];if(p.job||!Number.isInteger(n)||n>=30)return p;p.job={id,end:now+(10+5*n)*60000};return p;}
 export const MISSION_GOALS={daily:[['runs',3,15],['kills',300,15],['clears',2,20]],weekly:[['runs',12,60],['kills',1500,60],['trials',3,80]]};
-export function claimMission(raw,period,id,now=Date.now()){const p=normalizeCampaign(raw),o=p[period],g=MISSION_GOALS[period]?.find(v=>v[0]===id);if(!g||(period==='daily'?p.day!==dayKey(now):p.week!==weekKey(now))||(o[id]||0)<g[1]||o['claimed_'+id])return p;p.growth.coins+=g[2];o['claimed_'+id]=true;return p;}
+export function missionRewardAvailable(p,period,[id,target],now){
+ const current=period==='daily'?p.day===dayKey(now):period==='weekly'&&p.week===weekKey(now);
+ return current&&(p[period]?.[id]||0)>=target&&!p[period]?.['claimed_'+id];
+}
+export function availableMissionRewards(p,now=Date.now()){
+ return Object.entries(MISSION_GOALS).flatMap(([period,goals])=>goals.filter(goal=>missionRewardAvailable(p,period,goal,now)));
+}
+export function claimMission(raw,period,id,now=Date.now()){const p=normalizeCampaign(raw),o=p[period],g=MISSION_GOALS[period]?.find(v=>v[0]===id);if(!g||!missionRewardAvailable(p,period,g,now))return p;p.growth.coins+=g[2];o['claimed_'+id]=true;return p;}
 
 export function upgradeRelicLab(raw,id){const p=normalizeCampaign(raw),row=RELIC_LAB.find(v=>v[0]===id);if(!row)return p;const l=normalizeRelicLab(p.growth.relicLab),lv=l[id];if(lv>=row[2]||p.currency<upgradePrice(lv))return p;p.currency-=upgradePrice(lv);l[id]++;p.growth.relicLab=l;return p;}
 export function claimAllMissions(raw,now=Date.now()){let p=normalizeCampaign(raw);for(const [period,goals] of Object.entries(MISSION_GOALS))for(const [id] of goals)p=claimMission(p,period,id,now);return p;}

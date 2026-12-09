@@ -2,14 +2,13 @@ import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
 import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
 import {starCrystalBalance} from './games/star-breaker/core/premiumV76.js';
-import {BETA_TOOLS_ENABLED} from './games/star-breaker/core/betaToolsV76.js';
 
 const tabs=['crystals','pass','draw'];
 const copy={
  ko:{
   title:'유료 상품 미리보기',badge:'한국 출시 가격안 · 결제 불가',
   crystals:'스타 크리스탈',pass:'던전 추가 입장권',draw:'뽑기 재료',
-  crystalUse:'연구 즉시 완료에 사용하는 재화입니다.',beta:'베타 잔액',
+  crystalUse:'연구 즉시 완료에 사용하는 재화입니다.',beta:'베타 잔액',balance:'보유',bonus:p=>'보너스 +'+p,bonusBasis:'기본 묶음 대비 같은 금액당 추가 지급 비율입니다.',
   passLimit:n=>`추가 입장은 던전별 하루 최대 ${n}회로 제한할 예정입니다.`,
   odds:'유료 뽑기 판매를 열기 전에 품목별 확률을 공개할 예정입니다.',
   weekly:n=>`상품별 주 ${n}회 구매 제한 예정`,
@@ -19,7 +18,7 @@ const copy={
  en:{
   title:'Paid product preview',badge:'Proposed Korean prices · Purchases unavailable',
   crystals:'Star Crystals',pass:'Extra dungeon passes',draw:'Draw materials',
-  crystalUse:'Use Star Crystals to finish research instantly.',beta:'Beta balance',
+  crystalUse:'Use Star Crystals to finish research instantly.',beta:'Beta balance',balance:'Balance',bonus:p=>'Bonus +'+p,bonusBasis:'Extra crystals per won versus the smallest pack.',
   passLimit:n=>`Planned limit: ${n} extra entry per dungeon per day.`,
   odds:'Item odds will be disclosed before paid draws are offered.',
   weekly:n=>`Planned limit: ${n} purchase per product per week.`,
@@ -34,6 +33,7 @@ export default function ShopPaidPreview({locale,p}){
  const t=copy[locale]??copy.en;
  const swipe=useSwipeTabsV108(direction=>setCategory(current=>tabs[tabs.indexOf(current)+direction]??current));
  const number=n=>n.toLocaleString(locale);
+ const percent=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
  const currency=new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0});
  const price=krw=><span className="sr84-preview-price" aria-label={currency.format(krw)+' · '+t.badge}>{currency.format(krw)}</span>;
  return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title} {...swipe}>
@@ -41,10 +41,14 @@ export default function ShopPaidPreview({locale,p}){
    <nav aria-label={t.title} className="sr84-preview-nav">{tabs.map(id=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{t[id]}</button>)}</nav>
    {category==='crystals'&&<>
     <p>{t.crystalUse}</p>
-    {BETA_TOOLS_ENABLED&&p.betaV76&&<strong>{t.beta} · {number(starCrystalBalance(p))}</strong>}
-    <ul className="sr76-crystal-packs">{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals})=><li key={krw}>
-     <span><i aria-hidden="true">◆</i> {number(crystals)} <small>{t.crystals}</small></span>{price(krw)}
+    <strong className="sr109-crystal-balance">{p?.betaV76?t.beta:t.balance} · {number(starCrystalBalance(p))}</strong>
+    <ul className="sr76-crystal-packs sr109-crystal-packs">{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals,bonusRate})=><li key={krw}>
+     <div className="sr109-crystal-grant">
+      <strong><i aria-hidden="true">◆</i> {number(crystals)} <small>{t.crystals}</small></strong>
+      {bonusRate>0&&<span className="sr109-crystal-bonus">{t.bonus(percent.format(bonusRate))}</span>}
+     </div>{price(krw)}
     </li>)}</ul>
+    <small>{t.bonusBasis}</small>
    </>}
    {category==='pass'&&<>
     <ul className="sr76-crystal-packs"><li>

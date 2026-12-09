@@ -1,5 +1,7 @@
 .sr88-skills{display:grid;grid-template-columns:repeat(3,44px);gap:3px;min-width:0}
-.sr88-skills>button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;min-height:44px;padding:0;border:1px solid var(--skill-ink);border-radius:7px;color:var(--skill-ink);background:#19263a;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.sr88-skills>button,.sr109-empty-skill {position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:7px;color:var(--skill-ink);background:none;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.sr109-skill-face,.sr109-empty-skill i{position:relative;display:grid;place-items:center;box-sizing:border-box;width:90%;height:90%;border:1px solid var(--skill-ink);border-radius:7px;pointer-events:none;}
+.sr109-empty-skill i{border-style:dashed;border-color:#58719266;background:#1d2d4890;}
 .sr88-skills>button:disabled,.sr88-skills>button[data-ready=false]{opacity:.65}
 .sr88-skills button:focus-visible{outline:2px solid #e9efff;outline-offset:1px}
 .sr88-skills svg{width:24px;height:24px;pointer-events:none}
@@ -21,19 +23,19 @@
 .sr93-skill-tooltip dd{margin:0;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
 .sr93-skill-tooltip p{margin:0 0 5px;font-size:11px;line-height:1.35;color:#bbd0e6}
 
-.sr100-battle .sr88-skills>button {
+.sr100-battle .sr88-skills>button>.sr109-skill-face {
   background:linear-gradient(145deg,#2b3e61,#10192e 76%);
   box-shadow:inset 0 1px #dcedff4d,inset 0 -2px #040916,0 2px 5px #02050b9e;
   transition:transform 100ms ease,box-shadow 100ms ease;
 }
-.sr100-battle .sr88-skills>button[data-ready=true]:not(:disabled) {
+.sr100-battle .sr88-skills>button[data-ready=true]:not(:disabled)>.sr109-skill-face {
   box-shadow:inset 0 1px #dcedff78,inset 0 -2px #040916,0 0 9px color-mix(in srgb,var(--skill-ink) 40%,transparent);
 }
-.sr100-battle .sr88-skills>button:active:not(:disabled) {
+.sr100-battle .sr88-skills>button:active:not(:disabled)>.sr109-skill-face {
   transform:translateY(1px) scale(.94);
   box-shadow:inset 0 2px 5px #020612dd;
 }
-.sr100-battle .sr88-skills>button[data-cooling=true]:not(:disabled) {
+.sr100-battle .sr88-skills>button[data-cooling=true]:not(:disabled)>.sr109-skill-face {
   opacity:1;border-color:color-mix(in srgb,var(--skill-ink) 30%,#1f2b42);
   color:color-mix(in srgb,var(--skill-ink) 57%,#8191a5);
 }
@@ -50,34 +52,26 @@
 @keyframes sr100-skill-ready {from{opacity:.7}to{opacity:0}}
 @media (prefers-reduced-motion:reduce) {
   .sr100-skill-ready-flare {animation:none;opacity:0;}
-  .sr100-battle .sr88-skills>button {transition:none;}
+  .sr100-battle .sr88-skills>button>.sr109-skill-face {transition:none;}
 }
 
-/* Seven actions in one row; keep the HUD legible and touch targets at least 44px tall. */
+/* The cap, short gold bar and three 44px skill targets share one line. */
 .tower-screen.sr100-battle .fleet-controls .sr89-battle-dock[data-skills] {
-  grid-template-columns:minmax(42px,auto) minmax(0,1fr);
-  column-gap:5px;row-gap:4px;
+  grid-template-columns:minmax(42px,auto) minmax(0,1fr) auto;
+  column-gap:5px;row-gap:0;
 }
 .sr100-battle .sr89-battle-dock[data-skills] .sr88-skills {
-  grid-column:1/-1;
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
-  gap:3px;width:min(100%,380px);justify-self:center;
+  grid-column:3;grid-template-columns:repeat(3,44px);justify-self:end;
 }
-.sr100-battle .sr89-battle-dock[data-skills] .sr88-skills>button {width:100%;min-width:0;}
-.sr100-battle .sr88-skills>button[data-locked=true] {opacity:.65;}
-.sr100-battle .sr88-skills>button[data-active=true]:not(:disabled) {
+.sr100-battle .sr89-battle-dock[data-skills] .sr89-gold {min-height:37px;}
+.sr100-battle .sr88-skills>button[data-active=true]:not(:disabled)>.sr109-skill-face {
   color:var(--skill-ink);border-color:var(--skill-ink);
   box-shadow:inset 0 0 9px color-mix(in srgb,var(--skill-ink) 55%,transparent),0 0 10px color-mix(in srgb,var(--skill-ink) 60%,transparent);
 }
 .sr88-skills small.sr101-skill-lock svg {display:block;width:10px;height:10px;}
-@media(min-width:620px) {
-  .tower-screen.sr100-battle .fleet-controls .sr89-battle-dock[data-skills] {grid-template-columns:minmax(42px,auto) minmax(0,1fr) minmax(320px,380px);}
-  .sr100-battle .sr89-battle-dock[data-skills] .sr88-skills {grid-column:auto;}
-}
-
 /* Keep the same tooltip mounted as the pointer slides across the skill row. */
 .sr93-skill-tooltip{transition:left 100ms ease-out,border-color 100ms ease-out;}
-.sr100-battle .sr88-skills>button[data-inspecting=true]:not(:disabled){
+.sr100-battle .sr88-skills>button[data-inspecting=true]:not(:disabled)>.sr109-skill-face{
   border-color:var(--skill-ink);
   box-shadow:inset 0 0 6px color-mix(in srgb,var(--skill-ink) 32%,transparent),0 0 8px color-mix(in srgb,var(--skill-ink) 46%,transparent);
 }

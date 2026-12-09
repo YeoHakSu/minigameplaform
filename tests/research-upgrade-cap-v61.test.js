@@ -14,7 +14,7 @@ test('battle upgrade cap research migrates old saves safely and adds one level p
  for(const invalid of [undefined,NaN,-5,'10',null]){
   const old=normalizeCampaign({labV50:{upgradeCap:invalid,battleSpeed:2}});
   assert.equal(labBattleUpgradeCap(old),10);
-  assert.equal(labTechLevel(old,'battleSpeed'),15);
+  assert.equal(labTechLevel(old,'battleSpeed'),2);
  }
  assert.equal(labBattleUpgradeCap(normalizeCampaign({labV50:{upgradeCap:3.9}})),13);
  const max=normalizeCampaign({labV50:{upgradeCap:1000}});
