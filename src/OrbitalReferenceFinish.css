@@ -1,0 +1,143 @@
+/* Reference-derived artwork is strictly decorative. Labels, hit areas, prices and
+   saved ship state remain live; the approved lower-left navigation is unchanged. */
+:root {
+ --sr-reference-sky:#030507 url('./art/lobby-night-sky.webp') center / cover no-repeat;
+ --sr-reference-ring:url('./art/orbital-metal/launch-ring.webp');
+ --sr-reference-medal:url('./art/orbital-metal/medallion.webp');
+ --sr-reference-face:radial-gradient(ellipse at 32% 13%,#2d3237,#0b0e10 65%,#050608);
+ --sr-reference-rule:linear-gradient(90deg,#b1dcef10,#d7f3ff9c 46%,#8ca9ba66 56%,#a4d0e710);
+ --sr-reference-flare:radial-gradient(ellipse at center,#fff 0,#c5f4ff 7%,#7adcff9d 24%,transparent 70%);
+ --sr-reference-button:linear-gradient(148deg,#d2ebfa30,transparent 46%),repeating-linear-gradient(133deg,#ffffff09 0 1px,#00000007 1px 3px),linear-gradient(#25343c,#0a1318 80%);
+}
+#root [data-orbital-screen]:is([data-orbital-screen=research],[data-orbital-screen=trial],[data-orbital-screen=shop],[data-orbital-screen=followers])::before {
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--sr-reference-sky);
+}
+#root [data-orbital-screen]:is([data-orbital-screen=research],[data-orbital-screen=trial],[data-orbital-screen=shop],[data-orbital-screen=followers])>.sr124-starfield {display:none}
+#root [data-orbital-screen=lobby] .sr61-launch-inner .sr70-battle-launch>.sr61-start {
+ background:radial-gradient(circle,#020203 30%,#050608 67%,transparent 69%)!important;
+ border:0!important;box-shadow:none!important;isolation:isolate;
+}
+#root [data-orbital-screen=lobby].sr123-void .sr61-launch-inner .sr70-battle-launch>.sr61-start::before {
+ content:"";display:block!important;position:absolute;inset:-8%;z-index:-1;transform:none;
+ border:0;border-radius:0;box-shadow:none;background:var(--sr-reference-ring) center / 100% 100% no-repeat;pointer-events:none;
+}
+#root [data-orbital-screen=lobby] .sr61-start::after {
+ inset:4% 6% auto auto;width:32%;height:17%;transform:rotate(-38deg);
+ border:0;box-shadow:none;background:var(--sr-reference-flare);pointer-events:none;
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button[data-facility-tile] {
+ gap:3px;min-height:55px;font-weight:750;text-shadow:0 1px 5px #000;
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button[data-facility-tile]::before {
+ content:"";width:clamp(38px,13vw,68px);aspect-ratio:1.13;display:block;
+ background:var(--ref-icon) center / contain no-repeat;mix-blend-mode:screen;
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button[data-facility-tile]>svg {display:none}
+[data-facility-tile=arena] {--ref-icon:url('./art/orbital-metal/arena.webp')}
+[data-facility-tile=trial] {--ref-icon:url('./art/orbital-metal/dungeon.webp')}
+[data-facility-tile=research] {--ref-icon:url('./art/orbital-metal/research.webp')}
+[data-facility-tile=followers] {--ref-icon:url('./art/orbital-metal/hangar.webp')}
+[data-facility-tile=guild] {--ref-icon:url('./art/orbital-metal/fleet.webp')}
+[data-facility-tile=shop] {--ref-icon:url('./art/orbital-metal/shop.webp')}
+
+#root [data-orbital-screen] :is(.sr115-hangar-tabs,.sr84-preview-nav,.sr100-lab-status,.sr50-dungeons-intro,.sr66-dungeon-choices,.sr110-equipped-card,.sr51-gear-bottom) {
+ border-image:var(--sr-reference-rule) 1;
+}
+#root [data-orbital-screen] :is(.sr115-hangar-tabs,.sr84-preview-nav,.sr100-lab-tabs) button[aria-pressed=true] {
+ position:relative;
+}
+#root [data-orbital-screen] :is(.sr115-hangar-tabs,.sr84-preview-nav,.sr100-lab-tabs) button[aria-pressed=true]::after {
+ content:"";position:absolute;inset:auto 2% -6px;height:13px;pointer-events:none;
+ background:var(--sr-reference-flare);
+}
+#root [data-orbital-screen=research] .sr100-node-icon,
+#root [data-orbital-screen=followers] :is(.sr125-part-medallion,.sr125-follower-emblem) {
+ border:0;border-radius:50%;
+ background:var(--sr-reference-medal) center / 112% 112% no-repeat,var(--sr-reference-face);
+ box-shadow:inset 0 0 10px #000b,0 3px 8px #000c;
+ position:relative;
+}
+#root [data-orbital-screen=research] .sr100-lab-node:not([data-state=locked]) .sr100-node-icon {
+ box-shadow:0 0 13px #7ed3f243,inset 0 0 10px #84d7f533;
+}
+#root [data-orbital-screen=research] .sr100-lab-node:not([data-state=locked]) .sr100-node-icon::after,
+#root [data-orbital-screen=followers] .sr110-equipped-card>.sr125-part-medallion::after {
+ content:"";position:absolute;inset:6% 4% auto auto;width:36%;height:18%;
+ transform:rotate(-36deg);background:var(--sr-reference-flare);filter:drop-shadow(0 0 4px #8adfff);pointer-events:none;
+}
+#root [data-orbital-screen=research] .sr100-node-icon>svg {
+ filter:drop-shadow(0 1px 1px #ebfcff97) drop-shadow(0 2px 2px #000c);
+}
+#root [data-orbital-screen=research] .sr103-lab-edges path:not([data-locked=true]) {stroke:#d8f4ff;filter:drop-shadow(0 0 4px #93d9ff)}
+#root [data-orbital-screen=research] .sr103-lab-row:not([data-branch]) .sr101-node-text strong {color:#f2f6f9;font-weight:800}
+
+[data-dungeon-kind="0"] {--ref-dungeon:url('./art/orbital-metal/vault.webp')}
+[data-dungeon-kind="1"] {--ref-dungeon:url('./art/orbital-metal/dungeon-lab.webp')}
+[data-dungeon-kind="2"] {--ref-dungeon:url('./art/orbital-metal/dungeon-training.webp')}
+[data-dungeon-kind="3"] {--ref-dungeon:url('./art/orbital-metal/dungeon-recruit.webp')}
+#root [data-orbital-screen=trial] :is(.sr124-dungeon-orb,.sr124-dungeon-hero) {
+ background:var(--ref-dungeon) center / contain no-repeat;mix-blend-mode:screen;
+}
+#root [data-orbital-screen=trial] :is(.sr124-dungeon-orb,.sr124-dungeon-hero) svg {visibility:hidden}
+#root [data-orbital-screen=trial] .sr124-dungeon-hero {width:100%;aspect-ratio:1.18}
+#root [data-orbital-screen=trial] [aria-pressed=true]>.sr124-dungeon-orb {
+ border-color:#d9f3ff;box-shadow:inset 0 0 10px #97dcff39,0 0 12px #9edbff6b;
+}
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-detail>.sr77-dungeon-actions button,
+#root [data-orbital-screen=trial] :is(.sr66-dungeon-tier-picker,.sr76-dungeon-count) button,
+#root [data-orbital-screen=followers] :is(.sr54-gear-mounted-head,.sr51-gear-controls,.sr101-hangar-draw-controls,.sr57-ring-options,.sr113-hangar-header) button {
+ background:var(--sr-reference-button)!important;border-color:#a4c0cfa3!important;
+ box-shadow:inset 0 1px #def4ff66,inset 0 -1px #bddfff24,0 3px 8px #000b!important;
+}
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-detail>.sr77-dungeon-actions .sr77-dungeon-start:enabled {
+ background:linear-gradient(152deg,#b1e5ff40,transparent 51%),repeating-linear-gradient(135deg,#fff0 0 2px,#aaddff16 2px 3px),linear-gradient(#385467,#11202a 84%)!important;
+ border-color:#d3f1ff!important;box-shadow:inset 0 1px #fff,0 0 8px #a1dcff55!important;
+}
+#root [data-orbital-screen=shop] .sr124-shop-hero[data-shop-category=crystals] {
+ min-height:clamp(132px,23dvh,211px);
+}
+#root [data-orbital-screen=shop] .sr124-shop-hero[data-shop-category=crystals] .sr-reference-crystal {
+ width:clamp(89px,29vw,171px);height:auto;aspect-ratio:235/303;
+ mix-blend-mode:screen;filter:none;
+}
+#root [data-orbital-screen=shop] .sr124-crystal-prices tr {border-image:var(--sr-reference-rule) 1}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot {
+ background:var(--sr-reference-button)!important;
+}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot[aria-pressed=true] {
+ border-color:#e2f8ff!important;background:linear-gradient(150deg,#5d7f9259,transparent 56%),var(--sr-reference-button)!important;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button::before {
+ width:19px;transform:skewY(-26deg);transform-origin:right center;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button+button::before {transform:skewY(26deg)}
+#root [data-orbital-screen=followers] .sr125-follower-matrix :is(thead,tbody tr) {border-image:var(--sr-reference-rule) 1}
+#root :is(.sr106-lobby-return-row,.sr100-arena-return,.fleet115-foot)>button.sr106-lobby-return {
+ border:0!important;background:var(--sr-reference-medal) center / 112% 112% no-repeat,var(--sr-reference-face)!important;
+}
+@media(prefers-reduced-motion:reduce) {
+ #root [data-orbital-screen=lobby] .sr61-start::after {animation:none}
+}
+
+/* Let the space show through the store instead of the old blue outer card. */
+#root .sr123-void [data-facility=shop] .sr84-paid-preview {
+ background:none;border:0;box-shadow:none;
+}
+#root .sr123-void [data-facility=shop] .sr124-crystal-prices :is(thead,tbody,tr,td,th) {background:transparent}
+#root .sr123-void [data-facility=shop] .sr124-crystal-prices td {font-weight:650}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-choice[aria-pressed=true] {
+ border-color:#859aaa50!important;background:none!important;box-shadow:none!important;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[aria-pressed=true] .sr66-dungeon-left {color:#adecf4}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail {border-top:1px solid transparent;border-image:var(--sr-reference-rule) 1;padding-top:12px}
+#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] {
+ --sr-research-link-reach:clamp(8px,2.5dvh,24px);
+ background:transparent;
+}
+#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges {
+ height:calc(19px + 2 * var(--sr-research-link-reach));
+ margin-block:calc(-1 * var(--sr-research-link-reach));
+}
+#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges path[data-locked=true] {
+ stroke:#a5bbc6;opacity:.76;filter:drop-shadow(0 0 3px #a3daee70);
+}

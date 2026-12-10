@@ -1,3 +1,4 @@
+import crystalHero from './art/orbital-metal/crystal.webp';
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
@@ -39,9 +40,9 @@ export default function ShopPaidPreview({locale}){
  const price=krw=><span className="sr84-preview-price" aria-label={currency.format(krw)+' · '+t.badge}>{currency.format(krw)}</span>;
  return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title} {...swipe}>
    <nav aria-label={t.title} className="sr84-preview-nav">{tabs.map(id=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{t[id]}</button>)}</nav>
-   <div className="sr124-shop-hero" key={category}>
+   <div className="sr124-shop-hero" key={category} data-shop-category={category}>
     <div><h2>{t[category]}</h2>{category==='crystals'&&<p>{t.crystalUse}</p>}</div>
-    <CurrencyIcon kind={category==='crystals'?'crystal':category==='pass'?'pass':'relic'}/>
+    {category==='crystals'?<img className="sr-reference-crystal" src={crystalHero} alt="" width="235" height="303" draggable={false}/>:<CurrencyIcon kind={category==='pass'?'pass':'relic'}/>}
    </div>
    <header className="sr86-paid-heading"><h3>{t.title}</h3><small className="sr84-preview-badge">{t.badge}</small></header>
    {category==='crystals'&&<>
