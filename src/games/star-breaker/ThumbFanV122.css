@@ -159,8 +159,8 @@
 #root .sr122-thumb-fan .sr88-skills {position:relative}
 #root .sr122-thumb-fan .sr88-skills>.sr-auto-skill {
  position:absolute;left:calc(75% + 3px);top:-8px;z-index:2;
- width:36px;height:37px;min-height:37px;justify-content:center;align-content:center;gap:2px;
- color:#c3d5e2;border:1px solid #526e83;border-radius:8px;
+ width:36px;height:36px;min-height:36px;justify-content:center;align-content:center;gap:2px;
+ color:#c3d5e2;border:1px solid #708ba2;border-radius:50%;
  background:linear-gradient(155deg,#273240,#0c1520);touch-action:manipulation;
  font-size:8px;font-weight:800;letter-spacing:.025em;line-height:1;
 }

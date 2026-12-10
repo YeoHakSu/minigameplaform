@@ -1,3 +1,4 @@
+import {drawGlassFormationLinks} from '../entities/enemyGlassVisual.js';
 import {battleCamera} from './battleCamera.js';
 import {getBattleSkillLoadout} from './skillLoadoutV109.js';
 import {finalThreatLevel,finalThreatDamage} from './finalThreatV90.js';
@@ -266,6 +267,7 @@ export default class GameEngine {
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
+    this.visualPackSequence=this.enemies.reduce((max,e)=>Math.max(max,Number(e.visualPack)||0),0);
     this.skillLoadout=this.campaignTrial?[]:getBattleSkillLoadout(Array.isArray(s.battleSkillLoadout)?{...this.campaign,battleSkillLoadout:s.battleSkillLoadout}:this.campaign);
     this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime,this.skillEffects,this.skillLoadout);
     this.firstShotAt=s.combatModelV77?(s.firstShotAt===null?null:Math.max(0,Number(s.firstShotAt)||0)):0;
@@ -565,9 +567,10 @@ export default class GameEngine {
     if(!wave){this.spawnEnemy();return;}
     if(wave.id!=='cluster'){this.spawnEnemy(Math.random()<wave.frequency?{variant:wave.id,type:wave.primary}:undefined);return;}
     const side=Math.floor(Math.random()*4),extent=side%2===0?this.width:this.height,position=Math.random()*extent;
+    const visualPack=(this.visualPackSequence??=0)+1;this.visualPackSequence=visualPack;
     for(let index=0;index<wave.batch;index++){
       const [offset,depth]=clusterEntry(position,index,0,extent);
-      this.spawnEnemy({side,offset,depth,variant:wave.id,type:wave.primary});
+      this.spawnEnemy({side,offset,depth,variant:wave.id,type:wave.primary,visualPack});
     }
   }
 
@@ -581,6 +584,7 @@ export default class GameEngine {
     const type=entry?.type??(this.campaignTrial?'normal':campaignEnemyType(this.campaignStage,Math.random(),openingProgress(this.state.elapsedTime,this.recruitUnlockedAt)));
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
     if(entry?.variant)enemy.milestoneVariant=entry.variant;
+    if(entry?.visualPack)enemy.visualPack=entry.visualPack;
     const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignTrial?1:this.campaignStage);enemy.damage=this.campaignTrial?enemy.damage*scale.damage*pressure.enemyDamage:enemy.damage/8*campaignContactDamage(this.campaignStage).normal;
     if(enemy.colorId==='rainbow'&&!this.hasFeature('evolution')){enemy.colorId='white';enemy.shape='circle';enemy.color='#f5f7ff';enemy.capturable=false;}
     if(enemy.colorId==='rainbow'){
@@ -818,7 +822,8 @@ export default class GameEngine {
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
 
     // The transparent canvas reveals the same sky as the upper and lower HUD.
-    this.fleet.positionUnits();drawBase(ctx,this);drawCore(ctx,this);if(this.relicShield>0){ctx.save();ctx.strokeStyle='#72baff';ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,58,0,Math.PI*2);ctx.stroke();ctx.restore();}if(this.evolutionAt){const f=(performance.now()-this.evolutionAt)/1000;if(f<1){ctx.save();ctx.globalAlpha=1-f;ctx.strokeStyle='#b9f5ff';ctx.lineWidth=8*(1-f)+2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+f*180,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#e7faff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(this.locale==='ko'?'본체 '+this.coreTier+'차 진화! · 기본 최대 체력 +100':'CORE EVOLVED! · BASE HP +100',this.player.x,this.player.y-90-f*30);ctx.restore();}}
+    this.fleet.positionUnits();drawBase(ctx,this,{brushedSlots:true});drawCore(ctx,this);if(this.relicShield>0){ctx.save();ctx.strokeStyle='#72baff';ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,58,0,Math.PI*2);ctx.stroke();ctx.restore();}if(this.evolutionAt){const f=(performance.now()-this.evolutionAt)/1000;if(f<1){ctx.save();ctx.globalAlpha=1-f;ctx.strokeStyle='#b9f5ff';ctx.lineWidth=8*(1-f)+2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+f*180,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#e7faff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(this.locale==='ko'?'본체 '+this.coreTier+'차 진화! · 기본 최대 체력 +100':'CORE EVOLVED! · BASE HP +100',this.player.x,this.player.y-90-f*30);ctx.restore();}}
+    drawGlassFormationLinks(ctx,this.enemies);
     const renderNow=performance.now(),threat=this.finalThreatLevel;this.enemies.forEach((enemy) => { enemy.draw(ctx,renderNow,threat); });
 
     ctx.save();

@@ -60,13 +60,26 @@
  background:linear-gradient(170deg,color-mix(in srgb,var(--sr99-toggle-rim,#b48cf2) 21%,transparent),transparent 76%),var(--sr-reference-button)!important;
  box-shadow:inset 0 1px #eaf7ff74,inset 0 -2px var(--sr99-toggle-rim,#b48cf2),0 2px 5px #0009!important;
 }
+/* Brushed gunmetal: the dark track stays visible as the live HP fill retreats. */
 #root .sr122-thumb-fan .tower-vitals .tower-hp {
- background:#080e14;border-color:#a8bad787;box-shadow:inset 0 1px #deebffaa;
+ border-color:#afbdd2;
+ border-radius:999px;
+ background:linear-gradient(#0c0f19,#101624 57%,#242c3b);
+ box-shadow:inset 0 0 0 1px #101724,0 0 7px #aec4fa29,0 2px 4px #000a;
 }
 #root .sr122-thumb-fan .tower-vitals .tower-hp>div {
- background:linear-gradient(165deg,#e6ddff40,transparent 76%),repeating-linear-gradient(135deg,#ffffff0c 0 1px,transparent 1px 3px),linear-gradient(90deg,#55467e,#7963ac);
- box-shadow:inset 0 1px #e7dbff87;
+ border-radius:inherit;
+ background:
+  radial-gradient(ellipse at 25% -28%,#f7f9ffea 0,#dbe6ff55 25%,transparent 54%),
+  radial-gradient(ellipse at 65% 115%,#a0c8ff9c,transparent 36%),
+  repeating-linear-gradient(132deg,#dce4ff15 0 .6px,transparent .7px 2.8px,#0002 3px 3.5px,transparent 4px 7px),
+  linear-gradient(180deg,#748198 0%,#444e68 18%,#31394e 46%,#262e42 62%,#48536d 100%);
+ box-shadow:inset 0 1px 1px #f6f8ffd6,inset 0 -1px 1px #c9ddfa9c;
 }
+#root .sr122-thumb-fan .tower-hp .v52-hp-value {
+ color:#fff;text-shadow:0 1px 3px #080912,0 0 4px #080912;
+}
+#root .sr122-thumb-fan .tower-hp .v52-hp-value small {color:#bcffe6}
 /* Cut steel outer edge, tinted glass inside. The original state markers, labels
    and SVG timers remain foreground layers rather than being painted into artwork. */
 #root .sr122-thumb-fan .sr122-fan-deck {

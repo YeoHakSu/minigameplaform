@@ -1,3 +1,4 @@
+import {paintBrushedSlot} from './brushedSlotSurface.js';
 import {paintEmptyOrbit,paintSatinSector} from './slotSurfaceV119.js';
 import {layoutArc,layoutArcs,activeLayoutSlots,slotLayoutColor} from './slotLayouts.js';
 import {sectorAngle,sectorBands,sectorSlots} from './combatModules.js';
@@ -24,7 +25,7 @@ export function sectorPaint(e,i){
  const colors=[...new Set(slots.flatMap(slot=>{const m=FOLLOWER_BY_ID[units.find(u=>u.slot===slot)?.colorId];return m?((e.legacyFollowerPresentation||e.legacySectorPalette)&&m.a?[FOLLOWER_BY_ID[m.a].hex,FOLLOWER_BY_ID[m.b].hex]:[followerVisualInk(m.id)]):[];}))];
  return {a,layer,inner,outer,colors};
 }
-export function drawBase(ctx,e){
+export function drawBase(ctx,e,{brushedSlots=false}={}){
  const {x,y}=e.player;
  ctx.save();
  const id=e.campaign?.growth?.ringLayouts, slots=id?activeLayoutSlots(id):[0,1,2,3,4,5];
@@ -36,7 +37,8 @@ export function drawBase(ctx,e){
   const {a,inner,outer,colors}=sectorPaint(e,i),arc=id?layoutArc(id,i):null;
   const lo=arc?.lo??a-Math.PI/3,hi=arc?.hi??a+Math.PI/3;
   const inks=id?[slotLayoutColor(i)]:colors.length?colors:['#7288a0'];
-  for(let j=0;j<inks.length;j++)paintSatinSector(ctx,{x,y,inner:inner+2,outer:outer-2,
+  const paint=brushedSlots&&colors.length?paintBrushedSlot:paintSatinSector;
+  for(let j=0;j<inks.length;j++)paint(ctx,{x,y,inner:inner+2,outer:outer-2,
    lo:lo+(hi-lo)*j/inks.length,hi:lo+(hi-lo)*(j+1)/inks.length,color:inks[j],
    occupied:colors.length>0,inset:inks.length===1?4:0});
  }

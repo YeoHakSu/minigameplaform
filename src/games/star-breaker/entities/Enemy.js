@@ -1,3 +1,4 @@
+import {drawEnemyGlassHull,drawGlassShield} from './enemyGlassVisual.js';
 import {rushWeave} from '../core/milestoneWaves.js';
 import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
 import {hpLabel,ENEMY_BASE_HP} from "../core/balance.js";
@@ -199,18 +200,11 @@ export default class Enemy {
       ctx.restore();return;
     }
 
-    if (!this.isBoss) { drawShape(ctx,this.x,this.y,this.radius,this.shape,this.colorId,performance.now()/1000); } else {
-    ctx.fillStyle = this.color;
-    if (this.isBoss) { ctx.shadowColor = this.color; ctx.shadowBlur = 22; }
-    ctx.beginPath();
-    if(this.trialId){for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,rr=this.radius*(i%2?.52:1.25);const x=this.x+Math.cos(a)*rr,y=this.y+Math.sin(a)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}else ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(255,255,255,0.5)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    if (this.isBoss) { ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText(this.trialId?(this.trialLabel||"Trial Boss"):(this.bossLabel||"BOSS"), this.x, this.y - this.radius - 14); }
-
+    if(this.capturable&&!this.isBoss)drawShape(ctx,this.x,this.y,this.radius,this.shape,this.colorId,displayTime/1000);
+    else drawEnemyGlassHull(ctx,this);
+    if(this.isBoss){
+      ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+      ctx.fillText(this.trialId?(this.trialLabel||'Trial Boss'):(this.bossLabel||'BOSS'),this.x,this.y-this.radius-14);
     }
     if(this.statusEffects.some(effect=>effect.id==='brake')){
       // A subdued pair of brake marks, rather than another expanding ring.
@@ -218,10 +212,9 @@ export default class Enemy {
       for(const y of [-4,4]){ctx.moveTo(-this.radius-9,y-3);ctx.lineTo(-this.radius-5,y);ctx.lineTo(-this.radius-9,y+3);}
       ctx.stroke();ctx.restore();
     }
-    if(this.milestoneVariant==='cluster'){
-      ctx.save();ctx.strokeStyle='#f7a369';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3,0,Math.PI*2);ctx.stroke();ctx.restore();
-    }else if(this.milestoneVariant==='rush'){
-      ctx.save();ctx.translate(this.x,this.y);ctx.rotate(Math.atan2(this.motionY||0,this.motionX||1));ctx.strokeStyle='#68e6dc';ctx.lineWidth=2;ctx.beginPath();for(const offset of [3,10]){ctx.moveTo(-this.radius-offset,-6);ctx.lineTo(-this.radius+5-offset,0);ctx.lineTo(-this.radius-offset,6);}ctx.stroke();ctx.restore();
+    if(this.milestoneVariant==='cluster'&&!this.visualPack){
+      ctx.save();ctx.strokeStyle='#f7a369';ctx.lineWidth=1.8;ctx.setLineDash([4,5]);
+      ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3,0,Math.PI*2);ctx.stroke();ctx.restore();
     }
     if((this.recruitTutorial||this.reservedRecruit)&&this.recruitShield>0){
       ctx.save();ctx.strokeStyle='#ffe49c';ctx.lineWidth=4;ctx.shadowColor='#ffe49c';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
@@ -230,7 +223,7 @@ export default class Enemy {
     // Late-battle threat is an attack warning, not an absorption shield.
     const tier=threatTier;
     if(tier>0){ctx.save();ctx.strokeStyle=['#ffad9a','#ffa080','#ff9376','#ff7990','#ff5c82'][Math.min(tier,5)-1];ctx.lineWidth=2;ctx.globalAlpha=.85;for(let j=0;j<Math.min(tier,3);j++){ctx.beginPath();ctx.arc(this.x,this.y,this.radius+3+j*4,0,Math.PI*2);ctx.stroke();}ctx.restore();}
-    if(this.trialArmor>0){ctx.save();ctx.strokeStyle='#7eeaff';ctx.shadowColor='#7eeaff';ctx.shadowBlur=12;ctx.fillStyle='rgba(95,225,255,.15)';ctx.beginPath();ctx.arc(this.x,this.y,this.radius+10,0,Math.PI*2);ctx.fill();ctx.lineWidth=4;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7eeaff';ctx.font='bold 18px sans-serif';ctx.textAlign='center';const sx=this.x-17,sy=this.y+this.radius+16;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(sx-7,sy-7);ctx.lineTo(sx,sy-10);ctx.lineTo(sx+7,sy-7);ctx.lineTo(sx+7,sy);ctx.quadraticCurveTo(sx+5,sy+6,sx,sy+9);ctx.quadraticCurveTo(sx-5,sy+6,sx-7,sy);ctx.closePath();ctx.fillStyle='#15394d';ctx.fill();ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#7eeaff';ctx.fillText(String(this.trialArmor),this.x+5,sy+5);ctx.restore();}
+    drawGlassShield(ctx,this);
     const hitAge=displayTime-(this.hitAt??-1e9);
     if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
     // Remaining HP inside the hull, white with dark outline, including full-health grunts.
