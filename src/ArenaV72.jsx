@@ -175,8 +175,8 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const refresh=()=>task(async()=>{await flushProfile?.();await call('register',{body:{nickname:data.me.nickname}});setVersion(v=>v+1);});
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
  const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?<ArenaShield league={r.league} rating={r.rating}/>:'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
- return <main className="sr72-arena">
-  <header className="sr72-arena-header"><strong>{match||board==='arena'?'아레나':'스테이지 랭킹'}</strong></header>
+ return <main className="sr72-arena" aria-label={match||board==='arena'?'아레나':'스테이지 랭킹'}>
+  {match&&<header className="sr72-arena-header"><strong>아레나</strong></header>}
   {match?<Replay key={match.id} match={match} locale={locale} onClose={()=>{setMatch(null);setVersion(v=>v+1);}}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}{board==='arena'&&<ArenaShield league={publicProfile.league} rating={publicProfile.rating}/>}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>

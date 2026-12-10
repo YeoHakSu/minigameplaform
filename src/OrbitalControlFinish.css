@@ -1,0 +1,138 @@
+/* Only top-level titles are removed: right-hand context, chapter names and
+   dialog headings are still useful and remain visible. */
+#root .sr32-command .sr36-facility-header[data-context-header]:empty {display:none}
+#root .sr32-command .sr36-facility-header[data-context-header]:not(:empty) {min-height:36px}
+#root .sr32-command .sr36-facility-header[data-context-header] .sr124-header-detail {margin-inline-start:auto}
+
+/* Lobby utility controls: the same dark steel face as the surrounding
+   medallions, with colored glints rather than fully colored panels. */
+#root .sr33-home [data-orbital-screen=lobby].sr123-void :is(
+ .sr70-battle-launch .sr74-home-boss-controls>button,
+ .sr70-battle-launch .sr84-home-upgrade-controls>button,
+ .sr61-home-quick button.sr63-production-claim,
+ .sr61-home-quick button.sr61-home-mission
+) {
+ --sr-control-accent:#9db7c9;
+ background:var(--sr-reference-button,#101a21)!important;
+ border-color:#879da989!important;
+ box-shadow:inset 0 1px #e5f7ff60,inset 0 -1px #020405d9,0 2px 6px #000a!important;
+ color:#edf6fc!important;
+ text-shadow:0 1px 2px #000;
+}
+#root .sr33-home [data-orbital-screen=lobby].sr123-void :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls)>button[aria-pressed=true] {
+ --sr-control-accent:var(--sr99-toggle-rim,#b0deff);
+ border-color:color-mix(in srgb,var(--sr-control-accent) 75%,#a7b4bd)!important;
+ background:linear-gradient(170deg,color-mix(in srgb,var(--sr-control-accent) 24%,transparent),transparent 70%),var(--sr-reference-button)!important;
+ box-shadow:inset 0 1px #effaff87,inset 0 -1px var(--sr-control-accent),0 0 7px color-mix(in srgb,var(--sr-control-accent) 28%,transparent)!important;
+}
+#root .sr33-home [data-orbital-screen=lobby].sr123-void .sr63-production-claim:enabled {
+ border-color:#c9b477!important;
+ box-shadow:inset 0 1px #fff1b978,inset 0 -1px #987f4e,0 0 7px #ddad5454!important;
+ color:#fff0ce!important;
+}
+#root .sr33-home [data-orbital-screen=lobby].sr123-void .sr63-production-claim:disabled {opacity:.56}
+#root .sr33-home [data-orbital-screen=lobby].sr123-void .sr67-home-upgrade-order>svg {filter:drop-shadow(0 0 3px #bcdaee)}
+#root .sr33-home [data-orbital-screen=lobby].sr123-void .sr47-stage-info {
+ display:flex;align-items:center;justify-content:center;gap:3px;padding-inline:3px;
+}
+#root [data-orbital-screen=lobby] .sr109-stage-trailing {
+ position:static;translate:none;flex:none;gap:2px;
+}
+#root [data-orbital-screen=lobby] .sr109-stage-trailing .sr60-stage-hard {font-size:clamp(7px,2vw,9px)}
+#root [data-orbital-screen=lobby] .sr109-stage-label {font-size:clamp(9px,2.7vw,13px)}
+
+/* Paint-only pass: no dimensions, offsets, grids or hit areas are changed. */
+#root .sr122-thumb-fan .tower-top :is(
+ .sr89-top-button,.sr32-pause-compact,.sr100-speed-cycle,
+ .sr93-vitals .v52-stats-toggle:not([data-boss-guide]),
+ .sr72-battle-controls>button.v43-toggle:not([data-boss-guide]),.sr72-auto-upgrade-group
+),
+#root .sr122-thumb-fan .ability-hud-toggle {
+ background:var(--sr-reference-button,#101a21)!important;
+ color:#e9f4fc;border-color:#a6bec870;
+ box-shadow:inset 0 1px #e0f6ff60,inset 0 -1px #111d24,0 2px 5px #0009!important;
+}
+#root .sr122-thumb-fan .tower-top .sr72-battle-controls>button.v43-toggle[aria-pressed=true]:not([data-boss-guide]),
+#root .sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-auto-on=true] {
+ background:linear-gradient(170deg,color-mix(in srgb,var(--sr99-toggle-rim,#b48cf2) 21%,transparent),transparent 76%),var(--sr-reference-button)!important;
+ box-shadow:inset 0 1px #eaf7ff74,inset 0 -2px var(--sr99-toggle-rim,#b48cf2),0 2px 5px #0009!important;
+}
+#root .sr122-thumb-fan .tower-vitals .tower-hp {
+ background:#080e14;border-color:#a8bad787;box-shadow:inset 0 1px #deebffaa;
+}
+#root .sr122-thumb-fan .tower-vitals .tower-hp>div {
+ background:linear-gradient(165deg,#e6ddff40,transparent 76%),repeating-linear-gradient(135deg,#ffffff0c 0 1px,transparent 1px 3px),linear-gradient(90deg,#55467e,#7963ac);
+ box-shadow:inset 0 1px #e7dbff87;
+}
+/* Cut steel outer edge, tinted glass inside. The original state markers, labels
+   and SVG timers remain foreground layers rather than being painted into artwork. */
+#root .sr122-thumb-fan .sr122-fan-deck {
+ --battle-rim:conic-gradient(from 28deg,#f6fcff,#8397a3 45deg,#29333d 105deg,#151922 159deg,
+  #cbd9e4 217deg,#5f7485 260deg,#c8d8e2 317deg,#f6fcff);
+}
+#root .sr122-thumb-fan .sr122-fan-deck :is(.v48-compact-orb,.sr109-skill-face,.sr32-boss-ring) {
+ --battle-face:linear-gradient(157deg,#ffffff39,transparent 41%),
+  radial-gradient(ellipse at 34% 19%,color-mix(in srgb,var(--battle-ink,#a7c9ff) 53%,#25333d),#101a25 68%,#060a10);
+}
+#root .sr122-thumb-fan .v48-compact-button .v48-compact-orb {
+ --battle-ink:var(--ring,#a7c9ff);
+ border-color:transparent;
+ color:var(--battle-ink);
+ background:var(--battle-face) padding-box,var(--battle-rim) border-box;
+ box-shadow:inset 0 1px 2px #edf7ff76,inset 0 -3px 4px #000b,0 3px 6px #000e;
+}
+#root .sr122-thumb-fan .v48-compact-orb .v43-orb-icon {
+ filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px currentColor);
+}
+#root .sr122-thumb-fan .v48-compact-button:enabled .v48-compact-orb {
+ box-shadow:inset 0 1px 2px #f5faffb0,inset 0 -3px 4px #000b,
+  0 0 7px color-mix(in srgb,var(--battle-ink) 60%,transparent),0 3px 7px #000d;
+}
+#root .sr122-thumb-fan .v48-compact-button[data-locked=true] .v48-compact-orb,
+#root .sr122-thumb-fan .sr88-skills>button[data-locked]>.sr109-skill-face {
+ --battle-ink:#8e9baa;
+ filter:saturate(.35) brightness(.76);
+}
+#root .sr122-thumb-fan .v48-compact-button .sr114-upgrade-badge {
+ color:#f5faff;border-color:color-mix(in srgb,var(--ring) 48%,#afc2cd);
+ background:linear-gradient(#394854,#0b121b);
+ box-shadow:inset 0 1px #e5f4ff39,0 1px 3px #000b;
+}
+#root .sr122-thumb-fan .sr88-skills>button>.sr109-skill-face {
+ --battle-ink:var(--skill-ink,#95bdff);
+ background:var(--battle-face) padding-box,var(--battle-rim) border-box;
+ border-color:transparent;
+ box-shadow:inset 0 1px 2px #eaf5ff94,inset 0 -3px 5px #000b,0 3px 6px #000c;
+}
+#root .sr122-thumb-fan .sr88-skills>button[data-cooling=true]>.sr109-skill-face {
+ --battle-ink:color-mix(in srgb,var(--skill-ink,#95bdff) 40%,#242b38);
+ box-shadow:inset 0 1px #e7f6ff4d,inset 0 -3px 5px #000b;
+}
+#root .sr122-thumb-fan .sr88-skills>button[data-ready=true]:not(:disabled)>.sr109-skill-face,
+#root .sr122-thumb-fan .sr88-skills>button:is([data-inspecting=true],[data-active=true])>.sr109-skill-face {
+ border-color:transparent;
+ background:var(--battle-face) padding-box,var(--battle-rim) border-box;
+ box-shadow:inset 0 1px 2px #f3faffda,inset 0 -3px 5px #000b,
+  0 0 8px color-mix(in srgb,var(--skill-ink) 60%,transparent);
+}
+#root .sr122-thumb-fan .sr32-boss-ring {
+ --battle-ink:currentColor;
+ background:var(--battle-face) padding-box,var(--battle-rim) border-box;
+}
+#root .sr122-thumb-fan .sr32-boss-ring[data-ready=true]:enabled {
+ background:radial-gradient(ellipse at 31% 15%,#ffeabb6e,transparent 58%),var(--battle-face) padding-box,var(--battle-rim) border-box;
+}
+#root .sr122-thumb-fan :is(.v48-compact-button,.sr88-skills button):enabled:active :is(.v48-compact-orb,.sr109-skill-face) {
+ box-shadow:inset 0 2px 5px #000d,0 0 7px #d6edff66;
+}
+#root .sr122-thumb-fan .sr122-fan-arcs {color:#a9c2d675;filter:drop-shadow(0 0 3px #9fd9f775)}
+#root .sr122-thumb-fan .v37-lock-toast {
+ background:var(--sr-orbit-glass);border-color:var(--sr-orbit-rim);box-shadow:var(--sr-orbit-shadow);
+}
+#root .sr122-thumb-fan .sr93-battle-menu button.sr93-battle-menu-slot {
+ background:var(--sr-reference-button);border-color:#a6bec880;box-shadow:inset 0 1px #e0f6ff60,0 2px 5px #0009;
+}
+#root .sr33-home [data-orbital-screen=lobby] :is(.sr61-home-quick,.sr74-home-boss-controls,.sr84-home-upgrade-controls) button:enabled:active,
+#root .sr122-thumb-fan :is(.tower-top,.sr122-fan-deck) button:enabled:active {
+ filter:brightness(1.33);
+}
