@@ -229,10 +229,14 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
  const activateDetail=()=>{
   if(hasEquipCandidate&&changeEquipped(resultDetails.slot,detailOwned.id))closeResult();
  };
- const confirmInventorySale=event=>{
+ const sellSelectedEquipment=()=>{
   if(!selected||running)return;
-  gearAction.current=pane.current?.querySelector('[aria-pressed="true"]')||event.currentTarget;
-  setGearDecision({id:selected.id,slot});
+  const current=normalizeGrowth(latest.current.value.growth);
+  const next=sellPart(current,slot,selected.id);
+  if(next.partRecycled===current.partRecycled)return;
+  saveGrowth(next);
+  setInventorySelected(null);
+  pane.current?.focus({preventScroll:true});
  };
  const requestSell=()=>{
   if(!detailOwned||running||detailCurrent?.id===detailOwned.id)return;
@@ -324,7 +328,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
       <div className="sr110-inline-actions">
        {running&&<small className="sr109-live-equip-hint">{compText(equip?'tryAfterDraw':'stopToEquip')}</small>}
        <button type="button" disabled={running&&!equip} onClick={()=>{if(changeEquipped(slot,selected.id))setInventorySelected(null);}}>{translate('장착',locale)}</button>
-       <button type="button" disabled={running} onClick={confirmInventorySale}>{translate('판매',locale)}</button>
+       <button type="button" disabled={running} onClick={sellSelectedEquipment}>{translate('판매',locale)}</button>
       </div></>:<p className="sr51-gear-empty">{translate('왼쪽에서 장비를 선택하세요.',locale)}</p>}
      </section>
     </div>
@@ -339,7 +343,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     {drawProgress.canPromote&&<button type="button" className="sr78-draw-promote" disabled={running} ref={promotionButton} onClick={promote}>{copy('promote')}</button>}
    </div>
    <div className={'sr51-gear-controls sr55-gear-controls sr-hangar-draw-row'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row sr-hangar-draw-back':'')}>
-    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby}/>}
+    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby} compact/>}
     <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':due?.phase==='drawing'&&!finalReveal?'charging':'idle'} data-new-ability={!!reveal?.novel}><span className="sr-gear-draw-label"><DrawCrate reveal={reveal} lap={due}/><strong className="sr-draw-pocket-title">{running?'뽑기 정지':'장비 뽑기'}</strong><small>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</small></span><DrawBalancePocket locale={locale} balance={p.relicTickets} cost={GACHA_COST} icon={<FacilityIconV51 kind="ticket" size={15}/>}/></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><SettingsPic/></button>
    </div>

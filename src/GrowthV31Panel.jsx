@@ -219,15 +219,15 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
-  {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={()=>setCodexOpen(false)} onClose={()=>setCodexOpen(false)}
+  {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}} onClose={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}}
    {...backdropDismiss(()=>codexDialog.current?.close(),true)}>
     <div className="sr68-codex-page">
      <header><h2 id={panelId+'-codex'}>{translate('부하 도감',locale)}</h2><button type="button" autoFocus onClick={()=>codexDialog.current?.close()}>{translate('닫기',locale)}</button></header>
      <div className="sr111-codex-tabs" role="group" aria-label={translate('부하 도감',locale)}>
       {['부하','부하 슬롯'].map((label,index)=><button type="button" key={label} aria-pressed={codexTab===index} onClick={()=>setCodexTab(index)}>{translate(label,locale)}</button>)}
      </div>
-     {codexTab===0?<><ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
-     <FollowerCombinations locale={locale}/></>:<FollowerSlotCodex growth={p} locale={locale}/>}
+     <div className="sr-codex-scroll" key={codexTab}>{codexTab===0?<><ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
+     <FollowerCombinations locale={locale}/></>:<FollowerSlotCodex growth={p} locale={locale}/>}</div>
     </div>
    </dialog>}
  {hangarView==='followers'&&<div className="sr94-follower-window sr95-follower-inline" aria-label={translate('부하',locale)}>

@@ -1,4 +1,5 @@
-import React from 'react';
+import React,{useState} from 'react';
+import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import {translate} from './i18n.jsx';
 import {SlotDiscArt} from './SlotLayoutsV56.jsx';
 import {SLOT_DRAW_LAYOUTS,SLOT_GRADES,slotCoverage,slotCodexDiscoveries} from './games/star-breaker/core/slotLayouts.js';
@@ -19,6 +20,8 @@ const strings={
  de:['Entdeckt','Unentdeckt','Entdeckte Slot-Muster'],pt:['Descoberto','Não descoberto','Modelos descobertos'],
 };
 export default function FollowerSlotCodex({growth,locale}){
+ const [selected,setSelected]=useState(null);
+ const ko=locale==='ko',name=item=>ko?item.name:patternTranslations[SLOT_DRAW_LAYOUTS.indexOf(item)];
  const known=new Set(slotCodexDiscoveries(growth));
  const [discovered,undiscovered,progress]=strings[locale]??strings.en;
  return <div className="sr111-slot-codex" data-slot-codex aria-label={translate('부하 슬롯',locale)}>
@@ -28,13 +31,27 @@ export default function FollowerSlotCodex({growth,locale}){
    return <section key={n} style={{'--grade-ink':grade.color}}>
     <h3>{translate(grade.name,locale)} <span>{patterns.filter(item=>known.has(item.id)).length} / {patterns.length}</span></h3>
     <ul>{patterns.map(item=>{
-     const isKnown=known.has(item.id),name=locale==='ko'?item.name:patternTranslations[SLOT_DRAW_LAYOUTS.indexOf(item)];
+     const isKnown=known.has(item.id);
      return <li key={item.id} data-slot-design={item.id} data-discovered={isKnown}>
-      <SlotDiscArt item={item} muted={!isKnown}/>
-      <div><strong>{name}</strong><small>{isKnown?discovered:undiscovered}</small></div>
+      <button type="button" aria-haspopup="dialog" onClick={()=>setSelected(item)}>
+       <SlotDiscArt item={item} muted={!isKnown}/>
+       <span><strong>{name(item)}</strong><small>{isKnown?discovered:undiscovered}</small></span>
+      </button>
      </li>;
     })}</ul>
    </section>;
   })}
+  <FacilityQuickDialog open={Boolean(selected)} onClose={()=>setSelected(null)} title={selected?name(selected):''} locale={locale}>
+   {selected&&<section className="sr-codex-detail" data-slot-codex-detail={selected.id} style={{'--grade-ink':SLOT_GRADES[slotCoverage(selected)].color}}>
+    <div className="sr-codex-enlarged-disc"><SlotDiscArt item={selected} muted={!known.has(selected.id)}/></div>
+    <div className="sr-codex-detail-rank"><strong>{translate(SLOT_GRADES[slotCoverage(selected)].name,locale)}</strong><small>{known.has(selected.id)?discovered:undiscovered}</small></div>
+    <dl>
+     <div><dt>{ko?'장착 구역':'Follower positions'}</dt><dd>{selected.cells.length}{ko?'개':''}</dd></div>
+     <div><dt>{ko?'채워진 칸':'Coverage'}</dt><dd>{slotCoverage(selected)} / 12</dd></div>
+     <div><dt>{ko?'구역별 크기':'Cells per position'}</dt><dd>{selected.cells.map(([,n])=>n).join(' · ')}</dd></div>
+    </dl>
+    <p>{ko?'색이 있는 구역마다 부하 한 기를 장착할 수 있습니다.':'Each colored section can hold one follower.'}</p>
+   </section>}
+  </FacilityQuickDialog>
  </div>;
 }

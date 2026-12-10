@@ -86,7 +86,7 @@ export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,
  const t=key=>translate(key,locale),total=followerDrawCost(payable,price,discountLevel),kind=follower?'follower':'slot',name=ticketName(kind,locale);
  const action=follower?t('부하 뽑기'):t('부하 슬롯 뽑기 · 조각 {count}개').split(' · ')[0];
  return <div className={'sr101-hangar-draw-controls sr-hangar-draw-row'+(onBack?' sr-hangar-draw-back sr106-lobby-return-row':'')}>
-  {onBack&&<LobbyReturnButton locale={locale} onClick={onBack}/>}
+  {onBack&&<LobbyReturnButton locale={locale} onClick={onBack} compact/>}
   <button type="button" className="sr101-hangar-draw-primary" data-slot-draw={!follower||undefined}
    data-follower-egg-draw={follower||undefined} title={name} disabled={disabled||balance<total} onClick={()=>onDraw(batch)}>
    <strong className="sr-draw-pocket-title">{action}</strong>

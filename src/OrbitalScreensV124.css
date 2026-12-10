@@ -352,3 +352,30 @@
 #root [data-orbital-screen=research] .sr100-lab-tabs>button[aria-pressed=true] {
  font-weight:850;color:#f3faff;text-shadow:0 0 8px #a8e7ff65,0 1px 2px #020409;
 }
+
+/* Balance the dungeon list and detail over available height so actions sit near Back. */
+@media (orientation:portrait) {
+ #root [data-orbital-screen=trial]>.sr36-facility-page>.sr36-facility-content {
+  align-content:stretch;
+  padding-bottom:max(10px,env(safe-area-inset-bottom,0px));
+ }
+ #root [data-orbital-screen=trial] .sr56-dungeons {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(min-content,1fr) minmax(min-content,1fr);
+ }
+ #root [data-orbital-screen=trial] .sr66-dungeon-detail-region {display:grid;min-width:0}
+ #root [data-orbital-screen=trial] .sr66-dungeon-detail {
+  grid-template-rows:auto auto minmax(min-content,1fr) auto;
+ }
+ #root [data-orbital-screen=trial] .sr66-dungeon-reward-box {align-content:center}
+}
+@media (orientation:portrait) and (max-height:650px) {
+ #root [data-orbital-screen=trial] .sr56-dungeons {
+  gap:5px;grid-template-rows:auto minmax(min-content,1fr) auto;
+ }
+ #root [data-orbital-screen=trial] .sr50-dungeons-intro {padding:4px 0}
+ #root [data-orbital-screen=trial] .sr50-dungeons-intro small {font-size:11px}
+ #root [data-orbital-screen=trial] .sr66-dungeon-choice {min-height:68px;padding-block:4px}
+ #root [data-orbital-screen=trial] .sr66-dungeon-detail {gap:5px 8px}
+ #root [data-orbital-screen=trial] .sr66-dungeon-reward-box {padding:5px 0;gap:2px}
+}

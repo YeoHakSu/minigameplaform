@@ -167,7 +167,7 @@
 #root [data-orbital-screen=followers] .sr110-inventory-list {max-height:145px}
 #root [data-orbital-screen=followers] .sr51-gear-bottom {
  position:relative;inset:auto;flex:none;padding:7px 0 2px;
- background:radial-gradient(ellipse at 50% 0,#73bee330,transparent 55%),#090e14bf;border:0;border-top:1px solid #8fa9b877;
+ background:none!important;border:0!important;border-image:none!important;
  border-radius:0;box-shadow:none;
 }
 #root [data-orbital-screen=followers] .sr51-gear-bottom .sr51-gear-controls {display:flex;justify-content:center;gap:9px;padding:3px 0}
@@ -250,9 +250,8 @@
 #root [data-orbital-screen=followers] .sr99-slot-catalog .sr99-slot-meta {color:#f2f6f9;font-size:clamp(9px,3vw,14px)}
 #root [data-orbital-screen=followers] .sr99-slot-catalog progress {width:86%;height:3px}
 #root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=slots] {
- display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:clamp(7px,2dvh,14px);
- background:radial-gradient(ellipse at 50% -8%,#466c8a57,transparent 58%),linear-gradient(135deg,#182329,#080e13 70%);
- border:1px solid #a5b3bf9c;border-radius:14px;box-shadow:inset 0 1px #d7f2ff72,0 0 8px #96d2f028;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:4px 0 max(4px,env(safe-area-inset-bottom,0px));
+ background:none;border:0;border-radius:0;box-shadow:none;
 }
 #root [data-orbital-screen=followers] .sr101-slot-progress,
 #root [data-orbital-screen=followers] .sr101-hangar-draw-controls {
@@ -426,6 +425,12 @@
 #root [data-orbital-screen=followers] .sr-hangar-draw-row>.sr106-lobby-return {
  grid-column:1;grid-row:1;
 }
+#root [data-orbital-screen=followers] .sr-hangar-draw-row>.sr106-lobby-return[data-compact-back] {
+ width:44px;min-width:44px;height:44px;min-height:44px;
+ border:1px solid #9cb7c780!important;border-radius:12px!important;
+ background:linear-gradient(160deg,#2b3a45fa,#0a121afa 73%)!important;
+ box-shadow:inset 0 1px #deeffc65,0 2px 6px #0009!important;
+}
 #root [data-orbital-screen=followers] .sr-hangar-draw-row>:is([data-draw-count],.sr50-equipment-details) {
  grid-column:-2;grid-row:1;width:48px;min-width:0;min-height:44px;padding-inline:2px;
 }
@@ -465,3 +470,30 @@
 #root [data-orbital-screen=followers] .sr-draw-pocket b {font-size:clamp(10px,2.9vw,13px);color:#f4faff;overflow-wrap:anywhere}
 #root [data-orbital-screen=followers] .sr-draw-pocket i {display:inline-flex;flex:none;color:#ddc8ff}
 #root [data-orbital-screen=followers] .sr-draw-pocket i :is(img,svg) {width:16px;height:10px;object-fit:contain}
+
+/* Keep the codex controls above its scrolling content. */
+#root .sr68-codex {overflow:hidden}
+#root .sr68-codex-page {
+ max-height:min(85dvh,690px);box-sizing:border-box;
+ display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;
+}
+#root .sr68-codex-page>header {position:static}
+#root .sr-codex-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 2px 5px}
+#root :is(.sr78-gear-summary-rows li,.sr68-codex-list>li,.sr68-codex .sr67-combo-list>li,.sr68-codex .sr67-combo-picks>button,.sr93-follower-materials>section) {
+ background:linear-gradient(166deg,#253640,#101a23 42%,#080e16 96%);
+ border-color:#879fac67;box-shadow:inset 0 1px #dceefb43,inset 0 -2px #0005,0 2px 4px #0004;
+}
+#root .sr78-gear-summary-rows li {
+ border-inline-start:2px solid var(--effect-accent);
+ background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--effect-accent) 14%,transparent),transparent 68%),linear-gradient(165deg,#24323b,#0b121b 76%);
+}
+#root .sr68-codex .sr67-combo-picks>button[aria-pressed=true] {
+ color:#f2faff;border-color:#bce4ffb0;
+ background:linear-gradient(160deg,#365e74,#122735 56%,#09151e);
+ box-shadow:inset 0 1px #deefffd0,inset 0 -2px #79bed0,0 2px 8px #101f2c;
+}
+#root .sr93-follower-materials>section {border-radius:10px;padding:8px}
+#root .sr125-follower-matrix td button:enabled {
+ background:linear-gradient(160deg,#182a35cc,#0b141eaa 77%)!important;
+ box-shadow:inset 0 1px #c7eaff35,inset 0 -2px #02070bb3!important;
+}
