@@ -26,6 +26,7 @@ import {dungeonInfo} from './core/growthV31.js';
 import {STAGE_COUNT} from './core/campaignV30.js';
 import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
+import EquipmentUnlockToast from './EquipmentUnlockToast.jsx';
 import Achievements from './Achievements.jsx';
 import {BOSS_BUFFS,bossBuffLabel,bossBuffGain,bossBuffLevel,bossBuffMaxLevel} from './core/bossBuffs.js';
 import {runShardReward,upgradeAchievement,toggleBetaAchievement} from './core/achievements.js';
@@ -85,7 +86,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const [betaAchievementsOpen,setBetaAchievementsOpen]=useState(false);const [betaProfile,setBetaProfile]=useState(()=>({achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS}));const betaProfileRef=useRef(betaProfile);const changeBetaAchievements=(id,upgrade=false)=>{const e=engineRef.current;if(!betaMode||!e?.betaMode)return;const next=upgrade?upgradeAchievement(betaProfileRef.current,id):toggleBetaAchievement(betaProfileRef.current,id);if(!next||!e.applyBetaAchievements(next))return;betaProfileRef.current=next;setBetaProfile(next);setHp(Math.ceil(e.player.hp));setMaxHp(Math.round(e.player.maxHp));setShop(e.getShop());syncLife(e);};const aimPointer=useRef(null);
   const [life,setLife]=useState({sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
   const lifeSeen=useRef({relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
-  useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),4000);return()=>window.clearTimeout(t);},[lifeEvent]);
+  useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),4300);return()=>window.clearTimeout(t);},[lifeEvent]);
   const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;const acquired=next.sets.filter(v=>v.claimed&&!prev.ids?.includes(v.id));for(const relic of acquired)enqueueLife({kind:'relic',value:1,relics:[relic]});lifeSeen.current={relicCount:next.relicCount,ids:next.sets.filter(v=>v.claimed).map(v=>v.id)};setLife(next);};
   const changeSpeed = () => {
     const engine = engineRef.current;
@@ -681,7 +682,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
 
 
           {started&&unlockToast&&<div className="boss-unlock-toast" role="status">✦ {unlockToast}</div>}
-          {started&&lifeEvent&&<div className="life-event" role="status"><strong>{lifeEvent.relics[0].name+' 유물 해금!'}</strong><span>✦ +{lifeEvent.value}</span>{lifeEvent.relics.map(r=><small key={r.id}>{r.effect}</small>)}</div>}
+          {started&&lifeEvent&&<EquipmentUnlockToast key={lifeEvent.relics[0].id} event={lifeEvent}/>}
           <canvas ref={canvasRef} width={GAME_CONFIG.width} height={GAME_CONFIG.height} onPointerDown={beginAim} onPointerMove={moveAim} onPointerUp={releaseAim} onPointerCancel={releaseAim} onLostPointerCapture={releaseAim} style={{touchAction:'none'}} aria-label="전투 화면: 화면을 누르고 움직여 수동 조준" />
 
           {started&&<div className="v61-left-hud" style={{top:6}}>
