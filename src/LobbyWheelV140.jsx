@@ -27,13 +27,13 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
     <image id={uid+'-art'} href={wheelArt} x="102" y="930" width="646" height="646"/>
     {positions.map(({id,box:[x,y,w,h]})=><mask key={id} id={uid+'-'+id} maskUnits="userSpaceOnUse" x={x-2} y={y-2} width={w+4} height={h+4}><rect x={x} y={y} width={w} height={h} rx="8" fill={url('fade')}/></mask>)}
    </defs>
-   {expanded&&<g className="sr142-outer-facets">{positions.map(({id,a,x,y})=>{
+   <g className="sr142-outer-facets sr143-facets" data-expanded={expanded} aria-hidden={!expanded||undefined}>{positions.map(({id,a,x,y})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
     const select=()=>onSelect(item);
     const d=wedge(a);
-    return <g key={id} className="sr140-sector" data-route={id} role="button" tabIndex={0} aria-label={item.label} onClick={select}
-       onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}}>
+    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} role={expanded?"button":undefined} tabIndex={expanded?0:undefined} aria-label={expanded?item.label:undefined} onClick={expanded?select:undefined}
+       onKeyDown={expanded?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}:undefined}>
       <path className="sr140-sector-face" fill={url('panel')} d={d}/>
       <path className="sr140-wheel-art" d={d} fill={url('weave')} opacity=".35"/>
       <use className="sr140-wheel-art sr140-sector-icon" href={ref('art')} mask={url(id)}/>
@@ -41,7 +41,7 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
       {(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
     </g>;
    })}
-   <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/></g>}
+   <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/></g>
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('rim')}/>
  </svg>;
 }

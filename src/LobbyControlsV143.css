@@ -1,0 +1,83 @@
+/* The original dial, launch button and reward layer stay independent. */
+.sr142-outer-facets.sr143-facets {
+  animation:none;
+  clip-path:circle(18% at 50% 50%);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:clip-path .47s cubic-bezier(.62,0,.8,.72),opacity .47s ease-in,visibility 0s linear .47s;
+}
+.sr142-outer-facets.sr143-facets[data-expanded=true] {
+  clip-path:circle(51% at 50% 50%);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transition:clip-path .56s cubic-bezier(.18,.63,.32,1),opacity .38s ease-out;
+}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts {
+  position:absolute;z-index:6;
+  inset-inline-end:clamp(12px,4vw,26px);
+  inset-block-start:max(clamp(26px,13.2vw,63px),env(safe-area-inset-top,0px));
+  display:grid;gap:0;justify-items:stretch;
+}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button {
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;position:relative;
+  min-height:39px;min-width:74px;padding:0 6px;border:0!important;background:none!important;box-shadow:none!important;
+  color:#edf6ff;text-shadow:0 1px 4px #000,0 1px 8px #000;
+  font-size:clamp(11px,3.35vw,14px);font-weight:780;white-space:nowrap;touch-action:manipulation;
+}
+.sr143-shortcuts svg {flex:none;color:#e0f2ff;filter:drop-shadow(0 1px 3px #000)}
+.sr143-shortcuts i {width:5px;height:5px;background:#ffcc79;border-radius:50%;box-shadow:0 0 7px #ffcc79a0}
+.sr143-shortcuts>button:active {opacity:.68}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button::before,
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button::after {content:none}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr70-battle-launch {grid-template-rows:var(--sr140-wheel-size) 34px 40px}
+.sr143-drawer {
+  position:relative;z-index:4;grid-area:3/1/4/-1;justify-self:center;
+  width:min(76%,330px);opacity:1;visibility:visible;transition:opacity .23s ease,visibility 0s;
+}
+.sr143-drawer[aria-hidden=true] {opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-drawer-trigger {
+  width:100%;min-height:38px;padding:3px 8px;display:flex;align-items:center;justify-content:space-between;gap:5px;
+  border:1px solid #85a2bb80;border-top-color:#c1d8e6b3;border-radius:12px;
+  box-shadow:inset 0 -2px 7px #000a,0 3px 12px #0009;
+  background:linear-gradient(176deg,#435364 0%,#1b2935 25%,#0c131d 82%);
+  color:#eef7ff;font-size:clamp(10px,2.8vw,14px);touch-action:manipulation;white-space:nowrap;
+}
+.sr143-drawer-trigger svg {flex:none;color:#cae3f9}
+.sr143-drawer-states,.sr143-drawer-states>span {display:flex;align-items:center;gap:4px}
+.sr143-drawer-states {gap:clamp(5px,1.8vw,10px);color:#c3d1de;font-size:.80em}
+.sr143-drawer-states i {height:5px;width:5px;border-radius:50%;background:#647181}
+.sr143-drawer-states [data-on=true] i {background:#76e6d3;box-shadow:0 0 8px #54ffe088}
+.sr143-drawer-states [data-on=true]:nth-child(2) i {background:#ffd17a;box-shadow:0 0 8px #ffc34988}
+.sr143-drawer-states [data-on=true][data-mode=ai] i {background:#d3a1ff;box-shadow:0 0 8px #b96dff99}
+.sr143-drawer-caret {transition:transform .2s ease}
+.sr143-drawer-trigger[aria-expanded=true] .sr143-drawer-caret {transform:rotate(180deg)}
+.sr143-drawer-panel {
+  position:absolute;inset: auto 0 calc(100% + 5px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;
+  border:1px solid #85a2bb80;border-top-color:#b4cbdfab;border-radius:11px;
+  background:linear-gradient(174deg,#253747f5,#101a25f5 35%,#080d16f7);
+  box-shadow:0 5px 20px #000b;opacity:0;visibility:hidden;transform:translateY(9px) scale(.985);
+  transition:opacity .2s ease,transform .25s ease,visibility 0s linear .25s;
+}
+.sr143-drawer-panel[data-open=true] {opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr143-drawer-panel :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls) {
+  grid-area:auto;display:flex;flex-direction:column;min-width:0;gap:5px;position:static;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr143-drawer-panel :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls)>button {
+  min-height:34px!important;min-width:0;font-size:clamp(9px,2.6vw,12px)!important;
+}
+.sr143-drawer-panel .sr67-home-upgrade-order {order:1}
+.sr143-visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-height:660px){
+  #root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts {inset-block-start:max(21px,env(safe-area-inset-top,0px))}
+  #root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button {min-height:35px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sr142-outer-facets.sr143-facets,.sr142-outer-facets.sr143-facets[data-expanded=true],.sr143-drawer,.sr143-drawer[aria-hidden=true],
+  .sr143-drawer-panel,.sr143-drawer-caret {transition:none}
+}
+/* Keep the main close action clear of the expanded panel, even on a short phone. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open]:has(.sr143-drawer-panel[data-open=true]) .sr123-rail-switch {
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 74px);
+}

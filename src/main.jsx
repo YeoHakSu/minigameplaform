@@ -17,6 +17,12 @@ import "./OrbitalSubmenus.css";
 import "./OrbitalStartup.css";
 import "./OrbitalReferenceFinish.css";
 import "./OrbitalControlFinish.css";
+import "./GameTextSelection.css";
+import {preventGameTextSelection} from "./gameTextSelection.js";
+
+for (const event of ["selectstart", "contextmenu"]) {
+  document.addEventListener(event, preventGameTextSelection, {capture: true});
+}
 
 if (isNativeAndroid) {
   document.documentElement.dataset.nativeAndroid = "";
