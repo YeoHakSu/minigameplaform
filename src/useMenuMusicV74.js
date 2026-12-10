@@ -48,6 +48,54 @@ export function watchMenuAudioActivation(win,unlock){
  return ()=>{for(const event of events)win.removeEventListener(event,activate,true);};
 }
 
+const deckSounds=new WeakMap();
+// Two soft strokes of band-limited friction, capped by a low track resonance.
+// Cache PCM per context so rapid toggles only allocate one source and its gain.
+export function lobbyDeckEffectPcm(sampleRate,closing=false){
+ const length=Math.ceil(sampleRate*.24),out=new Float32Array(length);
+ let seed=0x71c63d9,upper=0,lower=0,phase=0;
+ const alpha=f=>1-Math.exp(-2*Math.PI*f/sampleRate);
+ const top=alpha(1400),bottom=alpha(110);
+ const stroke=(t,start,duration)=>{
+  const x=Math.max(0,Math.min(1,(t-start)/duration));
+  return Math.pow(Math.sin(Math.PI*x),1.5)*(1-.35*x);
+ };
+ for(let i=0;i<length;i++){
+  const t=i/sampleRate;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/2147483648-1;
+  upper+=top*(noise-upper);lower+=bottom*(noise-lower);
+  phase+=2*Math.PI*(closing?128-42*t/.24:100+26*t/.24)/sampleRate;
+  const slide=stroke(t,.006,.117);
+  const latch=stroke(t,.099,.132);
+  out[i]=(upper-lower)*(.75*slide+.50*latch)+Math.sin(phase)*(.11*slide+.17*latch);
+ }
+ return out;
+}
+function playDeckEffect(ctx,volume,closing,at){
+ let byDirection=deckSounds.get(ctx);
+ if(!byDirection){byDirection=[];deckSounds.set(ctx,byDirection);}
+ const index=closing?1:0;
+ let buffer=byDirection[index];
+ if(!buffer){
+  const data=lobbyDeckEffectPcm(ctx.sampleRate,closing);
+  buffer=ctx.createBuffer(1,data.length,ctx.sampleRate);
+  buffer.getChannelData(0).set(data);
+  byDirection[index]=buffer;
+ }
+ const source=ctx.createBufferSource(),gain=ctx.createGain();
+ source.buffer=buffer;gain.gain.value=.34*volume;
+ source.connect(gain).connect(ctx.destination);
+ source.onended=()=>{source.disconnect();gain.disconnect();};
+ source.start(at);return at+buffer.duration;
+}
+
+export function menuOrbitalButtonKind(button){
+ if(button.matches('.sr61-start,.sr77-dungeon-start'))return 'launch';
+ if(button.matches('.sr123-rail-switch'))return button.getAttribute('aria-expanded')==='true'?'deck-close':'deck-open';
+ return button.matches('[data-facility-tile],.sr124-facility-back,[aria-pressed]')?'switch':'tap';
+}
+
 function playOrbitalButton(ctx,volume,kind){
  const notes=kind==='launch'?[196,370,554]:kind==='switch'?[587,880]:[520];
  notes.forEach((frequency,index)=>{
@@ -80,15 +128,22 @@ export function createMenuMusicController({createContext,createScore,readPrefere
   score.pause();
   if(state.suspending||state.silenceTimer!=null||ctx.state!=='running')return;
   state.fading=true;
-  state.silenceTimer=afterAudioFade(ctx,score.master.gain,()=>{
+  const finishSilence=()=>{
    state.silenceTimer=null;
    if(disposed||current!==state||allowed()||ctx.state!=='running')return;
+   const {enabled,pause}=readPreferences();
+   const remaining=(state.deckUntil??0)-ctx.currentTime;
+   if(enabled&&!(pause&&background)&&remaining>.01){
+    state.silenceTimer=schedule(finishSilence,Math.ceil(remaining*1000)+12);
+    return;
+   }
    state.suspending=true;
    void ctx.suspend().then(()=>{
     state.suspending=false;
     if(!disposed&&current===state&&allowed())sync();
    }).catch(()=>{state.suspending=false;});
-  },schedule);
+  };
+  state.silenceTimer=afterAudioFade(ctx,score.master.gain,finishSilence,schedule);
  };
  const sync=(activation=false)=>{
   if(disposed)return;
@@ -131,9 +186,17 @@ export function createMenuMusicController({createContext,createScore,readPrefere
    const ctx=current?.ctx;
    if(!ctx||ctx.state==='closed')return;
    const play=()=>{
-    if(!disposed&&current?.ctx===ctx&&ctx.state==='running'&&!(readPreferences().pause&&background)){
-     playOrbitalButton(ctx,effects,kind);
-    }
+    const prefs=readPreferences();
+    const state=current;
+    if(disposed||state?.ctx!==ctx||ctx.state!=='running'||!prefs.enabled||!(prefs.effects>0)||(prefs.pause&&background))return;
+    try{
+     if(kind==='deck-open'||kind==='deck-close'){
+      const at=ctx.currentTime;
+      if(at<(state.nextDeckAt??0))return;
+      state.deckUntil=playDeckEffect(ctx,prefs.effects,kind==='deck-close',at);
+      state.nextDeckAt=at+.16;
+     }else playOrbitalButton(ctx,prefs.effects,kind);
+    }catch{/* Audio is optional. */}
    };
    if(ctx.state==='running')play();
    else void ctx.resume().then(play).catch(()=>{});
@@ -169,9 +232,7 @@ export function useMenuMusicV74(enabled,audio){
   const onClick=event=>{
    const button=event.target?.closest?.('button');
    if(!event.isTrusted||!button||button.disabled||!button.closest('[data-orbital-screen]'))return;
-   const kind=button.matches('.sr61-start,.sr77-dungeon-start')?'launch':
-    button.matches('.sr123-rail-switch,[data-facility-tile],.sr124-facility-back,[aria-pressed]')?'switch':'tap';
-   music.effect(kind);
+   music.effect(menuOrbitalButtonKind(button));
   };
   window.addEventListener('click',onClick,true);
   return ()=>{

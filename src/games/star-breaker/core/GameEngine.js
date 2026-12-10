@@ -363,12 +363,19 @@ export default class GameEngine {
     const context = this.audioContext;
     if (!this.audioEnabled || context?.state !== 'running' || this.musicInBackground || this.effectVolume <= 0) return;
     const now = context.currentTime;
-    // Use wall-clock audio time, not accelerated game time. One short voice per
+    // Use wall-clock audio time, not accelerated game time. One compact pulse per
     // volley/window keeps fast-fire and orbital barrages from stacking.
     if (now < (this.nextProjectileSoundAt ?? 0)) return;
     this.nextProjectileSoundAt = now + .09;
-    if (mode === 'orbital') this.playTone(640, .065, 'triangle', .046, 235);
-    else this.playTone(840, .056, 'triangle', .058, 285);
+    // A low body carries the impact; a quiet, quicker edge gives it a short
+    // energy-release signature without a bright arcade chirp.
+    if (mode === 'orbital') {
+      this.playTone(320, .068, 'sine', .050, 112);
+      this.playTone(480, .040, 'triangle', .023, 190);
+    } else {
+      this.playTone(253, .075, 'sine', .064, 88);
+      this.playTone(420, .040, 'triangle', .026, 150);
+    }
   }
 
   playLightningSound() {

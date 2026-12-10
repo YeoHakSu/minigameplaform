@@ -38,12 +38,14 @@ test('core shot plays only after a projectile appears and uses the effects volum
   e.state.elapsedTime = .2;
   e.autoAttack(.2);
   assert.equal(e.weaponManager.projectiles.length,1);
-  assert.equal(events.length,1);
-  assert.deepEqual(events[0].notes.map(([v])=>v),[840,285]);
-  assert.equal(gains[0][1][0],.058*.5);
+  assert.equal(events.length,2,'one two-layer pulse');
+  assert.deepEqual(events.map(e=>e.notes.map(([v])=>v)),[[253,88],[420,150]]);
+  assert.deepEqual(events.map(e=>e.type),['sine','triangle']);
+  assert.equal(gains[0][1][0],.064*.5);
+  assert.equal(gains[1][1][0],.026*.5);
   e.audioContext.currentTime += .2;
   e.autoAttack(.2);
-  assert.equal(events.length,1,'cooldown must not sound');
+  assert.equal(events.length,2,'cooldown must not sound');
 });
 
 test('orbital launch shares a short real-time sound gate with core fire at 5×',()=>{
@@ -54,18 +56,18 @@ test('orbital launch shares a short real-time sound gate with core fire at 5×',
   assert.equal(events.length,0,'skill activation is not a projectile launch');
   tickBattleSkills(e);
   assert.equal(e.weaponManager.projectiles.length,1);
-  assert.deepEqual(events[0].notes.map(([v])=>v),[640,235]);
+  assert.deepEqual(events.map(e=>e.notes.map(([v])=>v)),[[320,112],[480,190]]);
   e.state.elapsedTime=.6;
   e.audioContext.currentTime+=.025;
   tickBattleSkills(e);
   assert.ok(e.weaponManager.projectiles.length>1);
-  assert.equal(events.length,1);
+  assert.equal(events.length,2,'same wall-clock window must not stack sounds');
   e.audioContext.currentTime+=.07;
   e.autoAttack(0);
   e.state.elapsedTime=.81;
   e.autoAttack(.21);
-  assert.equal(events.length,2);
-  assert.deepEqual(events[1].notes.map(([v])=>v),[840,285]);
+  assert.equal(events.length,4);
+  assert.deepEqual(events.slice(2).map(e=>e.notes.map(([v])=>v)),[[253,88],[420,150]]);
 });
 
 test('muted, backgrounded and suspended engines emit no sound and never queue a click on unlock',()=>{
@@ -79,5 +81,5 @@ test('muted, backgrounded and suspended engines emit no sound and never queue a 
   assert.equal(events.length,0);
   e.audioContext.state='running';
   e.playProjectileLaunchSound();
-  assert.equal(events.length,1);
+  assert.equal(events.length,2);
 });

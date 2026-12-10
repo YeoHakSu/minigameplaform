@@ -10,7 +10,9 @@
 }
 #root .sr139-metallic-hud.sr122-thumb-fan .tower-top {
   padding-inline:clamp(4px,1.5vw,7px);
-  padding-block-start:max(clamp(12px,7.8vw,31px),env(safe-area-inset-top,0px));
+  --sr141-old-top:max(clamp(12px,7.8vw,31px),env(safe-area-inset-top,0px));
+  --sr141-top:max(clamp(4px,2.6vw,10.33px),env(safe-area-inset-top,0px));
+  padding-block-start:var(--sr141-top);
 }
 #root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr93-vitals {
   display:grid;grid-template-columns:minmax(0,1fr) auto clamp(32px,8.8vw,39px);
@@ -101,7 +103,7 @@
   #root .sr139-metallic-hud.sr122-thumb-fan {--sr139-dial:18px}
 }
 @media (orientation:landscape) and (max-height:480px) {
-  #root .sr139-metallic-hud.sr122-thumb-fan .tower-top {padding-block-start:max(6px,env(safe-area-inset-top,0px))}
+  #root .sr139-metallic-hud.sr122-thumb-fan .tower-top {padding-block-start:max(2px,env(safe-area-inset-top,0px))}
 }
 /* Override the previous global decorative underlines on these buttons only. */
 #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls > button.v43-toggle[aria-pressed=true]:not([data-boss-guide]) {
@@ -129,12 +131,17 @@
   left:4%;transform-origin:left center;
 }
 @media (orientation:portrait) {
-  /* Offset the paint-only HUD extension so the legacy world keeps its space. */
+  /* Move only the HUD chrome: offset the removed inset in flow so the
+     canvas origin and gameplay viewport do not move. */
+  #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan {
+    --sr141-compensation:calc(max(clamp(12px,7.8vw,31px),env(safe-area-inset-top,0px)) - max(clamp(4px,2.6vw,10.33px),env(safe-area-inset-top,0px)));
+  }
+  #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan[data-dungeon-kind] .tower-top {margin-block-end:var(--sr141-compensation)}
   #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan:not([data-dungeon-kind]) .tower-top {
-    margin-block-end:calc(-1 * clamp(5px,3.5vw,14px));
+    margin-block-end:calc(var(--sr141-compensation) - clamp(5px,3.5vw,14px));
   }
   #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan:not([data-dungeon-kind]) .v61-left-hud {
-    top:calc(6px + clamp(5px,3.5vw,14px))!important;
+    top:calc(6px + clamp(5px,3.5vw,14px) - var(--sr141-compensation))!important;
   }
 }
 /* The inherited orbital treatment uses the same token; substitute the approved

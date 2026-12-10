@@ -13,7 +13,7 @@ const positions=[
  {id:'research',a:180,box:[172,1174,81,85],x:210,y:1289}
 ];
 
-export default function LobbyWheelV140({items,onSelect}) {
+export default function LobbyWheelV140({items,onSelect,expanded}) {
  const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'')+'-wheel';
  const ref=(key)=>`#${uid}-${key}`;
  const url=(key)=>`url(${ref(key)})`;
@@ -27,7 +27,7 @@ export default function LobbyWheelV140({items,onSelect}) {
     <image id={uid+'-art'} href={wheelArt} x="102" y="930" width="646" height="646"/>
     {positions.map(({id,box:[x,y,w,h]})=><mask key={id} id={uid+'-'+id} maskUnits="userSpaceOnUse" x={x-2} y={y-2} width={w+4} height={h+4}><rect x={x} y={y} width={w} height={h} rx="8" fill={url('fade')}/></mask>)}
    </defs>
-   {positions.map(({id,a,x,y})=>{
+   {expanded&&positions.map(({id,a,x,y})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
     const select=()=>onSelect(item);
@@ -41,7 +41,7 @@ export default function LobbyWheelV140({items,onSelect}) {
       {(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
     </g>;
    })}
-   <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/>
+   {expanded&&<use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/>}
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('rim')}/>
  </svg>;
 }

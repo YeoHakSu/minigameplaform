@@ -113,14 +113,14 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
     <HomeBattlePreferencesV67 maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
-      <nav id="sr140-facilities" className="sr140-wheel-dock" hidden={!lobbyMenuOpen} aria-label={translate('시설 메뉴',locale)}>
-        {lobbyMenuOpen&&<LobbyWheelV140 items={lobbyOrder.map(id=>{
+      <nav id="sr140-facilities" className="sr140-wheel-dock" aria-hidden={!lobbyMenuOpen||undefined} aria-label={translate('시설 메뉴',locale)}>
+        <LobbyWheelV140 expanded={lobbyMenuOpen} items={lobbyOrder.map(id=>{
           const item=FACILITIES.find(f=>f.id===id);
           const label=translate(id==='followers'?'격납고':item.name,locale);
           const badge=id==='research'&&labUnread||id==='followers'&&equipmentDraw?.status==='complete';
           const progress=id==='research'&&(readLabSchedule(p).active?.endsAt??0)>now||id==='followers'&&equipmentDraw?.status==='drawing';
           return {id,label,badge,progress};
-        })} onSelect={item=>open(item.id)} />}
+        })} onSelect={item=>open(item.id)} />
       </nav>
       <button type="button" className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>
         <span>전투 시작</span>
