@@ -15,9 +15,9 @@ test('lobby has a navigation arrow and reward styling follows the real disabled 
  const settings=source('HomeBattlePreferencesV67.jsx');
  assert.match(settings,/className="sr67-home-upgrade-order"[\s\S]+?aria-haspopup="dialog"[\s\S]+?className="lobby-ux-chevron"/);
  const panel=source('CampaignV30Panel.jsx');
- assert.match(panel,/disabled=\{disabled\|\|\(!prod.amount.gold&&!prod.amount.relic\)\}/);
+ assert.match(panel,/rewardReady=Boolean\(prod.amount.gold\|\|prod.amount.relic\)/);
+ assert.match(panel,/disabled=\{disabled\|\|!rewardReady\|\|Boolean\(starClaim\)\}/);
+ assert.match(source('RewardStarsV142.css'),/\.sr142-claim:disabled\{opacity:/);
  const css=source('LobbyV105.css');
- assert.match(css,/production-claim:disabled/);
- assert.match(css,/production-claim:not\(:disabled\)/);
  assert.match(css,/max\(env\(safe-area-inset-top, 0px\), var\(--sr-android-safe-top/);
 });

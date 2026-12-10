@@ -27,7 +27,7 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
     <image id={uid+'-art'} href={wheelArt} x="102" y="930" width="646" height="646"/>
     {positions.map(({id,box:[x,y,w,h]})=><mask key={id} id={uid+'-'+id} maskUnits="userSpaceOnUse" x={x-2} y={y-2} width={w+4} height={h+4}><rect x={x} y={y} width={w} height={h} rx="8" fill={url('fade')}/></mask>)}
    </defs>
-   {expanded&&positions.map(({id,a,x,y})=>{
+   {expanded&&<g className="sr142-outer-facets">{positions.map(({id,a,x,y})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
     const select=()=>onSelect(item);
@@ -41,7 +41,7 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
       {(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
     </g>;
    })}
-   {expanded&&<use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/>}
+   <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/></g>}
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('rim')}/>
  </svg>;
 }
