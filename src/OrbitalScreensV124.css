@@ -334,3 +334,21 @@
  position:fixed;inset:0;z-index:-1;pointer-events:none;
  background:#030507 url('./art/lobby-night-sky.webp') center center / cover no-repeat;
 }
+
+/* On Research Base, keep the attempt count below the title at every width. */
+#root [data-orbital-screen=trial] .sr66-dungeon-detail[data-dungeon-kind="1"]>header {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail[data-dungeon-kind="1"] .sr76-dungeon-count {
+ justify-content:flex-start;
+}
+
+/* Panel labels read like cockpit markings; the current section stays brighter. */
+#root [data-orbital-screen=research] .sr100-lab-tabs>button {
+ font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+ font-weight:750;font-size:clamp(13px,3.75vw,18px);letter-spacing:.015em;
+ color:#c4d3df;text-shadow:0 1px 2px #020409;
+}
+#root [data-orbital-screen=research] .sr100-lab-tabs>button[aria-pressed=true] {
+ font-weight:850;color:#f3faff;text-shadow:0 0 8px #a8e7ff65,0 1px 2px #020409;
+}

@@ -64,3 +64,14 @@
 .sr113-beta-stepper output{text-align:center;white-space:nowrap;color:#ddf3ff;font-variant-numeric:tabular-nums}
 .v20-modal .sr113-beta-stepper button{width:40px;min-width:0;min-height:40px;margin:0;padding:0;font-size:19px;line-height:1}
 .v20-modal .sr113-beta-stepper button:disabled{opacity:.45}
+
+/* Settings dialogs use action labels, not the hangar's arrow-only navigation. */
+#root .sr93-settings-shell .sr-settings-exit-row {
+ display:flex;justify-content:center;padding-top:5px;min-width:0;
+}
+#root .sr93-settings-shell .sr-settings-exit-row>button {
+ width:100%;min-height:44px;margin:0;padding:6px 12px;border:1px solid #829eae;
+ border-radius:8px;background:linear-gradient(162deg,#324654,#111c24 68%,#0a1016);
+ box-shadow:inset 0 1px #e4f1f56b,inset 0 -2px #0009,0 2px 5px #0008;
+ color:#f3f8fc;font-size:14px;font-weight:750;text-align:center;
+}

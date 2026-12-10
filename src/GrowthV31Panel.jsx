@@ -96,10 +96,10 @@ function StageRecruitInfo({locale='ko',cleared}){
  };
  return <div style={box}><small>{(messages[locale]??messages.en)[cleared?1:0]}</small></div>;
 }
-function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel}){
+function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,onBack}){
  const [batch,setBatch]=useState(1);
  return <div className="sr101-hangar-draw" role="group" data-hangar-draw="followers" aria-label={translate('부하 뽑기',locale)}>
-  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} follower/>
+  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} onBack={onBack} follower/>
  </div>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,hangarSection,onHangarSection,disabled=false}){
@@ -281,7 +281,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     {inspected?.area===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} exchange={{pending:pendingExchange,onChoose:startExchange,onConfirm:confirmExchange,onCancel:()=>setPendingExchange(null),renderIcon:type=><FollowerIcon type={type}/>}}/>}
    </FacilityQuickDialog>
    </div>
-   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg}/>
+   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} onBack={onHangarSection?returnToLobby:undefined}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
   items={followerResults.map(({received})=><React.Fragment><FollowerIcon type={received}/><strong>{translate(FOLLOWER_BY_ID[received].name,locale)}</strong></React.Fragment>)}/>}
@@ -298,7 +298,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'강화하기':'Upgrade'}</button>
   </div>}
  </FacilityQuickDialog>
- {hangarView==='slots'&&<SlotLayouts open discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
+ {hangarView==='slots'&&<SlotLayouts open onBack={onHangarSection?returnToLobby:undefined} discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}

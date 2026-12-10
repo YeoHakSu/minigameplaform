@@ -28,3 +28,14 @@ export function DrawTicketAmount({kind,locale='ko',amount,display,prefix=''}) {
   <b aria-label={display==null?undefined:prefix+exact}>{prefix}{display??exact}</b>
  </span>;
 }
+
+const pocketLabels={ko:['보유','비용'],en:['Held','Cost'],ja:['所持','消費'],'zh-CN':['持有','消耗'],es:['Saldo','Coste'],fr:['Solde','Coût'],de:['Bestand','Kosten'],pt:['Saldo','Custo']};
+
+export function DrawBalancePocket({locale='ko',balance,cost,icon}){
+ const [held,price]=pocketLabels[locale]??pocketLabels.en;
+ const number=value=>(Number(value)||0).toLocaleString(locale);
+ return <span className="sr-draw-pocket">
+  <span className="sr-draw-pocket-held"><i aria-hidden="true">{icon}</i><small>{held}</small><b>{number(balance)}</b></span>
+  <span className="sr-draw-pocket-cost"><small>{price}</small><b>{number(cost)}</b></span>
+ </span>;
+}

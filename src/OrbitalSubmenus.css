@@ -58,3 +58,77 @@
 :is(#root,body) :is(.sr72-quick-dialog,.sr100-lab-detail,.sr68-codex,.sr51-equipment-dialog,.sr93-follower-picker,.sr35-confirm,.sr72-order) button:enabled:active {
  scale:.96;filter:brightness(1.28);
 }
+
+/* Match the research navigator's metal and smoked glass in its detail and confirmation. */
+#root :is(.sr100-lab-detail,.sr35-confirm[data-confirm-variant^="research-"]) {
+ background:radial-gradient(ellipse at 12% -12%,#344c5c,transparent 57%),linear-gradient(151deg,#15212b,#080d12 77%);
+ border:1px solid #9ab3c2a3;
+ box-shadow:inset 0 1px #e2f2f879,0 16px 36px #000b;
+}
+#root .sr100-lab-sheet>header {
+ background:none;padding-block:0 10px;
+}
+#root .sr100-lab-sheet>header>span {
+ border:2px solid transparent;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;padding:0;
+ background:radial-gradient(circle at 30% 24%,#344651,#0b131b 74%) padding-box,
+  conic-gradient(from 35deg,#ebf5fc,#455562,#101922,#a3bac9,#303c47,#ebf5fc) border-box;
+}
+#root .sr100-lab-compare {
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;
+ gap:8px;padding:0;border:0;
+}
+#root .sr100-lab-compare:has(>div:only-child){grid-template-columns:minmax(0,1fr)}
+#root .sr100-lab-compare>span {align-self:center}
+#root .sr100-lab-compare>div {
+ padding:7px 4px;border:1px solid #718c9f77;border-radius:8px;
+ background:linear-gradient(155deg,#243541,#0c151e 76%);box-shadow:inset 0 1px #d7edff2c;
+}
+#root .sr100-lab-compare>div:has([data-lab-effect=target]) {
+ border-color:#8dddee91;
+ background:linear-gradient(155deg,#224855,#0d1c27 80%);
+}
+#root .sr100-lab-sheet small,#root .sr100-lab-sheet p {color:#c7d8e6}
+#root .sr100-lab-sheet-actions {border-top:1px solid #8da9bc4f;padding-top:8px}
+#root :is(.sr100-lab-sheet header,.sr100-lab-sheet-actions,.sr35-confirm[data-confirm-variant^="research-"]) button {
+ min-height:38px;border:1px solid #91a7b88c;color:#eff9ff;font-weight:740;
+ background:linear-gradient(158deg,#344854,#101b24 72%);box-shadow:inset 0 1px #d8effd65,inset 0 -2px #0008,0 2px 5px #0008;
+}
+#root .sr100-lab-sheet-actions .sr100-lab-primary:enabled,
+#root .sr35-confirm[data-confirm-variant="research-finish"] button:last-child {
+ background:linear-gradient(155deg,#426878,#142d3b 70%);border-color:#ace3f5;
+}
+#root .sr35-confirm[data-confirm-variant^="research-"] h2 {color:#f2f9ff}
+#root .sr35-confirm[data-confirm-variant^="research-"] p {color:#c8dae6;line-height:1.55;word-break:keep-all}
+#root :is(.sr100-lab-sheet-actions [data-lab-action="stop"],.sr35-confirm[data-confirm-variant="research-stop"] button:last-child) {
+ border-color:#d094a4;color:#ffedf2;
+ background:linear-gradient(155deg,#653949,#2a1b24 75%);box-shadow:inset 0 1px #ffd2df71,inset 0 -2px #0008,0 2px 5px #0008;
+}
+
+/* Upgrade settings use the same metal face, while profile colors remain identifiers. */
+#root dialog.sr62-order.sr72-order[open] {
+ background:radial-gradient(ellipse at 12% -12%,#344c5c,transparent 58%),linear-gradient(151deg,#15212b,#080d12 77%);
+ border:1px solid #9ab3c2a3;
+ box-shadow:inset 0 1px #e2f2f879,0 16px 36px #000b;
+}
+#root dialog.sr62-order.sr72-order[open]:not([data-upgrade-mode=plan]) {height:auto}
+#root dialog.sr62-order.sr72-order>h2 {color:#f2f9ff;margin-block:0 3px}
+#root dialog.sr62-order.sr72-order .sr92-ai-choices button[data-ai-profile] {
+ padding-block:7px;
+ border-color:#90a5b66e!important;
+ background:linear-gradient(158deg,#2d3d49,#101a24 72%)!important;
+ box-shadow:inset 0 1px #dfedfa59,inset 0 -2px #0008,0 2px 4px #0007!important;
+}
+#root dialog.sr62-order.sr72-order .sr92-ai-choices button[data-ai-profile][aria-pressed=true] {
+ border-color:var(--sr111-profile-ink)!important;
+ background:linear-gradient(158deg,color-mix(in srgb,var(--sr111-profile-ink) 23%,#263343),#0c1721 74%)!important;
+ box-shadow:inset 0 1px #e4f2ffd0,inset 0 -2px #0009,0 0 8px color-mix(in srgb,var(--sr111-profile-ink) 34%,transparent)!important;
+}
+#root dialog.sr62-order.sr72-order .sr62-order-actions {border-color:#91abbd55;padding-top:8px}
+#root dialog.sr62-order.sr72-order .sr62-order-actions>button {
+ background:linear-gradient(158deg,#374954,#111b24 72%)!important;border-color:#92a7b78c!important;
+ box-shadow:inset 0 1px #e1f0fc65,inset 0 -2px #0008,0 2px 5px #0008!important;
+ color:#f0f8ff;
+}
+#root dialog.sr62-order.sr72-order .sr62-order-actions>button.sr88-order-apply {
+ background:linear-gradient(158deg,#436963,#122c2f 76%)!important;border-color:#ace6d5!important;
+}

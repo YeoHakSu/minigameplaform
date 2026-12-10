@@ -1,20 +1,26 @@
 import {useRef} from 'react';
 
-const ignored='dialog,[role="dialog"],[aria-modal="true"],input,select,textarea,[contenteditable="true"],[data-no-tab-swipe]';
+const modalScope='dialog,[role="dialog"],[aria-modal="true"]';
+const openModal='dialog[open],[aria-modal="true"]';
+const ignored='input,select,textarea,[contenteditable="true"],[data-no-tab-swipe]';
 
 export function tabSwipeDirection(dx,dy,elapsed) {
  return elapsed<=850&&Math.abs(dx)>=40&&Math.abs(dx)>=Math.abs(dy)*1.45 ? (dx<0?1:-1) : 0;
 }
 
-export default function useSwipeTabsV108(onSwipe,enabled=true) {
+export default function useSwipeTabsV108(onSwipe,enabled=true,{insideModal=false}={}) {
  const gesture=useRef(null),suppressClickUntil=useRef(0);
+ const modalBlocked=host=>insideModal
+  ?Array.from(host.ownerDocument.querySelectorAll(openModal)).some(el=>el!==host)
+  :Boolean(host.ownerDocument.querySelector(openModal));
  return {
   onTouchStart(event){
    // A later, intentional tap must never be suppressed.
    suppressClickUntil.current=0;
    gesture.current=null;
    if(!enabled||event.touches.length!==1||event.target.closest?.(ignored)||
-     event.currentTarget.ownerDocument.querySelector('dialog[open],[aria-modal="true"]'))return;
+     (insideModal?event.target.closest?.(modalScope)!==event.currentTarget:event.target.closest?.(modalScope))||
+     modalBlocked(event.currentTarget))return;
    const touch=event.touches[0];
    gesture.current={id:touch.identifier,x:touch.clientX,y:touch.clientY,at:event.timeStamp};
   },
@@ -29,7 +35,7 @@ export default function useSwipeTabsV108(onSwipe,enabled=true) {
    const start=gesture.current;
    gesture.current=null;
    if(!enabled||!start||event.touches.length||
-      event.currentTarget.ownerDocument.querySelector('dialog[open],[aria-modal="true"]'))return;
+      modalBlocked(event.currentTarget))return;
    const touch=Array.from(event.changedTouches).find(touch=>touch.identifier===start.id);
    if(!touch)return;
    const direction=tabSwipeDirection(touch.clientX-start.x,touch.clientY-start.y,event.timeStamp-start.at);

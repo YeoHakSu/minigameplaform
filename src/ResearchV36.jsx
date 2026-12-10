@@ -214,7 +214,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     const paid=live.active.paid+(live.queued?.paid||0);
     askConfirm(get('stopTitle',locale),get('stopBody',locale)+(paid?' '+get('refundLegacy',locale):''),()=>{
       commit(value=>stopLabResearch(value,active,Date.now()));
-    },get('stop',locale));
+    },get('stop',locale),'research-stop');
   };
   const cancelReservation=()=>{
     if(!queued||!active)return;
@@ -236,7 +236,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       ? `크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
       : `Use ${number(cost)} crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
     askConfirm(locale==='ko'?'연구를 즉시 완료할까요?':'Finish research now?',body,
-      ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale));
+      ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale),'research-finish');
   };
   const lvl=n=>'Lv.'+number(n);
   const ko=locale==='ko';
@@ -366,7 +366,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
-            <button type="button" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
+            <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
             <button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:

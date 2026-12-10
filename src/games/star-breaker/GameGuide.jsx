@@ -1,3 +1,4 @@
+import useSwipeTabsV108 from '../../useSwipeTabsV108.js';
 import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
@@ -39,6 +40,10 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
  },[]);
  useEffect(()=>{if(scrollArea.current)scrollArea.current.scrollTop=0;},[tab]);
  const codex=guideFollowerCodex(growth);
+ const swipe=useSwipeTabsV108(direction=>setTab(current=>{
+  const index=tabs.findIndex(([id])=>id===current);
+  return tabs[(index+direction+tabs.length)%tabs.length][0];
+ }),true,{insideModal:true});
  const selectWithKey=(event,index)=>{
   const key=event.key;
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(key))return;
@@ -47,7 +52,7 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
   setTab(next);tabElements.current[next]?.focus();
  };
  return localizeTree(<div className="v20-overlay" {...backdropDismiss(onClose)}>
-  <div className="v20-modal sr60-guide" ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={guideId+'-title'}>
+  <div className="v20-modal sr60-guide" ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={guideId+'-title'} {...swipe}>
    <h2 id={guideId+'-title'}>슈퍼 러시 가이드</h2>
    <div className="sr60-guide-tabs" role="tablist" aria-label="가이드">
     {tabs.map(([key,label],index)=><button key={key} ref={node=>{tabElements.current[key]=node;}} id={guideId+'-'+key} type="button" role="tab" aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-controls={guideId+'-page'} onKeyDown={e=>selectWithKey(e,index)} onClick={()=>setTab(key)}>{label||followerText(key,locale)}</button>)}

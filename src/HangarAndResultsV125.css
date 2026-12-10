@@ -363,3 +363,105 @@
 #root [data-orbital-screen=followers] .sr51-gear-bottom .sr50-draw-control>span {white-space:nowrap}
 #root [data-orbital-screen=followers] .sr115-hangar-tabs {border-top:0!important}
 #root [data-orbital-screen=followers] .sr115-hangar-tabs button {filter:none}
+
+/* Keep the inventory and the draw dock in separate tracks, even on short phones. */
+#root [data-orbital-screen=followers] .sr-gear-inventory-header {
+ display:flex;align-items:center;justify-content:space-between;gap:4px;
+ min-height:34px;padding-block-end:4px;border-bottom:1px solid #7e939d70;
+}
+#root [data-orbital-screen=followers] .sr-gear-inventory-header h3 {
+ justify-content:flex-start;flex-wrap:wrap;gap:3px;padding:0;border:0;
+}
+#root [data-orbital-screen=followers] .sr-gear-inventory-header .sr72-gear-sort {
+ flex:0 1 auto;min-height:32px;padding:3px 5px;font-size:clamp(9px,2.65vw,12px);line-height:1.12;
+}
+#root [data-orbital-screen=followers] .sr110-inventory-right>h3 {
+ min-height:34px;padding:0 0 4px;box-sizing:content-box;
+}
+#root [data-orbital-screen=followers] .sr51-gear-bottom>.sr55-gear-controls>.sr50-draw-control {
+ justify-self:center;flex:0 1 auto;width:min(90%,clamp(120px,48vw,208px));max-width:clamp(120px,48vw,208px);padding-inline:5px;
+}
+#root [data-orbital-screen=followers] .sr51-gear-bottom>.sr55-gear-controls>.sr50-draw-control>span {
+ white-space:normal;text-wrap:balance;
+}
+@media (orientation:portrait), (min-height:461px) {
+ #root [data-orbital-screen=followers] .sr51-equipment:has(>.sr110-inventory-pane) {
+  grid-template-rows:auto minmax(min-content,1fr) auto;
+ }
+ #root [data-orbital-screen=followers] .sr110-inventory-split {
+  --inventory-height:clamp(190px,25dvh,225px);
+  flex:1 0 var(--inventory-height);min-height:var(--inventory-height);
+ }
+ #root [data-orbital-screen=followers] .sr110-inventory-list {
+  flex:1 1 0;height:0;max-height:none;
+ }
+}
+
+/* The original grade artwork supplies the rim; keep silver only for an empty slot. */
+#root [data-orbital-screen=followers] .sr116-slot-disc-art[data-slot-disc-grade] {
+ border:0;background:var(--metal-interior);box-shadow:none;
+}
+#root .sr96-slot-detail>.sr96-slot-diagram {
+ width:clamp(96px,34vw,128px);height:auto;aspect-ratio:1;
+ padding:0;border:0;background:none;box-shadow:none;
+}
+#root .sr96-slot-detail>.sr96-slot-diagram>.sr116-slot-disc-art {
+ width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+}
+#root [data-orbital-screen=followers] .sr99-slot-catalog>button::before,
+#root [data-orbital-screen=followers] .sr99-slot-catalog>button::after {
+ content:none;
+}
+
+/* Draw footer, concept 02: the button contains one recessed cost / balance pocket. */
+#root [data-orbital-screen=followers] .sr-hangar-draw-row {
+ --draw-side:48px;
+ display:grid;grid-template-columns:minmax(0,1fr) var(--draw-side);
+ align-items:center;justify-items:center;gap:5px;
+ width:100%;max-width:none;box-sizing:border-box;padding:3px 0;
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row.sr-hangar-draw-back {
+ grid-template-columns:var(--draw-side) minmax(0,1fr) var(--draw-side);
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row>.sr106-lobby-return {
+ grid-column:1;grid-row:1;
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row>:is([data-draw-count],.sr50-equipment-details) {
+ grid-column:-2;grid-row:1;width:48px;min-width:0;min-height:44px;padding-inline:2px;
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row>.sr85-draw-shortfall {
+ grid-column:1/-1;grid-row:2;
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row>:is(.sr50-draw-control,.sr101-hangar-draw-primary) {
+ grid-column:1;grid-row:1;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+ width:min(100%,clamp(160px,55vw,224px));max-width:100%;padding:5px;box-sizing:border-box;
+}
+#root [data-orbital-screen=followers] .sr-hangar-draw-row.sr-hangar-draw-back>:is(.sr50-draw-control,.sr101-hangar-draw-primary) {
+ grid-column:2;
+}
+#root [data-orbital-screen=followers] .sr51-gear-bottom>.sr-hangar-draw-row>.sr50-draw-control {
+ width:min(100%,clamp(145px,48vw,208px));max-width:100%;
+}
+#root [data-orbital-screen=followers] .sr-draw-pocket-title {font-size:clamp(12px,3.65vw,16px);line-height:1.18;text-wrap:balance}
+#root [data-orbital-screen=followers] .sr-gear-draw-label {
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 4px;max-width:100%;
+}
+#root [data-orbital-screen=followers] .sr-gear-draw-label>small {
+ font-size:clamp(9px,2.7vw,11px);color:#dae8f3;white-space:nowrap;
+}
+#root [data-orbital-screen=followers] .sr-gear-draw-label .sr59-draw-crate,
+#root [data-orbital-screen=followers] .sr-gear-draw-label .sr59-draw-crate>svg {width:19px;height:19px}
+#root [data-orbital-screen=followers] .sr-draw-pocket {
+ align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;
+ min-height:22px;border:1px solid #c8ddf051;border-radius:6px;background:#030913b3;
+ box-shadow:inset 0 2px 6px #0009;line-height:1.08;font-variant-numeric:tabular-nums;
+}
+#root [data-orbital-screen=followers] .sr-draw-pocket>span {
+ display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 3px;padding:3px;min-width:0;
+}
+#root [data-orbital-screen=followers] .sr-draw-pocket-cost {border-inline-start:1px solid #c2d3eb55}
+#root [data-orbital-screen=followers] .sr-draw-pocket small {font-size:9px;color:#bacddd;white-space:nowrap}
+#root [data-orbital-screen=followers] .sr-draw-pocket b {font-size:clamp(10px,2.9vw,13px);color:#f4faff;overflow-wrap:anywhere}
+#root [data-orbital-screen=followers] .sr-draw-pocket i {display:inline-flex;flex:none;color:#ddc8ff}
+#root [data-orbital-screen=followers] .sr-draw-pocket i :is(img,svg) {width:16px;height:10px;object-fit:contain}

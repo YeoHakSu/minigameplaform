@@ -22,3 +22,7 @@
 .sr86-guide-rewards li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:6px 7px;background:#172a3c;border-radius:6px;font-size:12px}
 .sr86-guide-rewards li span{color:#e2ce9f}
 .sr86-guide-rewards li small{grid-column:1/-1;color:#b4ccdf}
+
+/* Keep vertical reading scroll native while the dialog handles horizontal swipes. */
+.sr60-guide,.sr60-guide-scroll{touch-action:pan-y pinch-zoom}
+.sr60-guide :is(button,a){touch-action:pan-y pinch-zoom}

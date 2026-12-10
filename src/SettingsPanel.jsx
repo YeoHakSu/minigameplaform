@@ -1,4 +1,3 @@
-import LobbyReturnButton from './LobbyReturnButton.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useId,useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
@@ -9,6 +8,16 @@ import './SettingsHomeV70.css';
 const INFO_LINKS=[
   ['/guide.html','게임 가이드·공략'],['/about.html','소개·문의'],['/terms.html','이용 안내'],
 ];
+
+const settingsBackLabels={ko:'뒤로가기',en:'Back',ja:'戻る','zh-CN':'返回',es:'Volver',fr:'Retour',de:'Zurück',pt:'Voltar'};
+
+export function SettingsExitButton({locale,goBack=false,onClick}){
+  return <footer className="sr-settings-exit-row">
+    <button type="button" className="sr-settings-exit" onClick={onClick}>
+      {goBack?(settingsBackLabels[locale]??settingsBackLabels.en):'닫기'}
+    </button>
+  </footer>;
+}
 
 export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main'}){
   const [page,setPage]=useState(initialPage);
@@ -72,7 +81,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
         <small className="sr93-settings-note">{b?'테스트 값은 바로 적용되며 결제·랭킹에는 반영되지 않습니다.':'Test values apply here only and do not affect purchases or rankings.'}</small>
         {beta.active&&<button type="button" className="sr93-settings-secondary" onClick={beta.leave}>{b?'테스트 변경 되돌리기':'Undo test changes'}</button>}
       </>}
-      <footer className="sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} onClick={back} label={page==='main'?'닫기':'설정으로 돌아가기'}/></footer>
+      <SettingsExitButton locale={locale} goBack={page!=='main'} onClick={back}/>
     </section>
   </div>,locale);
 }

@@ -7,6 +7,7 @@ import {GACHA_COST,PARTS,PART_OPTIONS,normalizeGrowth,equipPart,sellPart,lowQual
 import {availableEquipmentDraws,sortEquipmentEntries} from './equipmentDrawV50.js';
 import EquipmentPartArt,{equipmentPartColor} from './EquipmentPartArtV69.jsx';
 import FacilityIconV51 from './FacilityIconV51.jsx';
+import {DrawBalancePocket} from './DrawTicketV115.jsx';
 import './EquipmentStorageV50.css';
 import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
@@ -301,10 +302,15 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
       {installed&&<ul>{renderInventoryValues(installed)}</ul>}
      </div>
     </article>
-    <div className="sr51-gear-pane-head sr125-gear-order"><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');if(pane.current)pane.current.scrollTop=0;}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
+    {(running||liveResult)&&<div className="sr51-gear-pane-head sr125-gear-order"><button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button></div>}
     <div className="sr110-inventory-split">
      <section className="sr110-inventory-left">
-      <h3>{translate('보유 장비',locale)} <small>{format(candidates.length)}</small></h3>
+      <header className="sr-gear-inventory-header">
+       <h3>{translate('보유 장비',locale)} <small>{format(candidates.length)}</small></h3>
+       <button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');if(pane.current)pane.current.scrollTop=0;}}>
+        {sort==='quality'?copy('qualitySort'):translate('능력 이름순',locale)} <span aria-hidden="true">↕</span>
+       </button>
+      </header>
       <div className="sr110-inventory-list" ref={pane} tabIndex={0}>
        {candidates.map(it=><button type="button" className="sr110-inventory-entry" aria-pressed={selectedId===it.id} key={it.id} onClick={()=>setInventorySelected({slot,id:it.id})}>
         {equipmentOptions(it).map((opt,i)=><span className="sr110-ability-name" style={{'--item-ink':equipmentEffectColor(opt.key)}} key={opt.key+':'+i}><EffectGlyph kind={opt.key}/>{effectName(opt.key)}</span>)}
@@ -332,10 +338,9 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
       ?copy('ready'):resultText('drawRank',drawProgress.nextLevel)+' '+copy('unlock')+' · '+format(drawProgress.total)+'/'+format(drawProgress.next)}</small>
     {drawProgress.canPromote&&<button type="button" className="sr78-draw-promote" disabled={running} ref={promotionButton} onClick={promote}>{copy('promote')}</button>}
    </div>
-   <small className="sr54-gear-tickets"><FacilityIconV51 kind="ticket" size={17}/><span>장비 열쇠 조각</span><b>{format(p.relicTickets)}</b><span className="sr65-gear-fragment-cost">{translate('1회 '+format(GACHA_COST)+'개',locale)}</span></small>
-   <div className={'sr51-gear-controls sr55-gear-controls'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row':'')}>
+   <div className={'sr51-gear-controls sr55-gear-controls sr-hangar-draw-row'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row sr-hangar-draw-back':'')}>
     {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby}/>}
-    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':due?.phase==='drawing'&&!finalReveal?'charging':'idle'} data-new-ability={!!reveal?.novel}><DrawCrate reveal={reveal} lap={due}/><span>{running?'뽑기 정지':'장비 뽑기'}</span><b>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</b></button>
+    <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':due?.phase==='drawing'&&!finalReveal?'charging':'idle'} data-new-ability={!!reveal?.novel}><span className="sr-gear-draw-label"><DrawCrate reveal={reveal} lap={due}/><strong className="sr-draw-pocket-title">{running?'뽑기 정지':'장비 뽑기'}</strong><small>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</small></span><DrawBalancePocket locale={locale} balance={p.relicTickets} cost={GACHA_COST} icon={<FacilityIconV51 kind="ticket" size={15}/>}/></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><SettingsPic/></button>
    </div>
   </div>

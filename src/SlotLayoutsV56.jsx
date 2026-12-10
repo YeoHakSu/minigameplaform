@@ -1,5 +1,7 @@
+import SlotGradeRimV116 from './SlotGradeRimV116.jsx';
 import {followerDrawCost} from './games/star-breaker/core/followerDrawResearch.js';
-import {DrawTicketAmount,ticketName} from './DrawTicketV115.jsx';
+import LobbyReturnButton from './LobbyReturnButton.jsx';
+import {DrawBalancePocket,DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
@@ -41,6 +43,7 @@ export function SlotDiscArt({item,layer=0,muted=false}) {
  const grade=slotCoverage(item);
  return <span className="sr116-slot-disc-art" data-slot-disc-grade={grade} data-muted={muted||undefined}>
   <SlotLayoutMap ids={[item.id,item.id]} layer={layer} faceOnly collectionTint={!muted}/>
+  <SlotGradeRimV116 grade={grade}/>
  </span>;
 }
 const areaNames={
@@ -79,20 +82,20 @@ const oddsCopy={
  pt:['Ver probabilidades','Probabilidades por grau','Requisito','Próximo desbloqueio','Próxima promoção','Nível máximo'],
 };
 function LockGlyph({unlocked=false}){return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6"/><path d={unlocked?"M5 7V5a3 3 0 0 1 6 0":"M5 7V5a3 3 0 0 1 6 0v2"} stroke="currentColor" strokeWidth="1.6"/></svg>;}
-export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,onDraw,follower=false,payable=batch,discountLevel=0}){
+export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,onDraw,follower=false,payable=batch,discountLevel=0,onBack}){
  const t=key=>translate(key,locale),total=followerDrawCost(payable,price,discountLevel),kind=follower?'follower':'slot',name=ticketName(kind,locale);
  const action=follower?t('부하 뽑기'):t('부하 슬롯 뽑기 · 조각 {count}개').split(' · ')[0];
- const priceLabel=action+' · '+name+' '+total.toLocaleString(locale);
- return <div className="sr101-hangar-draw-controls">
-  <span className="sr101-draw-wallet"><DrawTicketAmount kind={kind} locale={locale} amount={balance}/></span>
+ return <div className={'sr101-hangar-draw-controls sr-hangar-draw-row'+(onBack?' sr-hangar-draw-back sr106-lobby-return-row':'')}>
+  {onBack&&<LobbyReturnButton locale={locale} onClick={onBack}/>}
   <button type="button" className="sr101-hangar-draw-primary" data-slot-draw={!follower||undefined}
-   data-follower-egg-draw={follower||undefined} aria-label={priceLabel} disabled={disabled||balance<total} onClick={()=>onDraw(batch)}>
-   <span>{action}</span><small><DrawTicketAmount kind={kind} locale={locale} amount={total}/></small>
+   data-follower-egg-draw={follower||undefined} title={name} disabled={disabled||balance<total} onClick={()=>onDraw(batch)}>
+   <strong className="sr-draw-pocket-title">{action}</strong>
+   <DrawBalancePocket locale={locale} balance={balance} cost={total} icon={<DrawTicketIcon kind={kind} locale={locale} decorative/>}/>
   </button>
   <FollowerBulkControls locale={locale} balance={balance} total={total} count={batch} onCount={onCount} disabled={disabled}/>
  </div>;
 }
-function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST,discountLevel=0}){
+function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST,discountLevel=0,onBack}){
  const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
  const [detailNotice,setDetailNotice]=useState('');
  const [quick,setQuick]=useState(null),[bulkReview,setBulkReview]=useState(null),[bulkStatus,setBulkStatus]=useState(null);
@@ -204,7 +207,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      {drawStatus?.canPromote&&<button type="button" data-slot-promote disabled={disabled||!onPromote} onClick={onPromote}>{c.promotion}</button>}
      {drawOdds.length>0&&<button type="button" data-slot-view-odds ref={oddsButton} aria-haspopup="dialog" onClick={()=>setOddsOpen(true)}>{oddsLabel}</button>}
     </div>}
-    <HangarDrawControls locale={locale} balance={shards} price={drawCost} discountLevel={discountLevel} batch={batch} onCount={setBatch} onDraw={attemptDraw} disabled={disabled} payable={overflowRisk?remaining:batch}/>
+    <HangarDrawControls locale={locale} balance={shards} price={drawCost} discountLevel={discountLevel} batch={batch} onCount={setBatch} onDraw={attemptDraw} onBack={onBack} disabled={disabled} payable={overflowRisk?remaining:batch}/>
    </div>
   </section>
   <FacilityQuickDialog open={open&&oddsOpen} onClose={closeOdds} title={oddsTitle} locale={locale}>
