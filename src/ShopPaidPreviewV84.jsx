@@ -3,7 +3,6 @@ import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
 import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
-import {starCrystalBalance} from './games/star-breaker/core/premiumV76.js';
 
 const tabs=['crystals','pass','draw'];
 const copy={
@@ -30,7 +29,7 @@ const copy={
 };
 
 export const paidPreviewTitle=locale=>(copy[locale]??copy.en).title;
-export default function ShopPaidPreview({locale,p}){
+export default function ShopPaidPreview({locale}){
  const [category,setCategory]=useState('crystals');
  const t=copy[locale]??copy.en;
  const swipe=useSwipeTabsV108(direction=>setCategory(current=>tabs[tabs.indexOf(current)+direction]??current));
@@ -39,17 +38,21 @@ export default function ShopPaidPreview({locale,p}){
  const currency=new Intl.NumberFormat(locale,{style:'currency',currency:'KRW',maximumFractionDigits:0});
  const price=krw=><span className="sr84-preview-price" aria-label={currency.format(krw)+' · '+t.badge}>{currency.format(krw)}</span>;
  return <section className="sr76-crystal-store sr84-paid-preview" data-checkout-available="false" aria-label={t.title} {...swipe}>
-   <header className="sr86-paid-heading"><strong>{t.title}</strong><small className="sr84-preview-badge">{t.badge}</small></header>
    <nav aria-label={t.title} className="sr84-preview-nav">{tabs.map(id=><button key={id} type="button" aria-pressed={category===id} onClick={()=>setCategory(id)}>{t[id]}</button>)}</nav>
+   <div className="sr124-shop-hero" key={category}>
+    <div><h2>{t[category]}</h2>{category==='crystals'&&<p>{t.crystalUse}</p>}</div>
+    <CurrencyIcon kind={category==='crystals'?'crystal':category==='pass'?'pass':'relic'}/>
+   </div>
+   <header className="sr86-paid-heading"><h3>{t.title}</h3><small className="sr84-preview-badge">{t.badge}</small></header>
    {category==='crystals'&&<>
-    <p>{t.crystalUse}</p>
-    <strong className="sr109-crystal-balance">{p?.betaV76?t.beta:t.balance} · {number(starCrystalBalance(p))}</strong>
-    <ul className="sr76-crystal-packs sr109-crystal-packs">{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals,bonusRate})=><li key={krw}>
-     <div className="sr109-crystal-grant">
-      <strong><CurrencyIcon kind="crystal"/> {number(crystals)} <small>{t.crystals}</small></strong>
-      {bonusRate>0&&<span className="sr109-crystal-bonus">{t.bonus(percent.format(bonusRate))}</span>}
-     </div>{price(krw)}
-    </li>)}</ul>
+    <table className="sr124-crystal-prices">
+     <thead><tr><th scope="col">{locale==='ko'?'수량':'Quantity'}</th><th scope="col">{locale==='ko'?'보너스':'Bonus'}</th><th scope="col">{locale==='ko'?'가격':'Price'}</th></tr></thead>
+     <tbody>{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals,bonusRate})=><tr key={krw}>
+      <td><span><CurrencyIcon kind="crystal"/>{number(crystals)}</span></td>
+      <td>{bonusRate>0?'+'+percent.format(bonusRate):'—'}</td>
+      <td>{price(krw)}</td>
+     </tr>)}</tbody>
+    </table>
     <small>{t.bonusBasis}</small>
    </>}
    {category==='pass'&&<>

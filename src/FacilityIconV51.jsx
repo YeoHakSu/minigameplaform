@@ -1,6 +1,10 @@
 import React from 'react';
 // Small matte illustrations shared across facets of the facility UI.
 const icons={
+ flask:<><path d="M18 5h12v4h-3v11l12 18c2 3 0 5-4 5H13c-4 0-6-2-4-5l12-18V9h-3z" fill="#182735" stroke="currentColor" strokeWidth="2"/><path d="M15 33c7-4 13 3 19-1l4 7-2 2H12l-2-2z" fill="#55bbea"/><path d="m24 22-8 13m5-28h7" stroke="#eefaff" strokeWidth="1.4"/><circle cx="27" cy="30" r="1.6" fill="#d7f7ff"/></>,
+ portal:<><path d="M5 39h38v4H5z" fill="#788c9d"/><path d="M9 39V24C9 13 15 6 24 6s15 7 15 18v15z" fill="#1c304b" stroke="currentColor" strokeWidth="2.5"/><path d="M14 39V24c0-9 3-13 10-13s10 4 10 13v15z" fill="#113142" stroke="#6eb7e1" strokeWidth="1.5"/><path d="M17 35c2-11 9-7 9-16 5 5 0 10 5 16z" fill="#75d7ff" opacity=".67"/><path d="M12 23v12m24-12v12M23 7v4" stroke="#d7efff" strokeWidth="2"/></>,
+ hangar:<><path d="m4 20 20-13 20 13v20H4z" fill="#334959" stroke="currentColor" strokeWidth="1.5"/><path d="m11 24 13-9 13 9v16H11z" fill="#081a29" stroke="#66889b" strokeWidth="1.5"/><path d="m18 34 6-7 6 7-6-2z" fill="#a8edff"/><path d="m7 21 17-11 17 11" stroke="#e3f5ff" fill="none"/></>,
+
  fleetPick:<><ellipse cx="24" cy="37" rx="15" ry="4" fill="#0b121760"/><path d="m24 8-15 27 15-7 15 7z" fill="currentColor" opacity=".77"/><path d="m24 11-5 12 5-2 5 2z" fill="#172e38"/><path d="M24 29v7" stroke="currentColor" strokeWidth="2"/><path d="M8 12v5m0-5h5m27 15v-5m0 5h-5" stroke="currentColor" strokeWidth="1.6" fill="none" opacity=".88"/></>,
 
  exp:<><path d="m10 12 29 4-4 25-29-4z" fill="#090b1055"/><path d="m10 8 28 4-4 24-28-4z" fill="currentColor" opacity=".92"/><path d="m13 12 21 3-3 17-21-3z" fill="#20342e" opacity=".83"/><path d="m16 22 6-4 5 5m-11 4 6-4 5 5" stroke="currentColor" strokeWidth="1.8" fill="none"/></>,

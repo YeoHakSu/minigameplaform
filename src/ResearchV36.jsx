@@ -319,11 +319,11 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'없음':'None'}</small>}
         </div>
       </section>
-      <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
+    </div>
+    <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
         <button type="button" key={key} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
           {get(key,locale)}
         </button>)}</nav>
-    </div>
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
       <div className="sr103-lab-tree" data-lab-tree={treeId} ref={isSkills?skillMap:null}>

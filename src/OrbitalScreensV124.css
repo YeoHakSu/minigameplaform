@@ -1,0 +1,335 @@
+/* The four orbital screens share a restrained, nearly black sky and cold metal. */
+#root .sr33-home:has([data-orbital-screen]),
+#root .sr32-command[data-orbital-screen] {
+ --orbital-ink:#f4f7f9;
+ --orbital-sub:#b8c4cf;
+ --orbital-line:linear-gradient(90deg,#8d9eac18,#adc2d882 48%,#8d9eac18);
+ color:var(--orbital-ink);background:#030507;box-shadow:none;
+}
+#root .sr32-command[data-orbital-screen] {isolation:isolate}
+.sr124-starfield {
+ position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 0% 32%,#18395558,transparent 22%),
+ radial-gradient(ellipse at 5% 75%,#12345858,transparent 18%),
+ radial-gradient(ellipse at 4% 96%,#0f263b66,transparent 26%),#030507;
+}
+[data-orbital-screen] button:enabled,.sr100-lab-detail button:enabled {
+ touch-action:manipulation;
+ transition:scale .16s ease,filter .16s ease,background-color .16s ease;
+}
+[data-orbital-screen] button:enabled:active,.sr100-lab-detail button:enabled:active {
+ scale:.94;filter:brightness(1.45);
+}
+[data-orbital-screen] button:focus-visible {outline:2px solid #b6eaff;outline-offset:3px}
+@keyframes orbital-enter {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes orbital-glint {
+ 0%,100%{opacity:.74}50%{opacity:1}
+}
+
+/* Main screen. The dial stays anchored when the surrounding menu opens. */
+#root [data-orbital-screen=lobby]:not(.sr36-facility-active) {
+ min-height:100dvh;background:transparent;max-width:620px;
+ padding:calc(12px + env(safe-area-inset-top,0px)) clamp(12px,4vw,26px) max(14px,env(safe-area-inset-bottom,0px));
+}
+#root [data-orbital-screen=lobby]>header {background:none;border:0;box-shadow:none;padding:0;position:relative;z-index:5}
+#root [data-orbital-screen=lobby] .sr33-brand {min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#root [data-orbital-screen=lobby] .sr33-brand>strong {font-size:clamp(11px,3vw,16px);letter-spacing:.23em;text-shadow:none!important}
+#root [data-orbital-screen=lobby] .sr33-brand>small {font-size:9px;letter-spacing:.10em;color:#c4d2df}
+#root [data-orbital-screen=lobby] .sr33-header-actions {display:flex;gap:4px}
+#root [data-orbital-screen=lobby] .sr33-header-actions>button {
+ display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;
+ min-width:40px;min-height:40px;background:transparent!important;border:0!important;
+ box-shadow:none!important;color:#f3f5f8;
+}
+#root [data-orbital-screen=lobby] .sr33-header-actions>button>b {font-size:17px;color:#f1f5fa}
+#root [data-orbital-screen=lobby] .sr33-header-actions>button>small {font-size:11px}
+#root [data-orbital-screen=lobby][data-lobby-menu=closed] :is(.sr33-header-actions,.sr123-core-info,.sr61-home-quick) {display:none}
+#root [data-orbital-screen=lobby]>.sr61-home-quick {
+ position:absolute;inset:auto 14px max(10px,env(safe-area-inset-bottom,0px));margin:0;
+ gap:7px;z-index:4;
+}
+#root [data-orbital-screen=lobby] .sr61-home-quick [data-reward-ready=true] {border-color:#b8cde0}
+#root [data-orbital-screen=lobby] .sr123-lobby-deck {
+ --ring:clamp(90px,min(28vw,17dvh),155px);
+ --menu-spread:clamp(62px,20vw,135px);
+ display:block;min-height:0;flex:none;position:absolute;inset:clamp(140px,57dvh,1100px) 0 auto;
+}
+.sr124-dial {position:relative}
+#root [data-orbital-screen=lobby] .sr61-launch-inner {gap:5px}
+#root [data-orbital-screen=lobby] .sr32-stage-select {display:flex;justify-content:center}
+#root .sr33-home [data-orbital-screen=lobby] .sr61-launch-inner .sr32-stage-select > .sr47-stage-info {
+ width:auto;min-width:88px;min-height:36px;padding:0 8px;justify-content:center;gap:7px;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ color:#f7f7fa!important;letter-spacing:.06em;
+}
+#root [data-orbital-screen=lobby] .sr70-battle-launch {
+ --sr123-ring-size:var(--ring);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;
+ justify-content:center;gap:0;
+}
+#root [data-orbital-screen=lobby] .sr61-launch-inner .sr70-battle-launch>.sr61-start {
+ grid-area:1/1/2/-1;justify-self:center;margin:0!important;
+ background:radial-gradient(circle,#030506,#04080b 78%,#132432) padding-box,
+ conic-gradient(from 22deg,#33383c,#f5fdff 25deg,#929ca4 47deg,#353e45 75deg,#202426 162deg,#edf2f5 207deg,#72808a 229deg,#22272a 267deg,#69737a 318deg,#33383c) border-box!important;
+ border:clamp(5px,1.45vw,9px) solid transparent!important;
+ box-shadow:inset 0 0 16px #c3e6ff23,0 0 8px #95b5cc27!important;
+ font-size:clamp(15px,4vw,22px);letter-spacing:.01em;
+}
+#root [data-orbital-screen=lobby] .sr61-start::after {
+ inset:5% 8% auto auto;width:13%;height:9%;border:0;transform:rotate(42deg);
+ background:#fff;box-shadow:0 0 7px 2px #fff,0 0 19px 5px #b3deff;
+ animation:orbital-glint 3.8s ease-in-out infinite;
+}
+#root [data-orbital-screen=lobby] .sr123-facility-rail {
+ position:absolute;inset:0;bottom:auto;width:100%;height:calc(41px + var(--ring));pointer-events:none;z-index:80;
+}
+#root [data-orbital-screen=lobby] .sr123-rail-switch {
+ pointer-events:auto;position:absolute;left:calc(50% + var(--ring)/2);bottom:-3px;
+ width:auto;min-width:60px;background:transparent!important;border:0!important;
+ box-shadow:none!important;padding:4px 7px;justify-content:center;min-height:44px;
+ font-size:13px;white-space:nowrap;
+}
+#root [data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {
+ left:50%;translate:-50% 0;bottom:-56px;
+}
+#root [data-orbital-screen=lobby] #sr123-facilities:not([hidden]) {
+ position:absolute;inset:-13px 0 -33px;display:grid;
+ grid-template-columns:var(--menu-spread) var(--ring) var(--menu-spread);
+ grid-template-rows:repeat(3,minmax(0,1fr));justify-content:center;gap:0;
+ animation:orbital-enter .24s ease-out;
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button {
+ pointer-events:auto;display:flex;flex-direction:column;justify-content:center;gap:0;
+ position:relative;justify-self:center;align-self:center;min-width:60px;min-height:51px;
+ padding:0 2px;color:#f1f5fa;background:transparent;border:0;box-shadow:none;
+ text-align:center;font-size:clamp(11px,3.2vw,15px);
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button:nth-child(odd) {grid-column:1}
+#root [data-orbital-screen=lobby] #sr123-facilities button:nth-child(even) {grid-column:3}
+#root [data-orbital-screen=lobby] #sr123-facilities button svg {
+ flex:none;width:clamp(31px,min(10vw,5.5dvh),56px);height:auto;filter:drop-shadow(0 2px 6px #76c5ff5e);
+}
+#root [data-orbital-screen=lobby] #sr123-facilities button i {position:absolute;top:4px;right:3px}
+#root [data-orbital-screen=lobby] .sr70-battle-launch :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls) {
+ position:absolute;top:calc(41px + var(--ring) + 61px);width:min(43%,190px);display:grid;gap:3px;
+}
+#root [data-orbital-screen=lobby] .sr74-home-boss-controls {left:4%}
+#root [data-orbital-screen=lobby] .sr84-home-upgrade-controls {right:4%}
+#root [data-orbital-screen=lobby] .sr70-battle-launch :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls)>button {
+ min-height:28px!important;font-size:11px!important;
+}
+#root [data-orbital-screen=lobby][data-lobby-menu=closed] .sr70-battle-launch :is(.sr74-home-boss-controls,.sr84-home-upgrade-controls){display:none}
+@media(max-height:790px) {
+ #root [data-orbital-screen=lobby][data-lobby-menu=open] {min-height:max(100dvh,680px)}
+ #root [data-orbital-screen=lobby][data-lobby-menu=open] .sr123-lobby-deck {top:min(55dvh,calc(max(100dvh,680px) - var(--ring) - 218px))}
+}
+
+/* Shared facility chrome. */
+#root [data-orbital-screen]:is([data-orbital-screen=trial],[data-orbital-screen=research],[data-orbital-screen=shop]) {
+ background:transparent;
+}
+#root [data-orbital-screen]>.sr36-facility-page {
+ width:min(100%,680px);padding:calc(13px + env(safe-area-inset-top,0px)) clamp(14px,5.4vw,36px) max(6px,env(safe-area-inset-bottom,0px));
+ background:transparent!important;border:0;box-shadow:none;gap:0;
+}
+#root [data-orbital-screen] .sr36-facility-header {
+ display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:55px;padding:0;
+ background:transparent!important;border:0;border-radius:0;box-shadow:none!important;
+}
+#root [data-orbital-screen] .sr36-facility-header>strong {
+ font-size:clamp(23px,6vw,35px);line-height:1.1;color:#f6f8fa;letter-spacing:-.03em;text-shadow:none;
+}
+#root [data-orbital-screen] .sr124-facility-back {
+ display:grid;place-items:center;width:42px;min-width:42px;min-height:44px;margin-inline-start:-9px;padding:0;
+ background:transparent!important;border:0!important;color:#fff;box-shadow:none!important;
+}
+.sr124-facility-back svg {width:24px;height:24px}
+.sr124-header-detail {margin-inline-start:auto;display:flex;align-items:center;gap:5px;color:#d2dae1;font-size:clamp(11px,3.15vw,15px);text-align:end}
+#root [data-orbital-screen]>.sr36-facility-page>.sr36-facility-content {
+ min-height:0;min-width:0;padding:0;align-content:start;
+ background:transparent;border:0;box-shadow:none;animation:orbital-enter .24s ease-out;
+}
+#root [data-orbital-screen]:is([data-orbital-screen=trial],[data-orbital-screen=shop])>.sr36-facility-page>.sr36-facility-content {
+ overflow:auto;padding-bottom:max(18px,env(safe-area-inset-bottom,0px));
+}
+
+/* Daily dungeon. Chrome rules mark the selected district without adding cards. */
+#root [data-orbital-screen=trial] .sr56-dungeons {display:grid;gap:10px;overflow:visible;padding:0;background:none;border:0}
+#root [data-orbital-screen=trial] .sr50-dungeons-intro {display:block;padding:10px 0;border:0;border-image:var(--orbital-line) 1;border-top-width:1px;border-top-style:solid;background:none;box-shadow:none}
+#root [data-orbital-screen=trial] .sr50-dungeons-intro small {font-size:13px;color:var(--orbital-sub)}
+#root [data-orbital-screen=trial] .sr66-dungeon-choices {
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;overflow:visible;background:none;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice {
+ grid-template-columns:clamp(32px,10vw,54px) minmax(0,1fr);grid-template-rows:1fr auto;
+ min-height:clamp(92px,15dvh,132px);padding:8px 6px;gap:4px 7px;
+ color:#f5f8fa;background:transparent!important;border:0;border-radius:0;
+ border-bottom:1px solid #859aaa50;box-shadow:none!important;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice:nth-child(odd) {border-inline-end:1px solid #859aaa50}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[aria-pressed=true] {background:radial-gradient(ellipse at 21% 46%,#68beeb26,transparent 80%)!important}
+.sr124-dungeon-orb {grid-row:span 2;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;color:#c8dce7}
+.sr124-dungeon-orb svg {width:87%;height:auto;filter:grayscale(.78) drop-shadow(0 1px 2px #a6d9fb76)}
+[aria-pressed=true]>.sr124-dungeon-orb {background:#08233164;border:1px solid #d0f0fa;box-shadow:0 0 11px #8ed8ff86}
+#root [data-orbital-screen=trial] .sr66-dungeon-summary strong {font-size:clamp(13px,3.8vw,18px);line-height:1.17;color:#f0f3f8}
+#root [data-orbital-screen=trial] .sr66-dungeon-summary small {font-size:clamp(10px,2.9vw,13px);line-height:1.3;color:var(--orbital-sub)}
+#root [data-orbital-screen=trial] .sr66-dungeon-left {
+ grid-column:2;justify-self:stretch;max-width:none;text-align:start;padding-top:4px;
+ border-top:1px solid #a1bed049;color:#c9e5f2;font-size:clamp(11px,3.1vw,14px);
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail {
+ display:grid;grid-template-columns:clamp(62px,23vw,170px) minmax(0,1fr);gap:8px 12px;
+ padding:8px 0 0;background:none;border:0;box-shadow:none;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail>header {
+ grid-column:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+ gap:3px 6px;padding:0;background:none;border:0;box-shadow:none;
+}
+#root [data-orbital-screen=trial] .sr51-dungeon-card-name strong {color:#f6f9fc;font-size:clamp(17px,4.6vw,25px)}
+.sr124-dungeon-hero {grid-area:1/1/3/2;align-self:center;display:grid;place-items:center;background:radial-gradient(ellipse,#516d8655,transparent 66%);}
+.sr124-dungeon-hero svg {width:100%;height:auto;filter:grayscale(.75) drop-shadow(0 3px 9px #c3e6ff66)}
+#root [data-orbital-screen=trial] .sr66-dungeon-tier-picker {grid-column:2}
+#root [data-orbital-screen=trial] .sr66-dungeon-tier-picker>div {background:none}
+#root [data-orbital-screen=trial] .sr66-dungeon-tier-picker .sr101-dungeon-tier {font-size:27px;color:#fff}
+#root [data-orbital-screen=trial] .sr66-dungeon-tier-picker button,
+#root [data-orbital-screen=trial] .sr76-dungeon-reset {
+ background:linear-gradient(#27323a,#090d11)!important;border-color:#5e6f7c!important;color:#f6faff;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail>.sr66-dungeon-reward-box {
+ grid-column:1/-1;padding:8px 0;gap:4px;
+ border-block:1px solid #6e84984d;border-radius:0;background:none;box-shadow:none;
+}
+#root [data-orbital-screen=trial] .sr66-dungeon-reward-box ul {background:none;border:0;padding:0;box-shadow:none}
+#root [data-orbital-screen=trial] .sr66-dungeon-reward-box>small {color:var(--orbital-sub);font-size:12px}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail>.sr77-dungeon-actions {
+ grid-column:1/-1;grid-template-columns:4fr 5fr;gap:10px;margin:4px 0 0;
+}
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-detail>.sr77-dungeon-actions button {
+ min-height:46px;font-size:clamp(14px,4vw,19px);border:1px solid #6f8799!important;
+ background:linear-gradient(#212a32,#090c11)!important;color:#f2f8fc!important;box-shadow:none!important;
+}
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-detail>.sr77-dungeon-actions .sr77-dungeon-start:enabled {
+ border-color:#afd7ed!important;background:linear-gradient(164deg,#527286,#1a2d3c 54%,#0a1720)!important;
+ box-shadow:inset 0 0 7px #9de7ff67,0 0 9px #6fbbef38!important;
+}
+#root [data-orbital-screen=trial] .sr77-dungeon-actions button:disabled {opacity:.48}
+#root [data-orbital-screen=trial] .sr56-dungeon-notice {grid-column:1/-1}
+
+/* Research. A fixed category rail accompanies the existing scrolling dependency map. */
+#root [data-orbital-screen=research] .sr36-facility-content {display:flex;overflow:hidden}
+#root [data-orbital-screen=research] .sr100-lab {
+ display:grid;grid-template-columns:clamp(65px,19vw,124px) minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr);gap:8px 5px;height:100%;min-height:0;
+}
+#root [data-orbital-screen=research] .sr100-lab-top {grid-column:1/-1}
+#root [data-orbital-screen=research] .sr100-lab .sr100-lab-status {
+ grid-template-columns:1fr 1fr;gap:0;padding:4px 0;
+ border:0;border-bottom:1px solid #a2bac87a;background:transparent;box-shadow:none;border-radius:0;
+}
+#root [data-orbital-screen=research] .sr109-lab-status-card {
+ display:flex;align-items:center;flex-wrap:wrap;min-height:32px;padding:4px 6px;gap:3px 6px;
+ border:0;background:none;box-shadow:none;color:#f1f5f9;
+}
+#root [data-orbital-screen=research] .sr109-lab-status-card+div {border-inline-start:1px solid #a2bac85c}
+#root [data-orbital-screen=research] .sr109-lab-status-card>span {color:#f1f5f9}
+#root [data-orbital-screen=research] .sr100-lab-tabs {
+ display:flex;flex-direction:column;align-self:start;gap:0;margin-top:14px;
+ border-inline-start:1px solid #9eb7cb50;
+}
+#root [data-orbital-screen=research] .sr100-lab-tabs button {
+ min-height:43px;padding-inline:7px;line-height:1.15;text-align:start;
+ font-size:clamp(12px,3.75vw,17px);color:var(--orbital-sub);
+ background:none!important;border:0!important;border-radius:0;box-shadow:none!important;
+}
+#root [data-orbital-screen=research] .sr100-lab-tabs button[aria-pressed=true] {
+ color:#fff;background:radial-gradient(ellipse at 10% 97%,#abdfff73,transparent 63%) bottom/100% 5px no-repeat!important;
+ border-bottom:1px solid #c8ecff!important;
+}
+#root [data-orbital-screen=research] .sr100-lab-scroll {min-width:0;height:100%;padding:14px 2px 18px}
+#root [data-orbital-screen=research] .sr103-lab-tree {width:100%;min-width:0;overflow:visible}
+#root [data-orbital-screen=research] .sr100-lab-node {
+ border:0;background:none;box-shadow:none!important;
+}
+#root [data-orbital-screen=research] .sr100-node-icon {
+ width:clamp(37px,12vw,75px);height:auto;aspect-ratio:1;
+ border:3px solid transparent;border-radius:50%;
+ background:radial-gradient(circle at 50% 25%,#182530,#070a10 78%) padding-box,
+ conic-gradient(from 30deg,#a7b7bf,#46535d,#13191f,#b4c7d0,#53616a,#a7b7bf) border-box;
+ box-shadow:inset 0 0 8px #b8daeb30,0 2px 9px #010305;
+}
+#root [data-orbital-screen=research] .sr100-node-icon>svg {width:61%;height:61%}
+#root [data-orbital-screen=research] .sr100-lab-node[data-state=locked] .sr100-node-icon>svg {color:#c0c7cb}
+#root [data-orbital-screen=research] .sr100-lab-node:not([data-state=locked]) .sr100-node-icon {
+ box-shadow:inset 0 0 14px #8feaff52,0 0 12px #72cbff62;
+}
+#root [data-orbital-screen=research] .sr100-lab-node :is(strong,small) {
+ background:transparent;font-size:clamp(10px,2.9vw,15px);padding:0;color:#edf4f8;
+}
+#root [data-orbital-screen=research] .sr100-lab-node small {color:var(--orbital-sub);font-size:clamp(10px,2.65vw,13px)}
+#root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr100-lab-node {
+ width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ min-height:clamp(61px,11dvh,103px);padding:0;gap:6px;
+}
+#root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr100-node-icon {grid-column:2}
+#root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr101-node-text {
+ grid-column:3;justify-items:start;text-align:start;
+}
+#root [data-orbital-screen=research] .sr103-lab-edges {height:19px}
+#root [data-orbital-screen=research] :is(.sr103-lab-edges,.sr111-skill-edges) path {stroke:#a3dbf4;filter:drop-shadow(0 0 2px #a9eafa)}
+#root [data-orbital-screen=research] :is(.sr103-lab-edges,.sr111-skill-edges) path[data-locked=true] {stroke:#8093a2;stroke-dasharray:none;filter:none}
+#root .sr100-lab-detail {background:#101820;border-color:#a2bed380;color:#f2f8fd}
+
+/* Store. Actual product data feeds a quiet, readable preview table. */
+#root [data-orbital-screen=shop] .sr84-paid-preview {
+ display:grid;align-content:start;gap:14px;padding:0;border:0;background:none;box-shadow:none;color:#f6f8fc;overflow:visible;
+}
+#root [data-orbital-screen=shop] .sr84-preview-nav {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid #6c83975c;
+}
+#root .sr33-home [data-orbital-screen=shop] .sr84-preview-nav>button {
+ min-height:46px;padding:2px 3px;border:0!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;color:var(--orbital-sub);
+ font-size:clamp(11px,3.27vw,16px);
+}
+#root .sr33-home [data-orbital-screen=shop] .sr84-preview-nav>button[aria-pressed=true] {
+ color:white;border-bottom:2px solid #a8eaff!important;
+ background:radial-gradient(ellipse at 50% 100%,#70c9ff62,transparent 68%)!important;
+}
+.sr124-shop-hero {
+ min-height:clamp(105px,20dvh,180px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;
+ align-items:center;animation:orbital-enter .2s ease-out;
+}
+.sr124-shop-hero h2 {margin:0;font-size:clamp(21px,5.8vw,34px);line-height:1.13;letter-spacing:-.025em}
+.sr124-shop-hero p {margin:.55em 0 0;color:var(--orbital-sub);font-size:clamp(12px,3.45vw,15px);line-height:1.45}
+#root .sr124-shop-hero img {
+ width:clamp(67px,23vw,153px);height:auto;filter:drop-shadow(0 0 12px #5dc4ff83);
+}
+#root [data-orbital-screen=shop] .sr86-paid-heading {border:0;display:grid;gap:4px;padding:0;background:none;text-align:left;justify-items:start}
+.sr86-paid-heading h3 {font-size:clamp(17px,4.5vw,24px);margin:0}
+#root [data-orbital-screen=shop] .sr84-preview-badge {
+ background:none;border:0;padding:0;color:var(--orbital-sub);font-size:13px;
+}
+.sr124-crystal-prices {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.sr124-crystal-prices tr {border-block:1px solid #9db4c95a}
+.sr124-crystal-prices :is(td,th) {padding:clamp(6px,1.5dvh,13px) 3px;text-align:start;color:#f3f6fa}
+.sr124-crystal-prices th {font-size:13px;font-weight:650}
+.sr124-crystal-prices td {font-size:clamp(13px,4vw,19px)}
+.sr124-crystal-prices :is(td,th):nth-child(2) {text-align:center;color:#c8d5df}
+.sr124-crystal-prices :is(td,th):last-child {text-align:end;white-space:nowrap}
+.sr124-crystal-prices td:first-child>span {display:flex;align-items:center;gap:5px}
+#root .sr124-crystal-prices .sr84-preview-price {color:inherit;font-size:inherit}
+#root [data-orbital-screen=shop] .sr76-crystal-packs li {border:0;border-bottom:1px solid #9db4c95a;border-radius:0;background:transparent;box-shadow:none}
+@media(prefers-reduced-motion:reduce) {
+ [data-orbital-screen] *, .sr100-lab-detail button {animation:none!important;transition:none!important}
+}
+
+/* Prevent the legacy fixed-footer spacer from shifting the main dial on tap. */
+#root .sr33-home:has([data-orbital-screen=lobby]) {padding-bottom:0!important;box-sizing:border-box}
+#root [data-orbital-screen] .sr36-facility-header {justify-content:flex-start}
+#root .sr33-home [data-orbital-screen=research] .sr100-lab-scroll,
+#root .sr33-home [data-orbital-screen=research] .sr103-lab-tree {background:transparent}
+#root .sr33-home [data-orbital-screen=research] .sr100-lab-tabs button,
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-choice {box-shadow:none!important;border-radius:0!important}
+#root .sr33-home [data-orbital-screen=trial] .sr66-dungeon-tier-picker button {align-self:center;min-height:44px}
+@media(max-width:360px) {
+ #root [data-orbital-screen=lobby] .sr33-header-actions>button>small {max-width:42px;overflow:hidden;text-overflow:ellipsis}
+}

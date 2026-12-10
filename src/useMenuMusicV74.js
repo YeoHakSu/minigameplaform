@@ -8,7 +8,7 @@ export function menuMusicScreenEnabled({startupReady,locale,firstBattlePending,a
  return Boolean(startupReady&&locale&&!firstBattlePending&&!activeGame);
 }
 
-const chords=[[45,52,55,60],[41,48,52,55],[48,55,59,64],[43,50,57,62]];
+const chords=[[45,52,55,60],[41,48,52,57],[48,55,59,64],[43,50,57,62]];
 // A separate mix gain keeps the existing player volume and the combat score unchanged.
 export const menuMusicGain=volume=>.42*Math.min(1,Math.max(0,Number(volume)||0));
 class MenuMusic extends SpaceMusic {
@@ -23,7 +23,10 @@ class MenuMusic extends SpaceMusic {
   if(this.next>=now+.17)return;
   const beat=this.step%8, notes=chords[Math.floor(this.step/8)%chords.length];
   const t=this.next;
-  if(beat===0)for(const n of notes)this.tone(n,t,5.7,.050,'triangle',1.15,890,-4);
+  if(beat===0){
+   this.tone(notes[0]-12,t,5.9,.055,'sine',1.6);
+   for(const n of notes)this.tone(n,t,5.9,.038,'triangle',1.4,760,-4);
+  }
   if(beat===1||beat===4||beat===6){
    const n=notes[beat===1?1:beat===4?3:2]+12;
    this.tone(n,t,1.72,.034,'sine',.045);
@@ -43,6 +46,24 @@ export function watchMenuAudioActivation(win,unlock){
  const events=['pointerdown','pointerup','keydown','click'];
  for(const event of events)win.addEventListener(event,activate,true);
  return ()=>{for(const event of events)win.removeEventListener(event,activate,true);};
+}
+
+function playOrbitalButton(ctx,volume,kind){
+ const notes=kind==='launch'?[196,370,554]:kind==='switch'?[587,880]:[520];
+ notes.forEach((frequency,index)=>{
+  const at=ctx.currentTime+index*.044;
+  const duration=kind==='launch'?.19:.105;
+  const oscillator=ctx.createOscillator(),envelope=ctx.createGain();
+  oscillator.type=index?'sine':'triangle';
+  oscillator.frequency.setValueAtTime(frequency,at);
+  oscillator.frequency.exponentialRampToValueAtTime(frequency*.92,at+duration);
+  envelope.gain.setValueAtTime(.0001,at);
+  envelope.gain.linearRampToValueAtTime(.095*volume,at+.012);
+  envelope.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  oscillator.connect(envelope).connect(ctx.destination);
+  oscillator.onended=()=>{oscillator.disconnect();envelope.disconnect();};
+  oscillator.start(at);oscillator.stop(at+duration);
+ });
 }
 
 export function createMenuMusicController({createContext,createScore,readPreferences,schedule=setTimeout,cancel=clearTimeout}){
@@ -103,6 +124,20 @@ export function createMenuMusicController({createContext,createScore,readPrefere
  return {
   sync:()=>sync(),
   unlock:()=>{try{sync(true);}catch{}},
+  effect(kind){
+   const {enabled,effects,pause}=readPreferences();
+   if(disposed||!enabled||!(effects>0)||(pause&&background))return;
+   sync(true);
+   const ctx=current?.ctx;
+   if(!ctx||ctx.state==='closed')return;
+   const play=()=>{
+    if(!disposed&&current?.ctx===ctx&&ctx.state==='running'&&!(readPreferences().pause&&background)){
+     playOrbitalButton(ctx,effects,kind);
+    }
+   };
+   if(ctx.state==='running')play();
+   else void ctx.resume().then(play).catch(()=>{});
+  },
   setBackground(value){background=value;sync();},
   dispose(){
    disposed=true;
@@ -121,7 +156,7 @@ export function createMenuMusicController({createContext,createScore,readPrefere
 
 export function useMenuMusicV74(enabled,audio){
  const controller=useRef(null), prefs=useRef(null);
- prefs.current={enabled,volume:Math.min(1,Math.max(0,Number(audio.music)||0)),pause:audio.pauseMusicInBackground!==false};
+ prefs.current={enabled,volume:Math.min(1,Math.max(0,Number(audio.music)||0)),effects:Math.min(1,Math.max(0,Number(audio.effects)||0)),pause:audio.pauseMusicInBackground!==false};
  useLayoutEffect(()=>{
   const music=createMenuMusicController({
    createContext:()=>{const Context=window.AudioContext||window.webkitAudioContext;return Context?new Context():null;},
@@ -131,7 +166,19 @@ export function useMenuMusicV74(enabled,audio){
   controller.current=music;
   const stopWatching=watchAppBackground({doc:document,win:window,app:nativeAndroidApp},music.setBackground);
   const stopListening=watchMenuAudioActivation(window,music.unlock);
-  return ()=>{controller.current=null;stopListening();stopWatching();music.dispose();};
+  const onClick=event=>{
+   const button=event.target?.closest?.('button');
+   if(!event.isTrusted||!button||button.disabled||!button.closest('[data-orbital-screen]'))return;
+   const kind=button.matches('.sr61-start,.sr77-dungeon-start')?'launch':
+    button.matches('.sr123-rail-switch,[data-facility-tile],.sr124-facility-back,[aria-pressed]')?'switch':'tap';
+   music.effect(kind);
+  };
+  window.addEventListener('click',onClick,true);
+  return ()=>{
+   controller.current=null;
+   window.removeEventListener('click',onClick,true);
+   stopListening();stopWatching();music.dispose();
+  };
  },[]);
  useLayoutEffect(()=>controller.current?.sync(),[enabled,audio.music,audio.pauseMusicInBackground]);
 }
