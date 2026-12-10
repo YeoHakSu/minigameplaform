@@ -53,6 +53,8 @@ test('pause cannot announce; legacy and current saves reuse the final spawn time
 
 test('orbital contact subtracts exactly the cast attack, leaving HP and shield rules intact',()=>{
  const e=atFinal(),boss=e.enemies.at(-1),before=boss.hp;
+ // This fixture exercises contact damage after the boss has entered the view.
+ Object.assign(boss,{x:e.player.x+180,y:e.player.y,enteringView:false});
  boss.fleetVulnerable=1;boss.fleetVulnerability=1;
  boss.addStatusEffect({id:'weaken',duration:10,value:.3});
  boss.trialArmor=1;

@@ -1,3 +1,4 @@
+import {advanceBossEntry} from '../core/bossEntryV138.js';
 import {drawEnemyGlassHull,drawGlassShield} from './enemyGlassVisual.js';
 import {rushWeave} from '../core/milestoneWaves.js';
 import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
@@ -81,11 +82,11 @@ export default class Enemy {
     return this.alive;
   }
 
-  update(deltaTime, target, gameSpeed=1, relicSlow=0) {
+  update(deltaTime, target, gameSpeed=1, relicSlow=0, view=null) {
     if (!this.alive || !target) return;
     if(this.isComet){
       this.x+=this.vx*deltaTime;this.y+=this.vy*deltaTime;
-      if((this.vx>0&&this.x>this.arenaWidth+this.radius+15)||(this.vx<0&&this.x<-this.radius-15)){this.alive=false;this.rewardGiven=true;}
+      if((this.vx>0&&this.x>(view?.right??this.arenaWidth)+this.radius+15)||(this.vx<0&&this.x<(view?.left??0)-this.radius-15)){this.alive=false;this.rewardGiven=true;}
       return;
     }
 
@@ -110,7 +111,10 @@ export default class Enemy {
     const distance = Math.hypot(dx, dy);
 
     if(this.isBoss){
-      if(distance>this.radius+target.radius)advanceBossSpiral(this,target,this.speed*.8*(rooted?0:1-slow)*deltaTime);
+      if(distance>this.radius+target.radius){
+        const motion=this.speed*.8*(rooted?0:1-slow)*deltaTime;
+        advanceBossSpiral(this,target,advanceBossEntry(this,target,view,motion));
+      }
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
@@ -270,7 +274,7 @@ export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0,or
 const TAU=2*Math.PI, BOSS_TURNS=4*TAU, BOSS_MOTION=1080;
 const unit=n=>Math.max(0,Math.min(1,n));
 export function fitBossOrbit(boss,origin){
- if(boss.orbitSpiralVersion===1)return;
+ if(boss.enteringView||boss.orbitSpiralVersion===1)return;
  const radius=Math.hypot(boss.x-origin.x,boss.y-origin.y),contact=boss.radius+origin.radius;
  if(radius<=contact)return;
  const laps=unit((boss.orbitTurn||0)/(2*TAU));

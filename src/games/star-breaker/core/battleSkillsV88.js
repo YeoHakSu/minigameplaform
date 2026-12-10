@@ -75,7 +75,7 @@ function outsideRadius(e,dx,dy){
 function nearestOrbitalTarget(e){
   let best=null,range=Infinity;
   for(const enemy of e.enemies){
-    if(!orbitalTarget(enemy)||!campaignEnemyVisible(enemy,e.width,e.height))continue;
+    if(!orbitalTarget(enemy)||!(e.targetVisible?.(enemy)??campaignEnemyVisible(enemy,e.width,e.height)))continue;
     const x=enemy.x-e.player.x,y=enemy.y-e.player.y,d=x*x+y*y;
     if(d<range){best=enemy;range=d;}
   }

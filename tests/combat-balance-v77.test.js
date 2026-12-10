@@ -77,6 +77,7 @@ test('first otherwise-eligible automatic or manual shot is delayed exactly .2s; 
  for(const config of [{campaignStage:1},{campaignTrial:1}]){
   const e=active(config);let t=2.3;e.state.elapsedTime=t;
   if(config.campaignTrial)e.manualAim=true;
+  else{e.spawnEnemy({side:1});Object.assign(e.enemies.at(-1),{x:e.player.x+140,y:e.player.y});}
   e.autoAttack(0);
   assert.ok(Math.abs(e.firstShotAt-2.5)<1e-8);
   assert.equal(e.weaponManager.projectiles.length,0);

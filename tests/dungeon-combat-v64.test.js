@@ -24,13 +24,13 @@ test('V64 retains every dungeon ID and reward but gives each one a distinct comb
  }
 });
 
-test('one real boss appears at entry and its defeat resolves a single clear',()=>{
+test('one real boss starts outside view and its defeat resolves a single clear',()=>{
  const [game]=begin(1);
  const [boss]=game.enemies;
  assert.equal(game.enemies.length,1);
  assert.ok(boss.isBoss);assert.equal(boss.trialArmor,0);assert.equal(boss.trialId,1);
- assert.equal(boss.y,game.player.y);
- assert.ok(boss.x===-boss.radius-1||boss.x===game.width+boss.radius+1);
+ assert.ok(boss.enteringView);
+ assert.equal(game.targetVisible(boss),false);
  assert.equal(game.startTrial(1),false);
  game.defeatEnemy(boss);game.defeatEnemy(boss);game.updateTrials();
  assert.equal(game.trialProgress.value,1);
@@ -38,14 +38,12 @@ test('one real boss appears at entry and its defeat resolves a single clear',()=
  assert.equal(game.campaignWon,true);
 });
 
-test('four distinct combat bosses launch from both sides; the first three kills do not clear',()=>{
+test('four distinct combat bosses launch outside camera view; the first three kills do not clear',()=>{
  const [game]=begin(2);
  game.state.elapsedTime=4;game.spawnTrialCombat(0);
  assert.equal(game.enemies.length,4);
  assert.equal(new Set(game.enemies.map(b=>b.colorId)).size,4);
- assert.equal(game.enemies.filter(b=>b.x<0).length,2);
- assert.equal(game.enemies.filter(b=>b.x>game.width).length,2);
- assert.equal(new Set(game.enemies.map(b=>b.spiralDirection)).size,2);
+ assert.ok(game.enemies.every(b=>b.enteringView&&!game.targetVisible(b)));
  for(const enemy of game.enemies.slice(0,3)){
   game.defeatEnemy(enemy);
   assert.equal(game.trialProgress.status,'active');

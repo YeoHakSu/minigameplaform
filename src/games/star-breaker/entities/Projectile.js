@@ -160,7 +160,8 @@ export default class Projectile {
     return true;
   }
 
-  isOutside(width, height) {
+  isOutside(width, height, view) {
+    if (view) return this.x < view.left - 50 || this.x > view.right + 50 || this.y < view.top - 50 || this.y > view.bottom + 50;
     return (
       this.x < -50 ||
       this.x > width + 50 ||

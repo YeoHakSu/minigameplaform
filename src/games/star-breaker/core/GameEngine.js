@@ -1,5 +1,5 @@
 import {drawGlassFormationLinks} from '../entities/enemyGlassVisual.js';
-import {battleCamera} from './battleCamera.js';
+import {battleCamera,battleView,bodyInBattleView,battleShotReach,spawnBeyondBattleView} from './battleCamera.js';
 import {getBattleSkillLoadout} from './skillLoadoutV109.js';
 import {finalThreatLevel,finalThreatDamage} from './finalThreatV90.js';
 import {campaignContactRecovery} from './contactRecoveryV80.js';
@@ -8,9 +8,9 @@ import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
 import {BATTLE_SKILLS,activeBattleSkill,activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills,pushOut} from './battleSkillsV88.js';
 import {labTechLevel} from './labV50.js';
-import {bossSideSpawn} from './bossSpawnV64.js';
+import {bossEntrySpawn} from './bossEntryV138.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
-import {campaignEnemyType,campaignEnemyVisible,clusterEntry,milestoneWave} from './milestoneWaves.js';
+import {campaignEnemyType,clusterEntry,milestoneWave} from './milestoneWaves.js';
 import {labStartingGold,labBattleUpgradeCap,labAttackResearch,labBattleStartingLevels} from './labV50.js';
 import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
 import {battleUnits,SHAPES as GSHAPES,normalizeGrowth,relicEffects as growthRelics,dungeonInfo,applyBattleProgress,followerLevel,followerShape,ASCEND_XP} from './growthV31.js';
@@ -46,7 +46,7 @@ export default class GameEngine {
 
     this.width = canvas.width;
     this.height = canvas.height;
-    this.camera=battleCamera(this.width,this.height);
+    this.camera=battleCamera(this.width,this.height);this.view=battleView(this.width,this.height,this.camera);
     this.autoSkills=false;
 
     this.config = {
@@ -70,7 +70,7 @@ export default class GameEngine {
     this.shopLevels={...this.shopResearchLevels};
     this.goldEffects = [];this.damageEffects=[];this.firstShotAt=null;this.campaignNormalGoldPoints=0;
     this.unlockNotice=false;this.unlockShown=true;this.nextRewardTime=180;this.rewardOptions=null;this.bossBuffs=emptyBossBuffs();this.bossReward=null;this.damageBonus=1;this.bossKills=0;this.firstBossDefeated=false;this.recruitUnlockedAt=0;this.autoAttackEnabled=true;this.bossPriority=false;this.autoBossSummon=false;this.upgradeTimes={};this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
-    this.weaponManager.weapons.laser.range = Math.hypot(this.width, this.height) + 100;
+    this.weaponManager.weapons.laser.range = battleShotReach(this.view);
     this.weaponManager.weapons.laser.damage=coreBaseDamage(this.shopLevels.damage);
     this.weaponManager.weapons.laser.cooldown=upgradeCooldown(this.shopLevels.attackSpeed);
     this.player.maxHp+=this.shopLevels.maxHp*this.hpUpgradeGain+this.evolutionHpBonus;
@@ -231,10 +231,10 @@ export default class GameEngine {
     if(next){
       while(next[this.trialBossesSpawned]?.at<=this.state.elapsedTime){
         const entry=next[this.trialBossesSpawned++],color=entry.color;
-        const stats=trialBossStats(mission,color),start=bossSideSpawn(this.player,this.width,stats.radius,entry.side,entry.turn);
+        const stats=trialBossStats(mission,color),start=bossEntrySpawn(this.view,stats.radius);
         const boss=new Enemy(start.x,start.y,'boss');
         Object.assign(boss,stats,{hp:stats.maxHp,isBoss:true,trialId:this.campaignTrial,stage:this.dungeon.difficulty,
-          colorId:color,color:BOSS_COLORS[color].hex,spiralDirection:start.spiralDirection,score:2500,xp:25,trialArmor:mission.armor||0});
+          colorId:color,color:BOSS_COLORS[color].hex,spiralDirection:start.spiralDirection,enteringView:true,score:2500,xp:25,trialArmor:mission.armor||0});
         fitBossOrbit(boss,this.player,this.width,this.height);
         this.enemies.push(boss);
       }
@@ -274,7 +274,7 @@ export default class GameEngine {
     this.campaignNormalGoldPoints=s.combatModelV77
       ? Math.max(0,Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.floor(Number(s.campaignNormalGoldPoints)||0)))
       : Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.max(0,(this.state.kills||0)-(Number(s.bossKills)||0)));
-    this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=Math.hypot(this.width,this.height)+100;
+    this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=battleShotReach(this.view);
     this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.homingTarget=this.enemies[o.homingIndex]??null;delete p.homingIndex;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
     restoreParallelFamilies(this);
     this.lifeClaims=new Set((s.lifeClaims||[]).filter(id=>s.v46||!id.startsWith('shape:')));this.trialStatus={...(s.trialStatus||{})};this.trialEnd=Number(s.trialEnd)||0;this.autoTrial=!!s.autoTrial;this.aimAngle=Number.isFinite(s.aimAngle)?s.aimAngle:-Math.PI/2;
@@ -317,10 +317,10 @@ export default class GameEngine {
     const move=o=>{if(Number.isFinite(o.x))o.x+=dx;if(Number.isFinite(o.y))o.y+=dy;if(Number.isFinite(o.tx))o.tx+=dx;if(Number.isFinite(o.ty))o.ty+=dy;};
     for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.fleet.recruitEffects,this.goldEffects,this.damageEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
-    this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;this.camera=battleCamera(width,height);
+    this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;this.camera=battleCamera(width,height);this.view=battleView(width,height,this.camera);
     this.player.x=width/2;this.player.y=height/2;
     for(const enemy of this.enemies)if(enemy.isBoss)fitBossOrbit(enemy,this.player,width,height);
-    this.weaponManager.weapons.laser.range=Math.hypot(width,height)+100;
+    this.weaponManager.weapons.laser.range=battleShotReach(this.view);
   }
 
   initAudio() {
@@ -497,7 +497,7 @@ export default class GameEngine {
     }
 
     this.enemies.forEach((enemy) => {
-      if(enemy.isBoss){
+      if(enemy.isBoss&&!enemy.enteringView){
         if(enemy.colorId==='green')enemy.hp=Math.min(enemy.maxHp,enemy.hp+enemy.maxHp*(enemy.trialId ? .012 : .003)*deltaTime);
         if(enemy.colorId==='purple'){
           const starter=!this.campaignTrial&&this.campaignStage===1;
@@ -508,7 +508,7 @@ export default class GameEngine {
           }
         }
       }
-      const oldX=enemy.x,oldY=enemy.y;enemy.update(deltaTime, this.player,this.speed,this.relicEffects.slow);if(deltaTime>0){enemy.motionX=(enemy.x-oldX)/deltaTime;enemy.motionY=(enemy.y-oldY)/deltaTime;}
+      const oldX=enemy.x,oldY=enemy.y;enemy.update(deltaTime, this.player,this.speed,this.relicEffects.slow,this.view);if(deltaTime>0){enemy.motionX=(enemy.x-oldX)/deltaTime;enemy.motionY=(enemy.y-oldY)/deltaTime;}
     });
 
     // Prevent any gameplay effect from displacing the stationary player.
@@ -526,8 +526,9 @@ export default class GameEngine {
 
     this.weaponManager.update(deltaTime, {
       player: this.player,
-      enemies: this.enemies.filter(enemy=>!enemy.isComet),
-      canAcquireTarget: enemy=>campaignEnemyVisible(enemy,this.width,this.height),
+      enemies: this.enemies.filter(enemy=>!enemy.isComet&&this.targetVisible(enemy)),
+      canAcquireTarget: enemy=>this.targetVisible(enemy),
+      view: this.view,
       width: this.width,
       height: this.height,
     });
@@ -542,7 +543,7 @@ export default class GameEngine {
 
   spawnBoss() {
     if(this.campaignTrial||this.bossSpawnCount>=7)return;
-    const start=bossSideSpawn(this.player,this.width,52),boss=new Enemy(start.x,start.y,'boss');boss.spiralDirection=start.spiralDirection;
+    const start=bossEntrySpawn(this.view,52),boss=Object.assign(new Enemy(start.x,start.y,'boss'),start);
     const stage = Math.max(1,this.bossSpawnCount+1);
         boss.stage=stage;
     boss.maxHp = openingBossHealth(stage,this.recruitUnlockedAt,this.state.elapsedTime);
@@ -576,10 +577,12 @@ export default class GameEngine {
 
   spawnEnemy(entry) {
     const side=entry?.side??Math.floor(Math.random()*4);
-    const offset=entry?.offset??Math.random()*(side%2===0?this.width:this.height);
+    const span=side%2===0?this.width:this.height;
+    const viewSpan=side%2===0?this.view.right-this.view.left:this.view.bottom-this.view.top;
+    const offset=entry?.offset??span*(.08+.84*Math.random());
+    const along=.5+(offset-span/2)/viewSpan;
     const depth=entry?.depth??30;
-    const x=side===1?this.width+depth:side===3?-depth:offset;
-    const y=side===0?-depth:side===2?this.height+depth:offset;
+    const {x,y}=spawnBeyondBattleView(this.view,side,along,26,Math.max(24,depth));
 
     const type=entry?.type??(this.campaignTrial?'normal':campaignEnemyType(this.campaignStage,Math.random(),openingProgress(this.state.elapsedTime,this.recruitUnlockedAt)));
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
@@ -590,9 +593,10 @@ export default class GameEngine {
     if(enemy.colorId==='rainbow'){
       enemy.isComet=true;enemy.shape='circle';enemy.radius=28;
       const direction=Math.random()<.5?1:-1;
-      const startY=this.height*(.15+Math.random()*.7),endY=this.height*(.15+Math.random()*.7);
-      enemy.x=direction>0?-enemy.radius:this.width+enemy.radius;enemy.y=startY;
-      enemy.arenaWidth=this.width;enemy.vx=direction*720;enemy.vy=(endY-startY)*720/(this.width+2*enemy.radius);
+      const span=this.view.bottom-this.view.top,width=this.view.right-this.view.left;
+      const startY=this.view.top+span*(.15+Math.random()*.7),endY=this.view.top+span*(.15+Math.random()*.7);
+      enemy.x=direction>0?this.view.left-enemy.radius-16:this.view.right+enemy.radius+16;enemy.y=startY;
+      enemy.arenaWidth=this.width;enemy.vx=direction*720;enemy.vy=(endY-startY)*720/(width+2*(enemy.radius+16));
       this.enemies.push(enemy);return;
     }
     const {speed:speedMultiplier,damage:damageMultiplier}=enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
@@ -616,6 +620,7 @@ export default class GameEngine {
     if (!weapon||(!this.autoAim&&!this.manualAim)) return;
 
     const nearestEnemy = this.autoAim&&!this.manualAim?this.findNearestEnemy():null;
+    if(!nearestEnemy&&!this.manualAim)return;
     const laserTarget = nearestEnemy?(nearestEnemy.isBoss?predictBossIntercept(nearestEnemy,this.player,weapon.projectileSpeed,this.relicEffects.slow):{x:nearestEnemy.x,y:nearestEnemy.y}):{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
 
     if(weapon.cooldownRemaining>0||Math.hypot(laserTarget.x-this.player.x,laserTarget.y-this.player.y)===0)return;
@@ -632,12 +637,14 @@ export default class GameEngine {
     }
   }
 
+  targetVisible(enemy) {return bodyInBattleView(enemy,this.view);}
+
   findNearestEnemy() {
     let nearest = null;
     let nearestDistance = Infinity;
 
     for (const enemy of this.enemies) {
-      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0 || !campaignEnemyVisible(enemy,this.width,this.height)) continue;
+      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0 || !this.targetVisible(enemy)) continue;
 
       const distance = Math.hypot(
         enemy.x - this.player.x,
@@ -668,7 +675,7 @@ export default class GameEngine {
       const eligible=projectile.researchCoreShot===true&&!projectile.moduleSecondary;
       // When two bodies overlap in one frame, resolve the first contact in the
       // direction of travel, not in enemy-spawn order.
-      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0);
+      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&(!enemy.enteringView||this.targetVisible(enemy));
       const targets=projectile.hasSweptPath
         ?this.enemies.filter(hittable).map(enemy=>[enemy,projectile.contactTime(enemy)])
           .filter(([,time])=>time!==null).sort((a,b)=>a[1]-b[1]).map(([enemy])=>enemy)
@@ -677,7 +684,7 @@ export default class GameEngine {
         ).sort((a,b)=>(a.x-b.x)*projectile.dx+(a.y-b.y)*projectile.dy):this.enemies;
       for (const enemy of targets) {
         if(projectile.destroyed)break;
-        if(!enemy.alive||enemy.isComet||enemy.recruitShield>0||!projectile.canHit(enemy))continue;
+        if(!hittable(enemy)||!projectile.canHit(enemy))continue;
         if(projectile.fleetHit)this.fleet.applyHitEffect(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy);
         if(eligible&&projectile.hitTargets.size===0&&!enemy.isBoss&&pierceChance>0&&Math.random()<pierceChance){
           projectile.researchPierce=true;

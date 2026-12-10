@@ -16,6 +16,8 @@
 #root [data-orbital-screen=lobby] .sr61-launch-inner .sr70-battle-launch>.sr61-start {
  background:radial-gradient(circle,#020203 30%,#050608 67%,transparent 69%)!important;
  border:0!important;box-shadow:none!important;isolation:isolate;scale:.9;
+ /* The visible metal circle is 96.3% of the unscaled button diameter. */
+ translate:0 28.9%;
 }
 #root [data-orbital-screen=lobby].sr123-void .sr61-launch-inner .sr70-battle-launch>.sr61-start::before {
  content:"";display:block!important;position:absolute;inset:-8%;z-index:-1;transform:none;
@@ -28,6 +30,19 @@
  animation:sr-launch-ring-orbit 9.2s linear infinite;
 }
 @keyframes sr-launch-ring-orbit {to {transform:rotate(360deg)}}
+/* Keep the expanded-menu dismiss target clear of the shifted ring. Since
+   the lower side controls start 61px after the unscaled ring, reserve
+   both ends of the center gap without shifting the six facility labels. */
+#root [data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {
+ top:calc(44px + var(--ring) * 1.239);bottom:auto;
+ min-height:0;height:clamp(28px,calc(55px - var(--ring) * .239),38px);
+}
+@media(min-width:560px) {
+ #root [data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {height:44px}
+}
+#root [data-orbital-screen=lobby] .sr123-rail-switch[aria-expanded=false]>span {
+ display:inline-block;transform:scale(.5);transform-origin:center;
+}
 #root [data-orbital-screen=lobby] #sr123-facilities button[data-facility-tile] {
  gap:3px;min-height:55px;font-weight:750;text-shadow:0 1px 5px #000;
 }
@@ -164,3 +179,8 @@
  100% {opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.sr137-unlock-glints{display:none}}
+
+
+/* Use the lobby's one continuous sky in the arena, including the replay. */
+#root .sr72-arena[data-arena-sky=true] {position:relative;isolation:isolate;background:transparent}
+#root .sr72-arena[data-arena-sky=true] .sr74-arena-field {background:transparent;box-shadow:none}

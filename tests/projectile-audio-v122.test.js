@@ -31,6 +31,7 @@ test('core shot plays only after a projectile appears and uses the effects volum
   const {e,events,gains}=harness();
   e.musicMuted = true;
   e.setAudioVolume('effects',.5);
+  e.spawnEnemy({side:1});Object.assign(e.enemies.at(-1),{x:e.player.x+140,y:e.player.y});
   e.autoAttack(0);
   assert.equal(events.length,0);
   assert.equal(e.weaponManager.projectiles.length,0);

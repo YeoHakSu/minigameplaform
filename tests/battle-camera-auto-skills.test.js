@@ -7,7 +7,7 @@ import {canvasToBattle} from '../src/games/star-breaker/core/battleCamera.js';
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const make=()=>{const e=new GameEngine({width:960,height:960,getContext:()=>({})});e.running=true;e.state.start();return e;};
 
-test('wide battle view shows the full entry boss and keeps the ship just below center',()=>{
+test('camera keeps the ship just below center and bosses enter from outside the visible view',()=>{
  for(const height of [670,960,1240]){
   const e=make(),width=960;
   e.resize(width,height);
@@ -15,13 +15,17 @@ test('wide battle view shows the full entry boss and keeps the ship just below c
   assert.ok(Math.abs(e.camera.y+(height/2)*e.camera.scale-height*.55)<1e-8);
   e.spawnBoss();
   const b=e.enemies[0],{scale,x,y}=e.camera;
+  assert.equal(e.targetVisible(b),false);
+  let entered=false;
   for(let i=0;i<250;i++){
    const bx=b.x*scale+x,by=b.y*scale+y,r=b.radius*scale;
-   assert.ok(bx-r>=0&&bx+r<=width&&by-r>=0&&by+r<=height,JSON.stringify({height,i,bx,by,r}));
+   if(!b.enteringView)entered=true;
+   else assert.ok(bx+r<=0||bx-r>=width||by+r<=0||by-r>=height);
    const point=canvasToBattle(e.camera,bx,by);
    assert.ok(Math.hypot(point.x-b.x,point.y-b.y)<1e-8);
-   b.update(.13,e.player);
+   b.update(.13,e.player,1,0,e.view);
   }
+  assert.ok(entered);
  }
 });
 

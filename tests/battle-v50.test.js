@@ -15,7 +15,7 @@ test('bosses continually rotate inward to contact, keeping the spawn timer',()=>
     for(const [width,height] of [[360,780],[780,360],[960,1440]]){
       for(const [angle,direction] of [[0,.9],[.25,.1],[.125,.9],[.625,.1]]){
         const game=engine(width,height);game.state.elapsedTime=60;
-        const values=[angle,direction];
+        const values=[angle,.5,direction];
         Math.random=()=>values.shift()??.5;
         game.spawnBoss();
         const boss=game.enemies[0], p=game.player;
@@ -23,7 +23,7 @@ test('bosses continually rotate inward to contact, keeping the spawn timer',()=>
         assert.equal(game.bossSpawnCount,1);
         let contact=false,prev=Math.hypot(boss.x-p.x,boss.y-p.y);
         for(let i=0;i<15000;i++){
-          boss.update(1/60,p);
+          boss.update(1/60,p,1,0,game.view);
           const r=Math.hypot(boss.x-p.x,boss.y-p.y);
           assert.ok(r<prev);prev=r;
           if(r<=boss.radius+p.radius){contact=true;break;}
