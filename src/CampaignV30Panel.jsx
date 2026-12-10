@@ -1,3 +1,5 @@
+import LobbyWheelV140 from './LobbyWheelV140.jsx';
+import './LobbyWheelV140.css';
 import './OrbitalRouteV126.css';
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
@@ -17,7 +19,7 @@ import {nextDungeonGold} from './games/star-breaker/core/economyV36.js';
 import {campaignStageDifficulty} from './games/star-breaker/core/balance.js';
 import './StageHardV60.css';
 import {chapterPageForStage,chapterStageLabel,stagePickerPage,stageChapter,stageJumpId} from './games/star-breaker/core/stagePickerV78.js';
-import {ChevronLeft,ChevronRight,LockKeyhole} from 'lucide-react';
+import {ChevronLeft,ChevronRight,LockKeyhole,Settings} from 'lucide-react';
 
 import {activeLayoutSlots} from './games/star-breaker/core/slotLayouts.js';
 import './FacilitiesV56.css';
@@ -45,7 +47,6 @@ const stageSelectionCopy={
 const routeNodes=[[18,12],[50,12],[82,12],[73,36],[36,36],[20,61],[51,61],[83,61],[74,85],[31,85]];
 const orbitalFacilities=new Set(['research','trial','shop','followers','stage','guild','mission']);
 const lobbyOrder=['arena','trial','research','followers','guild','shop'];
-const lobbyIcons={arena:'shield',trial:'portal',research:'flask',followers:'hangar',guild:'fleet',shop:'crate'};
 const facilityIcon={followers:'fleet',guild:'fleet',relics:'lens',shop:'coin',trial:'crate'};
 function StageDifficultyDots({rank}){
  return rank==='normal'?null:<span className="sr126-stage-dots" data-rank={rank} aria-hidden="true"/>;
@@ -93,7 +94,7 @@ const stageRank=campaignStageDifficulty(stage),stageHard=stageRank!=='normal',st
  const picker=facility==='stage'?stagePickerPage(stagePage,STAGE_COUNT,limit,p.clear,stage):null;
  const chapter=picker?stageChapter(picker.start):null;
  const chapterLabel=chapter=>locale==='ko'?`챕터 ${chapter.id} · ${chapter.ko}`:`Chapter ${chapter.id} · ${chapter.en}`;
-return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<div className="sr-lobby-night-sky" aria-hidden="true"/>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div><div className="sr33-header-actions"><button type="button" className="sr50-achievements-button" onClick={()=>open('achievements')} aria-label="업적"><b aria-hidden="true">★</b><small>업적</small>{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button><button onClick={onGuide} aria-label="게임 가이드"><b>?</b><small>가이드</small></button><button onClick={onSettings} aria-label="설정"><b>⚙</b><small>설정</small></button></div></div></header><div className="sr61-home-quick" hidden={!lobbyMenuOpen}>
+return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<div className="sr-lobby-night-sky" aria-hidden="true"/>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div><div className="sr33-header-actions"><button type="button" className="sr50-achievements-button" onClick={()=>open('achievements')} aria-label="업적"><b aria-hidden="true">★</b><small>업적</small>{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button><button onClick={onGuide} aria-label="게임 가이드"><b>?</b><small>가이드</small></button><button onClick={onSettings} aria-label="설정"><b aria-hidden="true"><Settings size={18}/></b><small>설정</small></button></div></div></header><div className="sr61-home-quick" hidden={!lobbyMenuOpen}>
   <div className="sr63-home-production">
     <button type="button" className="sr63-production-claim" data-full={prod.full||undefined} disabled={disabled||(!prod.amount.gold&&!prod.amount.relic)} onClick={collectAll} aria-label={locale==='ko'?'누적 보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
       <strong>{locale==='ko'?'누적 보상 받기':translate('기지 생산 받기',locale)}</strong><span className="sr63-production-amounts"><span aria-label="골드"><CurrencyIcon kind="gold"/> {prod.amount.gold.toLocaleString(locale)}</span><span aria-label="장비 열쇠 조각"><CurrencyIcon kind="relic"/> {(prod.amount.relic*GACHA_COST).toLocaleString(locale)}</span></span>
@@ -105,22 +106,22 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
   <div className="sr123-lobby-deck">
    <div className="sr124-dial">
    <aside className="sr123-facility-rail">
-    <button type="button" className="sr123-rail-switch" aria-expanded={lobbyMenuOpen} aria-controls="sr123-facilities" onClick={onLobbyMenuToggle}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> {lobbyMenuOpen?'닫기':'메뉴'}</button>
-    <nav id="sr123-facilities" hidden={!lobbyMenuOpen} aria-label="시설 메뉴">
-     {lobbyOrder.map(id=>{
-      const d=FACILITIES.find(facility=>facility.id===id);
-      const reading=d.id==='research'&&(readLabSchedule(p).active?.endsAt??0)>now;
-      const drawing=d.id==='followers'&&equipmentDraw?.status==='drawing';
-      const notice=d.id==='research'&&labUnread||d.id==='followers'&&equipmentDraw?.status==='complete';
-      return <button key={d.id} type="button" data-facility-tile={d.id} onClick={()=>open(d.id)} style={{'--fc':d.c}}><FacilityIconV51 kind={lobbyIcons[d.id]} size={52} color="#cce9f7"/><span>{d.id==='followers'?'격납고':d.name}</span>{notice&&<i aria-label="확인할 콘텐츠 있음"/>}{(reading||drawing)&&!notice&&<i data-progress aria-label={reading?'연구 중':'장비 뽑기 중'}/>}</button>;
-     })}
-    </nav>
+    <button type="button" className="sr123-rail-switch" aria-expanded={lobbyMenuOpen} aria-controls="sr140-facilities" onClick={onLobbyMenuToggle}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> {lobbyMenuOpen?'닫기':'메뉴'}</button>
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
   <div className="sr61-launch-inner">
     <div className="sr32-stage-select sr33-stage-select">
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
     <HomeBattlePreferencesV67 maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
+      <nav id="sr140-facilities" className="sr140-wheel-dock" hidden={!lobbyMenuOpen} aria-label={translate('시설 메뉴',locale)}>
+        {lobbyMenuOpen&&<LobbyWheelV140 items={lobbyOrder.map(id=>{
+          const item=FACILITIES.find(f=>f.id===id);
+          const label=translate(id==='followers'?'격납고':item.name,locale);
+          const badge=id==='research'&&labUnread||id==='followers'&&equipmentDraw?.status==='complete';
+          const progress=id==='research'&&(readLabSchedule(p).active?.endsAt??0)>now||id==='followers'&&equipmentDraw?.status==='drawing';
+          return {id,label,badge,progress};
+        })} onSelect={item=>open(item.id)} />}
+      </nav>
       <button type="button" className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>
         <span>전투 시작</span>
       </button>
