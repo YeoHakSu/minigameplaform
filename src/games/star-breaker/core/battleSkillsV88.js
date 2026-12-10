@@ -92,6 +92,7 @@ function launchOrbital(e,damage){
   if(distance<=1e-8||e.weaponManager.projectiles.length>=360)return;
   const shot=new Projectile({...origin,target:aim,damage,speed,radius:ORBITAL_RADIUS,color:'#8febdb',lifetime:distance/speed+.15,piercing:0});
   e.weaponManager.projectiles.push(Object.assign(shot,{orbitalShot:true,orbitalRings:0,sectorEffects:[]}));
+  e.playProjectileLaunchSound?.('orbital');
 }
 export function recordOrbitalImpact(e,x,y){
   if(e.skills.visuals.length<32)e.skills.visuals.push({id:'orbitalImpact',time:e.state.elapsedTime,duration:.28,x,y});

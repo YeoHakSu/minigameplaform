@@ -19,10 +19,10 @@ import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} fro
 import {normalizeBetaStartingGold,RECRUIT_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
 import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import {afterAudioFade} from './audioFadeV99.js';
-import SpaceMusic from "./SpaceMusic.js";
+import BattleVoyageMusic from "./BattleVoyageMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS, chapterNumber } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 // The first training stage keeps the normal per-hit damage, but lets a
@@ -348,6 +348,18 @@ export default class GameEngine {
     } catch { /* Audio is optional; never interrupt gameplay. */ }
   }
 
+  playProjectileLaunchSound(mode = 'core') {
+    const context = this.audioContext;
+    if (!this.audioEnabled || context?.state !== 'running' || this.musicInBackground || this.effectVolume <= 0) return;
+    const now = context.currentTime;
+    // Use wall-clock audio time, not accelerated game time. One short voice per
+    // volley/window keeps fast-fire and orbital barrages from stacking.
+    if (now < (this.nextProjectileSoundAt ?? 0)) return;
+    this.nextProjectileSoundAt = now + .09;
+    if (mode === 'orbital') this.playTone(640, .065, 'triangle', .046, 235);
+    else this.playTone(840, .056, 'triangle', .058, 285);
+  }
+
   playLightningSound() {
     this.playTone(900, 0.09, "sawtooth", 0.035, 180);
     this.playTone(1450, 0.055, "square", 0.018, 420);
@@ -355,7 +367,7 @@ export default class GameEngine {
 
   startBackgroundMusic() {
     if(!this.audioEnabled||!this.audioContext||this.spaceMusic||this.musicMuted||this.musicInBackground)return;
-    try{this.spaceMusic=new SpaceMusic(this.audioContext,()=>({chapter:chapterNumber(this.bossKills),boss:this.enemies.some(v=>v.alive&&v.isBoss),revives:this.relicReviveCount}),this.musicVolume,this.audioOutput);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
+    try{this.spaceMusic=new BattleVoyageMusic(this.audioContext,()=>({boss:this.enemies.some(v=>v.alive&&v.isBoss)}),this.musicVolume,this.audioOutput);this.spaceMusic.start();}catch{this.spaceMusic?.stop();this.spaceMusic=null;}
   }
   stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
 
@@ -602,7 +614,7 @@ export default class GameEngine {
     if (fired) {
       this.firstShotAt=0;
       weapon.cooldownRemaining=1/stats.attackSpeed;
-      this.playTone(520, 0.045, "triangle", 0.012, 300);
+      this.playProjectileLaunchSound();
     }
   }
 

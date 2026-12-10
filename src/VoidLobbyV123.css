@@ -1,0 +1,112 @@
+/* V123: leave an uninterrupted stretch of night sky above the touch controls. */
+#root .sr33-home:has(.sr123-void:not(.sr36-facility-active)) {
+ background:radial-gradient(ellipse at 59% 67%,#0a1725 0%,#060a12 43%,#020407 84%);
+}
+#root .sr123-void:not(.sr36-facility-active) {
+ isolation:isolate;position:relative;min-height:calc(100dvh - env(safe-area-inset-top,0px));
+ max-width:560px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px max(env(safe-area-inset-bottom,0px),10px);
+ display:flex;flex-direction:column;box-sizing:border-box;border:0;background:none;box-shadow:none;
+}
+.sr123-starry-air {position:absolute;inset:16% 0 9%;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at center,#5085a329,transparent 64%) 50% 83%/90% 40% no-repeat,
+ radial-gradient(circle,#e2f3ffdc .7px,transparent 1.55px) 0 0/163px 155px,
+ radial-gradient(circle,#9abcec80 .65px,transparent 1.4px) 39px 55px/117px 193px,
+ radial-gradient(circle,#afc4df5c .5px,transparent 1px) 63px 108px/97px 124px;
+}
+#root .sr123-void>.sr61-home-quick {order:4;display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:stretch;margin:10px 0 0;gap:6px}
+#root .sr123-void .sr61-home-quick :is(.sr61-home-mission,.sr63-production-claim) {
+ background:#080f19;border:1px solid #3d4a5c;color:#e7eff8;min-height:40px;
+ padding:4px 6px;justify-content:center;gap:4px;text-align:center;box-shadow:none!important
+}
+#root .sr123-void .sr61-home-quick .sr61-home-mission > span {display:none}
+#root .sr123-void .sr61-home-quick .sr63-production-claim {width:100%;font-size:11px}
+#root .sr123-void .sr63-production-amounts {display:none}
+#root .sr123-void .sr63-production-claim:not(:disabled) {border-color:#99d8e4;box-shadow:0 0 12px #8fdfed47!important}
+#root .sr123-void .sr33-heading {gap:5px;align-items:flex-start}
+#root .sr123-void .sr33-header-actions {display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+#root .sr123-void .sr33-header-actions>button {min-width:45px;min-height:42px;background:#0a111b;border-color:#3a4757;box-shadow:none!important}
+#root .sr123-void .sr33-header-actions>button:first-child {grid-column:1;grid-row:1}
+#root .sr123-void .sr33-header-actions>button:nth-child(2) {grid-column:2;grid-row:1}
+#root .sr123-void .sr33-header-actions>button:nth-child(3) {grid-column:2;grid-row:2}
+.sr123-lobby-deck {position:relative;display:flex;flex-direction:column;justify-content:end;flex:1;min-height:361px}
+#root .sr123-void .sr61-launch-footer {position:static;inset:auto;width:100%;margin:0;padding:0;background:none;border:none;box-shadow:none;transform:none}
+#root .sr123-void .sr61-launch-inner {padding:0;width:100%;background:none;display:grid;gap:9px}
+#root .sr123-void .sr70-battle-launch {
+ display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center;
+ --sr123-ring-size:clamp(94px,31vw,132px);
+}
+#root .sr123-void .sr61-start {
+ grid-area:1/1/2/3;justify-self:center;position:relative;isolation:isolate;
+ width:var(--sr123-ring-size);height:var(--sr123-ring-size);min-height:0;min-width:0;margin:0!important;padding:0;
+ display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;
+ border:1px solid #cdeaff;border-radius:50%;
+ background:radial-gradient(circle,#0a1724 52%,#244257 54% 61%,#a6c9dc 63%,#25394a 67%,#e1f7ff 72%);
+ box-shadow:inset 0 0 10px #e9f8ff,0 0 21px #a5e3ff67,0 7px 20px #000;
+ color:#f4fcff;font-size:clamp(13px,3.7vw,17px);font-weight:900;
+}
+#root .sr123-void .sr61-start::after {content:"";position:absolute;inset:-6px;border-radius:inherit;border:1px solid #80b8d76b;pointer-events:none}
+#root .sr123-void .sr61-start svg {width:26px;height:22px;color:#e0f5ff}
+#root .sr123-void[data-lobby-menu=open] .sr61-start {justify-self:start;margin-left:6px!important}
+.sr123-facility-rail {position:absolute;z-index:3;right:0;bottom:154px;display:flex;flex-direction:column-reverse;gap:6px;width:clamp(110px,36vw,162px)}
+.sr123-facility-rail nav:not([hidden]) {display:grid;gap:5px}
+#root .sr123-facility-rail button {
+ display:flex;align-items:center;gap:4px;justify-content:flex-start;min-height:40px;
+ padding:3px 7px;border:1px solid color-mix(in srgb,var(--fc,#9fbada) 47%,#182334);border-radius:9px;
+ background:linear-gradient(155deg,#24303dbb,#0a111bee 55%,#091019);
+ box-shadow:inset 0 1px #d7eeff44,0 4px 7px #02050aba;color:#f1f7ff;
+ font-family:inherit;font-size:clamp(10px,3vw,13px);font-weight:800;text-align:left;touch-action:manipulation;
+}
+#root .sr123-facility-rail .sr123-rail-switch {justify-content:space-between;align-self:end;min-width:80px}
+.sr123-facility-rail button i {width:6px;height:6px;background:#ffd179;border-radius:50%;margin-left:auto;box-shadow:0 0 6px #ffcd83}
+.sr123-facility-rail button i[data-progress] {background:#85defb}
+#root .sr123-void .sr32-stage-select {margin:0;gap:6px}
+#root .sr123-void .sr32-stage-select button {min-height:38px;background:#0a131f;border-color:#45566f}
+
+#root .sr123-void.sr36-facility-active:is(:has([data-facility=research]),:has([data-facility=trial]),:has([data-facility=shop])) {
+ background:radial-gradient(ellipse at 49% 22%,#182838 0%,#0a111c 47%,#050810 80%);
+}
+#root .sr123-void [data-facility=research] .sr100-lab-status {
+ background:#0b1420;border:1px solid #6d879766;box-shadow:inset 0 1px #d9e6ff3b;border-radius:10px
+}
+#root .sr123-void [data-facility=research] .sr100-lab-tabs button[aria-pressed=true] {
+ background:linear-gradient(145deg,#38546b,#152233);box-shadow:inset 0 1px #d8f6ffa3,0 0 8px #8bdaf441!important;border-color:#bde8fa
+}
+#root .sr123-void [data-facility=research] .sr100-lab-node:not([data-state=locked]) {filter:drop-shadow(0 0 5px #b0e0ff58)}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-choices {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-choice {
+ display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;gap:3px;
+ background:linear-gradient(145deg,#1b2b3b,#09131f 78%);padding:7px;border-radius:11px;min-width:0;
+}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-choice[aria-pressed=true] {
+ border-color:#e4f5ff;box-shadow:inset 0 1px #fff8,0 0 9px #a4dff668!important
+}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-left {grid-column:2;font-size:10px}
+#root .sr123-void [data-facility=trial] .sr66-dungeon-summary {min-width:0;overflow-wrap:anywhere}
+#root .sr123-void [data-facility=shop] .sr84-paid-preview {
+ background:linear-gradient(160deg,#162638,#090e17 64%);border-color:#a5c8dd75;
+}
+#root .sr123-void [data-facility=shop] .sr109-crystal-packs {display:table;width:100%;border-collapse:separate;border-spacing:0 5px}
+#root .sr123-void [data-facility=shop] .sr109-crystal-packs>li{
+ display:table-row;background:#0c1624;box-shadow:none!important;
+}
+#root .sr123-void [data-facility=shop] .sr109-crystal-packs>li>div{display:table-cell;padding:8px;vertical-align:middle}
+#root .sr123-void [data-facility=shop] .sr109-crystal-packs>li>.sr84-preview-price{display:table-cell;text-align:right;vertical-align:middle;padding:7px;white-space:nowrap;color:#e6f5ff}
+@media(max-height:680px) {
+ #root .sr123-void .sr70-battle-launch {--sr123-ring-size:89px}
+ .sr123-lobby-deck {min-height:320px}
+ .sr123-facility-rail {bottom:133px;width:115px}
+ #root .sr123-facility-rail button{min-height:34px}
+}
+#root .sr123-void .sr123-facility-rail {z-index:80}
+#root .sr123-void .sr70-battle-launch .sr74-home-boss-controls {grid-area:2/1}
+#root .sr123-void .sr70-battle-launch .sr84-home-upgrade-controls {grid-area:2/2}
+#root .sr33-home:has(.sr123-void:not(.sr36-facility-active)) .sr32-home-main {padding:0!important}
+#root .sr123-void .sr61-launch-inner .sr70-battle-launch>.sr61-start {
+ border-radius:50%!important;border:1px solid #d3edfc!important;
+ background:radial-gradient(circle,#0a1724 52%,#244257 54% 61%,#a6c9dc 63%,#25394a 67%,#e1f7ff 72%)!important;
+ box-shadow:inset 0 0 10px #e9f8ff,0 0 21px #a5e3ff67,0 7px 20px #000!important;
+}
+#root .sr123-void .sr61-launch-inner .sr70-battle-launch>.sr61-start::before {display:none!important}
+#root .sr123-void .sr33-brand .sr123-core-info {position:static;display:block;background:none;color:#a9bed0;padding:3px 0;border:0;font:inherit;font-size:11px;cursor:pointer}

@@ -83,9 +83,6 @@ function DailyDungeons(props){
    <small>실패 횟수 미차감 · 던전별 2회 · 클리어한 난이도 소탕</small>
    <small>{dungeonCombatText('unpaused',props.locale)}</small>
   </div>
-  <section className="sr66-dungeon-detail-region">
-    <DailyDungeonDetail key={chosen} {...props} index={chosen}/>
-  </section>
   <div className="sr66-dungeon-choices">
     {DUNGEONS.map((d,index)=>{
       if(d.retired)return null;
@@ -104,6 +101,9 @@ function DailyDungeons(props){
       </button>;
     })}
   </div>
+  <section className="sr66-dungeon-detail-region">
+    <DailyDungeonDetail key={chosen} {...props} index={chosen}/>
+  </section>
  </section>;
 }
 export default localized(DailyDungeons);
