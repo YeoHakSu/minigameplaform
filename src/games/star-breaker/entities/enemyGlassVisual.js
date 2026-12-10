@@ -9,6 +9,40 @@ const bossColors={
   indigo:['#6058ff','#c0c7ff','#171448'],
   purple:['#bd53ff','#edc0ff','#310e4b'],
 };
+// Text-free cutouts from the selected concept. The alpha includes the soft
+// outer reflections; attack radii and all HUD data stay in the game engine.
+const glassTextureUrls={
+  'boss-red':new URL('../../../art/enemy-glass/boss-red.webp',import.meta.url).href,
+  'boss-orange':new URL('../../../art/enemy-glass/boss-orange.webp',import.meta.url).href,
+  'boss-yellow':new URL('../../../art/enemy-glass/boss-yellow.webp',import.meta.url).href,
+  'boss-green':new URL('../../../art/enemy-glass/boss-green.webp',import.meta.url).href,
+  'boss-blue':new URL('../../../art/enemy-glass/boss-blue.webp',import.meta.url).href,
+  'boss-indigo':new URL('../../../art/enemy-glass/boss-indigo.webp',import.meta.url).href,
+  'boss-purple':new URL('../../../art/enemy-glass/boss-purple.webp',import.meta.url).href,
+  'normal':new URL('../../../art/enemy-glass/normal.webp',import.meta.url).href,
+  'fast':new URL('../../../art/enemy-glass/fast.webp',import.meta.url).href,
+  'shield':new URL('../../../art/enemy-glass/shield.webp',import.meta.url).href,
+  'tank':new URL('../../../art/enemy-glass/tank.webp',import.meta.url).href,
+  'cluster':new URL('../../../art/enemy-glass/cluster.webp',import.meta.url).href,
+};
+const textures=new Map();
+if(typeof Image==='function'){
+ for(const [key,url] of Object.entries(glassTextureUrls)){
+  const image=new Image();image.decoding='async';image.src=url;textures.set(key,image);
+ }
+}
+export function enemyGlassTextureKey(enemy){
+ const {kind}=enemyGlassPalette(enemy);
+ if(kind==='boss'){
+  const key='boss-'+(enemy.colorId??'red');
+  return Object.hasOwn(glassTextureUrls,key)?key:null;
+ }
+ return kind==='normal'&&enemy.milestoneVariant==='cluster'?'cluster':kind;
+}
+const loaded=key=>{
+ const texture=textures.get(key);
+ return texture?.complete&&texture.naturalWidth>0?texture:null;
+};
 const gray=['#a9b4c8','#f4fbff','#111823'];
 const gold=['#ffb864','#fff0b7','#322218'];
 const aqua=['#37cee8','#c9fbff','#092631'];
@@ -80,14 +114,14 @@ function fastWings(ctx,e){
  ctx.save();
  const angle=Math.hypot(e.motionX||0,e.motionY||0)>.001?Math.atan2(e.motionY,e.motionX):0;
  ctx.rotate(angle);
- for(const v of [-1,1])poly(ctx,[[-32,28],[-47,22],[-51,11],[-37,15]].map(([x,y])=>[x,y*v]),'#342219','#ffb864',2.2);
- poly(ctx,[[30,-25],[47,-9],[58,0],[47,9],[30,25]],'#342219','#ffb864',2.2);
- if(e.milestoneVariant==='rush'){
-  ctx.lineWidth=2;ctx.lineCap='round';
-  for(const [x,y,k] of [[-101,-13,40],[-90,4,36],[-86,15,29]]){
-   const g=ctx.createLinearGradient(x,y,x+k,y);g.addColorStop(0,'#ffb86400');g.addColorStop(1,'#ffb864ba');
-   ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+k,y);ctx.stroke();
-  }
+ const rush=e.milestoneVariant==='rush';
+ ctx.lineCap='round';
+ for(const [x,y,t] of [[-65,-7,1],[-76,1,2],[-61,8,1]]){
+  const start=x-(rush?19:0),g=ctx.createLinearGradient(start,y,-37,y);
+  g.addColorStop(0,'#ff984600');g.addColorStop(.76,'#ffa93f90');g.addColorStop(1,'#fff0c5e6');
+  ctx.strokeStyle=g;ctx.lineWidth=t;ctx.beginPath();ctx.moveTo(start,y);ctx.lineTo(-37,y);ctx.stroke();
+ }
+ if(rush){
   ctx.strokeStyle='#85f7e6aa';ctx.beginPath();ctx.moveTo(-112,20);ctx.lineTo(-94,20);ctx.lineTo(-76,7);ctx.lineTo(-64,11);ctx.lineTo(-54,3);ctx.stroke();
  }
  ctx.restore();
@@ -95,10 +129,15 @@ function fastWings(ctx,e){
 export function drawEnemyGlassHull(ctx,enemy){
  const {kind,palette}=enemyGlassPalette(enemy),k=enemy.radius/40;
  ctx.save();ctx.translate(enemy.x,enemy.y);ctx.scale(k,k);
- if(kind==='tank')tankPlates(ctx);
+ const texture=loaded(enemyGlassTextureKey(enemy));
  if(kind==='fast')fastWings(ctx,enemy);
- const picture=sprite(kind,palette);
- if(picture)ctx.drawImage(picture,-64,-64,128,128);else plate(ctx,kind,palette);
+ if(texture){
+  const reach=40*1.36;ctx.drawImage(texture,-reach,-reach,reach*2,reach*2);
+ }else{
+  if(kind==='tank')tankPlates(ctx);
+  const picture=sprite(kind,palette);
+  if(picture)ctx.drawImage(picture,-64,-64,128,128);else plate(ctx,kind,palette);
+ }
  if(enemy.milestoneVariant==='armor'){
   ctx.strokeStyle='#ffbb75a0';ctx.lineWidth=1.8;ctx.beginPath();
   for(const h of [-1,1]){ctx.moveTo(h*59,-17);ctx.lineTo(h*66,-17);ctx.lineTo(h*66,17);ctx.lineTo(h*59,17);}
@@ -110,8 +149,11 @@ export function drawGlassShield(ctx,enemy){
  if(!(enemy.trialArmor>0))return;
  const r=enemy.radius,k=Math.max(.5,Math.min(1.25,r/32));
  ctx.save();ctx.translate(enemy.x,enemy.y);ctx.shadowColor='#68eaff';ctx.shadowBlur=8*k;
- disc(ctx,r+5*k,'#67d6f017','#38d6efb0',4.6*k);
- disc(ctx,r+5*k,null,'#cdfaff',1.55*k);ctx.shadowBlur=0;
+ if(enemyGlassTextureKey(enemy)!=='shield'||!loaded('shield')){
+  disc(ctx,r+5*k,'#67d6f017','#38d6efb0',4.6*k);
+  disc(ctx,r+5*k,null,'#cdfaff',1.55*k);
+ }
+ ctx.shadowBlur=0;
  ctx.translate(0,r+14*k);ctx.scale(k,k);
  ctx.beginPath();ctx.moveTo(-17,-6);ctx.lineTo(-9,-9);ctx.lineTo(-1,-6);ctx.lineTo(-1,0);ctx.quadraticCurveTo(-3,6,-9,9);ctx.quadraticCurveTo(-15,6,-17,0);ctx.closePath();
  ctx.fillStyle='#0d2937';ctx.fill();ctx.strokeStyle='#c2f9ff';ctx.lineWidth=1.8;ctx.stroke();
@@ -126,7 +168,7 @@ export function drawGlassFormationLinks(ctx,enemies){
   row.push(e);packs.set(e.visualPack,row);
  }
  if(!packs.size)return;
- ctx.save();ctx.strokeStyle='#f7b46f8c';ctx.lineWidth=1.4;ctx.setLineDash([5,5]);ctx.beginPath();
+ ctx.save();ctx.strokeStyle='#c6d9efaa';ctx.lineWidth=1.35;ctx.setLineDash([]);ctx.beginPath();
  for(const row of packs.values()){
   for(let i=1;i<row.length;i++){
    const a=row[i-1],b=row[i],d=Math.hypot(b.x-a.x,b.y-a.y);

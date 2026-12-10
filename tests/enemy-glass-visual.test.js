@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enemyGlassPalette,drawGlassFormationLinks} from '../src/games/star-breaker/entities/enemyGlassVisual.js';
+import {enemyGlassPalette,enemyGlassTextureKey,drawGlassFormationLinks} from '../src/games/star-breaker/entities/enemyGlassVisual.js';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const make=()=>new GameEngine({width:960,height:940,getContext:()=>({})},{campaignStage:40});
@@ -23,4 +23,14 @@ test('visual cluster IDs never join separate spawns and survive a resume',()=>{
    {x:50,y:0,radius:18,alive:true,visualPack:2,milestoneVariant:'cluster'},
    {x:60,y:0,radius:18,alive:true,visualPack:1,milestoneVariant:'cluster'}]);
  assert.deepEqual(ops,[[0,0],[60,0]]);
+});
+
+test('selected cutouts keep the active shield independent of plated and formation enemies',()=>{
+ assert.equal(enemyGlassTextureKey({type:'normal',trialArmor:4}),'shield');
+ assert.equal(enemyGlassTextureKey({type:'normal',trialArmor:0}),'normal');
+ assert.equal(enemyGlassTextureKey({type:'tank',trialArmor:4}),'tank');
+ assert.equal(enemyGlassTextureKey({type:'normal',milestoneVariant:'cluster'}),'cluster');
+ assert.equal(enemyGlassTextureKey({type:'fast',milestoneVariant:'rush'}),'fast');
+ assert.equal(enemyGlassTextureKey({isBoss:true,colorId:'indigo'}),'boss-indigo');
+ assert.equal(enemyGlassTextureKey({isBoss:true,colorId:'custom'}),null);
 });
