@@ -37,3 +37,11 @@
  .sr118-entrance[data-open=true],.sr118-result-fade,.sr118-orbit-reveal{display:none}
  .sr118-iris-result{animation:none}
 }
+
+/* A single opaque cover prevents the pre-battle HUD from flashing at mount. */
+.sr118-entrance.sr-stage-reveal {background:#020408;animation:none}
+.sr118-entrance.sr-stage-reveal[data-open=true] {animation:sr-stage-reveal var(--stage-reveal) ease-out both}
+@keyframes sr-stage-reveal {from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce) {
+ .sr118-entrance.sr-stage-reveal[data-open=true] {animation:none}
+}

@@ -27,10 +27,12 @@ export function bossEdgeHealthPosition(pos,width,height,boxWidth,used=[]){
  }
  return {x:limit(x0,margin,width-boxWidth-margin),y:limit(y0,margin,height-boxHeight-margin),w:boxWidth,h:boxHeight};
 }
-export function drawBossEdges(ctx,enemies,width,height){
+export function drawBossEdges(ctx,enemies,width,height,camera){
  const used=[];
  for(const boss of enemies){
-  const pos=bossEdgePosition(boss,width,height);if(!pos)continue;
+  if(!boss.isBoss)continue;
+  const visual=camera?{...boss,x:boss.x*camera.scale+camera.x,y:boss.y*camera.scale+camera.y,radius:boss.radius*camera.scale}:boss;
+  const pos=bossEdgePosition(visual,width,height);if(!pos)continue;
   const color=boss.color||'#e2b8ff',health=bossEdgeHealth(boss.hp,boss.maxHp);
   ctx.save();
   ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

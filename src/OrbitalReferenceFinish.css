@@ -24,6 +24,13 @@
 #root [data-orbital-screen=lobby] .sr61-start::after {
  inset:4% 6% auto auto;width:32%;height:17%;transform:rotate(-38deg);
  border:0;box-shadow:none;background:var(--sr-reference-flare);pointer-events:none;
+ animation:sr-launch-ring-twinkle 4.8s ease-in-out infinite;
+}
+@keyframes sr-launch-ring-twinkle {
+ 0%,100% {opacity:.68;transform:rotate(-38deg) scale(.92)}
+ 25%,60% {opacity:.45;transform:rotate(-38deg) scale(.82)}
+ 40% {opacity:1;transform:rotate(-38deg) scale(1.13)}
+ 76% {opacity:.95;transform:rotate(-38deg) scale(1.06)}
 }
 #root [data-orbital-screen=lobby] #sr123-facilities button[data-facility-tile] {
  gap:3px;min-height:55px;font-weight:750;text-shadow:0 1px 5px #000;

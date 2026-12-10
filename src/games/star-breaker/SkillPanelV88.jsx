@@ -15,6 +15,7 @@ export const skillCopyV88={
   repair:['응급 복구','Emergency repair','緊急修復','紧急修复','Reparación de emergencia','Réparation d’urgence','Notreparatur','Reparo de emergência'],
   amplify:['화력 증폭','Firepower boost','火力増幅','火力增幅','Aumento de potencia','Puissance accrue','Feuerkraftschub','Bônus de poder de fogo'],
   rapid:['속사 모드','Rapid-fire mode','速射モード','速射模式','Modo de fuego rápido','Tir rapide','Schnellfeuermodus','Modo de disparo rápido'],
+  auto:['스킬 자동 사용','Auto skills','スキル自動使用','自动释放技能','Habilidades automáticas','Compétences automatiques','Automatische Skills','Habilidades automáticas'],
   active:['효과 적용 중','Effect active','効果中','效果生效中','Efecto activo','Effet actif','Effekt aktiv','Efeito ativo'],
   locked:['연구소에서 Lv.1 연구 후 사용','Research Lv.1 to unlock','研究所でLv.1を研究','研究所研究至Lv.1后解锁','Investiga Nv.1 para desbloquear','Recherchez le Niv.1','Forschung Stufe 1 nötig','Pesquise Nv.1 para liberar'],
   duration:['지속시간','Duration','持続時間','持续时间','Duración','Durée','Dauer','Duração'],
@@ -174,6 +175,11 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
         <span className="sr122-skill-label" aria-hidden="true">{name}</span>
       </button>;
     })}
+    <button type="button" className="sr-auto-skill" aria-label={nameFor('auto')} title={nameFor('auto')}
+      aria-pressed={engine.autoSkills} disabled={disabled||!equipped.some(skill=>skill?.unlocked)}
+      onClick={()=>{engine.autoSkills=!engine.autoSkills;redraw();}}>
+      <span>AUTO</span><b aria-hidden="true">{engine.autoSkills?'ON':'OFF'}</b>
+    </button>
     {selected&&createPortal(<div id={titleId} data-skill-inspect className="sr93-skill-tooltip" role="tooltip" ref={tooltip}
       style={{'--skill-ink':selected.ink,left:opened.left,width:opened.width,bottom:opened.bottom,maxHeight:opened.maxHeight}}>
         <h2><SkillGlyph id={selected.id}/>{nameFor(selected.id)}</h2>

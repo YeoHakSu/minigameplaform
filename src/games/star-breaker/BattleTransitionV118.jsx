@@ -5,8 +5,11 @@ import './BattleTransitionV118.css';
 
 export const SHUTTER_OPEN_MS = 1180;
 export const SHUTTER_END_MS = 1500;
+export const STAGE_REVEAL_DELAY_MS = 140;
+export const STAGE_REVEAL_MS = 360;
 
 function BattleEntrance({trial,open}) {
+  if(!trial)return <div aria-hidden="true" className="sr118-entrance sr-stage-reveal" data-open={open} style={{'--stage-reveal':STAGE_REVEAL_MS+'ms'}}/>;
   return <div className="sr118-entrance" data-open={open} data-variant={trial?'dungeon':'stage'}
     style={{'--sr118-open':SHUTTER_OPEN_MS+'ms','--sr118-opening':(SHUTTER_END_MS-SHUTTER_OPEN_MS)+'ms'}}>
     <div aria-hidden="true" className="sr118-shutter sr118-shutter-top"/>

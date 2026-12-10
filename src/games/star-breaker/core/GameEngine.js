@@ -1,3 +1,4 @@
+import {battleCamera} from './battleCamera.js';
 import {getBattleSkillLoadout} from './skillLoadoutV109.js';
 import {finalThreatLevel,finalThreatDamage} from './finalThreatV90.js';
 import {campaignContactRecovery} from './contactRecoveryV80.js';
@@ -44,6 +45,8 @@ export default class GameEngine {
 
     this.width = canvas.width;
     this.height = canvas.height;
+    this.camera=battleCamera(this.width,this.height);
+    this.autoSkills=false;
 
     this.config = {
       duration: Infinity,
@@ -126,6 +129,12 @@ export default class GameEngine {
   get healRate(){return this.passiveHealRate+this.player.maxHp*(activeBattleSkill(this,'repair')?.rate||0);}
   get skillStatus(){return battleSkillStatus(this);}
   activateSkill(id){return activateBattleSkill(this,id,this.skillEffects);}
+  useReadySkills(){
+    if(!this.running||this.campaignTrial||this.state.paused||this.state.gameOver||this.planning||this.rewardOptions)return;
+    for(const id of this.skillLoadout){
+      if((this.skills.readyAt[id]??0)<=this.state.elapsedTime)this.activateSkill(id);
+    }
+  }
   get finalThreatLevel(){return finalThreatLevel({elapsedTime:this.state.elapsedTime,nextBossTime:this.nextBossTime,bossSpawnCount:this.bossSpawnCount,campaignTrial:this.campaignTrial});}
   takeFinalThreatWarning(){
     const level=this.finalThreatLevel;
@@ -306,7 +315,7 @@ export default class GameEngine {
     const move=o=>{if(Number.isFinite(o.x))o.x+=dx;if(Number.isFinite(o.y))o.y+=dy;if(Number.isFinite(o.tx))o.tx+=dx;if(Number.isFinite(o.ty))o.ty+=dy;};
     for(const list of [this.enemies,this.fleet.units,this.fleet.effects,this.fleet.healEffects,this.fleet.recruitEffects,this.goldEffects,this.damageEffects,this.weaponManager.getProjectiles()])for(const o of list)move(o);
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
-    this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;
+    this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;this.camera=battleCamera(width,height);
     this.player.x=width/2;this.player.y=height/2;
     for(const enemy of this.enemies)if(enemy.isBoss)fitBossOrbit(enemy,this.player,width,height);
     this.weaponManager.weapons.laser.range=Math.hypot(width,height)+100;
@@ -444,6 +453,7 @@ export default class GameEngine {
 
     this.state.update(deltaTime);
     tickBattleSkills(this,deltaTime);
+    if(this.autoSkills&&globalThis.document?.visibilityState!=='hidden')this.useReadySkills();
     if(this.state.gameOver)return;
     if(this.manualBossCooldown&&!this.campaignTrial&&this.bossSpawnCount<7){
       this.nextBossTime+=deltaTime*(1-1/Math.max(.5,Number(this.speed)||1));
@@ -804,6 +814,8 @@ export default class GameEngine {
     const ctx = this.ctx;
 
     ctx.clearRect(0, 0, this.width, this.height);
+    const {scale,x,y}=this.camera;
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
 
     // The transparent canvas reveals the same sky as the upper and lower HUD.
     this.fleet.positionUnits();drawBase(ctx,this);drawCore(ctx,this);if(this.relicShield>0){ctx.save();ctx.strokeStyle='#72baff';ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,58,0,Math.PI*2);ctx.stroke();ctx.restore();}if(this.evolutionAt){const f=(performance.now()-this.evolutionAt)/1000;if(f<1){ctx.save();ctx.globalAlpha=1-f;ctx.strokeStyle='#b9f5ff';ctx.lineWidth=8*(1-f)+2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+f*180,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#e7faff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(this.locale==='ko'?'본체 '+this.coreTier+'차 진화! · 기본 최대 체력 +100':'CORE EVOLVED! · BASE HP +100',this.player.x,this.player.y-90-f*30);ctx.restore();}}
@@ -840,8 +852,9 @@ export default class GameEngine {
       ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
     }
     ctx.restore();
-    drawBossEdges(ctx,this.enemies,this.width,this.height);
     drawBattleSkills(ctx,this);
+    ctx.restore();
+    drawBossEdges(ctx,this.enemies,this.width,this.height,this.camera);
   }
 
   drawProjectiles(ctx) {
