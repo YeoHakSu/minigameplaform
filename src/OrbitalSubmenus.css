@@ -1,0 +1,60 @@
+/* Use the achievements palette for shared dialogs and secondary menu surfaces.
+   Deliberately do not repaint rarity art, battle HUD controls, or destructive/primary actions. */
+:is(#root,body) :is(.sr72-quick-dialog,.sr100-lab-detail,.sr68-codex,.sr51-equipment-dialog,.sr72-order,.sr88-order-confirm,.sr35-confirm,.sr93-follower-picker,.v20-overlay>.v20-modal:not(.sr60-guide,.sr93-settings-shell,.v52-stat-modal)) {
+ background:var(--sr-orbit-glass);color:var(--sr-orbit-ink);
+ border-color:var(--sr-orbit-rim);box-shadow:var(--sr-orbit-shadow);color-scheme:dark;
+}
+#root :is(.sr72-quick-dialog,.sr100-lab-detail,.sr68-codex,.sr51-equipment-dialog,.sr72-order)::backdrop {background:#010306bf}
+#root :is(.sr72-quick-shell,.sr100-lab-sheet,.sr68-codex-page,.sr51-gear-modal)>header,
+#root .sr72-arena-profile-head {
+ background:linear-gradient(155deg,#1b2a36,#0c131b 75%);
+ color:var(--sr-orbit-ink);border-bottom:1px solid var(--sr-orbit-divider);
+ text-shadow:0 0 9px #b2e2ff32;
+}
+#root :is(.sr100-lab-sheet,.sr72-quick-shell,.sr68-codex-page,.sr51-gear-modal) :is(h2,h3) {
+ color:var(--sr-orbit-ink);overflow-wrap:anywhere;
+}
+#root :is(.sr72-quick-shell,.sr100-lab-sheet,.sr68-codex-page,.sr51-gear-modal)>header>button,
+#root .sr72-pager>button:not(:disabled),
+#root [data-facility=mission] .sr48-mission-row>button:enabled {
+ background:var(--sr-orbit-card);color:var(--sr-orbit-ink);
+ border-color:var(--sr-orbit-rim);box-shadow:inset 0 1px #d1eaff40,0 2px 5px #0008;
+}
+#root :is(.sr51-gear-modal-pane,.sr100-lab-compare>div,.sr109-lab-loadout,.sr96-slot-window,.sr96-slot-reinforce,.sr94-material-confirm,.sr94-slot-confirm,.sr102-result-actions,.sr70-settings-account,.sr70-settings-info,.sr102-research-notification,.sr93-settings-data,.sr113-beta-research,.sr76-beta-fields,.sr72-arena-formation,.sr72-arena-me,.sr72-arena-register) {
+ background:var(--sr-orbit-card);color:var(--sr-orbit-ink);border-color:var(--sr-orbit-divider);
+ box-shadow:inset 0 1px #caeaff26;
+}
+#root :is(.sr68-codex-list>li,.sr97-slot-odds-list>section,.sr72-arena-results>li,.sr102-reveal-grid>li) {
+ color:var(--sr-orbit-ink);background:var(--sr-orbit-row);border-color:var(--sr-orbit-divider);
+}
+#root :is(.sr32-subtabs,.sr51-gear-modal-tabs,.sr111-codex-tabs,.sr72-arena-tabs) {
+ gap:4px;border-bottom:1px solid var(--sr-orbit-divider);padding-bottom:5px;
+}
+#root :is(.sr32-subtabs,.sr51-gear-modal-tabs,.sr111-codex-tabs,.sr72-arena-tabs)>button {
+ color:var(--sr-orbit-muted);border:1px solid transparent;border-radius:5px;
+ background:transparent;box-shadow:none!important;
+}
+#root :is(.sr32-subtabs,.sr51-gear-modal-tabs,.sr111-codex-tabs,.sr72-arena-tabs)>button:is([aria-pressed=true],[aria-selected=true]) {
+ color:#f4fcff;border-bottom-color:#bfe6f3;
+ background:radial-gradient(ellipse at center bottom,#78d5ff59,transparent 75%);
+}
+#root [data-facility=mission] .sr48-box {background:var(--sr-orbit-glass);border-color:var(--sr-orbit-divider);box-shadow:inset 0 1px #caeaff26}
+#root [data-facility=mission] .sr48-mission-row {background:var(--sr-orbit-row);border-color:var(--sr-orbit-divider)}
+#root .sr72-arena:not(:has(.sr72-arena-play)) {color:var(--sr-orbit-ink);background:var(--sr-orbit-glass)}
+#root .sr72-arena:not(:has(.sr72-arena-play)) .sr72-arena-header {
+ color:var(--sr-orbit-ink);border-bottom:1px solid var(--sr-orbit-divider);background:transparent;
+}
+#root :is(.sr72-arena-results>li>button,.fleet117-join-choice) {color:var(--sr-orbit-ink);background:var(--sr-orbit-card);border-color:var(--sr-orbit-divider)}
+#root :is(.fleet117-search>input,.sr72-arena-register input,.sr51-gear-modal-pane select,.sr97-slot-filter-menu) {
+ background:#0a1118;color:var(--sr-orbit-ink);border-color:var(--sr-orbit-rim);
+}
+#root [data-facility=trial] :is(.sr66-dungeon-tier-picker,.sr66-dungeon-reward-box,.sr56-dungeon-notice),
+#root [data-facility=shop] :is(.sr84-preview-badge,.sr76-crystal-packs>li) {
+ background:var(--sr-orbit-row);border-color:var(--sr-orbit-divider);box-shadow:inset 0 1px #caeaff26;
+}
+:is(#root,body) :is(.sr72-quick-dialog,.sr100-lab-detail,.sr68-codex,.sr51-equipment-dialog,.sr93-follower-picker,.sr35-confirm,.sr72-order) button:focus-visible {
+ outline:2px solid #c5efff;outline-offset:2px;
+}
+:is(#root,body) :is(.sr72-quick-dialog,.sr100-lab-detail,.sr68-codex,.sr51-equipment-dialog,.sr93-follower-picker,.sr35-confirm,.sr72-order) button:enabled:active {
+ scale:.96;filter:brightness(1.28);
+}

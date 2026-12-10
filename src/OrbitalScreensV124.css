@@ -328,3 +328,9 @@
 @media(max-width:360px) {
  #root [data-orbital-screen=lobby] .sr33-header-actions>button>small {max-width:42px;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* The owner-selected sky is exclusive to the main lobby. */
+.sr-lobby-night-sky {
+ position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:#030507 url('./art/lobby-night-sky.webp') center center / cover no-repeat;
+}

@@ -1,11 +1,20 @@
 /* Smoked glass, silver panelling and quiet starlight, shared across the full menus. */
+:root {
+ --sr-orbit-ink:#eef4fa;
+ --sr-orbit-muted:#b9c9d5;
+ --sr-orbit-rim:#90aebc96;
+ --sr-orbit-divider:#8ca9b750;
+ --sr-orbit-glass:radial-gradient(ellipse 90% 28% at 10% 0,#263b4b60,transparent 72%),
+  radial-gradient(circle,#aedaff62 .55px,transparent 1px) 0 0/137px 181px,
+  radial-gradient(circle,#dce9fa52 .45px,transparent .9px) 47px 22px/101px 157px,
+  linear-gradient(147deg,#101b24,#070a0e 55%,#0b151c);
+ --sr-orbit-shadow:inset 0 1px #d6eaff60,inset 0 -1px #a6c9da29,0 15px 45px #000b;
+ --sr-orbit-card:linear-gradient(155deg,#263642,#0b131a 70%);
+ --sr-orbit-row:linear-gradient(120deg,#7ab2dd16,#0a0d1200 78%);
+}
 #root :is(.v20-modal.sr60-guide,.v20-modal.sr93-settings-shell,.v51-achievements,.v20-modal.v52-stat-modal) {
- color:#eef4fa;border:1px solid #90aebc96;border-radius:14px;
- background:radial-gradient(ellipse 90% 28% at 10% 0,#263b4b60,transparent 72%),
- radial-gradient(circle,#aedaff62 .55px,transparent 1px) 0 0/137px 181px,
- radial-gradient(circle,#dce9fa52 .45px,transparent .9px) 47px 22px/101px 157px,
- linear-gradient(147deg,#101b24,#070a0e 55%,#0b151c);
- box-shadow:inset 0 1px #d6eaff60,inset 0 -1px #a6c9da29,0 15px 45px #000b;
+ color:var(--sr-orbit-ink);border:1px solid var(--sr-orbit-rim);border-radius:14px;
+ background:var(--sr-orbit-glass);box-shadow:var(--sr-orbit-shadow);
 }
 #root :is(.sr60-guide,.sr93-settings-shell,.v52-stat-modal)>h2,
 #root .v51-achievements>header {
