@@ -38,7 +38,10 @@
 #root [data-orbital-screen=lobby] .sr109-stage-trailing {
  position:static;translate:none;flex:none;gap:2px;
 }
-#root [data-orbital-screen=lobby] .sr109-stage-trailing .sr60-stage-hard {font-size:clamp(7px,2vw,9px)}
+#root [data-orbital-screen=lobby] .sr109-stage-trailing .sr126-stage-dots {
+ position:static;margin-inline-end:3px;gap:4px;
+ --sr-stage-dot-hard:#ffd558;--sr-stage-dot-very-hard:#ff5268;
+}
 #root [data-orbital-screen=lobby] .sr109-stage-label {font-size:clamp(9px,2.7vw,13px)}
 
 /* Paint-only pass: no dimensions, offsets, grids or hit areas are changed. */

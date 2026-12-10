@@ -32,11 +32,13 @@
 .sr126-route-node[data-cleared=true] .sr126-stage-orb {color:#8cf8ce}
 .sr126-route-node:disabled:not([aria-pressed=true]) {opacity:.52}
 .sr126-stage-dots {position:absolute;top:-2px;right:-5px;display:flex;gap:2px;pointer-events:none}
-.sr126-route-node:is([data-rank=hard],[data-rank=very-hard]) .sr126-stage-dots::before,
-.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::after {
- content:"";width:5px;height:5px;border-radius:50%;background:#ffc879;box-shadow:0 0 0 2px #091017;
+.sr126-stage-dots[data-rank]::before,
+.sr126-stage-dots[data-rank=very-hard]::after {
+ content:"";width:5px;height:5px;border-radius:50%;background:var(--sr-stage-dot-hard,#ffc879);box-shadow:0 0 0 2px #091017;
 }
-.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::before,.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::after {background:#ffa3c0}
+.sr126-stage-dots[data-rank=very-hard]::before,.sr126-stage-dots[data-rank=very-hard]::after {
+ background:var(--sr-stage-dot-very-hard,#ffa3c0);
+}
 .sr126-route-legend{justify-content:center;margin:0;padding:0 2px 8px;border-bottom:1px solid #7993a449}
 .sr126-route-card {display:grid;gap:8px;padding:9px 10px;border:1px solid #a8c9e066;border-radius:11px;background:linear-gradient(144deg,#15232bde,#0a131bd9)}
 .sr126-route-selection {display:flex;align-items:center;gap:8px;font-weight:820}

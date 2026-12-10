@@ -47,6 +47,9 @@ const orbitalFacilities=new Set(['research','trial','shop','followers','stage','
 const lobbyOrder=['arena','trial','research','followers','guild','shop'];
 const lobbyIcons={arena:'shield',trial:'portal',research:'flask',followers:'hangar',guild:'fleet',shop:'crate'};
 const facilityIcon={followers:'fleet',guild:'fleet',relics:'lens',shop:'coin',trial:'crate'};
+function StageDifficultyDots({rank}){
+ return rank==='normal'?null:<span className="sr126-stage-dots" data-rank={rank} aria-hidden="true"/>;
+}
 function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),launchFooter=useRef(null);
 useEffect(()=>()=>clearTimeout(claimNotice.current),[]);
 useAndroidBack(20,()=>{
@@ -115,7 +118,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
   <div className="sr61-launch-inner">
     <div className="sr32-stage-select sr33-stage-select">
-      <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true">{stageHard&&<span className="sr60-stage-hard" data-rank={stageRank}>{hardName(stageRank)}</span>}<span className="sr109-stage-caret">▾</span></span></button>
+      <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
     <HomeBattlePreferencesV67 maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
       <button type="button" className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>
@@ -148,7 +151,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
      return <button key={n} type="button" className="sr126-route-node" style={{'--x':x+'%','--y':y+'%'}}
       disabled={locked||disabled} aria-pressed={selected} aria-label={label} data-cleared={cleared} data-rank={rank}
       onClick={()=>{setStageValue(n);setFacility(null);}}>
-       <span className="sr126-stage-orb" aria-hidden="true">{locked?<LockKeyhole size={13}/>:cleared?'✓':<i/>}<span className="sr126-stage-dots"/></span>
+       <span className="sr126-stage-orb" aria-hidden="true">{locked?<LockKeyhole size={13}/>:cleared?'✓':<i/>}<StageDifficultyDots rank={rank}/></span>
        <span>{title}</span>
      </button>;
     })}
