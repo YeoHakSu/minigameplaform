@@ -34,10 +34,6 @@
 .sr51-dungeon-identity{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;color:#e5ecfa;min-width:0;line-height:1.18}
 .sr51-dungeon-identity strong{color:var(--sr51-dungeon-accent);overflow-wrap:anywhere}
 .sr51-dungeon-identity small{opacity:.84}
-.tower-screen[data-dungeon-kind] .tower-arena:before{
- content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
- background:radial-gradient(ellipse at 50% 0,rgba(var(--sr51-dungeon-tint),.13),rgba(var(--sr51-dungeon-tint),.045) 65%,transparent);
-}
 .tower-screen[data-dungeon-kind] .sr51-dungeon-result-layer{z-index:2}
 .sr51-dungeon-battle-status{position:absolute;right:6px;top:5px;z-index:5;max-width:calc(100% - 12px);padding:5px 8px;border-radius:6px;background:#131f2eee;color:#f1ebdb;font:700 12px/1.25 system-ui,sans-serif;pointer-events:none}
 .sr64-dungeon-hud{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;padding:4px 6px;border:1px solid #52647d;border-radius:6px;color:#dbe7f3;background:#172434;font:700 11px/1.25 system-ui,sans-serif}

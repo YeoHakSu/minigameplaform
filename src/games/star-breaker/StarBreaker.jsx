@@ -22,7 +22,6 @@ import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
 import {STAGE_COUNT} from './core/campaignV30.js';
-import {chapterPageForStage} from './core/stagePickerV78.js';
 import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
 import Achievements from './Achievements.jsx';
@@ -655,7 +654,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const capLabel=translate('강화 상한 Lv.{0}',locale).replace(/\s*[^\s]+\s*\{0\}.*$/,'').trim()||'MAX';
   const upgradeControlsUnavailable=!started||gameOver||guideReading.current||!!(manualPause||fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen);
   return localizeTree(
-    <main data-voyage-zone={Math.min(4,Math.floor(chapterPageForStage(stageNumber)/10))} data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle sr122-thumb-fan ${started ? "tower-active" : ""}`}>
+    <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle sr122-thumb-fan ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       <div className="tower-shell" inert={entrance||showStageResult?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined}>
