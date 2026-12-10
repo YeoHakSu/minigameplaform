@@ -236,29 +236,36 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     <span><i aria-hidden="true">✓</i>{translate('장착 중',locale)}</span>
     <span><i aria-hidden="true"/>{translate('미장착',locale)}</span>
    </div>
-   {[0,1].map(area=><section className="sr94-equipped-list" data-equipped-area={area+1} key={area}>
-    <h3>{locale==='ko'?(area+1)+'번 영역':'Area '+(area+1)}</h3>
-    <div className="sr94-shared-materials sr95-area-followers" data-area-follower-row={area+1}>
-     {BASIC.map(type=>{
-      const slot=slots.find(i=>Math.floor(i/3)===area&&unitById.get(p.formation[i])?.type===type.id);
-      const unit=unitById.get(p.formation[slot]),progress=materialAllocation(p,type.id,area);
-      const rank=Math.max(followerRank(unit?.stars??0),progress.rank);
-      return <button type="button" key={type.id} aria-haspopup="dialog" aria-expanded={inspectedArea?.area===area&&inspectedArea?.type===type.id} data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)} data-follower-rank={rank}
-       onClick={()=>inspect(type.id,area,slot??null)}>
-       {rank>0&&<span className="sr103-follower-crest" aria-label={locale==='ko'?rank+'단계 승급':'Promotion '+rank}>{['','Ⅰ','Ⅱ','Ⅲ'][rank]??rank}</span>}
-       {unit&&<span className="sr99-mounted-mark" aria-label={translate('장착 중',locale)}>✓</span>}
-       <FollowerIcon type={type.id}/><small>{translate(type.name,locale)}</small><b>{progress.rank>=MAX_FOLLOWER_RANK?(locale==='ko'?'최대':'Max'):count(progress.available)+' / '+count(progress.cost-progress.progress)}</b>
-      </button>;
-     })}
-    </div>
-    {slots.filter(slot=>Math.floor(slot/3)===area&&FOLLOWER_BY_ID[unitById.get(p.formation[slot])?.type]?.a).map(slot=>{
-     const unit=unitById.get(p.formation[slot]);
-     return <button type="button" key={slot} className="sr94-open-upgrade" data-inspect-follower={slot+1} onClick={()=>inspect(unit.type,area,slot)}>{translate(FOLLOWER_BY_ID[unit.type].name,locale)}</button>;
-    })}
-   </section>)}
+   <table className="sr125-follower-matrix">
+    <thead><tr><td/><th scope="col">{locale==='ko'?'1번 영역':'Area 1'}</th><th scope="col">{locale==='ko'?'2번 영역':'Area 2'}</th><th scope="col">{locale==='ko'?'공용 재료':'Shared materials'}</th></tr></thead>
+    <tbody>{BASIC.map(type=>{
+      const name=translate(type.name,locale),stock=materialAllocation(p,type.id,0).available;
+      return <tr key={type.id}>
+       <th scope="row"><span className="sr125-follower-emblem"><FollowerIcon type={type.id}/></span><span>{name}</span></th>
+       {[0,1].map(area=>{
+        const slot=slots.find(i=>Math.floor(i/3)===area&&unitById.get(p.formation[i])?.type===type.id);
+        const unit=unitById.get(p.formation[slot]),progress=materialAllocation(p,type.id,area);
+        const rank=Math.max(followerRank(unit?.stars??0),progress.rank);
+        const amount=progress.rank>=MAX_FOLLOWER_RANK?(locale==='ko'?'최대':'Max'):count(progress.available)+' / '+count(progress.cost-progress.progress);
+        return <td key={area}><button type="button" aria-haspopup="dialog" aria-expanded={inspectedArea?.area===area&&inspectedArea?.type===type.id}
+         aria-label={name+' · '+(locale==='ko'?(area+1)+'번 영역':'Area '+(area+1))+' · '+amount+(unit?' · '+translate('장착 중',locale):'')}
+         data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)} data-follower-rank={rank}
+         onClick={()=>inspect(type.id,area,slot??null)}>
+         {rank>0&&<span className="sr103-follower-crest" aria-label={locale==='ko'?rank+'단계 승급':'Promotion '+rank}>{['','Ⅰ','Ⅱ','Ⅲ'][rank]??rank}</span>}
+         {unit&&<span className="sr99-mounted-mark" aria-hidden="true">✓</span>}
+         <b>{amount}</b>
+        </button></td>;
+       })}
+       <td><button type="button" data-follower-type={type.id} aria-label={name+' · '+(locale==='ko'?'공용 재료':'Shared materials')+' '+count(stock)}
+        aria-expanded={inspected?.area===null&&inspected.type===type.id} disabled={!groups.some(g=>g.type===type.id)} onClick={()=>inspect(type.id)}><b>{count(stock)}</b></button></td>
+      </tr>;
+    })}</tbody>
+   </table>
    {groups.some(g=>FOLLOWER_BY_ID[g.type]?.a)&&<details className="sr94-legacy-followers"><summary>{locale==='ko'?'이전 부하':'Legacy followers'}</summary>
     {groups.filter(g=>FOLLOWER_BY_ID[g.type]?.a).map(g=><div key={g.type}>
      <strong>{translate(FOLLOWER_BY_ID[g.type].name,locale)} ×{count(g.quantity)}</strong>
+     {slots.filter(slot=>unitById.get(p.formation[slot])?.type===g.type).map(slot=>
+      <button type="button" key={slot} className="sr94-open-upgrade" data-inspect-follower={slot+1} onClick={()=>inspect(g.type,Math.floor(slot/3),slot)}>{t('slot',{slot:slot+1,unit:translate('강화',locale)})}</button>)}
      <div className="sr93-legacy-equip">{slots.map(slot=>{
       const unit=g.units.find(u=>!p.equipped.includes(u.id)&&canSetFollowerSlot(p,u.id,slot));
       return <button type="button" key={slot} disabled={disabled||!unit} onClick={()=>{
@@ -269,15 +276,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
      })}</div>
     </div>)}
    </details>}
-   <section className="sr94-material-list">
-    <h3>{locale==='ko'?'공용 재료':'Shared materials'}</h3>
-    <div className="sr94-shared-materials" data-shared-material-row>
-     {BASIC.map(type=><button type="button" key={type.id} data-follower-type={type.id} aria-expanded={inspected?.area===null&&inspected.type===type.id} disabled={!groups.some(g=>g.type===type.id)} onClick={()=>inspect(type.id)}>
-      <FollowerIcon type={type.id}/><small>{translate(type.name,locale)}</small><b>{count(materialAllocation(p,type.id,0).available)}</b>
-     </button>)}
-    </div>
+   <FacilityQuickDialog open={inspected?.area===null} onClose={()=>setInspection(null)}
+    title={locale==='ko'?'공용 재료':'Shared materials'} locale={locale}>
     {inspected?.area===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} exchange={{pending:pendingExchange,onChoose:startExchange,onConfirm:confirmExchange,onCancel:()=>setPendingExchange(null),renderIcon:type=><FollowerIcon type={type}/>}}/>}
-   </section>
+   </FacilityQuickDialog>
    </div>
    <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg}/>
   </div>}

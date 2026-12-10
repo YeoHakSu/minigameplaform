@@ -12,7 +12,6 @@ import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {equipmentV78Text} from './equipmentTextV78.js';
 import {gearCompareText} from './equipmentCompareTextV80.js';
 import {gearMetric,gearResultOptions,gearResultText} from './equipmentResultsV66.js';
-import ShipPreview from './ShipPreviewV34.jsx';
 import './EquipmentHangarV86.css';
 import {equipmentAscensionText} from './equipmentAscensionTextV61.js';
 
@@ -40,7 +39,6 @@ const compareItemLabels=[
  ['선택한 장비','Selected equipment','選択した装備','所选装备','Equipo seleccionado','Équipement sélectionné','Ausgewählte Ausrüstung','Equipamento selecionado'],
  ['빈칸','Empty slot','空きスロット','空栏','Ranura vacía','Emplacement vide','Freier Platz','Espaço vazio'],
 ];
-const hardpoints=[[-11,-7],[-7,-18],[-14,10],[-10,19],[10,-19],[14,-9],[12,8],[8,19]];
 const compactEffect={boss:'보스 피해',slayer:'잡몹 피해',execute:'즉사',first:'첫 타격',shield:'방어막',guard:'피해 감소',revive:'부활',slow:'감속',freeze:'빙결',luck:'골드 3배'};
 const freezeLabels=['빙결','Freeze','凍結','冰冻','Congelar','Gel','Einfrieren','Gelo'];
 const executeLabels=['즉사','Execute','即死','即杀','Ejecutar','Exécution','Exekution','Executar'];
@@ -266,18 +264,18 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
    <div className="sr54-gear-mounted-head"><strong>{deck('hangar',locale)} <span>{mounted.length}/8</span></strong><button type="button" className="sr78-gear-summary-toggle" ref={summaryButton} aria-haspopup="dialog" onClick={()=>setSummaryOpen(true)}>{copy('summary')}</button></div>
    <div className="sr51-gear-slots sr86-hangar" aria-label="장비 부위 선택">
     <div className="sr86-ship" aria-hidden="true" style={partHue(PARTS[slot][0])}>
-     <ShipPreview campaign={value} formation/>
-     <svg viewBox="0 0 100 100" className="sr86-hardpoints" aria-hidden="true">
-      {hardpoints.map(([x,y],i)=><g key={i} data-active={slot===i}>
-       <path d={`M ${50+x} ${50+y} L ${50+x*1.55} ${50+y*1.35} H ${i<4?1:99}`}/>
-       <circle cx={50+x} cy={50+y} r={slot===i?2.6:1.2}/>
-      </g>)}
+     <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="sr86-hardpoints" aria-hidden="true">
+      {[0,1,2,3].map(row=>{
+       const y=(row+.5)*25,inner=row===0||row===3?39:27;
+       return <g key={row}><path d={`M 2 ${y} Q ${inner} ${y} ${inner} ${y+6} V 50 H 50`}/>
+        <path d={`M 98 ${y} Q ${100-inner} ${y} ${100-inner} ${y+6} V 50 H 50`}/></g>;
+      })}
      </svg>
     </div>
     {PARTS.map(([id,name],i)=>{
      const stats=equipmentOptions(mountedParts.get(i));
      return <button key={id} style={{...partHue(id),gridColumn:i<4?1:3,gridRow:i%4+1}} className="sr51-gear-slot" type="button" data-mounted={mountedParts.has(i)} aria-pressed={slot===i&&!resultsVisible} data-point={i} onClick={()=>selectSlot(i)}>
-      <EquipmentPartArt part={id}/><span>{name}</span>
+      <span className="sr125-part-medallion"><EquipmentPartArt part={id}/></span><span>{name}</span>
       {stats.length?<small className="sr59-slot-stat sr78-slot-options">
        {stats.map(opt=><span className="sr103-mounted-effect" key={opt.key} title={effectName(opt.key)+' '+gearMetric(opt,locale).number}>
         <span>{shortEffect(opt,locale)}</span><b style={{color:equipmentEffectColor(opt.key)}}>{gearMetric(opt,locale).number}</b>
@@ -297,11 +295,13 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     </div>
     <small className="sr66-gear-result-hint">{resultText('pick')}</small>
    </>:<p className="sr51-gear-empty">{resultText('loading')}</p>}</>:<>
-    <div className="sr51-gear-pane-head"><strong><span>{PARTS[slot][1]}</span>{' · '+format(entries.length)+'/'+format(lab.capacity)}</strong><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');if(pane.current)pane.current.scrollTop=0;}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
     <article className="sr110-equipped-card" style={partHue(PARTS[slot][0])} aria-label={gearText(compareItemLabels[0],locale)}>
-     <header><EquipmentPartArt part={PARTS[slot][0]}/><strong>{PARTS[slot][1]}</strong><small>{gearText(installed?mountedLabel:emptyMountedLabel,locale)}</small></header>
-     {installed&&<ul>{renderInventoryValues(installed)}</ul>}
+     <span className="sr125-part-medallion"><EquipmentPartArt part={PARTS[slot][0]}/></span>
+     <div><header><strong>{PARTS[slot][1]} · {format(entries.length)}/{format(lab.capacity)}</strong><small>{gearText(installed?mountedLabel:emptyMountedLabel,locale)}</small></header>
+      {installed&&<ul>{renderInventoryValues(installed)}</ul>}
+     </div>
     </article>
+    <div className="sr51-gear-pane-head sr125-gear-order"><button type="button" className="sr72-gear-sort" onClick={()=>{setSort(sort==='quality'?'name':'quality');if(pane.current)pane.current.scrollTop=0;}}>{sort==='quality'?copy('qualitySort'):'능력 이름순'} ↕</button>{(running||liveResult)&&<button type="button" className="sr79-gear-view" onClick={()=>setShowResults(true)}>{copy('showRolls')}</button>}</div>
     <div className="sr110-inventory-split">
      <section className="sr110-inventory-left">
       <h3>{translate('보유 장비',locale)} <small>{format(candidates.length)}</small></h3>

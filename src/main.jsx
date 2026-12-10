@@ -12,6 +12,7 @@ import "./SettingsButtonsV104.css";
 import "./LobbyV105.css";
 import "./MenuSurfaceV120.css";
 import "./OrbitalScreensV124.css";
+import "./HangarAndResultsV125.css";
 
 if (isNativeAndroid) {
   document.documentElement.dataset.nativeAndroid = "";

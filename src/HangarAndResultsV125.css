@@ -1,0 +1,373 @@
+/* The hangar and standard stage results use the same metal and starlight. */
+[data-orbital-screen=followers],.sr125-stage-end {
+ --metal-rim:conic-gradient(from 30deg,#e0e8ed 0deg,#79858e 28deg,#292d31 74deg,#131719 140deg,#dae2e8 201deg,#494f55 235deg,#22272d 286deg,#7f8b94 322deg,#e0e8ed 360deg);
+ --metal-interior:radial-gradient(ellipse at 30% 14%,#313b43,#0b1116 62%,#06090c);
+ --hangar-rule:linear-gradient(90deg,#89a0b512,#9daeb58a 45%,#89a0b512);
+ --hangar-focus:#b3edff;
+}
+#root [data-orbital-screen=followers] {
+ background:transparent;
+}
+#root [data-orbital-screen=followers]>.sr36-facility-page {
+ padding-inline:clamp(12px,4.4vw,32px);
+}
+#root [data-orbital-screen=followers] .sr115-hangar-title {
+ font-size:clamp(23px,6vw,34px);min-height:44px;padding:0;color:#f5f8fa;background:none!important;
+ border:0!important;box-shadow:none!important;
+}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;
+ border-bottom:1px solid #92a4b66b;background:none;box-shadow:none;
+}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs button {
+ position:relative;min-height:46px;padding:5px 2px;background:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ color:#cdd4dc;font-size:clamp(13px,3.9vw,19px);font-weight:650;
+}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs button+button::before {
+ content:"";position:absolute;left:0;top:33%;bottom:33%;width:1px;background:#77879880;
+}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs button[aria-pressed=true] {
+ color:#fff;background:radial-gradient(ellipse at 50% 100%,#ade9ff71,transparent 67%) bottom/85% 12px no-repeat!important;
+}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs button[aria-pressed=true]::after {
+ content:"";position:absolute;inset:auto 9% -1px;height:2px;background:linear-gradient(90deg,transparent,#c4eeff,transparent);
+}
+#root [data-orbital-screen=followers]>.sr36-facility-page>.sr36-facility-content {overflow:hidden;padding:0}
+#root [data-orbital-screen=followers] .sr95-hangar {width:100%;height:100%;gap:0;padding:0;background:none}
+#root [data-orbital-screen=followers] button:focus-visible {outline:2px solid var(--hangar-focus);outline-offset:2px}
+#root [data-orbital-screen=followers] dialog {color:#f3f8fa;background:#10181ff5;border-color:#7c96a9}
+
+/* Overview: live formation on the left, selectable areas on the right. */
+#root [data-orbital-screen=followers] .sr94-hangar-board {
+ display:grid;grid-template-columns:minmax(0,1.64fr) minmax(104px,1fr);
+ grid-template-rows:auto auto auto;align-content:start;gap:0 4px;overflow:auto;
+ padding:clamp(12px,3.4dvh,30px) 0 18px;background:none;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr95-formation {display:contents}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr113-hangar-header {
+ grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+ gap:5px;align-items:center;min-width:0;padding:0;background:none;border:0;
+}
+#root [data-orbital-screen=followers] .sr113-hangar-header>strong {font-size:clamp(12px,3.7vw,21px);font-weight:800}
+#root [data-orbital-screen=followers] .sr113-hangar-balance {
+ border-color:#7a8d9a;border-radius:7px;background:linear-gradient(#22303a,#060b0e);
+ color:#c9edfa;box-shadow:inset 0 1px #d6f5ff54;
+}
+#root [data-orbital-screen=followers] .sr113-hangar-balance[data-draw-balance=slots] {color:#dcbbfa}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr67-formation-stage {
+ grid-area:2/1;justify-self:center;width:100%;max-width:340px;margin:clamp(18px,5dvh,54px) 0;
+}
+#root [data-orbital-screen=followers] .sr66-formation-map {
+ filter:drop-shadow(0 0 5px #92dfff49);
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options {
+ grid-area:2/2;align-self:center;position:relative;display:grid;grid-template-columns:100%;
+ gap:clamp(20px,5dvh,46px);width:calc(100% - 10px);margin:0 0 0 10px;padding:0;background:none;border:0;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button {
+ display:flex;align-items:center;justify-content:center;gap:5px;position:relative;
+ min-height:clamp(43px,6dvh,65px);padding:4px;border-radius:11px;color:#f0f6fa;overflow:visible;
+}
+#root [data-orbital-screen=followers] .sr57-ring-options button::before {
+ content:"";position:absolute;top:50%;right:100%;width:16px;height:1px;background:#afd8e8;box-shadow:0 0 4px #8be3ff;
+}
+#root [data-orbital-screen=followers] .sr57-ring-options button>small {font-variant-numeric:tabular-nums}
+#root [data-orbital-screen=followers] .sr103-hangar-stats {grid-area:3/1/4/-1;width:100%;gap:0;padding:0}
+#root [data-orbital-screen=followers] .sr96-equipped-effects {
+ padding:0 6px;background:none;box-shadow:none;border:0;border-radius:0;
+}
+#root [data-orbital-screen=followers] .sr96-equipped-effects:nth-child(2) {border-inline-start:1px solid #879bab55;padding-inline-start:12px}
+#root [data-orbital-screen=followers] .sr96-equipped-effects>strong {
+ display:flex;align-items:center;gap:6px;font-size:clamp(12px,3.5vw,19px);color:#f3f6f9;min-height:29px;
+}
+#root [data-orbital-screen=followers] .sr96-equipped-effects>strong::before {
+ content:"";width:6px;height:15px;transform:skew(-32deg);
+ background:linear-gradient(120deg,#e6f7ff,#13222f);box-shadow:0 0 7px #7ac7ef50;
+}
+#root [data-orbital-screen=followers] .sr96-equipped-effects li {
+ padding:5px 0;font-size:clamp(10px,3.15vw,15px);border-bottom:1px solid #7b89964d;
+}
+#root [data-orbital-screen=followers] .sr96-equipped-effects li b {color:var(--effect-ink,#beedff)}
+#root [data-orbital-screen=followers] .sr93-formation-hint {grid-column:1/-1}
+#root [data-orbital-screen=followers] .sr38-return.sr54-return {
+ padding:2px 0 8px;background:transparent;border:0;box-shadow:none;justify-content:flex-start;
+}
+#root [data-orbital-screen=followers] .sr38-return button {
+ width:44px;height:44px;min-height:44px;border:3px solid transparent;border-radius:50%;
+ background:var(--metal-interior) padding-box,var(--metal-rim) border-box;color:#f5f9fd;
+}
+
+/* Equipment hardpoints: eight selectable medallions connected to a core. */
+#root [data-orbital-screen=followers] .sr51-equipment {
+ width:100%;height:100%;max-width:none;min-height:0;box-sizing:border-box;padding:10px 1px 3px;
+ background:none;border:0;box-shadow:none;gap:8px;overflow:auto;
+}
+#root [data-orbital-screen=followers] .sr51-equipment>.sr51-gear-mounted {
+ background:none;box-shadow:none;border:0;padding:0;overflow:visible;
+}
+#root [data-orbital-screen=followers] .sr54-gear-mounted-head {min-height:44px;gap:6px}
+#root [data-orbital-screen=followers] .sr54-gear-mounted-head>strong {font-size:clamp(14px,4.3vw,22px);color:#f2f7fb}
+#root [data-orbital-screen=followers] .sr86-hangar {
+ grid-template-columns:minmax(0,1fr) clamp(19px,7vw,52px) minmax(0,1fr);
+ grid-template-rows:repeat(4,minmax(45px,auto));gap:6px 3px;padding:0;
+}
+#root [data-orbital-screen=followers] .sr86-ship {
+ align-self:stretch;aspect-ratio:auto;background:none;border:0;box-shadow:none;overflow:visible;
+}
+#root [data-orbital-screen=followers] .sr86-hardpoints {overflow:visible;top:0;height:100%;transform:none}
+#root [data-orbital-screen=followers] .sr86-hardpoints path {
+ fill:none;stroke:#afbfcb;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.73;
+}
+#root [data-orbital-screen=followers] .sr86-hardpoints circle {display:none}
+#root [data-orbital-screen=followers] .sr86-ship::after {
+ content:"";width:clamp(15px,5vw,24px);aspect-ratio:1;z-index:1;border-radius:50%;border:1px solid #b8f1ff;
+ background:radial-gradient(circle,#affaff 4%,#2498bb 28%,#0b2838 61%,#080b10);
+ box-shadow:0 0 12px #5bd4ff;pointer-events:none;
+}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot {
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:3px 6px;
+ text-align:start;justify-items:start;align-content:center;min-height:clamp(45px,6.4dvh,69px);padding:4px 6px;
+ border:1px solid #6c7e8c7a!important;border-radius:clamp(12px,4vw,22px)!important;
+ background:linear-gradient(145deg,#25313a,#0a1013 72%)!important;color:#eff6fa;box-shadow:inset 0 1px #d5ecff22!important;
+}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot[aria-pressed=true] {
+ border-color:#ccf4ff!important;box-shadow:inset 0 0 8px #9bdef285,0 0 11px #72dbff8f!important;
+}
+.sr125-part-medallion,.sr125-follower-emblem {
+ display:grid;place-items:center;aspect-ratio:1;border:3px solid transparent;border-radius:50%;
+ background:var(--metal-interior) padding-box,var(--metal-rim) border-box;
+ box-shadow:inset 0 0 7px #aacde83e,0 2px 6px #000b;
+}
+#root [data-orbital-screen=followers] .sr51-gear-slot .sr125-part-medallion {
+ grid-area:1/1/3/2;width:clamp(28px,8.8vw,56px);align-self:center;box-sizing:border-box;
+}
+#root [data-orbital-screen=followers] .sr125-part-medallion svg {width:59%!important;height:59%!important}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot>span:nth-child(2) {font-size:clamp(11px,3vw,16px);color:#f2f5f8;align-self:end}
+#root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot .sr59-slot-stat {
+ grid-area:2/2;min-width:0;width:100%;margin:0;color:#c8d8e1;font-size:clamp(9px,2.65vw,13px);
+}
+#root [data-orbital-screen=followers] .sr103-mounted-effect {display:flex;justify-content:space-between;gap:3px}
+#root [data-orbital-screen=followers] .sr103-mounted-effect>span {min-width:0;overflow-wrap:anywhere}
+#root [data-orbital-screen=followers] .sr51-equipment>.sr110-inventory-pane {
+ overflow:visible;min-height:auto;flex:1 0 auto;padding:0;gap:7px;background:none;border:0;box-shadow:none;
+}
+#root [data-orbital-screen=followers] .sr110-equipped-card {
+ margin:0;padding:8px 5px;display:grid;grid-template-columns:clamp(54px,20vw,115px) minmax(0,1fr);
+ gap:clamp(8px,3vw,18px);align-items:center;background:radial-gradient(ellipse at 10% 50%,#28628529,transparent 74%);
+ border:0;border-block:1px solid #8ca5b860;border-radius:0;box-shadow:none;
+}
+#root [data-orbital-screen=followers] .sr110-equipped-card>.sr125-part-medallion {
+ width:80%;justify-self:center;border-width:5px;box-shadow:inset 0 0 10px #62d5ff85,0 0 14px #66d5ff4a;
+}
+#root [data-orbital-screen=followers] .sr110-equipped-card header {min-width:0;padding:4px 0;font-size:clamp(13px,3.7vw,19px);border-bottom:1px solid #9db5c562}
+#root [data-orbital-screen=followers] .sr110-equipped-card header small {border:1px solid #8cc6d9;border-radius:20px;padding:2px 5px}
+#root [data-orbital-screen=followers] .sr125-gear-order {justify-content:flex-end;background:none;padding:0}
+#root [data-orbital-screen=followers] .sr110-inventory-split {
+ min-height:clamp(82px,14dvh,145px);grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#root [data-orbital-screen=followers] .sr110-inventory-split>section {
+ padding:6px;background:linear-gradient(155deg,#1c2932,#080f13);border:1px solid #7e939d80;border-radius:11px;
+}
+#root [data-orbital-screen=followers] .sr110-inventory-split h3 {
+ margin:0;padding:2px 0 6px;border-bottom:1px solid #7e939d70;color:#f4f8fb;font-size:clamp(12px,3.7vw,17px);
+}
+#root [data-orbital-screen=followers] .sr110-inventory-list {max-height:145px}
+#root [data-orbital-screen=followers] .sr51-gear-bottom {
+ position:relative;inset:auto;flex:none;padding:7px 0 2px;
+ background:radial-gradient(ellipse at 50% 0,#73bee330,transparent 55%),#090e14bf;border:0;border-top:1px solid #8fa9b877;
+ border-radius:0;box-shadow:none;
+}
+#root [data-orbital-screen=followers] .sr51-gear-bottom .sr51-gear-controls {display:flex;justify-content:center;gap:9px;padding:3px 0}
+#root [data-orbital-screen=followers] .sr51-gear-bottom .sr50-draw-control {width:min(73%,370px);min-height:46px}
+
+/* Follower allocation: one row per follower type, with both areas and shared stock. */
+#root [data-orbital-screen=followers] .sr95-follower-inline {display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#root [data-orbital-screen=followers] .sr95-follower-scroll {gap:8px;padding:10px 0 4px}
+#root [data-orbital-screen=followers] .sr116-follower-legend {padding:0 0 8px}
+.sr125-follower-matrix {width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.sr125-follower-matrix thead {border-bottom:1px solid #a9d5ec75}
+.sr125-follower-matrix thead td {width:34%}
+.sr125-follower-matrix thead th {
+ padding:8px 1px;color:#f2f6fa;text-align:center;font-size:clamp(10px,3.2vw,15px);font-weight:700;
+}
+.sr125-follower-matrix tbody tr {border-bottom:1px solid #8b9da655}
+.sr125-follower-matrix tbody th {text-align:start}
+.sr125-follower-matrix tbody th>span {display:inline-grid;vertical-align:middle}
+.sr125-follower-matrix tbody th>span:nth-child(2) {max-width:55%;font-size:clamp(11px,3.5vw,18px);overflow-wrap:anywhere}
+.sr125-follower-emblem {width:clamp(32px,11vw,67px);margin:clamp(7px,1.7dvh,14px) 5px 8px 0;box-sizing:border-box}
+.sr125-follower-emblem svg {width:83%;height:83%;margin:auto}
+.sr125-follower-matrix td {text-align:center;padding:0}
+#root .sr125-follower-matrix td button {
+ display:grid;place-items:center;position:relative;width:100%;min-height:44px;padding:0 2px;margin:0;
+ border:0!important;border-inline-start:1px solid #8798a34f!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;color:#d1eefc;
+ font-size:clamp(10px,3.2vw,16px);letter-spacing:-.015em;white-space:nowrap;
+}
+#root .sr125-follower-matrix td button:disabled {opacity:.78}
+#root .sr125-follower-matrix .sr99-mounted-mark {
+ position:absolute;left:50%;top:-6px;translate:-50% 0;display:grid;place-items:center;width:20px;height:20px;
+ border-radius:50%;border:1px solid #b6ffde;background:#112921;color:#b6ffde;box-shadow:0 0 6px #9efcdc65;font-size:12px;
+}
+#root .sr125-follower-matrix button[data-equipped=true] b {translate:0 7px}
+#root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=followers] {padding-block:6px max(14px,env(safe-area-inset-bottom,0px))}
+
+/* Slot layouts: pinned rings, inline filter and batch controls, and a separate draw console. */
+#root [data-orbital-screen=followers] .sr96-slot-window {
+ width:100%;height:100%;min-height:0;min-width:0;box-sizing:border-box;
+ display:grid;grid-template-rows:auto auto minmax(82px,1fr) auto;
+ gap:7px;padding:clamp(8px,3dvh,27px) 0 6px;background:none;border:0;overflow:auto;
+}
+#root [data-orbital-screen=followers] .sr94-slot-equipped {gap:clamp(5px,2vw,12px)}
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button {
+ min-height:clamp(55px,12dvh,112px);justify-content:flex-start;gap:5px;
+ border:1px solid #a4b9c681!important;border-radius:12px!important;background:linear-gradient(145deg,#293540,#0b1119 66%)!important;
+ box-shadow:inset 0 1px #daecf672!important;color:#f5f8fb;padding:3px;overflow:visible;opacity:1;
+}
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button>.sr116-slot-disc-art {
+ flex:none;width:clamp(40px,15vw,90px);height:auto;aspect-ratio:1;border-width:3px;
+}
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button b {color:#f1f5fa;font-size:clamp(11px,3.1vw,16px)}
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button small {font-size:clamp(9px,2.75vw,14px)}
+#root [data-orbital-screen=followers] .sr125-empty-slot::after {
+ content:"";position:absolute;inset:23%;border:1px dashed #8f9ca962;border-radius:50%;
+}
+#root [data-orbital-screen=followers] .sr116-slot-disc-art {
+ background:var(--metal-interior) padding-box,var(--metal-rim) border-box;
+ border:3px solid transparent;border-radius:50%;box-shadow:inset 0 0 5px #b5d8ee55,0 1px 5px #000;
+}
+#root [data-orbital-screen=followers] .sr97-slot-filter-line {
+ display:flex;justify-content:flex-end;gap:7px;align-items:center;width:100%;
+ padding:4px 0;border-bottom:1px solid #9fb3c34f;
+}
+#root [data-orbital-screen=followers] .sr97-slot-filter-line button:is([data-slot-filter],[data-slot-batch-reinforce]),
+#root [data-orbital-screen=followers] .sr101-slot-progress>button,
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls>[data-draw-count] {
+ min-height:38px;padding:3px 8px;background:linear-gradient(#293843,#0d161d)!important;
+ border:1px solid #a5bbc781!important;border-radius:8px;color:#f0f7fc;box-shadow:inset 0 1px #c9ebff50!important;
+}
+#root [data-orbital-screen=followers] .sr94-slot-list {overflow:auto;min-height:0;background:none;padding:6px 0}
+#root [data-orbital-screen=followers] .sr99-slot-catalog {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,4dvh,34px) 4px}
+#root [data-orbital-screen=followers] .sr99-slot-catalog>button {
+ min-width:0;padding:1px 0 3px;display:grid;justify-items:center;background:none!important;border:0!important;box-shadow:none!important;
+}
+#root [data-orbital-screen=followers] .sr99-slot-catalog .sr99-slot-disc {
+ width:clamp(35px,12.5vw,68px);height:auto;aspect-ratio:1;background:none;border:0;box-shadow:none;overflow:visible;
+}
+#root [data-orbital-screen=followers] .sr99-slot-catalog .sr116-slot-disc-art {width:100%;height:100%;box-sizing:border-box}
+#root [data-orbital-screen=followers] .sr99-slot-catalog .sr99-slot-meta {color:#f2f6f9;font-size:clamp(9px,3vw,14px)}
+#root [data-orbital-screen=followers] .sr99-slot-catalog progress {width:86%;height:3px}
+#root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=slots] {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:clamp(7px,2dvh,14px);
+ background:radial-gradient(ellipse at 50% -8%,#466c8a57,transparent 58%),linear-gradient(135deg,#182329,#080e13 70%);
+ border:1px solid #a5b3bf9c;border-radius:14px;box-shadow:inset 0 1px #d7f2ff72,0 0 8px #96d2f028;
+}
+#root [data-orbital-screen=followers] .sr101-slot-progress,
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls {
+ grid-column:1/-1;grid-row:auto;width:100%;max-width:100%;padding:0;
+}
+#root [data-orbital-screen=followers] .sr101-slot-progress {background:none;border:0;box-shadow:none}
+#root [data-orbital-screen=followers] .sr101-slot-progress progress {height:5px}
+#root [data-orbital-screen=followers] .sr101-slot-progress progress::-webkit-progress-value {background:#94f3ff}
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls .sr101-hangar-draw-primary,
+#root [data-orbital-screen=followers] .sr51-gear-bottom .sr50-draw-control {
+ height:auto;min-height:clamp(47px,8dvh,68px);min-width:0;
+ font-size:clamp(13px,3.9vw,19px);border:1px solid #b1d7ee!important;border-radius:12px!important;
+ background:linear-gradient(165deg,#46647b,#142b3c 51%,#0b1724)!important;color:#f4faff;
+ box-shadow:inset 0 1px #dcf6ff97,0 0 8px #72cdff4f!important;
+}
+#root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=slots] .sr101-hangar-draw-primary {
+ border-color:#dbb8ff!important;background:linear-gradient(165deg,#8a63c7,#472c8a 58%,#1d1442)!important;
+ box-shadow:inset 0 1px #f1dcffc9,0 0 8px #b277ffa3!important;
+}
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls .sr101-hangar-draw-primary:disabled {
+ opacity:.59;box-shadow:none!important;
+}
+
+/* Stage results replace the combat HUD with the result ring and two main actions. */
+.sr125-stage-end {
+ position:fixed;inset:0;z-index:1200;isolation:isolate;box-sizing:border-box;
+ display:grid;justify-items:center;align-content:start;grid-template-rows:auto auto auto;
+ padding:clamp(54px,27dvh,300px) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#030507;color:#f1f4f7;text-align:center;
+ animation:sr125-stage-in .36s ease-out both;
+}
+.sr125-stage-end .sr124-starfield {position:absolute}
+.sr125-end-emblem {
+ position:relative;display:grid;place-items:center;width:clamp(102px,min(39vw,23dvh),224px);aspect-ratio:1;
+ margin:0 auto;border-radius:50%;font-size:clamp(23px,7vw,47px);font-weight:900;
+}
+.sr125-end-emblem::before {
+ content:"";position:absolute;inset:0;border-radius:50%;background:var(--metal-rim);
+ mask:radial-gradient(circle,transparent 60%,#000 61% 69%,#000b 70%,transparent 72%);
+}
+.sr125-end-emblem::after {
+ content:"";position:absolute;top:8%;right:17%;width:7%;height:5%;
+ border-radius:50%;background:#fff;box-shadow:0 0 7px 2px #e7f6ff,0 0 17px 5px #8bc5fd;
+ transform:rotate(38deg);
+}
+.sr125-end-emblem svg {width:49%;height:49%;color:#dbe7ef;filter:drop-shadow(0 2px 2px #48565f)}
+.sr125-stage-end[data-outcome=failed] .sr125-end-emblem {
+ color:#ff9b85;
+}
+.sr125-stage-end[data-outcome=failed] .sr125-end-emblem::before {
+ background:conic-gradient(from 30deg,#e0e8ed,#46545d 48deg,#242a30 69deg,#ff947e 84deg,transparent 85deg 98deg,#ffab95 99deg,#4f5b62 115deg,#dde4e8 198deg,#1a2024 269deg,#77858c 329deg,#e0e8ed);
+}
+.sr125-end-caption {margin-top:clamp(16px,3.2dvh,42px)}
+.sr125-end-caption>span {color:#c4cbd2;font-size:clamp(14px,4vw,24px);font-weight:650;letter-spacing:.05em}
+.sr125-end-caption h2 {margin:5px 0 0;line-height:1.12;font-size:clamp(34px,10.2vw,66px);font-weight:850}
+.sr125-end-actions {
+ display:grid;justify-items:center;gap:6px;width:min(73vw,430px);margin-top:clamp(35px,10.3dvh,128px);
+}
+#root .sr125-end-actions button {
+ padding:6px 10px;min-width:44px;min-height:44px;border:0;border-radius:0;background:none;color:#e2e8ed;
+ font:inherit;font-size:clamp(15px,4.2vw,22px);font-weight:750;cursor:pointer;
+ transition:scale .14s ease,filter .14s ease;
+}
+#root .sr125-end-actions button:active {scale:.96;filter:brightness(1.28)}
+#root .sr125-end-actions button:focus-visible {outline:2px solid #adeaff;outline-offset:4px}
+#root .sr125-end-actions button.sr125-end-primary {
+ width:100%;min-height:clamp(46px,6.1dvh,68px);margin-bottom:3px;
+ border:1px solid #b6d6ef;border-radius:9px;background:linear-gradient(170deg,#e9f5ff,#a4bcd1 41%,#687d90);
+ box-shadow:inset 0 1px #ffffffdc,0 0 17px #89c4ff65;color:#101921;font-size:clamp(18px,5vw,29px);
+}
+#root [data-outcome=failed] .sr125-end-primary {
+ border-color:#eaa69e;background:linear-gradient(170deg,#343436,#101113 70%);
+ box-shadow:inset 0 1px #ffad9d84,0 0 12px #ad685541;color:#f6f1ef;
+}
+#root .sr125-end-actions button.sr125-end-retry {min-height:36px;font-size:13px;color:#aeb9c4}
+@keyframes sr125-stage-in {from{opacity:0;transform:scale(.99)}to{opacity:1;transform:none}}
+@media(max-height:585px) {
+ .sr125-stage-end {padding-top:14dvh}
+ .sr125-end-actions {margin-top:6dvh}
+}
+@media(prefers-reduced-motion:reduce) {
+ .sr125-stage-end,#root .sr125-end-actions button {animation:none;transition:none}
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button,
+#root [data-orbital-screen=followers] .sr113-hangar-header .sr66-slot-link,
+#root [data-orbital-screen=followers] :is(.sr72-gear-sort,.sr78-gear-summary-toggle,.sr50-equipment-details) {
+ border:1px solid #a6b7c477!important;background:linear-gradient(162deg,#2a373f,#090e12 71%)!important;
+ box-shadow:inset 0 1px #d9f0f879,0 2px 6px #0009!important;color:#f3f8fc;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button[aria-pressed=true] {
+ border-color:#bbf1ff!important;box-shadow:inset 0 1px #e6faffaa,0 0 9px #91dafa66!important;
+}
+#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button::after {
+ content:"";position:absolute;top:calc(50% - 2px);right:calc(100% + 14px);width:5px;height:5px;
+ border-radius:50%;background:#d5f6ff;box-shadow:0 0 7px #82daff;
+}
+#root [data-orbital-screen=followers] .sr101-draw-wallet {
+ padding:5px 4px;border:1px solid #a2b4bf80;border-radius:8px;
+ background:linear-gradient(150deg,#263541,#0a1117);color:#eaf6ff;
+}
+@media(max-width:390px) {
+ #root [data-orbital-screen=followers] .sr113-hangar-balance {padding:3px}
+ #root [data-orbital-screen=followers] .sr113-hangar-header .sr66-slot-link {min-width:0;min-height:36px;font-size:10px}
+}
+#root [data-orbital-screen=followers] .sr110-equipped-card {align-self:stretch;width:100%}
+#root [data-orbital-screen=followers] .sr51-gear-bottom>.sr55-gear-controls {width:min(87%,430px)}
+#root [data-orbital-screen=followers] .sr51-gear-bottom>.sr55-gear-controls>.sr50-draw-control {flex:1 1 auto}
+#root [data-orbital-screen=followers] .sr51-gear-bottom .sr50-draw-control>span {white-space:nowrap}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs {border-top:0!important}
+#root [data-orbital-screen=followers] .sr115-hangar-tabs button {filter:none}

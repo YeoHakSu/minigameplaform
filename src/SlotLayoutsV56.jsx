@@ -44,7 +44,7 @@ export function SlotDiscArt({item,layer=0,muted=false}) {
  </span>;
 }
 const areaNames={
- ko:['1번 슬롯','2번 슬롯'],en:['Area 1','Area 2'],ja:['エリア 1','エリア 2'],'zh-CN':['区域 1','区域 2'],
+ ko:['1번 영역','2번 영역'],en:['Area 1','Area 2'],ja:['エリア 1','エリア 2'],'zh-CN':['区域 1','区域 2'],
  es:['Área 1','Área 2'],fr:['Zone 1','Zone 2'],de:['Bereich 1','Bereich 2'],pt:['Área 1','Área 2'],
 };
 export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],copies=[],levels,outerLevels,hideLevels=false,summaries}){
@@ -163,7 +163,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     {pinned.map(({item,copy},i)=><button type="button" key={i} className={item?'sr96-slot-frame sr116-pinned-slot':undefined} data-slot-pinned={i+1}
      style={item?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item?slotCoverage(item):undefined}
      aria-haspopup={item?'dialog':undefined} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} disabled={!item} onClick={item?e=>viewDetail(e,item,copy):undefined}>
-      {item&&<SlotDiscArt item={item} layer={i}/>}
+      {item?<SlotDiscArt item={item} layer={i}/>:<span className="sr116-slot-disc-art sr125-empty-slot" aria-hidden="true"/>}
       <span><b>{area[i]}</b><small>{item?itemText(item):c.empty}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
       {item&&isLocked(item.id,copy)&&<LockGlyph/>}
     </button>)}
@@ -175,6 +175,8 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
       {[null,...Object.keys(SLOT_GRADES).map(Number)].map(id=><button key={id??'all'} type="button" data-slot-filter-grade={id??'all'} aria-pressed={grade===id} onClick={()=>selectGrade(id)}>{gradeName(id)}</button>)}
      </div>}
     </div>
+    {batchQuote&&<button type="button" className="sr101-slot-batch" data-slot-batch-reinforce disabled={disabled}
+     onClick={()=>{setBulkStatus(null);setBulkReview(batchQuote());}}>{ko?'일괄 강화':'Batch reinforce'}</button>}
    </div>
    <div className="sr94-slot-list" ref={listRef} tabIndex={-1} aria-label={t('보유 슬롯')}>
     <div className="sr99-slot-catalog">
@@ -191,9 +193,6 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     {groups.length===0&&<small className="sr99-slot-empty">{ko?'보유한 슬롯이 없습니다.':'No slots owned.'}</small>}
    </div>
    <div className="sr101-hangar-draw" data-hangar-draw="slots" role="group">
-    <div className="sr101-slot-extra">
-     {batchQuote&&<button type="button" className="sr101-slot-batch" data-slot-batch-reinforce disabled={disabled} onClick={()=>{setBulkStatus(null);setBulkReview(batchQuote());}}>{ko?'일괄 강화':'Batch reinforce'}</button>}
-    </div>
     {drawStatus&&<div className="sr101-slot-progress" data-can-promote={drawStatus.canPromote||undefined}>
      <div className="sr101-slot-progress-inner">
       <div className="sr101-slot-progress-text">

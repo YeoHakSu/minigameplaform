@@ -1,3 +1,4 @@
+import StageResultV125 from './StageResultV125.jsx';
 import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
 import {BattleEntranceV118,BattleOutcomeArtV118,SHUTTER_OPEN_MS,SHUTTER_END_MS} from './BattleTransitionV118.jsx';
 import {finalThreatWarning} from './core/finalThreatV90.js';
@@ -21,7 +22,7 @@ import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
 import {STAGE_COUNT} from './core/campaignV30.js';
-import {chapterStageLabel,chapterPageForStage} from './core/stagePickerV78.js';
+import {chapterPageForStage} from './core/stagePickerV78.js';
 import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
 import Achievements from './Achievements.jsx';
@@ -647,6 +648,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const hideGoldFraction = goldParts.at(-1)?.value === '0';
 
   const trialInfo=dungeonInfo(trialId);
+  const showStageResult=!trialInfo&&gameOver&&result;
   const trialProgress=trialInfo&&engineRef.current?.trialProgress;
   const trialArmor=trialInfo?engineRef.current?.enemies.find(enemy=>enemy.alive&&enemy.trialId===trialId&&enemy.trialArmor>0)?.trialArmor:0;
   const upgradeCap=Math.max(10,...shop.map(item=>item.battleMax??item.max));
@@ -655,7 +657,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   return localizeTree(
     <main data-voyage-zone={Math.min(4,Math.floor(chapterPageForStage(stageNumber)/10))} data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle sr122-thumb-fan ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
-      <div className="tower-shell" inert={entrance?true:undefined}>
+      <div className="tower-shell" inert={entrance||showStageResult?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
@@ -686,7 +688,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
           {started && abilities.length > 0 && <aside className="fleet-ability-hud" aria-label="활성 부하 특수능력"><button type="button" className="ability-hud-toggle" aria-expanded={abilitiesExpanded} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setAbilitiesExpanded(value=>!value);}}>특수 능력 {abilities.length}개 {abilitiesExpanded?'접기':'보기'}</button>{abilitiesExpanded&&<div className="ability-hud-list">{abilities.map(a=><div key={a.id+':'+a.slot} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id]?.hex||'#ffd66b'}}><span className="ability-dot">●</span> {a.label}</div>)}</div>}</aside>}
           </div>}
           
-          {!started && (
+          {!started && !showStageResult && (
             <div className={trialInfo?"sr51-dungeon-result-layer":undefined} style={{
               position: "absolute",
               inset: 0,
@@ -698,15 +700,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             }}>
               {gameOver&&result&&<div className="sr118-orbit-reveal" aria-hidden="true"/>}
               {gameOver&&result?<div className="sr118-iris-result">
-              {!trialInfo?<div className="sr58-stage-result sr72-stage-result" data-outcome={result.won?'cleared':'failed'} role="dialog" aria-modal="true" aria-labelledby="sr58-stage-result-title">
-                <span className="sr72-stage-eyebrow">{'스테이지 '+chapterStageLabel(result.stage)}</span>
-                <BattleOutcomeArtV118 won={result.won}/>
-                <h2 id="sr58-stage-result-title">{result.won?'클리어':'실패'}</h2>
-                {result.won&&result.stage<STAGE_COUNT&&onNextStage?<><button type="button" className="sr42-next-stage sr72-result-primary" onClick={onNextStage}>{'다음 스테이지'} <span aria-hidden="true">›</span></button>
-                  <div className="sr72-result-alternates"><button type="button" onClick={startGame}>다시 도전</button><button type="button" className="sr77-main-menu-return" onClick={onExit}>메인 메뉴</button></div></>:<>
-                  <button type="button" className="sr72-result-primary" onClick={startGame}>다시 도전</button>
-                  <button type="button" className="sr72-result-menu sr77-main-menu-return" onClick={onExit}>메인 메뉴</button></>}
-              </div>:<>
+              {trialInfo&&<>
                 <BattleOutcomeArtV118 trial={trialInfo} won={result.won}/>
                 <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} reward={result.dungeonReward} progress={result.trialProgress} locale={locale}/>
                 <div className="sr64-dungeon-result-actions">
@@ -782,7 +776,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
 
       {!exitOpen&&!rewardOptions&&detailOpen&&fleet[selectedSlot]&&started&&<div className="v20-overlay" {...backdropDismiss(closeUnitDetails)}><div className="v20-modal" role="dialog" aria-modal="true"><h2>{COLORS[fleet[selectedSlot].colorId].name}</h2><p>{fleet[selectedSlot].details}</p><p>같은 능력의 부하를 모아 최대 2단계까지 승급할 수 있습니다.</p><button onClick={closeUnitDetails}>닫기</button></div></div>}
       {started&&!gameOver&&guideReading.current&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
-      {gameOver&&result&&<div className="sr118-result-fade" aria-hidden="true"/>}
+      {gameOver&&result&&trialInfo&&<div className="sr118-result-fade" aria-hidden="true"/>}
+      {showStageResult&&<StageResultV125 stage={result.stage} won={result.won}
+       onNext={result.won&&result.stage<STAGE_COUNT?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
       {entrance&&<BattleEntranceV118 trial={trialInfo} open={entrance==='open'}/>}
     </main>,locale
   );
