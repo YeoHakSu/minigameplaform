@@ -1,0 +1,144 @@
+/* V139: approved upper battle reference. Only the accent wheels are raster;
+   buttons, focus, live control state and the HP readout remain native UI. */
+#root .tower-screen.sr139-metallic-hud {
+  --sr139-metal: radial-gradient(ellipse at 14% -22%,#f2f6f9c4,transparent 45%),
+    radial-gradient(ellipse at 86% 155%,#c2d2dc48,transparent 48%),
+    linear-gradient(175deg,#999b9d,#414447 11%,#222526 26%,#080a0b 50%,#111315 78%,#212326 90%,#686d6f);
+  --sr139-edge: inset 0 0 0 1px #edf5f63d,inset 0 0 0 2px #0c0e11a3,
+    inset 0 1px 3px #edffff65,inset 0 -1px 2px #c1cfd241,0 1px 2px #000b;
+  --sr139-dial: clamp(16px,6.2vw,25px);
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top {
+  padding-inline:clamp(4px,1.5vw,7px);
+  padding-block-start:max(clamp(12px,7.8vw,31px),env(safe-area-inset-top,0px));
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr93-vitals {
+  display:grid;grid-template-columns:minmax(0,1fr) auto clamp(32px,8.8vw,39px);
+  align-items:start;gap:4px;margin:0;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-vitals .tower-speed {display:flex;align-items:flex-start;gap:4px;margin:0}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-vitals .sr32-pause-compact {width:clamp(30px,8.7vw,39px);min-width:0;font-size:15px}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-vitals .v52-stats-toggle {
+  width:clamp(53px,17.4vw,76px);min-width:0;font-size:clamp(9px,3.06vw,13px);white-space:normal;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-vitals .sr93-menu-button {width:100%;min-width:0}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-vitals :is(.sr32-pause-compact,.v52-stats-toggle,.sr93-menu-button) {
+  min-height:27px;height:clamp(27px,7vw,34px);border-radius:8px;padding:1px 2px;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan :is(.tower-top,.fleet-ability-hud) :is(
+  .sr32-pause-compact,.v52-stats-toggle:not([data-boss-guide=true]),.sr93-menu-button,
+  .v43-toggle:not([data-boss-guide]),.sr72-auto-upgrade-toggle,.sr72-auto-upgrade-settings,.sr100-speed-cycle,.ability-hud-toggle
+) {
+  background:var(--sr139-metal)!important;border:1px solid #c2c6c5b0!important;
+  box-shadow:var(--sr139-edge)!important;color:#f6f7f8!important;text-shadow:0 1px 2px #000,0 1px 3px #000;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-vitals .tower-hp {
+  position:relative;isolation:isolate;height:clamp(19px,5.45vw,25px);line-height:1;padding:0 4px 3px;
+  display:flex;justify-content:center;align-items:center;border:1px solid #afc0c0bb;border-radius:99px;
+  background:radial-gradient(ellipse at 42% -20%,#d1ffed8c,transparent 67%),linear-gradient(#91a4a2,#374745 28%,#0e1718 60%,#1b302c 80%,#5a7770);
+  box-shadow:inset 0 0 0 1px #c2d8d385,inset 0 0 0 2px #1c272a,0 1px 2px #000;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-hp > div {
+  position:absolute;left:0;top:auto;bottom:2.4px;height:1.5px;
+  scale:.92 1;transform-origin:4% center;border:0;border-radius:99px;
+  background:#a5ffda;box-shadow:0 0 2px #92fbd1,0 0 5px #4cf1ac;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-hp .v52-hp-value {
+  position:relative;inset:auto;transform:none;white-space:nowrap;font-weight:800;text-shadow:0 1px 3px #000;
+  font-size:clamp(9px,2.95vw,13px);
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-hp .v52-hp-value small {color:#a9ffe4;font-size:.81em}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-hp-time {gap:1px}
+#root .sr139-metallic-hud.sr122-thumb-fan .sr93-hp-time time {line-height:1.1;padding-left:3px;font-size:clamp(10px,2.85vw,13px);color:#f3f5f7}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls {gap:3px!important;padding:2px 0 1px!important}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;height:auto;min-height:0;
+  padding:0;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-auto-on=true] {
+  grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);
+}
+#root .sr139-metallic-hud.sr122-thumb-fan :is(.tower-top,.fleet-ability-hud) :is(.v43-toggle,.sr72-auto-upgrade-toggle,.sr72-auto-upgrade-settings,.sr100-speed-cycle,.ability-hud-toggle) {
+  position:relative;isolation:isolate;min-width:0;height:auto;min-height:clamp(30px,8.5vw,39px);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  padding:2px 2px 2px calc(var(--sr139-dial) + 4px);border-radius:12px 9px 9px 12px;
+  font-weight:800;line-height:1.04;text-align:center;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;
+  font-size:clamp(8px,2.35vw,11px);letter-spacing:-.025em;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .v58-auto-summon {font-size:clamp(8px,2.22vw,10.5px);min-width:0}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top :is(.v43-toggle,.sr72-auto-upgrade-toggle) b {
+  font-size:clamp(10px,3.1vw,14px);color:var(--sr139-accent)!important;line-height:1.05;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-settings small {font:inherit;white-space:normal;color:inherit}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-settings > span[aria-hidden] {display:none}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr100-speed-cycle {
+  flex-direction:row;gap:3px;font-size:clamp(10px,3.3vw,14px);white-space:nowrap;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr100-speed-cycle svg {color:#ffc278;width:11px;height:11px;flex:none}
+#root .sr139-metallic-hud.sr122-thumb-fan :is(.tower-top,.fleet-ability-hud) :is(.v43-toggle,.sr72-auto-upgrade-toggle,.sr72-auto-upgrade-settings,.sr100-speed-cycle,.ability-hud-toggle)::before {
+  content:"";position:absolute;left:2px;top:50%;translate:0 -50%;
+  width:var(--sr139-dial);height:calc(var(--sr139-dial)*1.04);border-radius:52% 39% 42% 50%;
+  background:url('./assets/hud-rotary-v139.webp') var(--sr139-wheel-x) center/600% 100% no-repeat;
+  pointer-events:none;opacity:.96;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .v43-toggle {--sr139-wheel-x:0%;--sr139-accent:#ff97a5}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .v58-auto-summon {--sr139-wheel-x:20%;--sr139-accent:#42e9ff}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-toggle {--sr139-wheel-x:40%;--sr139-accent:#6ff3b4}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-upgrade-mode=ai] .sr72-auto-upgrade-toggle {--sr139-wheel-x:60%;--sr139-accent:#d6a1fe}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-settings {--sr139-wheel-x:60%}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr100-speed-cycle {--sr139-wheel-x:80%}
+#root .sr139-metallic-hud.sr122-thumb-fan .ability-hud-toggle {--sr139-wheel-x:100%}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top [aria-pressed=false]::before {filter:saturate(.75);opacity:.82}
+#root .sr139-metallic-hud.sr122-thumb-fan .v61-left-hud .fleet-ability-hud {border:0;background:none;box-shadow:none;padding:0;overflow:visible}
+#root .sr139-metallic-hud.sr122-thumb-fan .fleet-ability-hud .ability-hud-toggle {
+  width:clamp(100px,31.6vw,143px);font-size:clamp(9px,2.6vw,11.5px);
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .fleet-ability-hud .ability-hud-list {
+  background:#080b10e8;border:1px solid #7f8e9b9e;border-radius:7px;padding:5px 7px;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan :is(.tower-top,.fleet-ability-hud) button:focus-visible {outline:2px solid #e1fbff;outline-offset:1px}
+@media (max-width:350px) {
+  #root .sr139-metallic-hud.sr122-thumb-fan {--sr139-dial:18px}
+}
+@media (orientation:landscape) and (max-height:480px) {
+  #root .sr139-metallic-hud.sr122-thumb-fan .tower-top {padding-block-start:max(6px,env(safe-area-inset-top,0px))}
+}
+/* Override the previous global decorative underlines on these buttons only. */
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls > button.v43-toggle[aria-pressed=true]:not([data-boss-guide]) {
+  background:var(--sr139-metal)!important;box-shadow:var(--sr139-edge)!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls .sr72-auto-upgrade-group {
+  background:none!important;box-shadow:none!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-vitals .tower-hp > div {
+  background:#a5ffda;box-shadow:0 0 2px #92fbd1,0 0 5px #4cf1ac;
+}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top[lang=ko] .v43-toggle > span {white-space:nowrap}
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top[lang=ko] .v58-auto-summon > span {
+  font-size:clamp(7px,2.13vw,10px);letter-spacing:-.04em;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top :is(.sr93-vitals,.sr72-battle-controls) button:is(
+  .sr32-pause-compact,.v52-stats-toggle:not([data-boss-guide=true]),.sr93-menu-button,.v43-toggle:not([data-boss-guide]),.sr100-speed-cycle
+) {
+  background:var(--sr139-metal)!important;box-shadow:var(--sr139-edge)!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr93-vitals .tower-speed > .sr32-pause-compact {
+  min-height:27px!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-vitals .tower-hp > div {
+  left:4%;transform-origin:left center;
+}
+@media (orientation:portrait) {
+  /* Offset the paint-only HUD extension so the legacy world keeps its space. */
+  #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan:not([data-dungeon-kind]) .tower-top {
+    margin-block-end:calc(-1 * clamp(5px,3.5vw,14px));
+  }
+  #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan:not([data-dungeon-kind]) .v61-left-hud {
+    top:calc(6px + clamp(5px,3.5vw,14px))!important;
+  }
+}
+/* The inherited orbital treatment uses the same token; substitute the approved
+   metal here, so no legacy diagonal texture leaks into these controls. */
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top {
+  --sr-reference-button:var(--sr139-metal);
+}
