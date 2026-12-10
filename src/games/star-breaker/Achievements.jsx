@@ -1,3 +1,4 @@
+import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -88,7 +89,6 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
           <h2>🏆 업적</h2>
           <p>{earnedCount} / {ACHIEVEMENTS.length} 달성 · 미수령 {pending.length}</p>
         </div>
-        <button type="button" className="v54-ach-close" autoFocus onClick={onClose} aria-label="닫기">×</button>
       </header>
       <button type="button" className="sr42-ach-reward v51-ach-bulk" disabled={!pending.length || !onClaim} onClick={() => onClaim('all')}>
         <span className="v64-ach-bulk-content"><span>모든 보상 받기</span>
@@ -110,6 +110,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
           {oldClaimed.map(renderItem)}
         </details>}
       </div>
+      <footer className="sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} onClick={onClose} label="닫기" autoFocus/></footer>
     </div>
   </div>;
 }

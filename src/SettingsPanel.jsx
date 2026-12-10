@@ -1,3 +1,4 @@
+import LobbyReturnButton from './LobbyReturnButton.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useId,useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
@@ -71,7 +72,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
         <small className="sr93-settings-note">{b?'테스트 값은 바로 적용되며 결제·랭킹에는 반영되지 않습니다.':'Test values apply here only and do not affect purchases or rankings.'}</small>
         {beta.active&&<button type="button" className="sr93-settings-secondary" onClick={beta.leave}>{b?'테스트 변경 되돌리기':'Undo test changes'}</button>}
       </>}
-      <button type="button" className="sr93-settings-secondary" onClick={back}>{page==='main'?'닫기':'설정으로 돌아가기'}</button>
+      <footer className="sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} onClick={back} label={page==='main'?'닫기':'설정으로 돌아가기'}/></footer>
     </section>
   </div>,locale);
 }

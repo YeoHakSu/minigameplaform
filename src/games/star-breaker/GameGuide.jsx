@@ -1,3 +1,4 @@
+import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerText} from '../../FollowerStringsV54.js';
@@ -90,9 +91,9 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
     </section>)}
    </>}
    </div>
-   <div className="sr60-guide-actions">
+   <div className="sr60-guide-actions sr106-lobby-return-row sr126-dialog-back">
+    <LobbyReturnButton locale={locale} onClick={onClose} label="닫기"/>
     {inGame&&<button type="button" onClick={onTogglePlay}>{playing?'전투 일시정지':'전투 재개'}</button>}
-    <button type="button" onClick={onClose}>닫기</button>
    </div>
   </div>
  </div>,locale);

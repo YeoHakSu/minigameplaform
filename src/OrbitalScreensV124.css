@@ -138,11 +138,6 @@
 #root [data-orbital-screen] .sr36-facility-header>strong {
  font-size:clamp(23px,6vw,35px);line-height:1.1;color:#f6f8fa;letter-spacing:-.03em;text-shadow:none;
 }
-#root [data-orbital-screen] .sr124-facility-back {
- display:grid;place-items:center;width:42px;min-width:42px;min-height:44px;margin-inline-start:-9px;padding:0;
- background:transparent!important;border:0!important;color:#fff;box-shadow:none!important;
-}
-.sr124-facility-back svg {width:24px;height:24px}
 .sr124-header-detail {margin-inline-start:auto;display:flex;align-items:center;gap:5px;color:#d2dae1;font-size:clamp(11px,3.15vw,15px);text-align:end}
 #root [data-orbital-screen]>.sr36-facility-page>.sr36-facility-content {
  min-height:0;min-width:0;padding:0;align-content:start;

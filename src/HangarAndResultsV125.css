@@ -90,14 +90,6 @@
 }
 #root [data-orbital-screen=followers] .sr96-equipped-effects li b {color:var(--effect-ink,#beedff)}
 #root [data-orbital-screen=followers] .sr93-formation-hint {grid-column:1/-1}
-#root [data-orbital-screen=followers] .sr38-return.sr54-return {
- padding:2px 0 8px;background:transparent;border:0;box-shadow:none;justify-content:flex-start;
-}
-#root [data-orbital-screen=followers] .sr38-return button {
- width:44px;height:44px;min-height:44px;border:3px solid transparent;border-radius:50%;
- background:var(--metal-interior) padding-box,var(--metal-rim) border-box;color:#f5f9fd;
-}
-
 /* Equipment hardpoints: eight selectable medallions connected to a core. */
 #root [data-orbital-screen=followers] .sr51-equipment {
  width:100%;height:100%;max-width:none;min-height:0;box-sizing:border-box;padding:10px 1px 3px;

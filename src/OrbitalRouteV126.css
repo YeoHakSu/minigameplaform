@@ -1,0 +1,63 @@
+#root [data-orbital-screen]:is([data-orbital-screen=stage],[data-orbital-screen=guild]) {background:transparent}
+#root [data-orbital-screen]:is([data-orbital-screen=stage],[data-orbital-screen=guild])>.sr36-facility-page>.sr36-facility-content {
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 0 7px;
+}
+.sr126-route {display:grid;gap:9px;min-width:0;padding:3px 0;color:#edf6ff}
+.sr126-route-head {text-align:center;display:grid;justify-items:center;gap:7px}
+.sr126-route-head h2 {
+ margin:0;padding:4px 12px 10px;font-size:clamp(21px,5.8vw,31px);letter-spacing:-.035em;
+ background:radial-gradient(ellipse at center bottom,#7ec6f48a,transparent 68%) bottom/100% 3px no-repeat;
+ text-shadow:0 1px 12px #96c9f44d;
+}
+#root .sr126-route-head .sr83-stage-pages {width:min(100%,260px);display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0;padding:0;background:none}
+.sr126-route-head .sr83-stage-pages>button {display:grid;place-items:center;padding:0;min-height:38px}
+.sr126-route-map {position:relative;width:100%;height:clamp(245px,40dvh,440px);isolation:isolate}
+.sr126-route-map>svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:-1}
+.sr126-route-map>svg path{stroke:#9bd3eb;stroke-width:1.3;filter:drop-shadow(0 0 4px #83d6ff);opacity:.74}
+#root .sr126-route-map .sr126-route-node {
+ position:absolute;left:var(--x);top:var(--y);translate:-50% -20px;display:grid;justify-items:center;gap:3px;
+ width:61px;min-height:51px;align-content:start;padding:0;border:0;border-radius:8px;background:none;
+ box-shadow:none;color:#edf5ff;line-height:1.03;font-family:inherit;font-weight:780;
+ font-size:clamp(10px,3vw,15px);white-space:nowrap;touch-action:manipulation;
+}
+.sr126-stage-orb {
+ position:relative;width:38px;height:38px;display:grid;place-items:center;border:3px solid transparent;border-radius:50%;
+ background:radial-gradient(ellipse at 38% 20%,#283640,#080d13 67%) padding-box,
+ conic-gradient(from 225deg,#555d68,#d6e4ec 29%,#819299 42%,#28323c 59%,#afb8c0 83%,#555d68) border-box;
+ box-shadow:0 4px 8px #020304;color:#a9c1ce;box-sizing:border-box;
+}
+.sr126-stage-orb>i {width:7px;height:7px;border-radius:50%;background:#f3fbff;box-shadow:0 0 8px #d4f5ffb0}
+.sr126-route-node[aria-pressed=true] .sr126-stage-orb {transform:scale(1.21);box-shadow:0 0 14px #9bdbff8f}
+.sr126-route-node[aria-pressed=true]>span:last-child {color:#c8efff;font-weight:950}
+.sr126-route-node[data-cleared=true] .sr126-stage-orb {color:#8cf8ce}
+.sr126-route-node:disabled:not([aria-pressed=true]) {opacity:.52}
+.sr126-stage-dots {position:absolute;top:-2px;right:-5px;display:flex;gap:2px;pointer-events:none}
+.sr126-route-node:is([data-rank=hard],[data-rank=very-hard]) .sr126-stage-dots::before,
+.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::after {
+ content:"";width:5px;height:5px;border-radius:50%;background:#ffc879;box-shadow:0 0 0 2px #091017;
+}
+.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::before,.sr126-route-node[data-rank=very-hard] .sr126-stage-dots::after {background:#ffa3c0}
+.sr126-route-legend{justify-content:center;margin:0;padding:0 2px 8px;border-bottom:1px solid #7993a449}
+.sr126-route-card {display:grid;gap:8px;padding:9px 10px;border:1px solid #a8c9e066;border-radius:11px;background:linear-gradient(144deg,#15232bde,#0a131bd9)}
+.sr126-route-selection {display:flex;align-items:center;gap:8px;font-weight:820}
+.sr126-route-selection>strong{margin-inline-start:auto}
+#root .sr126-route-card form {margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) 66px;background:none}
+.sr126-route-note {margin:0;border-top:1px solid #8ca7b34d;padding-top:7px;color:#c4d0db;font-size:11px}
+#root [data-orbital-screen=guild] .fleet115-embedded {width:100%;padding:10px 1px 14px;background:transparent}
+#root [data-orbital-screen=guild] .fleet115-card {
+ background:linear-gradient(155deg,#19232dc9,#090e1599 68%);border-color:#809bae73;box-shadow:inset 0 1px #cfeaff28;
+}
+#root [data-orbital-screen=guild] .fleet115-tabs {padding-bottom:8px;border-bottom:1px solid #8c9fad70;gap:4px}
+#root [data-orbital-screen=guild] .fleet115-tabs button {
+ background:transparent;border:0;border-radius:3px;color:#bdcfe2;box-shadow:none!important;font-size:clamp(10px,3.25vw,14px);
+}
+#root [data-orbital-screen=guild] .fleet115-tabs button[aria-pressed=true] {
+ color:#fff;background:radial-gradient(ellipse at center bottom,#9be1ff73,transparent 71%) bottom/90% 5px no-repeat;
+}
+#root [data-orbital-screen=guild] :is(.fleet115-actions,.fleet115-card,.fleet117-search) button {
+ background:linear-gradient(159deg,#2f414e,#0b151d 70%);border-color:#9cb8cb98;color:#f3f7fd;
+}
+#root [data-orbital-screen=guild] .fleet117-entry {padding:13px 0;gap:10px}
+#root [data-orbital-screen=guild] .fleet117-entry>button {min-height:54px;box-shadow:inset 0 1px #e1f3ff33,0 3px 8px #020308b3!important}
+
+#root .sr126-route-note>div {padding:0!important;background:none!important;border:0!important;box-shadow:none!important}

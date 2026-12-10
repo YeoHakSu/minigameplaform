@@ -1,3 +1,4 @@
+import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import {localized,translate} from '../../i18n.jsx';
 import React from 'react';
@@ -60,7 +61,7 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
     {s.partial&&<p className="v52-stat-note">이전 버전에서 자동 생산으로 얻은 보너스 골드는 일부 누락될 수 있습니다.</p>}
    </section>
   </div>
-  <div className="v52-stat-actions"><button type="button" className="sr86-stat-return" onClick={()=>{onResume?.();onClose();}}>{onResume?'전투 재개':'닫기'}</button></div>
+  <div className="v52-stat-actions sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} label={onResume?'전투 재개':'닫기'} onClick={()=>{onResume?.();onClose();}}/><span aria-hidden="true">{onResume?'전투 재개':'닫기'}</span></div>
  </div></div>;
 }
 
