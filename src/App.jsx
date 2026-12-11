@@ -1,5 +1,5 @@
-import LobbyOnboardingV155 from './LobbyOnboardingV155.jsx';
-import {LOBBY_GUIDE_KEY,LOBBY_MENU_CLOSE_MS,readLobbyGuideStep,nextLobbyGuideStep} from './lobbyOnboardingV155.js';
+import {STARTER_FIELD,enrollStarter,starterLocked,starterFollowerPlaced} from './starterProgressionV157.js';
+import {LOBBY_GUIDE_KEY,LOBBY_MENU_CLOSE_MS} from './lobbyOnboardingV155.js';
 import {normalizeProjectileSfx} from './projectileSfxV149.js';
 import './OrbitalDialogsV126.css';
 import {RELEASE_VERSION} from './releaseVersion.js';
@@ -55,16 +55,13 @@ export default function App() {
   const [lobbyGuide,setLobbyGuide]=useState(()=>localRead(LOBBY_GUIDE_KEY));
   const guideRef=useRef(lobbyGuide);
   const saveLobbyGuide=next=>{guideRef.current=next;setLobbyGuide(next);localWrite(LOBBY_GUIDE_KEY,next);};
-  const guideStep=readLobbyGuideStep(lobbyGuide);
-  const advanceLobbyGuide=at=>{if(guideRef.current===at)saveLobbyGuide(nextLobbyGuideStep(at));};
-  const activateFirstLobbyGuide=()=>{
-    if(guideRef.current!=='first-battle')return;
-    saveLobbyGuide(0);setLobbyMenuOpen(false);
-  };
   const returnFromBattle=(dungeon=false)=>{
-    // The first lobby visit is the trigger even if the player leaves the
-    // tutorial fight without a result or skips the in-battle instructions.
-    activateFirstLobbyGuide();
+    if(guideRef.current==='first-battle'){
+      const current=profileRef.current;
+      const next=enrollStarter(current,normalizeCampaign(current.campaign));
+      if(next!==current)commitProfile(next);
+      saveLobbyGuide('done');setLobbyMenuOpen(false);
+    }
     setReturnToDungeons(dungeon);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);
   };
   const [activeGame, setActiveGame] = useState(null);
@@ -242,9 +239,8 @@ export default function App() {
     return <LocaleContext.Provider value={locale||'en'}><EntryV34 preparing={!authReady}/></LocaleContext.Provider>;
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <LocaleContext.Provider value={locale}><StarBreaker researchNotifications={researchNotifications} betaStartingGold={betaProfile&&!trialId?betaWallet(profile.campaign).startingGold:0} key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun||betaProfile?null:session?.user?.id||null} onSave={betaMode||betaProfile||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||betaProfile||freshTutorialRun||trialId?undefined:()=>{
+    return <LocaleContext.Provider value={locale}><StarBreaker researchNotifications={researchNotifications} betaStartingGold={betaProfile&&!trialId?betaWallet(profile.campaign).startingGold:0} key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{if(guideRef.current==='first-battle'){returnFromBattle();return;}prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun||betaProfile?null:session?.user?.id||null} onSave={betaMode||betaProfile||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||betaProfile||freshTutorialRun||trialId?undefined:()=>{
       clearGame();
-      if(stage===1)activateFirstLobbyGuide();
     }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>returnFromBattle(true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
@@ -254,8 +250,7 @@ export default function App() {
   return <LocaleContext.Provider value={locale}>{localizeTree(
     <div className="app sr33-home">
       <main className="main sr32-home-main">
-        <CampaignV30Panel lobbyMenuOpen={lobbyMenuOpen} onLobbyMenuToggle={toggleLobbyMenu} lobbyMenuClosing={lobbyMenuClosing} lobbyGuide={guideStep!==null&&!settingsOpen&&!showAchievements&&!showGuide&&!gameConfirm&&!loginOpen&&!appExitOpen&&authReady?
-          <LobbyOnboardingV155 locale={locale} step={guideStep} open={lobbyMenuOpen} closing={lobbyMenuClosing} onAdvance={advanceLobbyGuide} onDone={()=>saveLobbyGuide('done')}/>:null} onLogin={openLogin} session={betaProfile?null:session} key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>changeTestCampaign(resetBetaDungeonAttempts):undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>{setSettingsInitialPage('main');setSettingsOpen(true);}} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);campaign.selectedStage=n;commitProfile({...profileRef.current,campaign});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||!canChallengeDungeon(profileRef.current.campaign,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
+        <CampaignV30Panel lobbyMenuOpen={lobbyMenuOpen} onLobbyMenuToggle={toggleLobbyMenu} lobbyMenuClosing={lobbyMenuClosing} starterProgress={betaProfile?null:profile[STARTER_FIELD]} onLogin={openLogin} session={betaProfile?null:session} key={(session?.user?.id||'guest')+':'+Boolean(betaProfile)+':'+menuResetVersion} equipmentDraw={equipmentDraw} onBetaDungeonReset={BETA_TOOLS_ENABLED?()=>changeTestCampaign(resetBetaDungeonAttempts):undefined} onRankings={betaProfile?undefined:()=>setRankingsOpen('stage')} onArena={()=>setRankingsOpen('arena')} onProductionClaim={collectBaseProduction} onResearchUpdate={update=>{const current=profileRef.current,next=update(current.campaign);if(next!==current.campaign)commitProfile({...current,campaign:next});}} returnToDungeons={returnToDungeons} askConfirm={askGameConfirm} snapshot={normalSaved} onGuide={()=>setShowGuide(true)} onSettings={()=>{setSettingsInitialPage('main');setSettingsOpen(true);}} value={profile.campaign} disabled={!authReady} canResume={false} achievementPending={(profile.achievements||[]).filter(id=>!(profile.achievementClaimed||[]).includes(id)).length} onAchievements={()=>setShowAchievements(true)} onChange={campaign=>commitProfile({...profileRef.current,campaign})} onStage={n=>{if(!authReady)return;const campaign=normalizeCampaign(profileRef.current.campaign);if(!betaProfile&&profile[STARTER_FIELD]&&n>unlockedStage(campaign))return;if(!betaProfile&&profile[STARTER_FIELD]==='hangar'&&(!starterFollowerPlaced(campaign.growth)||!campaign.growth.starterSlotDrawV157))return;campaign.selectedStage=n;commitProfile({...profileRef.current,campaign,...(!betaProfile&&profile[STARTER_FIELD]==='hangar'?{[STARTER_FIELD]:'complete'}:{})});prepareSupplies();setStage(n);setTrialId(0);setGuided(false);launch();}} onTrial={n=>{if(!authReady||(!betaProfile&&starterLocked(profile[STARTER_FIELD],profileRef.current.campaign?.clear,'trial'))||!canChallengeDungeon(profileRef.current.campaign,n))return;setBattleBoost(null);setStage(1);setTrialId(n);setGuided(false);launch();}}/>
         
       </main>
 

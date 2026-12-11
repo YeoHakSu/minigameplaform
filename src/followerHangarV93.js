@@ -13,13 +13,14 @@ export function groupedFollowers(p){
   .filter(Boolean).map(g=>({...g,units:[...g.units].sort(strongest)}));
 }
 
-export function followerSlotChoices(p,slot){
+export function followerSlotChoices(p,slot,trainingFollower){
  const area=Math.floor(slot/3),start=area*3;
  const unit=id=>formationFollower(p,id),active=unit(p.formation[slot]);
  return BASIC.map(type=>{
   const other=p.formation.slice(start,start+3).findIndex((id,i)=>start+i!==slot&&unit(id)?.type===type.id);
-  const selected=active?.type===type.id;
-  const id=selected?active.id:p.followers.filter(u=>u.type===type.id&&!p.equipped.includes(u.id)).sort(strongest)[0]?.id??basicFollowerId(type.id,area);
+  const training=p.followers.find(u=>u.id===trainingFollower&&u.type===type.id);
+  const selected=training?active?.id===training.id:active?.type===type.id;
+  const id=training?.id??(selected?active.id:p.followers.filter(u=>u.type===type.id&&!p.equipped.includes(u.id)).sort(strongest)[0]?.id??basicFollowerId(type.id,area));
   return {type,id,selected,other,enabled:other===-1&&canSetFollowerSlot(p,id,slot)};
  });
 }

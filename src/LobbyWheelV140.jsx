@@ -30,9 +30,9 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
    <g className="sr142-outer-facets sr143-facets" data-expanded={expanded} aria-hidden={!expanded||undefined}>{positions.map(({id,a,x,y})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
-    const select=()=>onSelect(item);
+    const select=()=>{if(!item.locked)onSelect(item);};
     const d=wedge(a);
-    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} role={expanded?"button":undefined} tabIndex={expanded?0:undefined} aria-label={expanded?item.label:undefined} onClick={expanded?select:undefined}
+    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={item.locked||undefined} aria-disabled={expanded&&item.locked||undefined} role={expanded?"button":undefined} tabIndex={expanded&&!item.locked?0:undefined} aria-label={expanded?item.label:undefined} onClick={expanded?select:undefined}
        onKeyDown={expanded?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}:undefined}>
       <path className="sr140-sector-face" fill={url('panel')} d={d}/>
       <path className="sr140-wheel-art" d={d} fill={url('weave')} opacity=".35"/>

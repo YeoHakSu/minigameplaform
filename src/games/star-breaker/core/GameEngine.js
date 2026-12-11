@@ -1,3 +1,4 @@
+import {autoTargetsCovered,rememberAutoShot} from './autoShotBudget.js';
 import {normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from '../../../projectileSfxV149.js';
 import {drawGlassFormationLinks} from '../entities/enemyGlassVisual.js';
 import {battleCamera,battleView,bodyInBattleView,battleShotReach,spawnBeyondBattleView} from './battleCamera.js';
@@ -643,19 +644,19 @@ export default class GameEngine {
 
   autoAttack(deltaTime) {
     const weapon = this.weaponManager.weapons.laser;
-    if (!weapon||(!this.autoAim&&!this.manualAim)) return;
+    if (!weapon||weapon.cooldownRemaining>0||(!this.autoAim&&!this.manualAim)) return;
 
     const nearestEnemy = this.autoAim&&!this.manualAim?this.findNearestEnemy():null;
     if(!nearestEnemy&&!this.manualAim)return;
     const laserTarget = nearestEnemy?(nearestEnemy.isBoss?predictBossIntercept(nearestEnemy,this.player,weapon.projectileSpeed,this.relicEffects.slow,this.player,this.view):{x:nearestEnemy.x,y:nearestEnemy.y}):{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
 
-    if(weapon.cooldownRemaining>0||Math.hypot(laserTarget.x-this.player.x,laserTarget.y-this.player.y)===0)return;
+    if(Math.hypot(laserTarget.x-this.player.x,laserTarget.y-this.player.y)===0)return;
     if(this.firstShotAt===null)this.firstShotAt=this.state.elapsedTime+.2;
     if(this.state.elapsedTime+1e-9<this.firstShotAt)return;
     const stats=this.coreCombatStats,damage=stats.damage*(Math.random()<stats.crit?stats.critDamage:1);
     const start=this.weaponManager.projectiles.length;
     const fired=this.weaponManager.fireWeapon("laser", this.player, laserTarget,damage);
-    if(fired){for(const p of this.weaponManager.projectiles.slice(start)){p.piercing=0;p.researchCoreShot=true;p.researchBaseDamage=damage;p.sectorPending=true;p.sectorLayer=0;p.sectorEffects=[];}}
+    if(fired){for(const p of this.weaponManager.projectiles.slice(start)){p.piercing=0;p.researchCoreShot=true;p.researchBaseDamage=damage;p.sectorPending=true;p.sectorLayer=0;p.sectorEffects=[];rememberAutoShot(p,nearestEnemy);}}
     if (fired) {
       this.firstShotAt=0;
       weapon.cooldownRemaining=1/stats.attackSpeed;
@@ -669,9 +670,10 @@ export default class GameEngine {
     let nearest = null;
     let nearestDistance = Infinity;
 
-    for (const enemy of this.enemies) {
-      if (!enemy.alive || enemy.isComet || enemy.recruitShield>0 || !this.targetVisible(enemy)) continue;
-
+    const visible=this.enemies.filter(enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.targetVisible(enemy));
+    const covered=autoTargetsCovered(this.weaponManager.projectiles,visible,this.view);
+    for (const enemy of visible) {
+      if(covered.has(enemy))continue;
       const distance = Math.hypot(
         enemy.x - this.player.x,
         enemy.y - this.player.y

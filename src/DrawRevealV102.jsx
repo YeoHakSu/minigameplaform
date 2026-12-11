@@ -29,7 +29,7 @@ export default function DrawRevealV102({title,items,close,describe,locale='ko'})
    <div className="sr102-result-actions">
     <span aria-label={ko?'공개한 결과 수':'Revealed results'}>{visible} / {total}</span>
     {!finished&&<button type="button" onClick={()=>{autoScroll.current=false;if(grid.current)grid.current.scrollTop=0;setVisible(total)}}>{ko?'전체 보기':'Reveal all'}</button>}
-    <button type="button" autoFocus onClick={close}>{ko?'닫기':'Close'}</button>
+    <button type="button" autoFocus data-starter-draw-close onClick={close}>{ko?'닫기':'Close'}</button>
    </div>
   </div>
   <FacilityQuickDialog open={Boolean(detail)} onClose={()=>setSelected(null)} title={detail?.title??''} locale={locale} backPriority={52}>

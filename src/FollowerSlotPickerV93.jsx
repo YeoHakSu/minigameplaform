@@ -6,7 +6,7 @@ import {followerText} from './FollowerStringsV54.js';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import {followerSlotChoices} from './followerHangarV93.js';
 
-export default function FollowerSlotPicker({growth,selection,locale,disabled,onClose,onAssign,onRemove}){
+export default function FollowerSlotPicker({growth,selection,locale,disabled,onClose,onAssign,onRemove,trainingFollower}){
  const panel=useRef(null),id=useId(),latestClose=useRef(onClose);
  latestClose.current=onClose;
  useEffect(()=>{
@@ -21,7 +21,7 @@ export default function FollowerSlotPicker({growth,selection,locale,disabled,onC
   };
  },[selection]);
  if(!selection)return null;
- const {slot,x,y}=selection,choices=followerSlotChoices(growth,slot);
+ const {slot,x,y}=selection,choices=followerSlotChoices(growth,slot,trainingFollower);
  const area=Math.floor(slot/3)+1,number=slot%3+1;
  const title=locale==='ko'?area+'번 영역 · '+number+'번 칸':'Area '+area+' · Slot '+number;
  const parentWidth=document.documentElement.clientWidth||window.innerWidth,parentHeight=window.innerHeight;
@@ -31,10 +31,10 @@ export default function FollowerSlotPicker({growth,selection,locale,disabled,onC
   <div className="sr93-follower-picker" role="group" aria-labelledby={id} ref={panel} data-picker-slot={slot+1} style={{left,top,width,'--pointer':Math.max(12,Math.min(x-left,width-12))+'px'}} data-above={above||undefined}>
    <strong id={id}>{title}</strong>
    <div className="sr93-follower-picker-options">
-    {choices.map(({type,selected,enabled,other})=>{
+    {choices.map(({type,selected,enabled,other,id:unitId})=>{
      const note=other>=0?(locale==='ko'?(other+1)+'번 칸 장착 중':'Equipped in slot '+(other+1)):!enabled?(locale==='ko'?'장착 가능한 부하 없음':'No available copy'):'';
      const name=translate(type.name,locale)+(note?' · '+note:'');
-     return <button type="button" key={type.id} aria-label={name} aria-pressed={selected} title={name} disabled={disabled||!enabled} data-follower-choice={type.id} onClick={()=>onAssign(type.id)}>
+     return <button type="button" key={type.id} aria-label={name} aria-pressed={selected} title={name} disabled={disabled||!enabled||Boolean(trainingFollower&&unitId!==trainingFollower)} data-follower-choice={type.id} onClick={()=>onAssign(type.id)}>
       <svg aria-hidden="true" viewBox="-23 -23 46 46"><path d={followerGlyphPath(type.id)} stroke={followerVisualInk(type.id)} fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
       <small>{translate(type.name,locale)}</small>
       {other>=0&&<i aria-hidden="true">{other+1}</i>}

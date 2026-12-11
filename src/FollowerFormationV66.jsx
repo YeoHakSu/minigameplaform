@@ -21,7 +21,7 @@ function wedge(inner,outer,lo,hi){
 }
 const insetArc=(r,lo,hi)=>arcLine(r,...satinArcBounds(r,lo,hi,SURFACE_GAP));
 
-export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex,headerBalances,rotationControls}){
+export default function FollowerFormation({campaign,growth,snapshot,locale,selected,guideSlot,viewedArea=null,onSelect,onOpenCodex,headerBalances,rotationControls}){
  const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
  const patternPrefix=useId().replace(/[^a-zA-Z0-9_-]/g,'');
  const bands=focusedFormationBands(formationPreviewBands(campaign,snapshot),viewedArea);
@@ -47,7 +47,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
        const rank=unit?Math.max(followerRank(record.stars),areaFollowerUpgrade(growth,unit.id,area).rank):0;
        const name=tr(area?'바깥쪽 2번 영역':'안쪽 1번 영역')+' · '+t('slot',{slot:number,unit:unit?tr(unit.name):t('empty')});
        const current=selected===slot,opacity=unit?(current?.61:state==='focus'?.51:state==='secondary'?.23:.37):(current?.31:state==='focus'?.24:state==='secondary'?.10:.17);
-       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-sector-state={unit?'equipped':'empty'} data-sector-type={unit?.id} data-sector-color={color} data-sector-rank={rank} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
+       return <g key={slot} className="sr93-wedge" data-sector-slot={slot+1} data-starter-sector={guideSlot===slot||undefined} data-sector-state={unit?'equipped':'empty'} data-sector-type={unit?.id} data-sector-color={color} data-sector-rank={rank} data-selected={current||undefined} role="button" aria-label={name} aria-expanded={current} tabIndex={0} focusable="true"
         style={{'--follower-sector':color}} onClick={event=>choose(event,slot,angle,mid)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(event,slot,angle,mid);}}}>
         {unit&&<defs><radialGradient id={patternPrefix+'-slot-'+slot} gradientUnits="userSpaceOnUse" cx="150" cy="150" r={outer}>
          {[[0,.62],[.15,1.22],[.36,1.32],[.65,1.04],[.88,.78],[.96,.66],[1,1.36]].map(([at,strength])=>

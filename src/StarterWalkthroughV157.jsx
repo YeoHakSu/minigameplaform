@@ -1,0 +1,74 @@
+import React,{useLayoutEffect,useState} from 'react';
+import {createPortal} from 'react-dom';
+import useAndroidBack from './useAndroidBack.js';
+import './StarterWalkthroughV157.css';
+
+const STEPS={
+ menu:'.sr123-rail-switch',hangar:'[data-route="followers"]',
+ followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
+ slots:'[data-starter-tab="slots"]',slotDraw:'[data-slot-draw]',slotBack:'.sr-hangar-shared-back .sr106-lobby-return',
+ chooseSector:'[data-starter-sector]',chooseFollower:'[data-follower-choice]:not(:disabled)',
+ lobbyBack:'.sr-hangar-shared-back .sr106-lobby-return',start:'.sr61-start',
+};
+const COPY={
+ ko:['메뉴를 열어 보세요.','격납고로 들어가세요. 부하를 뽑고 장착할 수 있습니다.','‘부하’ 탭을 누르세요.','‘뽑기’를 눌러 첫 부하를 얻어 보세요.','뒤로가기를 눌러 격납고로 돌아가세요.','‘부하 슬롯’ 탭을 누르세요.','‘뽑기’를 눌러 부하 슬롯을 얻어 보세요.','뒤로가기를 눌러 기체 화면으로 돌아가세요.','기체 주변에서 밝게 표시된 칸을 누르세요.','뽑은 부하를 눌러 장착하세요. 탄이 이 칸을 지나면 부하 효과가 적용됩니다.','장착했습니다! 뒤로가기를 눌러 메인 메뉴로 돌아가세요.','보상은 상단, 임무와 업적은 메뉴에 있습니다. 이제 부하와 함께 다음 전투를 시작해 보세요.','뽑기 결과를 확인했으면 ‘닫기’를 누르세요.'],
+ en:['Open the menu.','Enter the Hangar to recruit and equip a follower.','Tap the Followers tab.','Tap Draw to recruit your first follower.','Tap Back to return to the Hangar.','Tap the Follower Slots tab.','Tap Draw to get a follower slot.','Tap Back to return to your ship.','Tap the highlighted empty sector around your ship.','Tap your follower to equip it. Shots passing through this sector gain its effect.','Equipped! Tap Back to return to the main menu.','Rewards are at the top; missions and achievements are in the menu. Start your next battle with your follower.','Check what you drew, then tap Close.'],
+ ja:['メニューを開いてください。','格納庫に入りましょう。僚機の入手と装備ができます。','僚機タブを押してください。','ガチャで最初の僚機を手に入れましょう。','戻るボタンで格納庫に戻ります。','僚機スロットのタブを押してください。','ガチャで僚機スロットを手に入れましょう。','戻るボタンで機体の画面に戻ります。','機体の周りで光っている空き枠を押してください。','入手した僚機を押して装備します。弾がこの枠を通ると効果が発動します。','装備完了！戻るボタンでメインメニューへ。','上部に報酬、メニューに任務と実績があります。僚機と一緒に次の戦闘を始めましょう。','結果を確認したら「閉じる」を押してください。'],
+ 'zh-CN':['打开菜单。','进入机库，在这里招募并装备僚机。','点击僚机标签。','点击抽取，招募第一架僚机。','点击返回，回到机库。','点击僚机槽位标签。','点击抽取，获得一个僚机槽位。','点击返回，回到机体界面。','点击机体周围高亮的空槽。','点击刚抽到的僚机进行装备。子弹经过这个槽位时会获得僚机效果。','装备完成！点击返回主菜单。','顶部可领取奖励，菜单中有任务与成就。带着僚机开始下一场战斗吧。','查看结果后点击关闭。'],
+ es:['Abre el menú.','Entra en el hangar para reclutar y equipar una nave aliada.','Pulsa la pestaña de aliados.','Pulsa el botón de sorteo para reclutar a tu primer aliado.','Pulsa Atrás para volver al hangar.','Pulsa la pestaña de ranuras de aliados.','Pulsa el botón de sorteo para obtener una ranura.','Pulsa Atrás para volver a tu nave.','Pulsa el sector vacío resaltado alrededor de tu nave.','Pulsa tu aliado para equiparlo. Los disparos que cruzan este sector ganan su efecto.','¡Equipado! Pulsa Atrás para volver al menú principal.','Las recompensas están arriba; las misiones y los logros, en el menú. Inicia el próximo combate con tu aliado.','Mira el resultado y pulsa Cerrar.'],
+ fr:['Ouvrez le menu.','Entrez dans le hangar pour recruter et équiper un allié.','Touchez l’onglet des alliés.','Lancez un tirage pour recruter votre premier allié.','Touchez Retour pour revenir au hangar.','Touchez l’onglet des emplacements.','Lancez un tirage pour obtenir un emplacement.','Touchez Retour pour retrouver votre vaisseau.','Touchez le secteur vide mis en évidence autour du vaisseau.','Touchez votre allié pour l’équiper. Les tirs qui traversent ce secteur bénéficient de son effet.','Allié équipé ! Touchez Retour pour revenir au menu principal.','Les récompenses sont en haut, les missions et succès dans le menu. Lancez le prochain combat avec votre allié.','Regardez le résultat puis touchez Fermer.'],
+ de:['Öffne das Menü.','Betritt den Hangar, um einen Begleiter zu rekrutieren und auszurüsten.','Tippe auf den Reiter für Begleiter.','Starte eine Ziehung für deinen ersten Begleiter.','Tippe auf Zurück, um in den Hangar zu gelangen.','Tippe auf den Reiter für Begleiterplätze.','Ziehe einen Begleiterplatz.','Tippe auf Zurück, um zu deinem Schiff zu gelangen.','Tippe auf den markierten freien Sektor um dein Schiff.','Tippe auf deinen Begleiter, um ihn auszurüsten. Schüsse durch diesen Sektor erhalten seinen Effekt.','Ausgerüstet! Tippe auf Zurück, um ins Hauptmenü zu gelangen.','Belohnungen findest du oben, Missionen und Erfolge im Menü. Starte den nächsten Kampf mit deinem Begleiter.','Sieh dir das Ergebnis an und tippe auf Schließen.'],
+ pt:['Abra o menu.','Entre no hangar para recrutar e equipar um aliado.','Toque na aba de aliados.','Faça um sorteio para recrutar seu primeiro aliado.','Toque em Voltar para retornar ao hangar.','Toque na aba de espaços de aliados.','Faça um sorteio para obter um espaço.','Toque em Voltar para retornar à nave.','Toque no setor vazio destacado ao redor da nave.','Toque no aliado para equipá-lo. Disparos que passam por esse setor ganham seu efeito.','Equipado! Toque em Voltar para retornar ao menu principal.','As recompensas ficam no topo; missões e conquistas ficam no menu. Inicie a próxima batalha com seu aliado.','Confira o resultado e toque em Fechar.'],
+};
+
+export default function StarterWalkthrough({locale,action}){
+ const [frame,setFrame]=useState(null);
+ useAndroidBack(160,()=>Boolean(action));
+ useLayoutEffect(()=>{
+  if(!action)return;
+  let raf,highlight=null,signature='';
+  const resolve=()=>{
+   const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+   const reveal=dialog?.querySelector('[data-draw-reveal]');
+   const selector=reveal?'[data-starter-draw-close]':STEPS[action];
+   const find=selector=>(dialog??document).querySelector(selector);
+   const target=selector.split('||').map(find).find(Boolean);
+   return {target,host:dialog??document.body,step:reveal?'result':action};
+  };
+  const tick=()=>{
+   const {target,host,step}=resolve();
+   if(target!==highlight){
+    highlight?.removeAttribute('data-starter-focus');highlight=target;
+    if(target){target.setAttribute('data-starter-focus','');if(target instanceof HTMLElement)target.focus({preventScroll:true});}
+   }
+   const r=target?.getBoundingClientRect();
+   if(r?.width&&r.height){
+    const x=Math.max(4,r.x),y=Math.max(4,r.y),right=Math.min(innerWidth-4,r.right),bottom=Math.min(innerHeight-4,r.bottom);
+    const rect=[x,y,right-x,bottom-y].map(Math.round),s=step+':'+rect.join(',');
+    if(s!==signature){signature=s;setFrame({host,step,rect});}
+   }else if(signature){signature='';setFrame(null);}
+   raf=requestAnimationFrame(tick);
+  };
+  const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
+  const allowed=e=>{const {target}=resolve();return target&&!target.matches(':disabled')&&e.composedPath().includes(target);};
+  const capture=e=>{if(!allowed(e))block(e);};
+  const keyboard=e=>{
+   if(['Tab','Escape','BrowserBack'].includes(e.key)){block(e);return;}
+   if(['Enter',' ','Backspace'].includes(e.key)&&!allowed(e))block(e);
+  };
+  const types=['click','pointerdown','pointerup','touchstart','touchend','contextmenu'];
+  const listenerOptions={capture:true,passive:false};
+  for(const event of types)window.addEventListener(event,capture,listenerOptions);
+  window.addEventListener('keydown',keyboard,true);
+  tick();
+  return ()=>{cancelAnimationFrame(raf);highlight?.removeAttribute('data-starter-focus');for(const event of types)window.removeEventListener(event,capture,true);window.removeEventListener('keydown',keyboard,true);};
+ },[action]);
+ if(!action||!frame)return null;
+ const {host,step,rect:[x,y,w,h]}=frame;
+ const copy=(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const above=y>=innerHeight*.49;
+ return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
+  <div aria-hidden="true" className="sr157-spotlight" style={{left:x,top:y,width:w,height:h}}/>
+  <div role="status" className="sr157-coach" style={above?{bottom:innerHeight-y+14}:{top:y+h+14}}>{copy}</div>
+ </div>,host);
+}

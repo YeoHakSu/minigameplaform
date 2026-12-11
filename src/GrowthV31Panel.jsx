@@ -28,7 +28,7 @@ import {followerText} from './FollowerStringsV54.js';
 import {localized,translate} from './i18n.jsx';
 import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
-import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import {formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
@@ -103,18 +103,20 @@ function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,reserveBa
   <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} reserveBack={reserveBack} follower/>
  </div>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,onStarterPicker,starterActive=false,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
  const [followerResults,setFollowerResults]=useState(null);
  const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[innerHangarView,setInnerHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
  const hangarView=onHangarSection?hangarSection:innerHangarView;
  const setHangarView=onHangarSection??setInnerHangarView;
  const latest=useRef(null);
- latest.current={value,onChange,disabled};
+ latest.current={value,onChange,disabled,starterActive};
  const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
  const unitById=new Map(p.formation.filter(Boolean).map(id=>[id,formationFollower(p,id)]));
  const slots=activeLayoutSlots(p.ringLayouts);
  const effects=hangar?equipmentEquippedSummary(p):[];
+ const guideSlots=starterActive&&p.starterFollowerV157?slots.filter(slot=>canSetFollowerSlot(p,p.starterFollowerV157,slot)):[];
+ const guideSlot=guideSlots.find(slot=>!p.formation[slot])??guideSlots[0];
 
  const toggleHangarView=view=>{
   setInspection(null);setPendingInvest(null);setPendingExchange(null);setPickedSlot(null);setFollowerResults(null);
@@ -140,6 +142,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const [slotGuide,setSlotGuide]=useState(()=>{try{return localStorage.getItem('sr88-follower-slot-guide')!=='1';}catch{return true;}});
  const dismissSlotGuide=()=>{setSlotGuide(false);try{localStorage.setItem('sr88-follower-slot-guide','1');}catch{}};
  useEffect(()=>{const dialog=codexDialog.current;if(codexOpen&&dialog&&!dialog.open)dialog.showModal();},[codexOpen]);
+ useLayoutEffect(()=>{onStarterPicker?.(Boolean(pickedSlot));},[pickedSlot,onStarterPicker]);
  const t=(key,args={})=>followerText(key,locale,args);
  const chooseSlot=(slot,anchor)=>{if(slotGuide)dismissSlotGuide();setFocusArea(Math.floor(slot/3));setPickedSlot({slot,...anchor});};
  const selectArea=area=>{setPickedSlot(null);setFocusArea(previous=>previous===area?null:area);};
@@ -147,7 +150,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   const state=latest.current,slot=pickedSlot?.slot;
   if(state.disabled||!Number.isInteger(slot))return;
   const current=normalizeGrowth(state.value.growth,Date.now());
-  const choice=followerSlotChoices(current,slot).find(v=>v.type.id===type);
+  const choice=followerSlotChoices(current,slot,state.starterActive?current.starterFollowerV157:null).find(v=>v.type.id===type);
   if(choice?.enabled&&!choice.selected)state.onChange({...state.value,growth:setFollowerSlot(current,choice.id,slot,Date.now())});
   setPickedSlot(null);
  };
@@ -200,8 +203,9 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  });
  const drawEgg=batch=>{
   const current=latest.current;if(current.disabled||followerResults)return;
-  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now(),drawResearch(current.value));
+  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now(),{...drawResearch(current.value),autoEquip:!current.starterActive});
   if(!result.items.length)return;
+  if(current.starterActive)result.growth.starterFollowerV157=result.items[0].id;
   current.onChange({...current.value,growth:result.growth});
   setFollowerResults(result.items);
  };
@@ -214,7 +218,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  return <>
  {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
-   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}} rotationControls={
+   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} guideSlot={guideSlot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}} rotationControls={
     <div className="sr-ring-rotation" role="group" aria-label={locale==='ko'?'선택 영역 회전':'Rotate selected area'}>
      <button type="button" aria-label={locale==='ko'?'반시계 방향 30도':'Rotate 30 degrees counterclockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
       onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,-1)})}>↶</button>
@@ -226,7 +230,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
-  <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
+  <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled,trainingFollower:starterActive?p.starterFollowerV157:null}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
   {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}} onClose={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}}
    {...backdropDismiss(()=>codexDialog.current?.close(),true)}>
     <div className="sr68-codex-page">
@@ -337,7 +341,10 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   disabled={disabled} onDraw={(batch,clamped=false)=>{
    const current=latest.current;if(current.disabled)return [];
    const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),0,{clamped,...drawResearch(current.value,true)});
-   if(result.ids.length)current.onChange({...current.value,growth:result.growth});
+   if(result.ids.length){
+    if(current.starterActive)result.growth.starterSlotDrawV157=true;
+    current.onChange({...current.value,growth:result.growth});
+   }
    return result.outcomes??[];
   }} onPromote={()=>{
    const current=latest.current;if(current.disabled)return;
