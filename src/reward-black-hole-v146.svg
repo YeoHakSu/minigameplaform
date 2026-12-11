@@ -9,10 +9,10 @@
    <circle cx="60" cy="60" r="60" fill="url(#bh-corona)"/>
    <circle cx="60" cy="60" r="45" fill="url(#bh-dark)"/>
    <circle cx="60" cy="60" r="42" fill="#010205"/>
-   <path d="M 14 56 A 46 46 0 0 1 91 25 M 96 78 A 43 43 0 0 1 57 105" fill="none" stroke="#c6befe" stroke-width="5" opacity=".64" filter="url(#bh-bloom)"/>
+   <circle cx="60" cy="60" r="45" fill="none" stroke="#c6befe" stroke-width="4" opacity=".33" filter="url(#bh-bloom)"/>
    <circle cx="60" cy="60" r="47.9" fill="none" stroke="#6875af" stroke-width=".65" opacity=".55"/>
    <circle cx="60" cy="60" r="44.8" fill="none" stroke="url(#bh-metal)" stroke-width="2.5"/>
-   <path d="M 16 52 C 23 27 46 12 72 18 C 86 20 91 27 97 34 M 104 69 C 97 92 78 105 56 105 C 47 105 36 102 30 98" fill="none" stroke="url(#bh-light)" stroke-linecap="round" stroke-width="2.15"/>
+   <path d="M 17.7 45 A 45 45 0 0 1 83.6 21.7 M 102.3 75 A 45 45 0 0 1 36.4 98.3" fill="none" stroke="url(#bh-light)" stroke-linecap="round" stroke-width="1.65"/>
    <path d="m23 34 8-7 6-1-8 5zm25-17 11-2 5 3-8 1zM94 88l-7 8-5 2 5-6zm-22 13-8 4-8-1 8-2z" fill="#fbfcff" opacity=".86"/>
    <path d="M21 43a43 43 0 0 1 34-26 M91 89a42 42 0 0 1-31 13" fill="none" stroke="#bdcaff" opacity=".5" stroke-width=".75"/>
    <path d="M27 25h8m-4-4v8m57 68h7m-3.5-3.5v7" stroke="#fffdf9" opacity=".86" stroke-width=".75"/>

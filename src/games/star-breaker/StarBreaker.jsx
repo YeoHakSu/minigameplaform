@@ -29,6 +29,7 @@ import {STAGE_COUNT} from './core/campaignV30.js';
 import {BETA_START_SHARDS,PUBLIC_BETA_ALL_SPEEDS} from './core/betaConfig.js';
 import BattleStats from './BattleStats.jsx';
 import EquipmentUnlockToast from './EquipmentUnlockToast.jsx';
+import {EQUIPMENT_UNLOCK_NOTICE_MS} from './equipmentUnlockTiming.js';
 import Achievements from './Achievements.jsx';
 import {BOSS_BUFFS,bossBuffLabel,bossBuffGain,bossBuffLevel,bossBuffMaxLevel} from './core/bossBuffs.js';
 import {runShardReward,upgradeAchievement,toggleBetaAchievement} from './core/achievements.js';
@@ -89,7 +90,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const [betaAchievementsOpen,setBetaAchievementsOpen]=useState(false);const [betaProfile,setBetaProfile]=useState(()=>({achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS}));const betaProfileRef=useRef(betaProfile);const changeBetaAchievements=(id,upgrade=false)=>{const e=engineRef.current;if(!betaMode||!e?.betaMode)return;const next=upgrade?upgradeAchievement(betaProfileRef.current,id):toggleBetaAchievement(betaProfileRef.current,id);if(!next||!e.applyBetaAchievements(next))return;betaProfileRef.current=next;setBetaProfile(next);setHp(Math.ceil(e.player.hp));setMaxHp(Math.round(e.player.maxHp));setShop(e.getShop());syncLife(e);};const aimPointer=useRef(null);
   const [life,setLife]=useState({sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
   const lifeSeen=useRef({relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
-  useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),4300);return()=>window.clearTimeout(t);},[lifeEvent]);
+  useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),EQUIPMENT_UNLOCK_NOTICE_MS);return()=>window.clearTimeout(t);},[lifeEvent]);
   const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;const acquired=next.sets.filter(v=>v.claimed&&!prev.ids?.includes(v.id));for(const relic of acquired)enqueueLife({kind:'relic',value:1,relics:[relic]});lifeSeen.current={relicCount:next.relicCount,ids:next.sets.filter(v=>v.claimed).map(v=>v.id)};setLife(next);};
   const changeSpeed = () => {
     const engine = engineRef.current;

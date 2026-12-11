@@ -133,3 +133,34 @@
 
 /* Handle inward drags on the facility slices without turning them into page scrolling. */
 #root [data-orbital-screen=lobby][data-lobby-menu=open] .sr140-wheel-dock {touch-action:none}
+
+/* Keep the lobby grid reserved in both states. Only the dial art and start
+   button shrink; the right-hand menu trigger keeps its original tap target. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby]{
+ --sr146-dial-scale:.95;
+ --sr146-dial-size:calc(var(--sr140-wheel-size) * var(--sr146-dial-scale));
+ --sr146-dial-drop:calc(var(--sr140-wheel-size) * .05);
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-lobby-deck{
+ transform:translateY(var(--sr146-dial-drop));
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr70-battle-launch>.sr140-wheel-dock:not([hidden]){
+ width:var(--sr146-dial-size);height:var(--sr146-dial-size);
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr70-battle-launch>.sr61-start{
+ width:calc(var(--sr146-dial-size) * .301);height:calc(var(--sr146-dial-size) * .301);
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr140-sector-label{font-size:30.526px}
+
+/* The open-state control remains outside the wheel, in the same row
+   as the launch ring. No border or separate panel. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {
+  left:calc(50% + var(--sr146-dial-size)*.5 + 24px);
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size)*.5 - 22px);
+  translate:-50% 0;display:flex;justify-content:center;align-items:center;
+  width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:3px;
+  border:0;background:transparent;box-shadow:none;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch:focus-visible{
+  outline:2px solid #dbe8ff;outline-offset:0;
+}

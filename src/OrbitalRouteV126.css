@@ -63,3 +63,29 @@
 #root [data-orbital-screen=guild] .fleet117-entry>button {min-height:54px;box-shadow:inset 0 1px #e1f3ff33,0 3px 8px #020308b3!important}
 
 #root .sr126-route-note>div {padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+
+/* Stage map fills the height previously left between selection and the back control. */
+#root [data-orbital-screen=stage]>.sr36-facility-page>.sr36-facility-content:has(.sr146-stage-route-footer){
+ display:flex;flex-direction:column;padding-bottom:1px;
+}
+#root [data-orbital-screen=stage] .sr126-route:has(.sr146-stage-route-footer){
+ flex:1 0 auto;grid-template-rows:auto minmax(225px,1fr) auto auto;gap:8px;
+}
+#root [data-orbital-screen=stage] .sr126-route:has(.sr146-stage-route-footer) .sr126-route-map{
+ height:auto;min-height:225px;
+}
+.sr146-stage-route-footer{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+ gap:clamp(8px,3vw,19px);width:100%;
+}
+#root .sr146-stage-route-footer>.sr106-lobby-return-row{width:auto;min-width:0;margin:0;padding:0;align-self:center}
+#root .sr146-stage-route-footer .sr126-route-card{min-width:0;gap:5px;padding:6px 8px}
+#root .sr146-stage-route-footer .sr126-route-selection{gap:5px;font-size:clamp(11px,3vw,15px)}
+#root .sr146-stage-route-footer .sr126-route-selection .sr60-stage-hard{font-size:clamp(7.5px,2.1vw,10px)}
+#root .sr146-stage-route-footer .sr36-stage-jump{grid-template-columns:minmax(0,1fr) 48px;gap:5px}
+#root .sr146-stage-route-footer .sr36-stage-jump :is(input,button){width:100%;min-width:0;min-height:34px;padding:4px 5px}
+#root .sr146-stage-route-footer .sr126-route-note{padding-top:4px;font-size:clamp(9px,2.55vw,11px);line-height:1.28}
+@media(max-height:630px){
+ #root [data-orbital-screen=stage] .sr126-route:has(.sr146-stage-route-footer){gap:5px;grid-template-rows:auto minmax(205px,1fr) auto auto}
+ #root [data-orbital-screen=stage] .sr126-route:has(.sr146-stage-route-footer) .sr126-route-map{min-height:205px}
+}

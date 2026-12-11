@@ -1,4 +1,5 @@
 import React from 'react';
+import {EQUIPMENT_UNLOCK_GLINT_MS} from './equipmentUnlockTiming.js';
 
 // Normalized to the same edges as the approved metal plate. The second
 // specular highlight mirrors the first across the rectangle's center.
@@ -16,7 +17,7 @@ export default function EquipmentUnlockToast({event}) {
     <ellipse cx="-7" rx="51" ry="12" fill="url(#sr137-unlock-halo)"/>
     <ellipse cx="-6" rx="41" ry="3.4" fill="url(#sr137-unlock-tail)"/>
     <ellipse rx="13" ry="1.45" fill="url(#sr137-unlock-white)"/>
-    <animateMotion path={RIM_HALF} dur="4.15s" rotate="auto" fill="freeze"/>
+    <animateMotion path={RIM_HALF} dur={EQUIPMENT_UNLOCK_GLINT_MS+'ms'} rotate="auto" fill="freeze"/>
    </g></g>)}
   </svg>
   <strong>{name+' 장비 해금!'}</strong><span>✦ +{event.value}</span>{event.relics.map(r=><small key={r.id}>{r.effect}</small>)}

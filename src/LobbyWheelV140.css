@@ -1,7 +1,14 @@
 /* V140 lobby: the scenery remains the real lobby background. Paint and hit
    areas for the six facilities are separate, so routes and badges stay live. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr32-stage-select {
+  position:relative;top:0;z-index:5;translate:0 0;
+  transition:translate .44s cubic-bezier(.25,.65,.30,1);
+}
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=closed] .sr61-launch-inner .sr32-stage-select {
-  position:relative;top:calc(var(--sr140-wheel-size) * .339 - 5px);
+  translate:0 calc(var(--sr140-wheel-size) * .339 - 5px);
+}
+@media(prefers-reduced-motion:reduce){
+ #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr32-stage-select{transition:none}
 }
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] {
   --sr140-wheel-size:clamp(182px,min(70.5vw,calc(100dvh - 223px)),388px);
