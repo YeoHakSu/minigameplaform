@@ -18,7 +18,6 @@
 #root [data-orbital-screen=lobby] .sr142-claim[data-collecting]:disabled{opacity:1}
 .sr142-claim-icon{flex:none;width:22px;height:22px;display:grid;place-items:center;color:#ffda94;border:1px solid #bd935767;border-radius:6px;background:#2a1e0d}
 .sr142-claim-copy{display:grid;gap:3px}
-.sr142-claim-copy small{font-size:.78em;color:#d6bb89;font-weight:650}
 .sr142-claim-icon[data-flash]{animation:sr142-reward-pop .45s ease-out}
 @keyframes sr142-reward-pop{0%{box-shadow:0 0 20px 4px #ffcd65;scale:1.20}100%{box-shadow:0 0 0 transparent;scale:1}}
 .sr142-receipt{display:flex;flex-wrap:wrap;gap:4px;max-width:min(55vw,245px);margin-top:4px;padding:4px 6px;background:#0b111bf5;border-radius:5px;color:#ffdef1;font-size:clamp(9px,2.35vw,12px)}
@@ -48,7 +47,6 @@
 }
 .sr142-claim-copy {gap:3px;justify-items:center}
 .sr142-claim-copy strong {line-height:1.14}
-.sr142-claim-copy small {white-space:nowrap}
 .sr142-receipt {justify-content:center;text-align:center;margin-inline:auto}
 @media(max-height:660px) {
  #root [data-orbital-screen=lobby]>.sr142-utilities {
@@ -72,12 +70,17 @@
 #root [data-orbital-screen=lobby] .sr142-claim:focus-visible{outline:2px solid #f3f1ff;outline-offset:3px}
 .sr142-claim-anchor{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #root [data-orbital-screen=lobby] .sr142-claim-copy{display:grid;max-width:78%;gap:2px;padding-top:1px;color:#f5f7ff;text-shadow:0 1px 3px #000}
-#root [data-orbital-screen=lobby] .sr142-claim-copy strong{max-width:none;width:max-content;max-inline-size:100%;font-size:clamp(8px,2.38vw,11px);line-height:1.14;text-wrap:balance}
-#root [data-orbital-screen=lobby] .sr142-claim-copy small{font-size:clamp(5.8px,1.5vw,8px);line-height:1.2;color:#c2cadd}
+#root [data-orbital-screen=lobby] .sr142-claim-copy strong{max-width:none;width:max-content;max-inline-size:100%;font-size:clamp(9.3px,2.74vw,12.5px);line-height:1.14;text-wrap:balance}
+/* Keep elapsed/status text below the visible rim, outside the collection target. */
+#root [data-orbital-screen=lobby] .sr142-claim-status{
+ margin-top:clamp(5px,1.7vw,8px);font-size:clamp(8px,2vw,10px);line-height:1.2;
+ color:#c2cadd;text-shadow:0 1px 3px #000;font-weight:650;white-space:nowrap;
+ text-align:center;pointer-events:none;
+}
 
-/* Optically center both copy states without moving the visual or touch target. */
+/* Optically center the button title without moving the visual or touch target. */
 #root [data-orbital-screen=lobby] .sr142-claim-copy{
  position:absolute;inset:0;width:100%;max-width:none;padding:0;
  align-content:center;justify-items:center;text-align:center;
 }
-#root [data-orbital-screen=lobby] .sr142-claim-copy :is(strong,small){margin:0 auto;text-align:center;max-inline-size:82%}
+#root [data-orbital-screen=lobby] .sr142-claim-copy strong{margin:0 auto;text-align:center;max-inline-size:82%}

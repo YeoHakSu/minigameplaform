@@ -227,7 +227,8 @@
 #root [data-orbital-screen=research] .sr109-lab-status-card+div {border-inline-start:1px solid #a2bac85c}
 #root [data-orbital-screen=research] .sr109-lab-status-card>span {color:#f1f5f9}
 #root [data-orbital-screen=research] .sr100-lab-tabs {
- display:flex;flex-direction:column;align-self:start;gap:0;margin-top:14px;
+ display:flex;flex-direction:column;align-self:center;gap:0;margin-block:0;
+ max-height:100%;overflow-y:auto;scrollbar-width:thin;
  border-inline-start:1px solid #9eb7cb50;
 }
 #root [data-orbital-screen=research] .sr100-lab-tabs button {
@@ -379,3 +380,11 @@
  #root [data-orbital-screen=trial] .sr66-dungeon-detail {gap:5px 8px}
  #root [data-orbital-screen=trial] .sr66-dungeon-reward-box {padding:5px 0;gap:2px}
 }
+
+/* Keep the dungeon grid dark; distinguish each destination by its title and rule. */
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-dungeon-kind="0"] {--dungeon-name:#e3edfa;--dungeon-rule:#a9c4e16e}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-dungeon-kind="1"] {--dungeon-name:#ccebf0;--dungeon-rule:#7ec1cb70}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-dungeon-kind="3"] {--dungeon-name:#e5ebcf;--dungeon-rule:#bac48c6e}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-dungeon-kind="2"] {--dungeon-name:#e6dbf1;--dungeon-rule:#bc9bd971}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice .sr66-dungeon-summary>strong {color:var(--dungeon-name,#f0f3f8)}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice .sr66-dungeon-left {border-top-color:var(--dungeon-rule,#a1bed049)}
