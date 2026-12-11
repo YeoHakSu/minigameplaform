@@ -226,20 +226,32 @@ export function normalizeSlotState(raw={}){
   if(a>b||a===b&&(x>y||x===y&&copy<current))primaries[id]=copy;
  }
  for(const [i,id] of ringLayouts.entries())if(id)primaries[id]=ringCopies[i];
- return {slotPoolV96:true,slotGachaV65:true,ringLayouts,ringCopies,slotInventory:inventory,slotLevels:levels,slotLocks:locks,
+ return {slotPoolV96:true,slotGachaV65:true,ringLayouts,ringCopies,ringRotationSteps:normalizeRingRotations(raw.ringRotationSteps),slotInventory:inventory,slotLevels:levels,slotLocks:locks,
   slotOuterUnlocked:unlocked,slotShards:balance,slotPrimaryV102:primaries,slotDiscoveriesV111:slotCodexDiscoveries(raw,inventory),slotDrawV96:normalizedSlotDraw(raw.slotPoolV96===true?raw.slotDrawV96:null),slotReinforcementXp:xp};
 }
-export function layoutArcs(ids,layer){
- return (layoutForRing(ids,layer)?.cells??[]).map(([start,length],index)=>({
-  slot:layer*3+index,start,length,width:length/12,
-  lo:start*TAU/12-Math.PI/2,hi:(start+length)*TAU/12-Math.PI/2,angle:length===12?-Math.PI/2:(start+length/2)*TAU/12-Math.PI/2,
- }));
+export function normalizeRingRotations(raw) {
+ return [0,1].map(i=>Number.isSafeInteger(raw?.[i])?mod(raw[i],12):0);
 }
-export const layoutArc=(ids,slot)=>Number.isInteger(slot)&&slot>=0&&slot<6?layoutArcs(ids,Math.floor(slot/3))[slot%3]:undefined;
+export function rotateRing(raw,layer,direction){
+ const ringRotationSteps=normalizeRingRotations(raw?.ringRotationSteps);
+ if((layer!==0&&layer!==1)||!getSlotLayout(raw?.ringLayouts?.[layer])||(direction!==-1&&direction!==1))return raw;
+ ringRotationSteps[layer]=mod(ringRotationSteps[layer]+direction,12);
+ return {...raw,ringRotationSteps};
+}
+export function layoutArcs(ids,layer,rotations){
+ const shift=normalizeRingRotations(rotations)[layer]??0;
+ return (layoutForRing(ids,layer)?.cells??[]).map(([base,length],index)=>{
+  const start=mod(base+shift,12);
+  return {slot:layer*3+index,start,length,width:length/12,
+   lo:start*TAU/12-Math.PI/2,hi:(start+length)*TAU/12-Math.PI/2,
+   angle:length===12?shift*TAU/12-Math.PI/2:(start+length/2)*TAU/12-Math.PI/2};
+ });
+}
+export const layoutArc=(ids,slot,rotations)=>Number.isInteger(slot)&&slot>=0&&slot<6?layoutArcs(ids,Math.floor(slot/3),rotations)[slot%3]:undefined;
 export const activeLayoutSlots=ids=>[0,1].flatMap(layer=>layoutArcs(ids,layer).map(arc=>arc.slot));
-export function layoutSlotAt(ids,angle,layer){
+export function layoutSlotAt(ids,angle,layer,rotations){
  const cell=mod(Math.floor((angle+Math.PI/2)/TAU*12+1e-10),12);
- return layoutArcs(ids,layer).find(arc=>mod(cell-arc.start,12)<arc.length)?.slot;
+ return layoutArcs(ids,layer,rotations).find(arc=>mod(cell-arc.start,12)<arc.length)?.slot;
 }
 const drawLayouts=SLOT_DRAW_LAYOUTS;
 const drawPools=new Map(gradeUnlocks.map(([max])=>{

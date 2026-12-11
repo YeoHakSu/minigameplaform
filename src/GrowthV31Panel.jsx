@@ -1,3 +1,4 @@
+import {rotateRing} from './games/star-breaker/core/slotLayouts.js';
 import FollowerMedalPreview from "./FollowerMedalPreview.jsx";
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH} from './games/star-breaker/core/followerDrawResearch.js';
 import {labTechLevel} from './games/star-breaker/core/labV50.js';
@@ -215,7 +216,16 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
    <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}}/>
+   <div className="sr-hangar-area-controls">
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+    <div className="sr-ring-rotation" role="group" aria-label={locale==='ko'?'선택 영역 회전':'Rotate selected area'}>
+     <button type="button" aria-label={locale==='ko'?'반시계 방향 30도':'Rotate 30 degrees counterclockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
+      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,-1)})}>↶</button>
+     <output aria-live="polite">{focusArea===null||!p.ringLayouts[focusArea]?'—':(p.ringRotationSteps[focusArea]*30)+'°'}</output>
+     <button type="button" aria-label={locale==='ko'?'시계 방향 30도':'Rotate 30 degrees clockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
+      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}>↷</button>
+    </div>
+   </div>
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}

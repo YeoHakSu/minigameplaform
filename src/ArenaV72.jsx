@@ -47,7 +47,7 @@ function practiceTimeline(match){
   orbitPeriod:ARENA_SECONDS/ARENA_ORBIT_TURNS,
   resolveLaneCount:shot=>{
    const growth=loadouts[shot.side],angle=Math.atan2(-shot.from.y,-shot.from.x);
-   const mods=[0,1].map(ring=>formationFollower(growth,growth.formation[layoutSlotAt(growth.ringLayouts,angle,ring)]));
+   const mods=[0,1].map(ring=>formationFollower(growth,growth.formation[layoutSlotAt(growth.ringLayouts,angle,ring,growth.ringRotationSteps)]));
    let count=1;
    for(const u of mods){
     const type=FOLLOWER_BY_ID[u?.type];
@@ -133,7 +133,7 @@ function Replay({match,onClose,locale}){
 function Formation({campaign,label,locale}){
  const p=normalizeGrowth(campaign?.growth);
  return <section className="sr72-arena-formation"><h3>{label}</h3><ShipPreview campaign={campaign||{}} formation/><div>{[0,1].map(ring=>{
-  const items=layoutArcs(p.ringLayouts,ring);
+  const items=layoutArcs(p.ringLayouts,ring,p.ringRotationSteps);
   return <div key={ring} className="sr72-arena-formation-group"><b>{ring?'2번 바깥쪽':'1번 안쪽'}</b>{items.length?items.map(s=>{
    const idx=s.slot; const id=p.formation?.[idx];
    const u=p.followers.find(x=>x.id===id);const info=FOLLOWER_BY_ID[u?.type];

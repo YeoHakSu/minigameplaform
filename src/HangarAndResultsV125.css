@@ -490,3 +490,20 @@
  background:linear-gradient(160deg,#182a35cc,#0b141eaa 77%)!important;
  box-shadow:inset 0 1px #c7eaff35,inset 0 -2px #02070bb3!important;
 }
+
+#root .sr94-hangar-board .sr-hangar-area-controls {grid-area:2/2;align-self:center;min-width:0;display:grid;gap:8px}
+#root .sr94-hangar-board .sr-ring-rotation {
+ display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;justify-items:center;
+ margin-inline:10px 0;min-width:0;color:#d4e7f2;font-size:clamp(10px,2.9vw,14px);font-variant-numeric:tabular-nums;
+}
+#root .sr94-hangar-board .sr-ring-rotation button{
+ display:grid;place-items:center;width:40px;min-width:0;height:40px;padding:0;
+ color:#e5f7ff;border:1px solid #8aabba;border-radius:50%;font:inherit;font-size:22px;
+ background:linear-gradient(152deg,#34434d,#0a1118 77%);box-shadow:inset 0 1px #f1fafb33,0 1px 5px #000a;
+}
+#root .sr94-hangar-board .sr-ring-rotation button:disabled{opacity:.40}
+#root .sr94-hangar-board .sr-ring-rotation output{max-width:100%;white-space:nowrap}
+@media(max-width:350px){
+ #root .sr94-hangar-board .sr-ring-rotation {margin-inline:3px 0;grid-template-columns:34px minmax(0,1fr) 34px}
+ #root .sr94-hangar-board .sr-ring-rotation button{width:34px;height:38px}
+}

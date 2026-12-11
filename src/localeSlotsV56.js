@@ -1,4 +1,5 @@
 export const slotLayoutRows=[
+ ['격납고로 돌아가기','Back to hangar','格納庫に戻る','返回机库','Volver al hangar','Retour au hangar','Zurück zum Hangar','Voltar ao hangar'],
  ['기본형','Starter','基本型','基础型','Inicial','Initial','Basis','Inicial'],
  ['전방 집중형','Front Focus','前方集中型','前方集中型','Frontal','Frontal','Frontfokus','Frontal'],
  ['좌우 대칭형','Twin Wings','左右対称型','左右对称型','Alas gemelas','Ailes jumelles','Doppelflügel','Asas gêmeas'],

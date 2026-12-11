@@ -343,7 +343,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
     {drawProgress.canPromote&&<button type="button" className="sr78-draw-promote" disabled={running} ref={promotionButton} onClick={promote}>{copy('promote')}</button>}
    </div>
    <div className={'sr51-gear-controls sr55-gear-controls sr-hangar-draw-row'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row sr-hangar-draw-back':'')}>
-    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby} compact/>}
+    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby} label="격납고로 돌아가기"/>}
     <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':due?.phase==='drawing'&&!finalReveal?'charging':'idle'} data-new-ability={!!reveal?.novel}><span className="sr-gear-draw-label"><DrawCrate reveal={reveal} lap={due}/><strong className="sr-draw-pocket-title">{running?'뽑기 정지':'장비 뽑기'}</strong><small>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</small></span><DrawBalancePocket locale={locale} balance={p.relicTickets} cost={GACHA_COST} icon={<FacilityIconV51 kind="ticket" size={15}/>}/></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><SettingsPic/></button>
    </div>

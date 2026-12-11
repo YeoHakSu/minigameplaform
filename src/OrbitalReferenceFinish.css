@@ -180,3 +180,9 @@
 /* Use the lobby's one continuous sky in the arena, including the replay. */
 #root .sr72-arena[data-arena-sky=true] {position:relative;isolation:isolate;background:transparent}
 #root .sr72-arena[data-arena-sky=true] .sr74-arena-field {background:transparent;box-shadow:none}
+
+/* Hangar subpages share the formation overview's circular return medallion. */
+#root .sr32-command[data-orbital-screen=followers] .sr-hangar-draw-row.sr106-lobby-return-row>button.sr106-lobby-return {
+ border:0!important;border-radius:50%!important;
+ background:var(--sr-reference-medal) center / 112% 112% no-repeat,var(--sr-reference-face)!important;
+}

@@ -37,7 +37,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
     {bands.map(({inner,outer},area)=>{
      const mid=(inner+outer)/2,state=viewedArea===null?'neutral':area===viewedArea?'focus':'secondary';
      const layout=getSlotLayout(growth.ringLayouts[area]),grade=slotGrade(layout),quality=slotCoverage(layout),trim=grade?.color??EMPTY_INK;
-     const arcs=layoutArcs(growth.ringLayouts,area);
+     const arcs=layoutArcs(growth.ringLayouts,area,growth.ringRotationSteps);
      return <g key={area} data-formation-ring={area} data-ring-state={state} data-ring-grade={quality} data-viewed-area={state==='focus'||undefined} style={{'--ring-grade-ink':trim}}>
       <g data-empty-formation-guide fill="none" stroke={EMPTY_INK} strokeOpacity=".43" strokeWidth="1" strokeDasharray="4 5" pointerEvents="none" aria-hidden="true">
        {arcs.length===0?<circle cx="150" cy="150" r={mid}/>:emptyOrbitArcs(arcs).map(([lo,hi])=><path key={lo} d={arcLine(mid,lo,hi)}/>)}

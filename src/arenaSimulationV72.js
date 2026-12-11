@@ -41,7 +41,7 @@ function useSector(fighter, angle) {
   const modules = [];
   let multiplier = 1;
   for (let ring = 0; ring < 2; ring++) {
-    const slot = layoutSlotAt(fighter.growth.ringLayouts, angle, ring);
+    const slot = layoutSlotAt(fighter.growth.ringLayouts, angle, ring, fighter.growth.ringRotationSteps);
     if (slot === undefined) continue;
     const follower = fighter.units[slot];
     if (follower) {

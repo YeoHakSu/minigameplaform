@@ -20,7 +20,7 @@ export const sectorAngle=slot=>-Math.PI/2+(slot%3)*2*Math.PI/3+(slot>=3?Math.PI/
 export function sectorForAngle(angle,layer=0){const offset=-Math.PI/2+(layer?Math.PI/3:0),n=Math.floor((angle-offset+Math.PI/3)/(2*Math.PI/3));return layer*3+((n%3)+3)%3;}
 export function sectorBands(e){const extra=Math.max(0,coreSize(Object.values(e.shopLevels||{}).reduce((a,b)=>a+b,0))-1)*30;const factor=e.previewGeometry?1:.9;return [{inner:(56+extra)*factor,outer:(118+extra)*factor,port:(87+extra)*factor},{inner:(132+extra)*factor,outer:(208+extra)*factor,port:(170+extra)*factor}];}
 export function sectorRadius(e,layer=0){return sectorBands(e)[layer].inner;}
-export function sectorSlots(engine,angle,layer){const slot=engine.campaign?.growth?.ringLayouts?layoutSlotAt(engine.campaign.growth.ringLayouts,angle,layer):sectorForAngle(angle,layer);return slot===undefined?[]:[slot];}
+export function sectorSlots(engine,angle,layer){const slot=engine.campaign?.growth?.ringLayouts?layoutSlotAt(engine.campaign.growth.ringLayouts,angle,layer,engine.campaign.growth.ringRotationSteps):sectorForAngle(angle,layer);return slot===undefined?[]:[slot];}
 // The smallest configured enemy diameter is 18; two lanes leave no gap.
 export function parallelSpacing(n,radius=5){return Math.max(2*radius+2,16.56*Math.sqrt(2/Math.max(2,n)));}
 // Plain family metadata survives snapshots. Restore rejoins each volley’s

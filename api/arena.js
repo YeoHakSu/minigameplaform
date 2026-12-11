@@ -44,6 +44,7 @@ export function snapshotFor(profile) {
       slotGachaV65: g.slotGachaV65,
       slotPoolV96: g.slotPoolV96===true,
       ringLayouts: arr(g.ringLayouts).slice(0,2),
+      ringRotationSteps: arr(g.ringRotationSteps).slice(0,2),
       ringCopies: arr(g.ringCopies).slice(0,2),
       slotOuterUnlocked: g.slotOuterUnlocked,
       slotLayout: g.slotLayout,
@@ -87,7 +88,7 @@ export function snapshotFor(profile) {
     labV50: {upgradeCap:normalized.labV50.upgradeCap},
     growth: {
       version:31, slotGachaV65:true, slotOuterUnlocked:!!outer,
-      ringLayouts:[inner,outer], ringCopies:[0,0],
+      ringLayouts:[inner,outer], ringCopies:[0,0],ringRotationSteps:n.ringRotationSteps,
       ...(inner===null
         ? {slotPoolV96:true,slotInventory:outer?{[outer]:1}:{},slotLevels:safeLevels(outer,1)}
         : {slotInventory:{[inner]:1},outerSlotInventory:outer?{[outer]:1}:{},
