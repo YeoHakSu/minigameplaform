@@ -1,3 +1,4 @@
+import {normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from '../../../projectileSfxV149.js';
 import {drawGlassFormationLinks} from '../entities/enemyGlassVisual.js';
 import {battleCamera,battleView,bodyInBattleView,battleShotReach,spawnBeyondBattleView} from './battleCamera.js';
 import {getBattleSkillLoadout} from './skillLoadoutV109.js';
@@ -337,6 +338,7 @@ export default class GameEngine {
       if (this.musicInBackground) this.suspendAudio();
       else if (this.audioContext.state !== "running" && this.audioContext.state !== "closed") this.audioContext.resume().catch(() => {});
       this.audioEnabled = true;
+      this.prepareProjectileSfx();
     } catch { this.audioEnabled = false; }
   }
 
@@ -360,6 +362,21 @@ export default class GameEngine {
     } catch { /* Audio is optional; never interrupt gameplay. */ }
   }
 
+  setProjectileSfx(value){
+    const id=normalizeProjectileSfx(value);
+    if((this.projectileSfx??0)===id)return;
+    this.projectileSfx=id;this.projectileSfxBuffer=null;
+    this.prepareProjectileSfx();
+  }
+
+  prepareProjectileSfx(){
+    const context=this.audioContext,id=this.projectileSfx;
+    if(!id||!context||this.projectileSfxBuffer)return;
+    void loadProjectileSfx(context,id).then(buffer=>{
+      if(this.audioContext===context&&this.projectileSfx===id)this.projectileSfxBuffer=buffer;
+    });
+  }
+
   playProjectileLaunchSound(mode = 'core') {
     const context = this.audioContext;
     if (!this.audioEnabled || context?.state !== 'running' || this.musicInBackground || this.effectVolume <= 0) return;
@@ -368,6 +385,7 @@ export default class GameEngine {
     // volley/window keeps fast-fire and orbital barrages from stacking.
     if (now < (this.nextProjectileSoundAt ?? 0)) return;
     this.nextProjectileSoundAt = now + .09;
+    if(mode==='core'&&playProjectileSample(context,this.audioOutput,this.projectileSfxBuffer,this.effectVolume))return;
     // A low body carries the impact; a quiet, quicker edge gives it a short
     // energy-release signature without a bright arcade chirp.
     if (mode === 'orbital') {
@@ -774,8 +792,9 @@ export default class GameEngine {
       const researchLevel=this.shopResearchLevels[item.id]||0;
       const max=researchedCap+researchLevel;
       const level=this.shopLevels[item.id];
+      // Permanent research affects stats, not the price curve for levels bought this run.
       const battleLevel=Math.max(0,level-researchLevel);
-      return {...item,max,level,researchLevel,battleLevel,battleMax:researchedCap,cost:Math.max(1,Math.ceil(upgradeCost(item.id,BATTLE_UPGRADE_BASES[item.id],level)*(1-(this.relicEffects.discount||0)))),capped:battleLevel>=researchedCap,pulse:this.upgradeTimes[item.id]||0};
+      return {...item,max,level,researchLevel,battleLevel,battleMax:researchedCap,cost:Math.max(1,Math.ceil(upgradeCost(item.id,BATTLE_UPGRADE_BASES[item.id],battleLevel)*(1-(this.relicEffects.discount||0)))),capped:battleLevel>=researchedCap,pulse:this.upgradeTimes[item.id]||0};
     });
   }
 

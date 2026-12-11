@@ -23,8 +23,12 @@ test('research is independent of 40 paid levels and all seven resulting stats ar
     assert.equal(quote.battleLevel,0);
     assert.equal(quote.researchLevel,caps[id]);
     assert.equal(quote.max,caps[id]+40);
-    assert.equal(quote.cost,upgradeCost(id,quote.base,caps[id]));
-    for(let i=0;i<40;i++)assert.equal(e.buyUpgrade(id),true);
+    assert.equal(quote.cost,upgradeCost(id,quote.base,0));
+    const before=e.gold;
+    assert.equal(e.buyUpgrade(id),true);
+    assert.equal(before-e.gold,quote.cost);
+    assert.equal(e.getShop().find(v=>v.id===id).cost,upgradeCost(id,quote.base,1));
+    for(let i=1;i<40;i++)assert.equal(e.buyUpgrade(id),true);
     assert.equal(e.buyUpgrade(id),false);
   }
   assert.equal(e.totalUpgradeLevel,610);
@@ -37,12 +41,12 @@ test('research is independent of 40 paid levels and all seven resulting stats ar
   near(e.goldRate,9);
 });
 
-test('configured auto-upgrade targets count paid levels and use effective-level gold pricing',()=>{
+test('configured auto-upgrade targets count paid levels and use purchased-level gold pricing',()=>{
   const e=engine({permanent:{damage:10}});
   const plan=[{id:'damage',target:2}];
   const decide=()=>upgradePlanDecision(plan,e.getShop(),e.gold);
   assert.equal(decide().item.level,10);
-  assert.equal(decide().item.cost,upgradeCost('damage',2,10));
+  assert.equal(decide().item.cost,upgradeCost('damage',2,0));
   assert.equal(e.buyUpgrade('damage'),true);assert.equal(e.buyUpgrade('damage'),true);
   assert.equal(decide().kind,'done');
   assert.equal(e.shopLevels.damage,12);
@@ -58,4 +62,19 @@ test('legacy snapshots migrate once, preserving purchased levels, current health
   const restored=engine({permanent:{damage:20,maxHp:15}});restored.restore(resumed.snapshot());
   near(restored.player.maxHp,220);near(restored.player.hp,110);near(restored.coreCombatStats.damage,12);
   assert.equal(restored.getShop().find(v=>v.id==='damage').researchLevel,10);
+});
+
+
+test('a full research bonus cannot change affordability or the gold charged in battle',()=>{
+  const e=engine({permanent:{damage:50}});
+  e.gold=1;
+  assert.equal(e.buyUpgrade('damage'),false);
+  assert.equal(e.gold,1);
+  e.gold=2;
+  assert.equal(e.buyUpgrade('damage'),true);
+  assert.equal(e.gold,0);
+  const next=e.getShop().find(v=>v.id==='damage');
+  assert.equal(next.cost,3);
+  assert.deepEqual([next.researchLevel,next.battleLevel,next.level],[50,1,51]);
+  near(e.coreCombatStats.damage,52);
 });

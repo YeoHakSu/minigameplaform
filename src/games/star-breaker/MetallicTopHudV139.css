@@ -149,3 +149,76 @@
 #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top {
   --sr-reference-button:var(--sr139-metal);
 }
+
+
+/* Keep the campaign stage in the timer's existing row, without raising the HUD. */
+.sr93-hp-time .sr-battle-clock-line {
+ display:flex;align-items:baseline;gap:clamp(6px,2vw,10px);min-width:0;
+}
+.sr93-hp-time .sr-battle-stage-label {
+ flex:none;padding-inline-start:clamp(6px,2vw,10px);border-inline-start:1px solid #90adc45c;
+ color:#becfe3;font-size:clamp(9px,2.5vw,12px);line-height:1;
+ font-weight:700;white-space:nowrap;letter-spacing:.04em;font-variant-numeric:tabular-nums;
+}
+
+/* Match the battle HUD's brushed metal and keep cancel distinct from reset. */
+#root .v20-modal.sr-battle-restart-dialog{
+ box-sizing:border-box;width:min(88vw,360px);padding:clamp(14px,4vw,23px);gap:10px;
+ background:radial-gradient(ellipse at 50% 0%,#34424f75,transparent 67%),linear-gradient(156deg,#202832,#090f17 53%,#060a10);
+ border:1px solid #75848f;border-top-color:#bbccd6;border-radius:15px;
+ box-shadow:inset 0 1px #e1f0f32b,inset 0 -1px #000,0 14px 40px #000a;
+}
+#root .sr-battle-restart-dialog .sr-battle-restart-emblem{
+ display:grid;place-items:center;justify-self:center;width:43px;aspect-ratio:1;
+ border:1px solid transparent;border-radius:50%;
+ background:radial-gradient(circle at 34% 24%,#3b4652,#10161e 70%) padding-box,
+ conic-gradient(from 20deg,#dbe6ed,#596976,#121923,#9cabb8,#dbe6ed) border-box;
+ color:#f0ca96;font-size:25px;line-height:1;box-shadow:0 4px 10px #0008;
+}
+#root .sr-battle-restart-dialog h2{margin:0;color:#f3f7fb;font-size:clamp(17px,5vw,22px);text-align:center}
+#root .sr-battle-restart-dialog p{margin:0;color:#bac8d8;line-height:1.5;font-size:clamp(11px,3.4vw,14px);text-align:center;word-break:keep-all}
+#root .sr-battle-restart-dialog [role=alert]{color:#ffc3be}
+#root .sr-battle-restart-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:3px}
+#root .sr-battle-restart-actions>button{
+ min-height:44px;margin:0;padding:5px 8px;color:#f0f5f9;font-weight:750;
+ border:1px solid #64727e;border-radius:9px;
+ background:linear-gradient(#3a444e,#1d252e 52%,#121820);
+ box-shadow:inset 0 1px #e1f1ff34,inset 0 -1px #0008,0 3px 6px #0006;
+}
+#root .sr-battle-restart-actions>button[data-action=restart]{
+ color:#fff2df;border-color:#b39062;background:linear-gradient(#594934,#312820 53%,#211912);
+}
+#root .sr-battle-restart-actions>button:focus-visible{outline:2px solid #dbeaff;outline-offset:2px}
+#root .sr-battle-restart-actions>button:disabled{opacity:.55}
+
+/* Concept 4: a single metallic frame, a rotary toggle and a separate gear target. */
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls .sr72-auto-upgrade-group {
+ gap:0;border:1px solid #c2c6c5b0!important;border-radius:11px 9px 9px 11px;
+ background:var(--sr139-metal)!important;box-shadow:var(--sr139-edge)!important;overflow:visible;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] {
+ grid-template-columns:minmax(0,1fr) clamp(27px,8vw,36px);
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group>button {
+ border:0!important;background:transparent!important;box-shadow:none!important;min-height:0;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group>button:active:not(:disabled) {background:#baa1d823!important;}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group>button:focus-visible {outline-offset:-3px}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group .sr72-auto-upgrade-toggle {
+ padding-inline-start:calc(var(--sr139-dial) + 5px);padding-inline-end:2px;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group .sr-upgrade-dial-copy {
+ display:grid;justify-items:center;gap:2px;min-width:0;max-width:100%;line-height:1.04;text-align:center;
+}
+#root .tower-screen.sr139-metallic-hud .tower-top .sr-upgrade-dial-copy span {white-space:normal;word-break:keep-all}
+#root .tower-screen.sr139-metallic-hud .tower-top .sr-upgrade-dial-copy b {white-space:nowrap;font-size:clamp(8px,2.55vw,12px)}
+#root .tower-screen.sr139-metallic-hud .tower-top .sr-upgrade-dial-copy small {color:#d9bde9;font-size:clamp(7px,2.15vw,10px);line-height:1.05}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group .sr72-auto-upgrade-settings {
+ padding:0;border-inline-start:1px solid #cfb5e56b!important;border-radius:0 8px 8px 0;color:#e5d4f4!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group .sr72-auto-upgrade-settings::before {display:none}
+#root .tower-screen.sr139-metallic-hud .tower-top .sr72-auto-upgrade-settings svg {width:15px;height:15px;flex:none}
+
+#root .sr122-thumb-fan .sr122-fan-deck .sr114-upgrade-badge[data-research-split]{
+ font-size:clamp(7px,2.15vw,9px);padding-inline:3px;font-variant-numeric:tabular-nums;letter-spacing:-.045em;
+}

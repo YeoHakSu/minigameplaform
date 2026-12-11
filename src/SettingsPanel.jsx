@@ -1,5 +1,6 @@
+import {PROJECTILE_SFX,normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from './projectileSfxV149.js';
 import {backdropDismiss} from './backdropDismissV101.js';
-import React,{useId,useLayoutEffect,useRef,useState} from "react";
+import React,{useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
 import useAndroidBack from "./useAndroidBack.js";
 import {LANGUAGES,localizeTree} from "./i18n.jsx";
@@ -17,6 +18,34 @@ export function SettingsExitButton({locale,goBack=false,onClick}){
       {goBack?(settingsBackLabels[locale]??settingsBackLabels.en):'닫기'}
     </button>
   </footer>;
+}
+
+function ProjectileSfxSetting({locale,id,effects,onChange}){
+  const key=normalizeProjectileSfx(id),ko=locale==='ko',inputId=useId();
+  const [failed,setFailed]=useState(false),ref=useRef({context:null,ticket:0});
+  useEffect(()=>()=>{const state=ref.current;state.ticket++;state.context?.close()?.catch(()=>{});state.context=null;},[]);
+  useEffect(()=>{ref.current.ticket++;},[key,effects]);
+  const play=async()=>{
+    const state=ref.current,ticket=++state.ticket;
+    setFailed(false);
+    try{
+      const Context=window.AudioContext??window.webkitAudioContext;
+      if(!Context)throw Error('Audio unavailable');
+      const ctx=state.context??(state.context=new Context());
+      await ctx.resume();
+      const buffer=await loadProjectileSfx(ctx,key);
+      if(state.ticket!==ticket)return;
+      if(!playProjectileSample(ctx,ctx.destination,buffer,effects))setFailed(true);
+    }catch{if(state.ticket===ticket)setFailed(true);}
+  };
+  return <div className="sr-projectile-sfx-setting">
+   <label htmlFor={inputId}>{ko?'공격 발사음':'Shot sound'}</label>
+   <div><select id={inputId} value={key} onChange={e=>{ref.current.ticket++;setFailed(false);onChange(Number(e.target.value));}}>
+    <option value="0">{ko?'기존 발사음':'Original sound'}</option>
+    {PROJECTILE_SFX.map(s=><option key={s.id} value={s.id}>{s.id}. {ko?s.ko:s.en}</option>)}
+   </select><button type="button" onClick={play} disabled={!key||effects<=0}>{ko?'미리 듣기':'Preview'}</button></div>
+   {failed&&<small role="status">{ko?'소리를 재생하지 못했습니다.':'Could not play the sound.'}</small>}
+  </div>;
 }
 
 export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main'}){
@@ -45,6 +74,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       </div>}
       {page==='volume'&&<>
         {[['music','배경음악'],['effects','효과음']].map(([id,label])=><div key={id}><label className="audio-volume">{label}<input type="range" min="0" max="1" step=".01" value={audio[id]} onChange={e=>onAudio(id,Number(e.target.value))}/><b>{Math.round(audio[id]*100)}%</b></label><button onClick={()=>onAudio(id,audio[id]>0?0:.65)}>{audio[id]>0?'음소거':'소리 켜기'}</button></div>)}
+        <ProjectileSfxSetting locale={locale} id={audio.projectileSfx} effects={audio.effects} onChange={id=>onAudio('projectileSfx',id)}/>
         <label className="audio-volume"><span>게임창을 벗어나면 배경음악 끄기</span><input type="checkbox" checked={audio.pauseMusicInBackground!==false} onChange={e=>onAudio('pauseMusicInBackground',e.target.checked)}/></label>
       </>}
       {page==='notifications'&&researchNotifications&&<div className="sr102-notification-settings">

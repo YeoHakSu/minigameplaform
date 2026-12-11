@@ -1,3 +1,4 @@
+import {normalizeProjectileSfx} from './projectileSfxV149.js';
 import './OrbitalDialogsV126.css';
 import {RELEASE_VERSION} from './releaseVersion.js';
 import {backdropDismiss} from './backdropDismissV101.js';
@@ -52,7 +53,7 @@ export default function App() {
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
   useMenuMusicV74(menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
-  const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
+  const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='projectileSfx'?normalizeProjectileSfx(value):kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
   const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);if(!locale)setFirstBattlePending(true);setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false),[showAchievements,setShowAchievements]=useState(false);

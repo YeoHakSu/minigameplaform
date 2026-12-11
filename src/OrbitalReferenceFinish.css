@@ -125,10 +125,6 @@
 #root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot[aria-pressed=true] {
  border-color:#e2f8ff!important;background:linear-gradient(150deg,#5d7f9259,transparent 56%),var(--sr-reference-button)!important;
 }
-#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button::before {
- width:19px;transform:skewY(-26deg);transform-origin:right center;
-}
-#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button+button::before {transform:skewY(26deg)}
 #root [data-orbital-screen=followers] .sr125-follower-matrix :is(thead,tbody tr) {border-image:var(--sr-reference-rule) 1}
 #root :is(.sr106-lobby-return-row,.sr100-arena-return,.fleet115-foot)>button.sr106-lobby-return {
  border:0!important;background:var(--sr-reference-medal) center / 112% 112% no-repeat,var(--sr-reference-face)!important;

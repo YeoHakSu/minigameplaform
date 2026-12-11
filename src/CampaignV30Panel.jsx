@@ -148,17 +148,17 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
 <nav className="sr143-shortcuts" aria-label={locale==='ko'?'로비 바로가기':'Lobby shortcuts'}>
   <button type="button" onClick={onSettings}><Settings size={16} aria-hidden="true"/>{translate('설정',locale)}</button>
   {lobbyMenuOpen&&<>
-    <button type="button" onClick={onGuide}><BookOpen size={16} aria-hidden="true"/>{translate('가이드',locale)}</button>
-    <button type="button" onClick={()=>open('achievements')}><Award size={16} aria-hidden="true"/>{translate('업적',locale)}{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button>
     <button type="button" aria-label={availableMissions.length?'임무 · 받을 보상 있음':undefined} onClick={()=>open('mission')}><ClipboardCheck size={16} aria-hidden="true"/>{translate('임무',locale)}{availableMissions.length>0&&<i aria-hidden="true"/>}</button>
+    <button type="button" onClick={()=>open('achievements')}><Award size={16} aria-hidden="true"/>{translate('업적',locale)}{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button>
     {onRankings&&<button type="button" onClick={onRankings}><Trophy size={16} aria-hidden="true"/>{translate('랭킹',locale)}</button>}
+    <button type="button" onClick={onGuide}><BookOpen size={16} aria-hidden="true"/>{translate('가이드',locale)}</button>
   </>}
 </nav>
 <div className="sr142-utilities">
  <div className="sr142-production">
-  <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||!rewardReady||Boolean(starClaim)} onClick={collectAll} aria-describedby={lastProduction||rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'누적 보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
+  <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||!rewardReady||Boolean(starClaim)} onClick={collectAll} aria-describedby={lastProduction||rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
    <span className="sr142-claim-anchor" ref={rewardAnchor} aria-hidden="true"/>
-   <span className="sr142-claim-copy"><strong>{locale==='ko'?<>누적 보상<br/>받기</>:translate('기지 생산 받기',locale)}</strong></span>
+   <span className="sr142-claim-copy"><strong>{locale==='ko'?'보상 받기':translate('기지 생산 받기',locale)}</strong></span>
   </button>
   {(lastProduction||rewardMinutes>0)&&<small className="sr142-claim-status" id="sr-lobby-reward-status">{lastProduction?(locale==='ko'?'수령 완료':'Collected'):locale==='ko'?(rewardHours?rewardHours+'시간 '+(rewardMinutes%60?rewardMinutes%60+'분 ':'')+'누적':rewardMinutes+'분 누적'):(rewardHours?rewardHours+'h ':'')+(rewardMinutes%60)+'m'}</small>}
   {lastProduction&&<span className="sr142-receipt" role="status">{translate('받음',locale)}: <span aria-label="골드"><CurrencyIcon kind="gold"/> +{lastProduction.gold.toLocaleString(locale)}</span> <span aria-label="장비 열쇠 조각"><CurrencyIcon kind="relic"/> +{(lastProduction.relic*GACHA_COST).toLocaleString(locale)}</span></span>}

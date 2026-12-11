@@ -1,15 +1,16 @@
 import crystalHero from './art/orbital-metal/crystal.webp';
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
+import {DungeonEmblem} from './DungeonThemeV51.jsx';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import React,{useState} from 'react';
-import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
+import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DUNGEON_SPECIFIC_PASS_PREVIEWS,DRAW_PREVIEW_PACKS} from './ShopPaidPreviewV84.js';
 
 const tabs=['crystals','pass','draw'];
 const copy={
  ko:{
   title:'유료 상품 미리보기',badge:'한국 출시 가격안 · 결제 불가',
-  crystals:'스타 크리스탈',pass:'던전 추가 입장권',draw:'뽑기 재료',
+  crystals:'스타 크리스탈',pass:'던전 추가 입장권',draw:'뽑기 재료',commonPass:'공용 추가 입장권',specificPass:name=>name+' 입장권',
   crystalUse:'연구 시간 10분마다 크리스탈 1개로 즉시 완료합니다.',beta:'베타 잔액',balance:'보유',bonus:p=>'보너스 +'+p,bonusBasis:'기본 묶음 대비 같은 금액당 추가 지급 비율입니다.',
   passLimit:n=>`추가 입장은 던전별 하루 최대 ${n}회로 제한할 예정입니다.`,
   odds:'유료 뽑기 판매를 열기 전에 품목별 확률을 공개할 예정입니다.',
@@ -19,7 +20,7 @@ const copy={
  },
  en:{
   title:'Paid product preview',badge:'Proposed Korean prices · Purchases unavailable',
-  crystals:'Star Crystals',pass:'Extra dungeon passes',draw:'Draw materials',
+  crystals:'Star Crystals',pass:'Extra dungeon passes',draw:'Draw materials',commonPass:'Shared extra entry passes',specificPass:(_,kind)=>({0:'Equipment Depot',1:'Research Base',2:'Follower Training',3:'Follower Supply'})[kind]+' pass',
   crystalUse:'Finish research instantly for 1 Star Crystal per 10 minutes remaining.',beta:'Beta balance',balance:'Balance',bonus:p=>'Bonus +'+p,bonusBasis:'Extra crystals per won versus the smallest pack.',
   passLimit:n=>`Planned limit: ${n} extra entry per dungeon per day.`,
   odds:'Item odds will be disclosed before paid draws are offered.',
@@ -57,9 +58,12 @@ export default function ShopPaidPreview({locale}){
     <small>{t.bonusBasis}</small>
    </>}
    {category==='pass'&&<>
-    <ul className="sr76-crystal-packs"><li>
-     <span><CurrencyIcon kind="pass"/> {t.pass} <small>{t.quantity(number(DUNGEON_PASS_PREVIEW.quantity))}</small></span>{price(DUNGEON_PASS_PREVIEW.krw)}
-    </li></ul>
+    <ul className="sr76-crystal-packs sr-dungeon-pass-products">
+     <li><span className="sr-dungeon-pass-name"><CurrencyIcon kind="pass"/><span>{t.commonPass}<small>{t.quantity(number(DUNGEON_PASS_PREVIEW.quantity))}</small></span></span>{price(DUNGEON_PASS_PREVIEW.krw)}</li>
+     {DUNGEON_SPECIFIC_PASS_PREVIEWS.map(({kind,name,quantity,krw})=><li key={kind} data-dungeon-pass={kind}>
+      <span className="sr-dungeon-pass-name"><DungeonEmblem kind={kind} size={24}/><span>{t.specificPass(name,kind)}<small>{t.quantity(number(quantity))}</small></span></span>{price(krw)}
+     </li>)}
+    </ul>
     <small>{t.passLimit(number(DUNGEON_PASS_PREVIEW.dailyUsesPerDungeon))}</small>
    </>}
    {category==='draw'&&<>

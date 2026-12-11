@@ -46,7 +46,7 @@ export default function RewardStarsV142({elapsed,claim,anchor,active}){
    geometry=null;
   }
   const backdrop=new ResizeObserver(fit);backdrop.observe(canvas);fit();
-  const air=(o,t)=>[o.x*w+2*Math.sin(t*.00062+o.c*6.283),o.y*h+2.5*Math.cos(t*.00059+o.b*6.283)];
+  const air=(o,t)=>[o.x*w+2*Math.sin(t*.00062+o.c*6.283),o.y*h+3.5*Math.cos(t*.00059+o.b*6.283)];
   function draw(t){
    const {elapsed,claim,active}=values.current,reducing=motion.matches;
    const gathering=!!claim&&!reducing&&t-claim.at<REWARD_GATHER_MS;

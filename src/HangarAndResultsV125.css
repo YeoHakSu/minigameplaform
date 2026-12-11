@@ -69,9 +69,6 @@
  display:flex;align-items:center;justify-content:center;gap:5px;position:relative;
  min-height:clamp(43px,6dvh,65px);padding:4px;border-radius:11px;color:#f0f6fa;overflow:visible;
 }
-#root [data-orbital-screen=followers] .sr57-ring-options button::before {
- content:"";position:absolute;top:50%;right:100%;width:16px;height:1px;background:#afd8e8;box-shadow:0 0 4px #8be3ff;
-}
 #root [data-orbital-screen=followers] .sr57-ring-options button>small {font-variant-numeric:tabular-nums}
 #root [data-orbital-screen=followers] .sr103-hangar-stats {grid-area:3/1/4/-1;width:100%;gap:0;padding:0}
 #root [data-orbital-screen=followers] .sr96-equipped-effects {
@@ -343,10 +340,6 @@
 }
 #root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button[aria-pressed=true] {
  border-color:#bbf1ff!important;box-shadow:inset 0 1px #e6faffaa,0 0 9px #91dafa66!important;
-}
-#root [data-orbital-screen=followers] .sr94-hangar-board .sr57-ring-options button::after {
- content:"";position:absolute;top:calc(50% - 2px);right:calc(100% + 14px);width:5px;height:5px;
- border-radius:50%;background:#d5f6ff;box-shadow:0 0 7px #82daff;
 }
 #root [data-orbital-screen=followers] .sr101-draw-wallet {
  padding:5px 4px;border:1px solid #a2b4bf80;border-radius:8px;

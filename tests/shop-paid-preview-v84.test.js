@@ -17,3 +17,10 @@ test('dungeon and draw previews display exact proposals and 50 material draw equ
   ['equipment',4900,500,10,1],['follower',4900,500,10,1],['ring1',4900,500,10,1],['ring2',4900,250,5,1],
  ]);
 });
+
+test('each active dungeon has its own one-ticket price preview, separate from the shared pack',async()=>{
+ const {DUNGEON_SPECIFIC_PASS_PREVIEWS}=await import('../src/ShopPaidPreviewV84.js');
+ assert.deepEqual(DUNGEON_SPECIFIC_PASS_PREVIEWS.map(pack=>pack.kind),[0,1,3,2]);
+ assert.equal(new Set(DUNGEON_SPECIFIC_PASS_PREVIEWS.map(pack=>pack.name)).size,4);
+ assert.ok(DUNGEON_SPECIFIC_PASS_PREVIEWS.every(pack=>pack.quantity===1&&pack.krw===800));
+});

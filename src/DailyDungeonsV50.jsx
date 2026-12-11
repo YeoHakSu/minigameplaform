@@ -51,7 +51,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   return <article className="sr50-dungeon-card sr66-dungeon-detail" data-dungeon-kind={dungeon.legacyKind} aria-labelledby="sr66-dungeon-title">
       <header>
         <div className="sr51-dungeon-card-name"><strong id="sr66-dungeon-title">{dungeon.name}</strong></div>
-        <div className="sr76-dungeon-count"><b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
+        <div className="sr76-dungeon-count"><b className="sr51-dungeon-attempts">{remain}/{DUNGEON_DAILY_LIMIT}회{remain>0?' 남음':''}</b>
           {onBetaDungeonReset&&<button className="sr76-dungeon-reset" type="button" disabled={disabled}
              onClick={()=>askConfirm?.('베타 도전권 초기화','이 테스트에서 현재 열려 있는 던전의 도전권을 각각 2회로 되돌립니다. 일반 저장과 기존 클리어 기록은 변경되지 않습니다.',onBetaDungeonReset,'2회로 초기화')}>베타 도전권 초기화</button>}
         </div>
@@ -90,14 +90,14 @@ function DailyDungeons(props){
       const preview=dungeonInfo(dungeonId(highest,index));
       const mission=combatDungeonMission(preview), ticket=ticketKindForDungeon(d.legacyKind);
       return <button type="button" key={d.legacyKind} className="sr66-dungeon-choice" aria-pressed={chosen===index}
-        data-dungeon-kind={d.legacyKind} onClick={()=>setChosen(index)}>
+        data-dungeon-kind={d.legacyKind} data-exhausted={remain===0||undefined} onClick={()=>setChosen(index)}>
         <span className="sr124-dungeon-orb"><DungeonEmblem kind={d.legacyKind} size={40}/></span>
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
           <small className="sr66-dungeon-row-condition">{dungeonCombatText(mission.mode,props.locale,{goal:mission.goal})}</small>
           <small className="sr66-dungeon-row-reward">{ticket?<DrawTicketAmount kind={ticket} locale={props.locale} amount={d.legacyKind===2?preview.slot1Amount+preview.slot2Amount:preview.amount}/>:d.reward}</small>
         </span>
-        <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain}/{DUNGEON_DAILY_LIMIT}회 남음</b>
+        <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain===0&&<span className="sr-dungeon-done-check" aria-hidden="true">✓</span>}{remain}/{DUNGEON_DAILY_LIMIT}회{remain>0?' 남음':''}</b>
       </button>;
     })}
   </div>

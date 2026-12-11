@@ -388,3 +388,13 @@
 #root [data-orbital-screen=trial] .sr66-dungeon-choice[data-dungeon-kind="2"] {--dungeon-name:#e6dbf1;--dungeon-rule:#bc9bd971}
 #root [data-orbital-screen=trial] .sr66-dungeon-choice .sr66-dungeon-summary>strong {color:var(--dungeon-name,#f0f3f8)}
 #root [data-orbital-screen=trial] .sr66-dungeon-choice .sr66-dungeon-left {border-top-color:var(--dungeon-rule,#a1bed049)}
+
+/* Dungeon concept 1: preserve position and details, dim only the spent tiles. */
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-exhausted] :is(.sr66-dungeon-summary,.sr124-dungeon-orb) {opacity:.58}
+#root [data-orbital-screen=trial] .sr66-dungeon-choice[data-exhausted] .sr66-dungeon-left {color:#b5c9c1}
+#root [data-orbital-screen=trial] .sr-dungeon-done-check {margin-inline-end:4px;color:#a5d3bd}
+
+#root [data-orbital-screen=shop] .sr-dungeon-pass-products {grid-template-columns:minmax(0,1fr)}
+#root [data-orbital-screen=shop] .sr-dungeon-pass-name {display:flex;align-items:center;gap:8px;font-size:clamp(11px,3.5vw,15px)}
+#root [data-orbital-screen=shop] .sr-dungeon-pass-name>:is(img,svg) {width:24px;height:24px;flex:none}
+#root [data-orbital-screen=shop] .sr-dungeon-pass-name small {display:block;margin-block-start:2px;color:#a8bdd1}
