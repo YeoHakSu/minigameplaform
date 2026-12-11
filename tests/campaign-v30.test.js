@@ -81,5 +81,5 @@ test('V107 equipped slot promotion increases actual sector damage from the first
   p.sectorPending=true;e.weaponManager.projectiles=[p];convertSectorShots(e);
   return p.damage;
  };
- assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,20,16,22]);
+ assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,14,15,20]);
 });

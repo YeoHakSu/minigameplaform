@@ -527,9 +527,9 @@
 }
 
 
+#root [data-orbital-screen=followers] .sr115-hangar-tabs {position:relative;isolation:isolate;z-index:4;}
 #root [data-orbital-screen=followers] .sr115-hangar-tabs button[data-coming-soon] {
- display:grid;place-content:center;gap:2px;opacity:1;color:#8b9ba9;cursor:default;
+ display:grid;place-content:center;color:#9caeba;cursor:pointer;
 }
-#root [data-orbital-screen=followers] .sr115-hangar-tabs button[data-coming-soon] small {
- color:#a7b5c1;font-size:clamp(8px,2.7vw,11px);font-weight:650;line-height:1.12;white-space:normal;
-}
+.sr162-hangar-lock-notice{position:absolute;inset-inline-end:5px;inset-block-start:calc(100% + 5px);pointer-events:none;z-index:2;opacity:0}
+.sr162-hangar-lock-notice[data-visible]{opacity:1;border:1px solid #8296a7;border-radius:8px;padding:6px 10px;color:#eff8ff;background:linear-gradient(#233644,#0a111a);box-shadow:0 4px 14px #0009;font-weight:650;font-size:12px;}

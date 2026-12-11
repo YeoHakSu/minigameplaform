@@ -22,15 +22,13 @@ import FollowerSlotCodex from './FollowerSlotCodexV111.jsx';
 import {activeLayoutSlots,slotCopyLocked,slotDrawStatus,slotDrawOdds} from './games/star-breaker/core/slotLayouts.js';
 import DailyDungeonsV50 from './DailyDungeonsV50.jsx';
 import './FollowersV50.css';
-import {gearMetric} from './equipmentResultsV66.js';
-import {equipmentEffectColor} from './equipmentPaletteV78.js';
 import {followerText} from './FollowerStringsV54.js';
 import {localized,translate} from './i18n.jsx';
 import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {BASIC,FOLLOWER_BY_ID,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipFollower,canSetFollowerSlot,setFollowerSlot} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 function HangarRotationArrow({clockwise=false}){
  const shaft=clockwise?'M25.697 10.778 A10.7 10.7 0 0 1 16 26':'M10.778 25.697 A10.7 10.7 0 0 0 26 16';
@@ -52,22 +50,7 @@ export function FollowerIcon({type,stars=0}){
   {stars>0&&<text x="25" y="9" textAnchor="middle" fill="#ffd966" fontSize="10">★{followerRank(stars)}</text>}
  </svg>;
 }
-const optionLabels=Object.fromEntries(PART_OPTIONS.map(([key,name])=>[key,name]));
-const effectCopy={
- ko:['장비 효과','장착 장비 효과 없음'],en:['Equipment effects','No equipped effects'],ja:['装備効果','装備効果なし'],
- 'zh-CN':['装备效果','没有已装备效果'],es:['Efectos del equipo','Sin efectos de equipo'],fr:['Effets d’équipement','Aucun effet équipé'],
- de:['Ausrüstungseffekte','Keine ausgerüsteten Effekte'],pt:['Efeitos do equipamento','Sem efeitos equipados'],
-};
-function EquipmentEffects({effects,locale}){
- const [label,empty]=effectCopy[locale]??effectCopy.en;
- return <section className="sr96-equipped-effects" aria-label={label} data-equipped-effects>
-  <strong>{label}</strong>
-  {effects.length?<ul>{effects.map(opt=><li key={opt.key} data-equipment-effect={opt.key} style={{'--effect-ink':equipmentEffectColor(opt.key)}}>
-   <span>{translate(optionLabels[opt.key],locale)}</span> <b>{['guard','slow'].includes(opt.key)?'−':'+'}{gearMetric(opt,locale).number.replace(/^[+−-]/,'')}</b>
-  </li>)}</ul>:<small>{empty}</small>}
- </section>;
-}
-function HangarStats({campaign,effects,locale}){
+function HangarStats({campaign,locale}){
  const base=useMemo(()=>hangarBaseStats(campaign),[campaign]),ko=locale==='ko';
  const n=value=>value.toLocaleString(locale,{maximumFractionDigits:1});
  const stats=[
@@ -83,7 +66,6 @@ function HangarStats({campaign,effects,locale}){
    <strong>{ko?'기체 기본 능력':'Base ship stats'}</strong>
    <ul>{stats.map(([key,label,en,suffix=''])=><li key={key}><span>{ko?label:en}</span><b>{n(base[key]*(suffix==='%'?100:1))}{suffix}</b></li>)}</ul>
   </section>
-  <EquipmentEffects effects={effects} locale={locale}/>
  </div>;
 }
 function HangarDrawBalances({growth,locale}){
@@ -126,7 +108,6 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  latest.current={value,onChange,disabled,starterActive};
  const hangar=tab==='followers'||tab==='slots';
  const slots=activeLayoutSlots(p.ringLayouts);
- const effects=hangar?equipmentEquippedSummary(p):[];
  const researchLocked=p.outerResearchRequired&&!p.slotOuterUnlocked;
  const guideSlots=starterActive&&p.starterFollowerV157?slots.filter(slot=>canSetFollowerSlot(p,p.starterFollowerV157,slot)):[];
  const guideSlot=guideSlots.find(slot=>!p.formation[slot])??guideSlots[0];
@@ -199,7 +180,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>}/>
    <SlotAreaSelector outerResearchLocked={researchLocked} layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels/>
    {researchLocked&&<p className="sr-outer-research-hint">{outerResearchCopy('hint',locale)}</p>}
-   <HangarStats campaign={value} effects={effects} locale={locale}/>
+   <HangarStats campaign={value} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
   <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled,trainingFollower:starterActive?p.starterFollowerV157:null}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>

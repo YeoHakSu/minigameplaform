@@ -10,7 +10,7 @@ test('V115 preserves six lobby destinations, folds gear into hangar, and adds fl
  assert.match(menu,/drawState=d.id==='followers'\?equipmentDrawStatus/);
  const campaign=source('CampaignV30Panel.jsx');
  assert.match(campaign,/HANGAR_TABS.map/);
- assert.match(campaign,/disabled=\{comingSoon\|\|locked\(id\)\}/);
+ assert.match(campaign,/onClick=\{showHangarLockNotice\}><LockKeyhole/);
  assert.match(campaign,/tab=\{facility==='followers'\?'followers':tab\}/);
 });
 test('V115 hangar and fleet labels are localized in every supported language',()=>{

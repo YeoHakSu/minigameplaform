@@ -5,7 +5,7 @@ import {DrawBalancePocket,DrawTicketIcon,ticketName} from './DrawTicketV115.jsx'
 import {FollowerBulkControls} from './FollowerBulkDrawV79.jsx';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
-import {SLOT_LAYOUTS,SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMultiplier,slotItemTier} from './games/star-breaker/core/slotLayouts.js';
+import {SLOT_LAYOUTS,SLOT_GRADES,GACHA_COST,getSlotLayout,layoutArcs,slotLayoutColor,slotGrade,slotCopyKey,slotCoverage,slotMultiplier,slotReinforcementLevel,slotItemTier} from './games/star-breaker/core/slotLayouts.js';
 import './SlotLayoutsV56.css';
 import useAndroidBack from './useAndroidBack.js';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
@@ -56,7 +56,7 @@ export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],cop
   {labels.map((label,i)=><button key={i} type="button" data-ring-index={i} data-area-locked={i===1&&outerResearchLocked||undefined} aria-pressed={i===layer} aria-label={i===1&&outerResearchLocked?outerResearchCopy('locked',locale):undefined} disabled={i===1&&outerResearchLocked} onClick={()=>onLayerChange(i)}>
    <strong>{label}</strong>
    {i===1&&outerResearchLocked?<small><LockGlyph/>{locale==='ko'?'잠김':copyText[locale]?.lock??'Locked'}</small>:summaries&&<small>{summaries[i]}</small>}
-   {!hideLevels&&current[i]&&<small>Lv.{(i?outerLevels:levels)?.[slotCopyKey(current[i],copies[i])]||0}</small>}
+   {!hideLevels&&current[i]&&<small>Lv.{slotReinforcementLevel((i?outerLevels:levels)?.[slotCopyKey(current[i],copies[i])])}</small>}
   </button>)}
  </div>;
 }
@@ -125,7 +125,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  const detailItem=detail&&isOwned(inventory,detail.id,detail.copy)?getSlotLayout(detail.id):null;
  const detailKey=detailItem?slotCopyKey(detail.id,detail.copy):null;
  const detailGrade=detailItem&&slotGrade(detailItem);
- const detailLevel=detailKey?(levels?.[detailKey]||0):0;
+ const detailLevel=slotReinforcementLevel(detailKey?levels?.[detailKey]:0);
  const equippedArea=detailItem?pinned.findIndex(({item,copy})=>item?.id===detail.id&&copy===detail.copy):-1;
  const detailLocked=detailItem&&isLocked(detail.id,detail.copy);
  const detailQuote=detailItem?duplicateQuote?.(detail.id,detail.copy):null;
@@ -166,7 +166,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
      style={item?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item?slotCoverage(item):undefined}
      aria-haspopup={item?'dialog':undefined} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} disabled={!item} onClick={item?e=>viewDetail(e,item,copy):undefined}>
       {item?<SlotDiscArt item={item} layer={i}/>:<span className="sr116-slot-disc-art sr125-empty-slot" aria-hidden="true"/>}
-      <span><b>{area[i]}</b><small>{item?itemText(item):c.empty}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(levels?.[slotCopyKey(item.id,copy)]??0)}</small>}</span>
+      <span><b>{area[i]}</b><small>{item?itemText(item):c.empty}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(slotReinforcementLevel(levels?.[slotCopyKey(item.id,copy)]))}</small>}</span>
       {item&&isLocked(item.id,copy)&&<LockGlyph/>}
     </button>)}
    </div>
@@ -188,7 +188,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
       aria-label={t(g.name)+' · '+itemText(item)+' · '+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
       onClick={e=>viewDetail(e,item,upgrade?.copy??0)}>
        <span className="sr99-slot-disc sr102-slot-metal" data-metal-tier={tier}><SlotDiscArt item={item}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}{tier>0&&<b className="sr100-slot-tier" aria-label={c.tier(tier)}>{tier===2?'Ⅱ':'Ⅰ'}</b>}</span>
-       <span className="sr99-slot-meta"><span data-slot-collection-level>Lv.{rank}</span><b data-slot-held-needed title={ko?'강화 재료 보유량 / 필요량':'Materials owned / required'}>{count(materials)+'/'+(needed?count(needed):'MAX')}</b>{!!needed&&<progress aria-label={ko?'사용 가능한 강화 재료':'Eligible duplicate materials'} value={Math.min(available,needed)} max={needed}/>}</span>
+       <span className="sr99-slot-meta"><span data-slot-collection-level>Lv.{slotReinforcementLevel(rank)}</span><b data-slot-held-needed title={ko?'강화 재료 보유량 / 필요량':'Materials owned / required'}>{count(materials)+'/'+(needed?count(needed):'MAX')}</b>{!!needed&&<progress aria-label={ko?'사용 가능한 강화 재료':'Eligible duplicate materials'} value={Math.min(available,needed)} max={needed}/>}</span>
      </button>;
     })}
     </div>
@@ -226,12 +226,12 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <div className="sr99-slot-disc sr100-slot-quick-icon sr102-slot-metal" data-metal-tier={slotItemTier(quickItem)} style={{'--layout-ink':slotGrade(quickItem).color}}>
      <SlotDiscArt item={quickItem}/>
     </div>
-    <b>Lv.{quickQuote.level}{quickQuote.used>0?' → Lv.'+quickQuote.nextLevel:''}</b>
+    <b>Lv.{slotReinforcementLevel(quickQuote.level)}{quickQuote.used>0?' → Lv.'+slotReinforcementLevel(quickQuote.nextLevel):''}</b>
     <small>{quickQuote.needed?(ko?'사용 가능 ':'Available ')+count(quickQuote.available)+' / '+count(quickQuote.needed):(ko?'최대 강화':'Max reinforcement')}</small>
     {quick.message&&<small role="status" data-slot-quick-result>{quick.message}</small>}
     <button type="button" className="sr100-slot-commit" data-slot-quick-commit autoFocus disabled={disabled||!quickQuote.used||!onDuplicateReinforce} onClick={()=>{
      const next=onDuplicateReinforce(quick.id,quick.copy,quickQuote);
-     if(next)setQuick({id:quick.id,copy:next.copy,message:ko?count(next.used)+'개 사용 · Lv.'+next.nextLevel:'Used '+count(next.used)+' · Lv.'+next.nextLevel});
+     if(next)setQuick({id:quick.id,copy:next.copy,message:ko?count(next.used)+'개 사용 · Lv.'+slotReinforcementLevel(next.nextLevel):'Used '+count(next.used)+' · Lv.'+slotReinforcementLevel(next.nextLevel)});
     }}>{c.reinforce}</button>
     <button type="button" className="sr100-slot-close" onClick={closeQuick}>{t('닫기')}</button>
    </div>}
@@ -239,7 +239,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
   <FacilityQuickDialog open={open&&Boolean(bulkReview)} onClose={()=>setBulkReview(null)} title={ko?'일괄 강화':'Batch reinforce'} locale={locale} hideHeaderClose>
    {bulkReview&&<div className="sr100-slot-quick sr100-slot-batch-sheet">
     {bulkStatus?<b role="status">{bulkStatus}</b>:bulkReview.total>0?<><b>{ko?'슬롯 '+count(bulkReview.rows.length)+'종 · 재료 '+count(bulkReview.total)+'개 사용':count(bulkReview.rows.length)+' designs · Use '+count(bulkReview.total)+' materials'}</b>
-     <div className="sr100-slot-batch-preview">{bulkReview.rows.map(row=><div key={row.id}><span>{itemText(getSlotLayout(row.id))}</span><b>Lv.{row.level} → {row.nextLevel} · −{count(row.used)}</b></div>)}</div>
+     <div className="sr100-slot-batch-preview">{bulkReview.rows.map(row=><div key={row.id}><span>{itemText(getSlotLayout(row.id))}</span><b>Lv.{slotReinforcementLevel(row.level)} → {slotReinforcementLevel(row.nextLevel)} · −{count(row.used)}</b></div>)}</div>
      <button type="button" className="sr100-slot-commit" data-slot-batch-commit disabled={disabled||!onBatchReinforce} onClick={()=>{
       const result=onBatchReinforce(bulkReview);
       if(result)setBulkStatus(ko?count(result.rows.length)+'종 강화 완료 · '+count(result.total)+'개 사용':'Reinforced '+count(result.rows.length)+' designs · Used '+count(result.total));

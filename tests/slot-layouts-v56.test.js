@@ -77,8 +77,8 @@ test('two upgraded rings multiply mounted-follower potency once; empty slots giv
  const p=normalizeGrowth({slotPoolV96:true,ringLayouts:['full','full-pair'],ringCopies:[0,1],slotInventory:{full:2,'full-pair':2},slotLevels:{'full:0':10,'full-pair:1':10}});
  const shot={x:0,y:-160,dx:0,dy:-1,damage:10,radius:3,sectorPending:true};
  const e={campaign:{growth:p},player:{x:0,y:0},fleet:{units:[{slot:0,colorId:'homing'},{slot:3,colorId:'homing'}]},state:{elapsedTime:2},weaponManager:{projectiles:[shot]}};
- convertSectorShots(e);assert.equal(shot.damage,40);
- convertSectorShots(e);assert.equal(shot.damage,40);
+ convertSectorShots(e);assert.ok(Math.abs(shot.damage-19.6)<1e-10);
+ convertSectorShots(e);assert.ok(Math.abs(shot.damage-19.6)<1e-10);
  const empty={...shot,moduleId:undefined,damage:10,sectorPending:true,sectorLayer:0};e.fleet.units=[];e.weaponManager.projectiles=[empty];
  convertSectorShots(e);assert.equal(empty.damage,10);
 });

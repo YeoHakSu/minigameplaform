@@ -60,7 +60,11 @@ export const slotCoverage=item=>item?.cells.reduce((n,[,length])=>n+length,0)??0
 export const slotGrade=item=>SLOT_GRADES[slotCoverage(item)];
 export const slotCopyKey=(id,copy)=>id+':'+copy;
 export const slotCopyLocked=(growth,layer,id,copy)=>(growth?.slotPoolV96===true?growth.slotLocks:layer===0?growth?.slotLocks:layer===1?growth?.outerSlotLocks:undefined)?.[slotCopyKey(id,copy)]===true;
-export const slotMultiplier=(level,tier=0)=>1+.6*Math.max(0,Math.min(SLOT_DRAW_MAX_TIER,Math.floor(Number(tier)||0)))+(Math.max(0,Math.min(10,Math.floor(Number(level)||0)))/10);
+export const SLOT_REINFORCE_MAX=5;
+export const SLOT_REINFORCE_MAX_STEPS=SLOT_REINFORCE_MAX-1;
+// Saves store the number of upgrades purchased (zero means the base Lv.1).
+export const slotReinforcementLevel=steps=>1+bounded(steps,SLOT_REINFORCE_MAX_STEPS);
+export const slotMultiplier=(level=1,tier=0)=>(10+5*bounded(tier,SLOT_DRAW_MAX_TIER)+(Math.max(1,bounded(level,SLOT_REINFORCE_MAX))-1))/10;
 export const slotUpgradeCost=(item,level)=>slotGrade(item).cost*(1+level);
 export const ringSlotLevel=(growth,layer)=>(layer===1&&growth?.slotPoolV96!==true?growth?.outerSlotLevels:growth?.slotLevels)?.[slotCopyKey(growth.ringLayouts?.[layer],growth.ringCopies?.[layer]??0)]??0;
 const byId=new Map(SLOT_LAYOUTS.map(item=>[item.id,item]));
@@ -100,6 +104,7 @@ const emptyInventory=()=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,0]));
 const inventoryFrom=(raw,amount=count)=>Object.fromEntries(SLOT_LAYOUTS.map(({id})=>[id,amount(raw?.[id])]));
 const validCopyKey=(key,inventory)=>{const match=/^([a-z-]+):(0|[1-9]\d*)$/.exec(key);return !!match&&Number(match[2])<inventory[match[1]];};
 const locksFrom=(raw,inventory)=>Object.fromEntries(Object.entries(raw??{}).filter(([key,locked])=>locked===true&&validCopyKey(key,inventory)));
+// Preserve paid legacy upgrade history; the new display, potency and purchase gates cap its effect.
 const levelsFrom=(raw,inventory)=>Object.fromEntries(Object.entries(raw||{}).filter(([key,lv])=>validCopyKey(key,inventory)&&count(lv)>0).map(([k,lv])=>[k,Math.min(10,count(lv))]));
 function readLegacySlotState(raw){
  const migrated=raw.slotGachaV65===true;
@@ -137,13 +142,12 @@ function readLegacySlotState(raw){
  slot1Shards:migrated?shards(raw.slot1Shards):(raw.slotTickets==null?START_SLOT_TICKETS:count(raw.slotTickets))*GACHA_COST,slot2Shards:shards(raw.slot2Shards),
  slotTickets:0};
 }
-export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(ringSlotLevel(growth,layer),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
+export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(slotReinforcementLevel(ringSlotLevel(growth,layer)),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
 export const SLOT_DRAW_MAX_LEVEL=30;
-export const SLOT_DRAWS_PER_LEVEL=100;
+export const SLOT_DRAWS_PER_LEVEL=50;
 export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_MAX_LEVEL*SLOT_DRAWS_PER_LEVEL;
 export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},()=>SLOT_DRAW_STAGE_TARGET));
-export const SLOT_REINFORCE_MAX=10;
-export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX);
+export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX_STEPS);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
 const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,15]];
@@ -207,8 +211,8 @@ export function normalizeSlotState(raw={}){
  // original copy key, so its lock, level, and accrued XP are untouched.
  if(sameSlotLayoutType(ringLayouts[0],ringLayouts[1])){ringLayouts[1]=null;ringCopies[1]=0;}
  const xp=Object.fromEntries(Object.entries(raw.slotPoolV96===true?raw.slotReinforcementXp??{}:{}).flatMap(([key,value])=>{
-  const level=levels[key]??0,x=bounded(value,slotEnhanceCost(level)-1);
-  return level<SLOT_REINFORCE_MAX&&x>0&&validCopyKey(key,inventory)?[[key,x]]:[];
+  const level=levels[key]??0,x=bounded(value,4+4*level-1);
+  return level<10&&x>0&&validCopyKey(key,inventory)?[[key,x]]:[];
  }));
  // Designate exactly one playable item per design and tier without wiping
  // old per-copy investment. The mounted copy wins so combat is unchanged.

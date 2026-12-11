@@ -45,7 +45,7 @@ test('grade-wide selection remains bounded by XP cap, excludes protected copies 
  assert.ok(pre.materials.every(item=>item.id==='starter'&&item.copy>1));
  assert.equal(reinforceSlot(p,'balanced',0,[...pre.materials,{id:'twin',copy:0}],now).result,null);
  const done=reinforceSlot(p,'balanced',0,pre.materials,now);
- assert.equal(done.result.level,10);
+ assert.equal(done.result.level,4);
  assert.equal(done.growth.slotInventory.starter,SHARED_SLOT_MAX_STOCK-pre.materials.length);
  assert.deepEqual(done.growth.slotLocks,{'starter:1':true});
 });

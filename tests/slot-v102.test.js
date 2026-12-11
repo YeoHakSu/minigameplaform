@@ -9,7 +9,7 @@ const at=(tier,draws,rest={})=>save({slotPoolV96:true,slotShards:8000,slotDrawV9
 test('each promotion tier shares the agreed weighted progression and equal maximum odds',()=>{
  for(let tier=0;tier<=2;tier++){
   for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[23,24,25,28,0]],[14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[21,21,22,22,14]],[30,[20,20,20,20,20]]]){
-   const p=at(tier,lv*100),rows=slotDrawOdds(p);
+   const p=at(tier,lv*50),rows=slotDrawOdds(p);
    assert.deepEqual(rows.map(x=>Math.round(x.probability*100)),expected);
    if(lv===30)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-.05)<1e-12)));
    for(const row of rows){
@@ -22,17 +22,17 @@ test('each promotion tier shares the agreed weighted progression and equal maxim
  assert.deepEqual(slotDrawOdds(previous).map(x=>Math.round(x.probability*100)),[98,1,1,0,0]);
 });
 test('crossing a promotion threshold never spends without exact clamped opt-in; max odds remain drawable',()=>{
- const p=at(0,2993),blocked=drawRingLayouts(p,50,()=>0,now);
+ const p=at(0,1493),blocked=drawRingLayouts(p,50,()=>0,now);
  assert.deepEqual(blocked.growth,p);assert.deepEqual(blocked.ids,[]);
  assert.deepEqual(drawRingLayouts(p,7,()=>0,now).ids,[]);
  assert.deepEqual(drawRingLayouts(p,6,()=>0,now,0,{clamped:true}).ids,[]);
  const exact=drawRingLayouts(p,7,()=>0,now,0,{clamped:true});
  assert.equal(exact.ids.length,7);assert.equal(exact.growth.slotShards,p.slotShards-350);
- assert.equal(slotDrawStatus(exact.growth).tierDraws,3000);
+ assert.equal(slotDrawStatus(exact.growth).tierDraws,1500);
  assert.equal(slotDrawStatus(exact.growth).canPromote,true);
  assert.equal(drawRingLayouts(exact.growth,1,()=>.99,now).ids[0],'mythic-cross');
  assert.equal(slotDrawStatus(promoteSlotDraw(exact.growth,now)).tierDraws,0);
- const final=drawRingLayouts(at(2,2993),50,()=>0,now);
+ const final=drawRingLayouts(at(2,1493),50,()=>0,now);
  assert.equal(final.ids.length,50);
 });
 test('first draw adds the only equip instance while subsequent pulls are materials, including in the same batch',()=>{
@@ -60,14 +60,14 @@ test('old equipped instance remains primary through reinforcement, unequip, relo
 });
 
 test('mythic roll is blocked before level 15 on legacy draws without deleting an owned mythic',()=>{
- const p=at(2,1499,{slotDrawV96:{schema:101,tier:2,draws:1499,totalDraws:9999,legacyCoverage:12},
+ const p=at(2,749,{slotDrawV96:{schema:101,tier:2,draws:749,totalDraws:9999,legacyCoverage:12},
    slotInventory:{'mythic-anchor':1},ringLayouts:['mythic-anchor',null]});
  assert.equal(p.slotInventory['mythic-anchor'],1);
  assert.equal(p.ringLayouts[0],'mythic-anchor');
  assert.equal(slotDrawStatus(p).maxCoverage,10);
  assert.equal(slotDrawOdds(p).at(-1).probability,0);
  assert.doesNotMatch(rollSlotLayout(()=>.999999,p),/mythic/);
- const next=at(2,1500);
+ const next=at(2,750);
  assert.equal(slotDrawOdds(next).at(-1).probability,.04);
  assert.match(rollSlotLayout(()=>.999999,next),/mythic/);
 });

@@ -1,6 +1,6 @@
 import {followerDrawChance,followerDrawCost} from './followerDrawResearch.js';
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
-import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,ringSlotMultiplier,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX_STEPS,SHARED_SLOT_MAX_STOCK,slotDrawStatus,ringSlotMultiplier,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
 export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
@@ -385,8 +385,8 @@ export function slotUpgradeQuote(p,id,copy){
  let available=0,eligible=0;
  for(const [layout,stock] of Object.entries(p.slotInventory??{})){eligible+=stock;available+=stock*slotMaterialXp(getSlotLayout(layout));}
  for(const protectedKey of protectedKeys){const [layout,index]=protectedKey.split(':');if(ownsSlot(p,layout,Number(index))){eligible--;available-=slotMaterialXp(getSlotLayout(layout));}}
- const maxed=level>=SLOT_REINFORCE_MAX,cost=maxed?0:slotEnhanceCost(level);
- const remainingToMax=Array.from({length:Math.max(0,SLOT_REINFORCE_MAX-level)},(_,i)=>slotEnhanceCost(level+i)).reduce((a,b)=>a+b,0)-xp;
+ const maxed=level>=SLOT_REINFORCE_MAX_STEPS,cost=maxed?0:slotEnhanceCost(level);
+ const remainingToMax=Array.from({length:Math.max(0,SLOT_REINFORCE_MAX_STEPS-level)},(_,i)=>slotEnhanceCost(level+i)).reduce((a,b)=>a+b,0)-xp;
  return {grade:slotCoverage(item),level,xp,cost,remaining:cost-xp,remainingToMax,maxed,available,eligible,canUpgrade:!maxed&&eligible>0};
 }
 // Return a safe exact-material preview: never spend more copies than would
@@ -479,9 +479,9 @@ export function duplicateSlotQuote(p,id,copy=bestDuplicateSlotTarget(p,id),all=f
  if(!ownsSlot(p,id,copy))return null;
  const key=slotCopyKey(id,copy),level=p.slotLevels?.[key]??0;
  const {stock,protectedKeys,available}=slotDuplicateSources(p,id,copy);
- const needed=level<SLOT_REINFORCE_MAX?duplicateSlotCost(level):0;
+ const needed=level<SLOT_REINFORCE_MAX_STEPS?duplicateSlotCost(level):0;
  let nextLevel=level,used=0;
- while(nextLevel<SLOT_REINFORCE_MAX&&available-used>=duplicateSlotCost(nextLevel)){
+ while(nextLevel<SLOT_REINFORCE_MAX_STEPS&&available-used>=duplicateSlotCost(nextLevel)){
   used+=duplicateSlotCost(nextLevel++);
   if(!all)break;
  }
@@ -499,7 +499,7 @@ function applyDuplicateRows(p,rows){
  return rows.map(row=>{
   const nextCopy=moveIndex(row.id,row.copy),key=slotCopyKey(row.id,nextCopy);
   p.slotLevels[key]=row.nextLevel;
-  if(row.nextLevel>=SLOT_REINFORCE_MAX)delete p.slotReinforcementXp[key];
+  if(row.nextLevel>=SLOT_REINFORCE_MAX_STEPS)delete p.slotReinforcementXp[key];
   return {...row,copy:nextCopy};
  });
 }
@@ -529,9 +529,9 @@ export function reinforceSlot(raw,id,copy,materials,now=Date.now()){
  const moveIndex=consumeSlotCopies(p,drops);
  const nextCopy=moveIndex(id,copy),key=slotCopyKey(id,nextCopy);
  let level=quote.level,xp=quote.xp+addedXp;
- while(level<SLOT_REINFORCE_MAX&&xp>=slotEnhanceCost(level)){xp-=slotEnhanceCost(level);level++;}
+ while(level<SLOT_REINFORCE_MAX_STEPS&&xp>=slotEnhanceCost(level)){xp-=slotEnhanceCost(level);level++;}
  if(level)p.slotLevels[key]=level;
- if(xp&&level<SLOT_REINFORCE_MAX)p.slotReinforcementXp[key]=xp;
+ if(xp&&level<SLOT_REINFORCE_MAX_STEPS)p.slotReinforcementXp[key]=xp;
  else delete p.slotReinforcementXp[key];
  return {growth:p,result:{id,copy:nextCopy,level,xp:p.slotReinforcementXp[key]??0,consumed:materials.length,addedXp}};
 }

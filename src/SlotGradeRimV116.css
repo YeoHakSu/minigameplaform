@@ -1,5 +1,11 @@
 .sr116-rim-host{position:relative;isolation:isolate}
-.sr116-slot-grade-rim{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;z-index:2;pointer-events:none;background:none!important}
-.sr116-slot-grade-rim[data-slot-rim-grade="10"]{filter:drop-shadow(0 0 2px #ea9c3866)}
-.sr116-slot-grade-rim[data-slot-rim-grade="12"]{filter:drop-shadow(0 0 2px #f23d8866)}
+.sr116-slot-disc-art>.sr116-slot-grade-rim{
+ position:absolute!important;inset:-10%!important;width:120%!important;height:120%!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ z-index:2;pointer-events:none;background:none!important;overflow:hidden;
+ mix-blend-mode:screen;
+ /* Drop the sample's middle symbols. Softly fade the far glow before the next icon. */
+ mask-image:radial-gradient(circle closest-side,transparent 53%,#000 61% 90%,transparent 100%);
+ -webkit-mask-image:radial-gradient(circle closest-side,transparent 53%,#000 61% 90%,transparent 100%);
+}
 .sr116-rim-host .sr100-slot-tier{z-index:3}

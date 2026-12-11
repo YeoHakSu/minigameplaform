@@ -55,8 +55,8 @@ test('V101 migration preserves actual past draws, tiers, equipment and ownership
  assert.equal(slotDrawStatus(old).drawTier,1);
  assert.equal(slotDrawStatus(old).tierDraws,185);
  assert.equal(slotDrawStatus(old).totalDraws,450);
- assert.equal(slotDrawStatus(old).drawLevel,1);
- assert.equal(slotDrawStatus(old).drawXp,85);
+ assert.equal(slotDrawStatus(old).drawLevel,3);
+ assert.equal(slotDrawStatus(old).drawXp,35);
  assert.equal(slotDrawStatus(old).maxCoverage,10);
  assert.deepEqual(old.ringLayouts,fixture().ringLayouts);
  assert.deepEqual(old.slotInventory,fixture().slotInventory);
