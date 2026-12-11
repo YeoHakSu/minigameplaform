@@ -1,4 +1,4 @@
-import {advanceBossEntry,keepEnteredBossVisible} from '../core/bossEntryV138.js';
+import {advanceBossEntry,keepEnteredBossVisible,BOSS_APPROACH_SPEED_SCALE,BOSS_SWEEP_SCALE,migrateBossAngularRate} from '../core/bossEntryV138.js';
 import {drawEnemyGlassHull,drawGlassShield} from './enemyGlassVisual.js';
 import {rushWeave} from '../core/milestoneWaves.js';
 import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
@@ -112,7 +112,7 @@ export default class Enemy {
 
     if(this.isBoss){
       if(distance>this.radius+target.radius){
-        const motion=this.speed*.8*(rooted?0:1-slow)*deltaTime;
+        const motion=this.speed*.8*BOSS_APPROACH_SPEED_SCALE*(rooted?0:1-slow)*deltaTime;
         advanceBossSpiral(this,target,advanceBossEntry(this,target,view,motion));
         keepEnteredBossVisible(this,view);
         // Releasing the edge constraint must not send the boss outward again.
@@ -279,16 +279,17 @@ export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0,or
 }
 
 // A logarithmic approach: radius and angle change together on every frame.
-const TAU=2*Math.PI, BOSS_TURNS=4*TAU, BOSS_MOTION=1080;
+const TAU=2*Math.PI, BOSS_TURNS=4*TAU*BOSS_SWEEP_SCALE, BOSS_MOTION=1080;
 const unit=n=>Math.max(0,Math.min(1,n));
 export function fitBossOrbit(boss,origin){
- if(boss.enteringView||boss.orbitSpiralVersion===1)return;
+ if(boss.enteringView)return;
+ if(boss.orbitSpiralVersion===1){migrateBossAngularRate(boss);return;}
  const radius=Math.hypot(boss.x-origin.x,boss.y-origin.y),contact=boss.radius+origin.radius;
  if(radius<=contact)return;
  const laps=unit((boss.orbitTurn||0)/(2*TAU));
  const old={outer:.5*laps,inward:.5,slow:.5+.45*laps,contact:.95,done:.99};
  const remaining=1-(old[boss.orbitPhase]??0);
- boss.orbitSpiralVersion=1;
+ boss.orbitSpiralVersion=1;boss.orbitRatesV159=true;
  boss.orbitStartRadius=radius;
  boss.orbitStartAngle=Math.atan2(boss.y-origin.y,boss.x-origin.x);
  boss.orbitArc=BOSS_TURNS*remaining;

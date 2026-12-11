@@ -36,6 +36,8 @@ export function labStartingGoldAt(level) {
   const lv=integer(level,LAB_START_GOLD_CAP);
   return [25,50,75,100,125].reduce((gold,step,index)=>gold+Math.min(10,Math.max(0,lv-10*index))*step,0);
 }
+export const OUTER_SLOT_RESEARCH='outerSlotUnlock';
+const outerSlotTech = Object.freeze({id:OUTER_SLOT_RESEARCH,name:'2번 영역 해금',cap:1});
 export const LAB_TECHS = [
   { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
   { id: 'storage', name: '보상 저장 시간', cap: LAB_RESEARCH_MAX_LEVEL },
@@ -53,7 +55,7 @@ export const LAB_TECHS = [
   { id: SLOT_DRAW_EXTRA_TECH, name: '부하 슬롯 추가 뽑기 확률', cap: FOLLOWER_GACHA_RESEARCH_CAP },
   { id: 'time', name: '연구 시간 단축', cap: LAB_TIME_MAX_LEVEL }
 ];
-const byId = Object.fromEntries(LAB_TECHS.map(tech => [tech.id, tech]));
+const byId = Object.fromEntries([...LAB_TECHS,outerSlotTech].map(tech => [tech.id, tech]));
 export const getLabTech = id => Object.hasOwn(byId, id) ? byId[id] : null;
 
 // Render only these explicit edges. A visual neighbor is not a prerequisite.
@@ -103,7 +105,7 @@ export function labMissingPrerequisites(campaign,id){
   // through labQuote; settlement keeps earlier earned levels and deadlines.
   return labAncestorPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);
 }
-export const labTechUnlocked = (campaign,id) => Boolean(getLabTech(id))&&!labMissingPrerequisites(campaign,id).length;
+export const labTechUnlocked = (campaign,id) => Boolean(getLabTech(id))&&(id!==OUTER_SLOT_RESEARCH||Boolean(campaign?.growth?.outerResearchRequired))&&!labMissingPrerequisites(campaign,id).length;
 
 
 function validJob(raw, withTime) {
@@ -146,6 +148,7 @@ export function readLabSchedule(campaign) {
 export function labTechLevel(campaign, id) {
   const tech = getLabTech(id);
   if (!tech) return 0;
+  if (id === OUTER_SLOT_RESEARCH) return Number(Boolean(campaign?.growth?.slotOuterUnlocked));
   if (id === 'upgradeCap') return normalizeUpgradeCapResearch(campaign?.labV50?.upgradeCap);
   if (id === 'battleSpeed') return labSpeedResearchLevel(campaign?.labV50);
   if (storesLevelInLab(id)) return integer(campaign?.labV50?.[id], tech.cap);
@@ -183,7 +186,7 @@ export const labAttackResearch = campaign => ({
 export function labDuration(id, nextLevel, timeLevel=0) {
   const tech=getLabTech(id);
   if (!tech || !Number.isInteger(nextLevel) || nextLevel<1 || nextLevel>tech.cap) return 0;
-  const seconds = id==='battleSpeed' ? speedSeconds[nextLevel-1] : Object.hasOwn(secondsPerLevelByCap,tech.cap)
+  const seconds = id===OUTER_SLOT_RESEARCH ? 6*HOUR : id==='battleSpeed' ? speedSeconds[nextLevel-1] : Object.hasOwn(secondsPerLevelByCap,tech.cap)
     ? secondsPerLevelByCap[tech.cap]*nextLevel : defaultResearchSeconds(nextLevel);
   const factor = 100 - LAB_DISCOUNT_STEP * integer(timeLevel, LAB_TIME_MAX_LEVEL);
   return Math.ceil(seconds*SECOND*factor/100);
@@ -233,6 +236,8 @@ function complete(campaign, job) {
     const lab=campaign.labV50;
     lab.speedResearch=job.level;
     lab.battleSpeed=Math.max(lab.battleSpeed,speedTierForResearch(job.level));
+  } else if (job.id === OUTER_SLOT_RESEARCH) {
+    campaign.growth.slotOuterUnlocked=true;
   } else if (storesLevelInLab(job.id)) {
     campaign.labV50[job.id] = job.level;
   } else if (job.id === 'storage') {
@@ -275,6 +280,7 @@ export function maxBetaLabResearch(raw, now=Date.now()) {
   const schedule=readLabSchedule(campaign);
   campaign.labV50={...schedule,active:null,queued:null};
   campaign.production=productionInfo(campaign,now).marks;
+  if(campaign.growth.outerResearchRequired)campaign.growth.slotOuterUnlocked=true;
   for (const tech of LAB_TECHS) {
     const {id,key,cap}=tech;
     if (id==='battleSpeed') {
@@ -334,7 +340,9 @@ export function stepBetaLabResearch(raw,id,delta,now=Date.now()) {
     schedule.queued=null;
   }
   campaign.labV50=schedule;
-  if(id==='battleSpeed'){
+  if(id===OUTER_SLOT_RESEARCH){
+    if(next&&campaign.growth.outerResearchRequired)campaign.growth.slotOuterUnlocked=true;
+  }else if(id==='battleSpeed'){
     schedule.speedResearch=next;
     schedule.battleSpeed=speedTierForResearch(next);
     schedule.legacySpeedResearch=[0,10,15,20][next];

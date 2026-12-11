@@ -12,27 +12,38 @@ export function consecutiveClears(clear=[]){
 export function starterLocked(progress,clear,id){
  return Boolean(progress && (STARTER_MILESTONES[id]??0)>consecutiveClears(clear));
 }
-export function enrollStarter(profile,campaign){
- if(profile[STARTER_FIELD]||campaign.clear.some(stage=>stage>1))return profile;
- const growth=campaign.growth;
- return {...profile,[STARTER_FIELD]:'hangar',campaign:{...campaign,growth:{...growth,
-  followerEggShards:Math.max(GACHA_COST,growth.followerEggShards),
-  slotShards:Math.max(GACHA_COST,growth.slotShards),
+// New/reset saves use the research gate. Keep anything already unlocked or
+// equipped under an earlier build, including the pre-research tutorial.
+export function withStarterAreaResearch(profile){
+ if(!profile?.[STARTER_FIELD]||profile.campaign?.growth?.outerResearchRequired)return profile;
+ const growth=profile.campaign?.growth??{};
+ return {...profile,campaign:{...profile.campaign,growth:{...growth,outerResearchRequired:true,
+  slotOuterUnlocked:Boolean(growth.slotOuterUnlocked||growth.ringLayouts?.[1]),
  }}};
 }
 
+export function enrollStarter(profile,campaign){
+ if(profile[STARTER_FIELD]||campaign.clear.some(stage=>stage>1))return profile;
+ const growth=campaign.growth;
+ return withStarterAreaResearch({...profile,[STARTER_FIELD]:'hangar',campaign:{...campaign,growth:{...growth,
+  followerEggShards:Math.max(GACHA_COST,growth.followerEggShards),
+  slotShards:Math.max(GACHA_COST,growth.slotShards),
+ }}});
+}
+
 export const starterFollowerPlaced=growth=>Boolean(growth.starterFollowerV157&&growth.equipped.includes(growth.starterFollowerV157));
+export const starterSlotPlaced=growth=>Boolean(growth.starterSlotDrawV157&&(!growth.starterSlotLayoutV159||growth.ringLayouts[0]===growth.starterSlotLayoutV159));
 export function starterAction({open,facility,section,growth,active,selected}){
  if(!active)return null;
  if(!facility){
-  if(starterFollowerPlaced(growth) && growth.starterSlotDrawV157)return 'start';
+  if(starterFollowerPlaced(growth) && starterSlotPlaced(growth))return 'start';
   return open?'hangar':'menu';
  }
  if(facility!=='followers')return null;
  if(section==='followers')return growth.starterFollowerV157?'followerBack':'followerDraw';
- if(section==='slots')return growth.starterSlotDrawV157?'slotBack':'slotDraw';
+ if(section==='slots')return !growth.starterSlotDrawV157?'slotDraw':starterSlotPlaced(growth)?'slotBack':'slotEquip';
  if(!growth.starterFollowerV157)return 'followers';
- if(!growth.starterSlotDrawV157)return 'slots';
+ if(!starterSlotPlaced(growth))return 'slots';
  if(!starterFollowerPlaced(growth))return selected?'chooseFollower':'chooseSector';
  return 'lobbyBack';
 }

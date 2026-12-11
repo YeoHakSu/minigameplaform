@@ -19,7 +19,7 @@ test('V60 continuous inward spiral allows actual clipping and has no heading kin
    const inside=Math.abs(b.x-o.x)+b.radius<=w/2&&Math.abs(b.y-o.y)+b.radius<=h/2;
    if(visible&&!inside)recropped=true;visible||=inside;
   }
-  assert.ok(visible);assert.equal(b.orbitPhase,'done');assert.ok(Math.abs(total-8*Math.PI)<1e-7);assert.ok(rad(b,o)<=b.radius+o.radius);
+  assert.ok(visible);assert.equal(b.orbitPhase,'done');assert.ok(Math.abs(total-(16/3)*Math.PI)<1e-7);assert.ok(rad(b,o)<=b.radius+o.radius);
  }
  assert.ok(recropped,'arena geometry must not artificially bend the path');
 });

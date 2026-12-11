@@ -113,7 +113,7 @@ function readLegacySlotState(raw){
  let innerCopy=Math.min(count(raw.ringCopies?.[0]),Math.max(0,inventory[inner]-1)),outerCopy=count(raw.ringCopies?.[1]);
  const outerUsed=!!(raw.formation?.slice?.(3).some(Boolean)||raw.equipped?.length>3||
    priorOuter&&levels[slotCopyKey(priorOuter,outerCopy)]&&!(priorOuter===inner&&outerCopy===innerCopy));
- const unlocked=migrated?!!raw.slotOuterUnlocked:count(raw.clears?.[2])>=SLOT2_DUNGEON_TIER||outerUsed||legacy&&!!priorOuter;
+ const unlocked=migrated?!!raw.slotOuterUnlocked:(!raw.outerResearchRequired&&count(raw.clears?.[2])>=SLOT2_DUNGEON_TIER)||outerUsed||legacy&&!!priorOuter;
  inventory[inner]=Math.max(1,inventory[inner]);
  if(!migrated&&priorOuter){
   if(priorOuter===inner&&outerCopy===innerCopy)outerCopy=innerCopy===0?1:0;

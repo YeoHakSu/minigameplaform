@@ -28,7 +28,7 @@ test('bosses continually rotate inward to contact, keeping the spawn timer',()=>
           assert.ok(r<prev);prev=r;
           if(r<=boss.radius+p.radius){contact=true;break;}
         }
-        assert.ok(contact&&Math.abs(boss.orbitTurn-8*Math.PI)<1e-8);
+        assert.ok(contact&&Math.abs(boss.orbitTurn-(16/3)*Math.PI)<1e-8);
       }
     }
   } finally {Math.random=oldRandom;}

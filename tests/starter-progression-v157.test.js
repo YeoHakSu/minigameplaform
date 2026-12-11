@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {drawFollowerEggs,drawRingLayouts,setFollowerSlot} from '../src/games/star-breaker/core/growthV31.js';
-import {activeLayoutSlots,GACHA_COST} from '../src/games/star-breaker/core/slotLayouts.js';
+import {drawFollowerEggs,drawRingLayouts,setFollowerSlot,equipSlotLayout} from '../src/games/star-breaker/core/growthV31.js';
+import {activeLayoutSlots,GACHA_COST,getSlotLayout} from '../src/games/star-breaker/core/slotLayouts.js';
 import {STARTER_FIELD,STARTER_MILESTONES,starterAction,starterLocked,enrollStarter} from '../src/starterProgressionV157.js';
 
 test('starter unlocks persist by sequential campaign clears; established accounts stay open',()=>{
@@ -42,4 +42,27 @@ test('beginner funds two draws once, follows actual collection/placement, and re
  const placed=setFollowerSlot(slot.growth,follower.items[0].id,activeLayoutSlots(slot.growth.ringLayouts)[0]);
  assert.equal(action(placed,'followers',null),'lobbyBack');
  assert.equal(action(placed,null,null,false),'start');
+});
+
+test('tutorial single draws exclude multi-shot and require fitting the fixed twin layout before the next fight',()=>{
+ const at=Date.UTC(2026,11,11);
+ const first=enrollStarter({},normalizeCampaign({})).campaign.growth;
+ for(const random of [()=>0,()=>.25,()=>.5,()=>.75,()=>.999]){
+  const follower=drawFollowerEggs(first,1,random,at,{autoEquip:false,starterDraw:true,extraLevel:30});
+  assert.equal(follower.items.length,1);
+  assert.notEqual(follower.items[0].received,'red');
+  assert.equal(follower.growth.equipped.length,0);
+  const ring=drawRingLayouts(follower.growth,1,random,at,0,{starterDraw:true,extraLevel:30});
+  assert.deepEqual(ring.ids,['twin']);
+  assert.deepEqual(getSlotLayout(ring.ids[0]).cells,[[2,2],[8,2]]);
+  const growth={...ring.growth,starterFollowerV157:follower.items[0].id,starterSlotDrawV157:true,starterSlotLayoutV159:'twin'};
+  const guide=(g,facility='followers',section='slots')=>starterAction({active:true,facility,section,growth:g,selected:false,open:true});
+  assert.equal(guide(growth),'slotEquip');
+  const fitted=equipSlotLayout(growth,0,'twin',at);
+  assert.equal(guide(fitted),'slotBack');
+  assert.equal(guide(fitted,'followers',null),'chooseSector');
+  const equipped=setFollowerSlot(fitted,follower.items[0].id,activeLayoutSlots(fitted.ringLayouts)[0],at);
+  assert.equal(guide(equipped,null,null),'start');
+ }
+ assert.equal(drawFollowerEggs(first,1,()=>0,at).items[0].received,'red');
 });

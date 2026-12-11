@@ -1,3 +1,21 @@
+export const BOSS_APPROACH_SPEED_SCALE=.75;
+export const BOSS_ORBIT_SPEED_SCALE=.5;
+// The angular curve is parametrized by radial progress. Apply this per-phase
+// factor so slower radial progress does not also halve the orbit a second time.
+export const BOSS_SWEEP_SCALE=BOSS_ORBIT_SPEED_SCALE/BOSS_APPROACH_SPEED_SCALE;
+
+// Shift the saved origin angle so rescaling the remaining sweep never changes
+// the current heading position or the already elapsed radial travel.
+export function migrateBossAngularRate(boss){
+ if(!boss||boss.orbitSpiralVersion!==1||boss.orbitRatesV159)return;
+ const spent=Number.isFinite(boss.orbitTurn)?boss.orbitTurn:0;
+ const traveled=spent*(1-BOSS_SWEEP_SCALE);
+ boss.orbitStartAngle+=(boss.spiralDirection??1)*traveled;
+ boss.orbitArc*=BOSS_SWEEP_SCALE;
+ boss.orbitTurn=spent*BOSS_SWEEP_SCALE;
+ boss.orbitRatesV159=true;
+}
+
 import {bodyInBattleView,spawnBeyondBattleView} from './battleCamera.js';
 
 export function bossEntrySpawn(view,radius,sideRoll=Math.random(),positionRoll=Math.random(),turnRoll=Math.random()){

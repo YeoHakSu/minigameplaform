@@ -1,3 +1,4 @@
+import {outerResearchCopy} from './outerResearchCopy.js';
 import {rotateRing} from './games/star-breaker/core/slotLayouts.js';
 import FollowerMedalPreview from "./FollowerMedalPreview.jsx";
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH} from './games/star-breaker/core/followerDrawResearch.js';
@@ -32,6 +33,17 @@ import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useState} from 'rea
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import {formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
+function HangarRotationArrow({clockwise=false}){
+ const shaft=clockwise?'M16 6A9 10 0 0 1 16 26':'M6 16A10 9 0 0 0 26 16';
+ // The open chevron shares the arc endpoint and follows its tangent.
+ const tip=clockwise?'M20.3 22.9 16 26 20.3 29.1':'M22.9 20.3 26 16 29.1 20.3';
+ return <svg width="25" height="25" viewBox="0 0 34 34" focusable="false" aria-hidden="true">
+  <g transform={clockwise?'rotate(45 16 16)':'rotate(-45 16 16)'} fill="none" stroke="currentColor" strokeWidth="2.65" strokeLinecap="round" strokeLinejoin="round">
+   <path d={shaft}/><path d={tip}/>
+  </g>
+ </svg>;
+}
+
 export function FollowerIcon({type,stars=0}){
  const glyph=followerGlyphPath(type),ink=followerVisualInk(type);
  return <svg width="44" height="48" viewBox="0 0 50 54" aria-hidden="true" data-follower-glyph={type}>
@@ -115,6 +127,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const unitById=new Map(p.formation.filter(Boolean).map(id=>[id,formationFollower(p,id)]));
  const slots=activeLayoutSlots(p.ringLayouts);
  const effects=hangar?equipmentEquippedSummary(p):[];
+ const researchLocked=p.outerResearchRequired&&!p.slotOuterUnlocked;
  const guideSlots=starterActive&&p.starterFollowerV157?slots.filter(slot=>canSetFollowerSlot(p,p.starterFollowerV157,slot)):[];
  const guideSlot=guideSlots.find(slot=>!p.formation[slot])??guideSlots[0];
 
@@ -203,7 +216,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  });
  const drawEgg=batch=>{
   const current=latest.current;if(current.disabled||followerResults)return;
-  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now(),{...drawResearch(current.value),autoEquip:!current.starterActive});
+  const result=drawFollowerEggs(current.value.growth,batch,Math.random,Date.now(),{...drawResearch(current.value),autoEquip:!current.starterActive,starterDraw:current.starterActive});
   if(!result.items.length)return;
   if(current.starterActive)result.growth.starterFollowerV157=result.items[0].id;
   current.onChange({...current.value,growth:result.growth});
@@ -221,12 +234,12 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} guideSlot={guideSlot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}} rotationControls={
     <div className="sr-ring-rotation" role="group" aria-label={locale==='ko'?'선택 영역 회전':'Rotate selected area'}>
      <button type="button" aria-label={locale==='ko'?'반시계 방향 30도':'Rotate 30 degrees counterclockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
-      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,-1)})}>↶</button>
-     <output aria-live="polite">{focusArea===null||!p.ringLayouts[focusArea]?'—':(p.ringRotationSteps[focusArea]*30)+'°'}</output>
+      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,-1)})}><HangarRotationArrow/></button>
      <button type="button" aria-label={locale==='ko'?'시계 방향 30도':'Rotate 30 degrees clockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
-      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}>↷</button>
+      onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}><HangarRotationArrow clockwise/></button>
     </div>}/>
    <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+   {researchLocked&&<p className="sr-outer-research-hint">{outerResearchCopy('hint',locale)}</p>}
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
@@ -315,7 +328,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'강화하기':'Upgrade'}</button>
   </div>}
  </FacilityQuickDialog>
- {hangarView==='slots'&&<SlotLayouts open reserveBack={reserveHangarBack} discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
+ {hangarView==='slots'&&<SlotLayouts open reserveBack={reserveHangarBack} discountLevel={drawResearch(value,true).discountLevel} outerResearchLocked={researchLocked} starterSlotLayout={starterActive?p.starterSlotLayoutV159:null} current={p.ringLayouts} copies={p.ringCopies}
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}
@@ -340,9 +353,12 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   equipDisplaces={(layer,id,copy)=>equipSlotLayout(p,layer,id,now,copy).equipped.length<p.equipped.length}
   disabled={disabled} onDraw={(batch,clamped=false)=>{
    const current=latest.current;if(current.disabled)return [];
-   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),0,{clamped,...drawResearch(current.value,true)});
+   const result=drawRingLayouts(current.value.growth,batch,Math.random,Date.now(),0,{clamped,starterDraw:current.starterActive,...drawResearch(current.value,true)});
    if(result.ids.length){
-    if(current.starterActive)result.growth.starterSlotDrawV157=true;
+    if(current.starterActive){
+     result.growth.starterSlotDrawV157=true;
+     result.growth.starterSlotLayoutV159=result.ids[0];
+    }
     current.onChange({...current.value,growth:result.growth});
    }
    return result.outcomes??[];

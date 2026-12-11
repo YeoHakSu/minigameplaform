@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import {equipSlotLayout,rewardDungeon} from '../src/games/star-breaker/core/growthV31.js';
+import {labQuote,labTechLevel,scheduleLabResearch,settleLabResearch,OUTER_SLOT_RESEARCH,readLabSchedule} from '../src/games/star-breaker/core/labV50.js';
+import {withStarterAreaResearch,STARTER_FIELD} from '../src/starterProgressionV157.js';
+const now=Date.UTC(2026,11,11,14,48);
+const make=(growth={})=>withStarterAreaResearch({[STARTER_FIELD]:'complete',campaign:normalizeCampaign({growth:{...growth}})}).campaign;
+test('starter area 2 remains locked after dungeon clear and until research actually completes',()=>{
+ const p=make({slotInventory:{wide:1},clears:[0,0,3,0,0]});
+ assert.equal(equipSlotLayout(p.growth,1,'wide',now).ringLayouts[1],null);
+ const dungeon=rewardDungeon(p.growth,18,'zone2-no-dungeon-grant',now);
+ assert.equal(dungeon.reward.outerUnlocked,false);
+ assert.ok(dungeon.reward.amount>0);
+ assert.equal(dungeon.growth.slotOuterUnlocked,false);
+ const campaign={...p,growth:dungeon.growth};
+ assert.equal(labQuote(campaign,OUTER_SLOT_RESEARCH).durationMs,6*60*60*1000);
+ const running=scheduleLabResearch(campaign,OUTER_SLOT_RESEARCH,now);
+ const deadline=readLabSchedule(running).active.endsAt;
+ assert.equal(settleLabResearch(running,deadline-1).growth.slotOuterUnlocked,false);
+ const finished=settleLabResearch(running,deadline);
+ assert.equal(labTechLevel(finished,OUTER_SLOT_RESEARCH),1);
+ assert.equal(finished.growth.slotOuterUnlocked,true);
+ assert.equal(equipSlotLayout(finished.growth,1,'wide',now).ringLayouts[1],'wide');
+ assert.equal(labQuote(finished,OUTER_SLOT_RESEARCH),null);
+});
+test('V157 starter saves that already equipped area 2 retain gear and unlock, legacy saves keep old behavior',()=>{
+ const raw=normalizeCampaign({growth:{slotPoolV96:true,ringLayouts:['starter','wide'],slotInventory:{starter:1,wide:1}}});
+ const updated=withStarterAreaResearch({[STARTER_FIELD]:'complete',campaign:raw}).campaign;
+ assert.equal(updated.growth.slotOuterUnlocked,true);
+ assert.equal(updated.growth.ringLayouts[1],'wide');
+ assert.equal(labTechLevel(updated,OUTER_SLOT_RESEARCH),1);
+ assert.equal(labQuote(raw,OUTER_SLOT_RESEARCH),null);
+});

@@ -491,21 +491,34 @@
  box-shadow:inset 0 1px #c7eaff35,inset 0 -2px #02070bb3!important;
 }
 
-/* Mount the paired controls to the craft preview instead of the area tabs. */
+/* Miniature of the lobby launch ring. Placement stays on the craft. */
 #root .sr94-hangar-board .sr-ring-rotation {
  position:absolute;z-index:4;inset-inline-end:-6px;inset-block-start:76%;
- width:76px;height:64px;pointer-events:none;
- color:#d4e7f2;font-size:10px;font-variant-numeric:tabular-nums;
+ width:80px;height:70px;pointer-events:none;color:#f0faff;
 }
 #root .sr94-hangar-board .sr-ring-rotation button {
- position:absolute;display:grid;place-items:center;width:40px;min-width:0;height:40px;padding:0;
- pointer-events:auto;color:#e5f7ff;border:1px solid #8aabba;border-radius:50%;font:inherit;font-size:22px;
- background:linear-gradient(152deg,#34434d,#0a1118 77%);box-shadow:inset 0 1px #f1fafb33,0 1px 5px #000a;
+ position:absolute;display:grid;place-items:center;box-sizing:border-box;width:40px;min-width:0;height:40px;padding:0;
+ pointer-events:auto;color:inherit;border:1px solid transparent;border-radius:50%;isolation:isolate;overflow:visible;
+ background:radial-gradient(circle at 49% 41%,#172129,#06090c 68%,#010203) padding-box,linear-gradient(#22303d,#070b0f) border-box;
+ box-shadow:inset 0 0 9px #000b,0 3px 8px #000e;
 }
+#root .sr94-hangar-board .sr-ring-rotation button::before{
+ content:"";position:absolute;inset:-2px;z-index:-1;border-radius:50%;pointer-events:none;
+ background:url('./art/orbital-metal/launch-ring-glint.svg') 50% 50% / 100% 100% no-repeat,
+  var(--sr-reference-ring) 50% 50% / 110% 110% no-repeat;
+}
+#root .sr94-hangar-board .sr-ring-rotation button svg{filter:drop-shadow(0 1px 1px #000a)}
 #root .sr94-hangar-board .sr-ring-rotation button:first-child {inset-inline-end:0;inset-block-start:0}
 #root .sr94-hangar-board .sr-ring-rotation button:last-child {inset-inline-start:0;inset-block-end:0}
 #root .sr94-hangar-board .sr-ring-rotation button:disabled {opacity:.40}
-#root .sr94-hangar-board .sr-ring-rotation output {position:absolute;inset: auto 0 0 auto;white-space:nowrap}
 @media(max-height:600px) {
- #root .sr94-hangar-board .sr-ring-rotation {inset-block-start:69%;height:58px;width:70px}
+ #root .sr94-hangar-board .sr-ring-rotation {inset-block-start:69%;height:65px;width:75px}
+}
+
+#root .sr-outer-research-hint {
+ margin: 6px 0 12px;
+ color: #b4c5d4;
+ font-size: .78rem;
+ line-height: 1.4;
+ text-align: center;
 }

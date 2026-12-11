@@ -21,6 +21,17 @@ const COPY={
  pt:['Abra o menu.','Entre no hangar para recrutar e equipar um aliado.','Toque na aba de aliados.','Faça um sorteio para recrutar seu primeiro aliado.','Toque em Voltar para retornar ao hangar.','Toque na aba de espaços de aliados.','Faça um sorteio para obter um espaço.','Toque em Voltar para retornar à nave.','Toque no setor vazio destacado ao redor da nave.','Toque no aliado para equipá-lo. Disparos que passam por esse setor ganham seu efeito.','Equipado! Toque em Voltar para retornar ao menu principal.','As recompensas ficam no topo; missões e conquistas ficam no menu. Inicie a próxima batalha com seu aliado.','Confira o resultado e toque em Fechar.'],
 };
 
+const SLOT_COPY={
+ ko:['방금 뽑은 좌우 대칭형 슬롯을 누르세요.','1번 영역에 장착하세요. 좌우에 부하를 한 기씩 장착할 수 있습니다.','교체를 눌러 좌우 대칭형 슬롯을 장착하세요.'],
+ en:['Tap the left–right slot you just drew.','Equip the slot in Zone 1. It can hold a follower on each side.','Confirm the swap to equip the left–right slot.'],
+ ja:['引いた左右対称スロットを押してください。','第1エリアに装備してください。左右に1機ずつ配置できます。','交換を確定して左右対称スロットを装備してください。'],
+ 'zh-CN':['点击刚抽到的左右对称槽位。','装备到 1 号区域，左右各可装备一架僚机。','点击确认替换，装备左右对称槽位。'],
+ es:['Pulsa la ranura simétrica que acabas de conseguir.','Equípala en la zona 1. Admite un aliado a cada lado.','Confirma el cambio para equipar la ranura simétrica.'],
+ fr:['Touchez l’emplacement symétrique obtenu.','Équipez-le dans la zone 1. Il accueille un allié de chaque côté.','Confirmez le remplacement pour équiper cet emplacement.'],
+ de:['Tippe auf den eben gezogenen symmetrischen Platz.','Rüste ihn in Bereich 1 aus. Auf jede Seite passt ein Begleiter.','Bestätige den Wechsel, um den symmetrischen Platz auszurüsten.'],
+ pt:['Toque no espaço simétrico que você acabou de obter.','Equipe na área 1. Cada lado comporta um aliado.','Confirme a troca para equipar o espaço simétrico.'],
+};
+
 export default function StarterWalkthrough({locale,action}){
  const [frame,setFrame]=useState(null);
  useAndroidBack(160,()=>Boolean(action));
@@ -30,10 +41,12 @@ export default function StarterWalkthrough({locale,action}){
   const resolve=()=>{
    const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
    const reveal=dialog?.querySelector('[data-draw-reveal]');
-   const selector=reveal?'[data-starter-draw-close]':STEPS[action];
+   const confirming=dialog?.querySelector('[data-slot-equip-confirm]');
+   const stage=action==='slotEquip'?(confirming?'slotConfirm':dialog?'slotFit':'slotPick'):action;
+   const selector=reveal?'[data-starter-draw-close]':({slotPick:'[data-starter-slot-choice]',slotFit:'[data-slot-equip="1"]',slotConfirm:'[data-slot-equip-confirm]'}[stage]??STEPS[stage]);
    const find=selector=>(dialog??document).querySelector(selector);
    const target=selector.split('||').map(find).find(Boolean);
-   return {target,host:dialog??document.body,step:reveal?'result':action};
+   return {target,host:dialog??document.body,step:reveal?'result':stage};
   };
   const tick=()=>{
    const {target,host,step}=resolve();
@@ -65,7 +78,8 @@ export default function StarterWalkthrough({locale,action}){
  },[action]);
  if(!action||!frame)return null;
  const {host,step,rect:[x,y,w,h]}=frame;
- const copy=(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
+ const copy=slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
  const above=y>=innerHeight*.49;
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
   <div aria-hidden="true" className="sr157-spotlight" style={{left:x,top:y,width:w,height:h}}/>

@@ -352,7 +352,7 @@ const validRing=area=>area===0||area===1;
 const ownsSlot=(p,id,copy)=>Boolean(getSlotLayout(id)&&Number.isInteger(copy)&&copy>=0&&copy<(p.slotInventory?.[id]??0));
 const equippedSlot=(p,id,copy)=>p.ringLayouts?.some((value,ring)=>value===id&&p.ringCopies?.[ring]===copy);
 export function canEquipSlotLayout(p,layer,id,copy=null){
- if(!validRing(layer)||sameSlotLayoutType(id,p.ringLayouts?.[1-layer]))return false;
+ if(!validRing(layer)||(layer===1&&p.outerResearchRequired&&!p.slotOuterUnlocked)||sameSlotLayoutType(id,p.ringLayouts?.[1-layer]))return false;
  const canonical=bestDuplicateSlotTarget(p,id);
  return canonical!==null&&(copy==null||copy===canonical);
 }
@@ -541,7 +541,7 @@ export function upgradeFollowerSlot(raw,id,copy,expected,now=Date.now(),_ring=0,
  return Array.isArray(materials)&&slotUpgradeQuote(p,id,copy)?.level===expected?reinforceSlot(p,id,copy,materials,now).growth:p;
 }
 export const FOLLOWER_DRAW_COUNTS=Object.freeze([1,10,50,500]);
-export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0,{clamped=false,discountLevel=0,extraLevel=0}={}){
+export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ring=0,{clamped=false,discountLevel=0,extraLevel=0,starterDraw=false}={}){
  const p=normalizeGrowth(raw,now);
  const status=slotDrawStatus(p),remaining=status.levelDrawTarget-status.tierDraws;
  const crossing=!status.finalTier&&remaining>0&&count>remaining;
@@ -549,9 +549,10 @@ export function drawRingLayouts(raw,count=1,random=Math.random,now=Date.now(),ri
  if(!validRing(ring)||!allowedCount||crossing)return {growth:p,ids:[]};
  const cost=followerDrawCost(count,GACHA_COST,discountLevel);
  if(p.slotShards<cost)return {growth:p,ids:[]};
- const chance=followerDrawChance(extraLevel),ids=[],added={},outcomes=[];
+ const guided=starterDraw&&count===1&&ring===0&&!p.starterSlotDrawV157;
+ const chance=guided?0:followerDrawChance(extraLevel),ids=[],added={},outcomes=[];
  for(let i=0;i<count;i++){
-  ids.push(rollSlotLayout(random,p));
+  ids.push(guided?'twin':rollSlotLayout(random,p));
   if(chance>0&&random()<chance)ids.push(rollSlotLayout(random,p));
  }
  for(const id of ids){
@@ -577,14 +578,16 @@ export function drawRingLayout(raw,random=Math.random,now=Date.now(),ring=0){
  const {growth,ids}=drawRingLayouts(raw,1,random,now,ring);return {growth,id:ids[0]??null};
 }
 export function drawFollowerSlot(raw,now=Date.now(),random=Math.random){return drawRingLayout(raw,random,now,0);}
-export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now(),{discountLevel=0,extraLevel=0,autoEquip=true}={}){
+export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now(),{discountLevel=0,extraLevel=0,autoEquip=true,starterDraw=false}={}){
  const p=normalizeGrowth(raw,now),items=[];
  if(!FOLLOWER_DRAW_COUNTS.includes(count))return {growth:p,items};
  const cost=followerDrawCost(count,GACHA_COST,discountLevel);
  if(p.followerEggShards<cost)return {growth:p,items};
- const chance=followerDrawChance(extraLevel);
+ const guided=starterDraw&&count===1&&!p.starterFollowerV157;
+ const pool=guided?BASIC.filter(type=>type.id!=='red'):BASIC;
+ const chance=guided?0:followerDrawChance(extraLevel);
  const award=()=>{
-  const received=BASIC[Math.min(BASIC.length-1,Math.max(0,Math.floor((Number(random())||0)*BASIC.length)))].id;
+  const received=pool[Math.min(pool.length-1,Math.max(0,Math.floor((Number(random())||0)*pool.length)))].id;
   addFollower(p,received,0,0,autoEquip);items.push({id:p.followers.at(-1).id,received});
  };
  for(let i=0;i<count;i++){
@@ -658,7 +661,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  const p=normalizeGrowth(raw,now),d=dungeonInfo(id);
  if(!runId||!d||p.dungeonRuns[runId]||!dungeonAllowed(p,id,now,sweep))return {growth:p,tickets:0,points:0,awarded:false};
  p.dungeonRuns[runId]=true;p.used[d.kind]++;p.clears[d.kind]=Math.max(p.clears[d.kind],d.difficulty);
- const outerUnlocked=d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
+ const outerUnlocked=!p.outerResearchRequired&&d.kind===2&&d.difficulty>=SLOT2_DUNGEON_TIER&&!p.slotOuterUnlocked;
  if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=bestDuplicateSlotTarget(p,'starter')??0;}if(p.slotInventory.starter===0)p.slotPrimaryV102.starter=0;p.slotInventory.starter++;p.slotDiscoveriesV111=slotCodexDiscoveries(p);}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);

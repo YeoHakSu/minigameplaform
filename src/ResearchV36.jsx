@@ -1,3 +1,4 @@
+import {outerResearchCopy} from './outerResearchCopy.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,followerDrawChance} from './games/star-breaker/core/followerDrawResearch.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {useSwipeTabsV108} from './useSwipeTabsV108.js';
@@ -14,7 +15,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -76,7 +77,7 @@ const attackResearchNotes = {
 };
 const categories = ['categoryCombat','categoryGear','categorySkills','categoryFollowers','categoryOperations'];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-export const researchTechName = (tech, locale) => tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
+export const researchTechName = (tech, locale) => tech.id===OUTER_SLOT_RESEARCH?outerResearchCopy('name',locale):tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
   const seconds = Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
@@ -99,6 +100,7 @@ const skillDescriptions={
  rapid:['지속시간 동안 공격속도가 빨라집니다.','Increases attack speed for the duration.'],
 };
 function effectLabel(campaign, tech, level, locale) {
+  if(tech.id===OUTER_SLOT_RESEARCH)return outerResearchCopy(level?'effect':'locked',locale);
   if(tech.id.startsWith('skill:')){
     const id=tech.id.slice(6),timed=battleSkillEffectAt(id,level);
     const number=n=>n.toLocaleString(locale,{maximumFractionDigits:1});
@@ -250,7 +252,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
-  const treeRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
+  const ordinaryRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
+  const treeRows=treeId==='followers'&&p.growth.outerResearchRequired?[...ordinaryRows,[OUTER_SLOT_RESEARCH]]:ordinaryRows;
   const isSkills=treeId==='skills';
   const pointX=(i,total)=>total===1?180:i===0?90:270;
   const renderLinks=(row,preceding)=>{

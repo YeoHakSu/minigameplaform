@@ -1,3 +1,4 @@
+import {outerResearchCopy} from './outerResearchCopy.js';
 import SlotGradeRimV116 from './SlotGradeRimV116.jsx';
 import {followerDrawCost} from './games/star-breaker/core/followerDrawResearch.js';
 import {DrawBalancePocket,DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
@@ -93,7 +94,7 @@ export function HangarDrawControls({locale,balance,price,batch,onCount,disabled,
   <FollowerBulkControls locale={locale} balance={balance} total={total} count={batch} onCount={onCount} disabled={disabled}/>
  </div>;
 }
-function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST,discountLevel=0,reserveBack}){
+function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,locks,shards=0,drawStatus,drawOdds=[],duplicateQuote,batchQuote,onDuplicateReinforce,onBatchReinforce,onEquip,canEquip,onUnequip,equipDisplaces,onToggleLock,onDraw,onPromote,disabled,drawCost=GACHA_COST,discountLevel=0,reserveBack,outerResearchLocked=false,starterSlotLayout=null}){
  const [batch,setBatch]=useState(1),[detail,setDetail]=useState(null),[grade,setGrade]=useState(null),[confirmArea,setConfirmArea]=useState(null);
  const [detailNotice,setDetailNotice]=useState('');
  const [quick,setQuick]=useState(null),[bulkReview,setBulkReview]=useState(null),[bulkStatus,setBulkStatus]=useState(null);
@@ -183,7 +184,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <div className="sr99-slot-catalog">
     {groups.map(item=>{const id=item.id,g=slotGrade(item),total=inventory[id],upgrade=duplicateQuote?.(id),rank=upgrade?.level??0,mounted=pinned.findIndex(p=>p.item?.id===id),tier=slotItemTier(item);
      const available=upgrade?.available??0,needed=upgrade?.needed??0,materials=Math.max(0,total-1);
-     return <button key={id} type="button" data-slot-group={id} data-slot-tier={tier} style={{'--layout-ink':g.color}}
+     return <button key={id} type="button" data-slot-group={id} data-starter-slot-choice={starterSlotLayout===id||undefined} data-slot-tier={tier} style={{'--layout-ink':g.color}}
       aria-label={t(g.name)+' · '+itemText(item)+' · '+count(total)+(mounted>=0?' · '+area[mounted]:'')} aria-haspopup="dialog"
       onClick={e=>viewDetail(e,item,upgrade?.copy??0)}>
        <span className="sr99-slot-disc sr102-slot-metal" data-metal-tier={tier}><SlotDiscArt item={item}/>{mounted>=0&&<b className="sr99-slot-mounted">{mounted+1} ✓</b>}{tier>0&&<b className="sr100-slot-tier" aria-label={c.tier(tier)}>{tier===2?'Ⅱ':'Ⅰ'}</b>}</span>
@@ -279,6 +280,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <div className="sr96-slot-diagram sr96-slot-frame" data-slot-grade={slotCoverage(detailItem)}>
      <SlotDiscArt item={detailItem} layer={Math.max(0,equippedArea)}/>
     </div>
+    {outerResearchLocked&&<p className="sr-outer-research-hint">{outerResearchCopy('hint',locale)}</p>}
     <div className="sr96-slot-grade-label"><b>{t(detailGrade.name)}</b>{equippedArea>=0&&<small>{area[equippedArea]} · {t('장착 중')}</small>}</div>
     {detailQuote&&<div className="sr96-slot-reinforce">
      <span>Lv.{detailLevel} · ×{slotMultiplier(detailLevel,slotItemTier(detailItem)).toFixed(1)}</span>
@@ -301,7 +303,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     </div>:<div className="sr96-slot-detail-actions">
      {equippedArea>=0?<button type="button" data-slot-unequip disabled={disabled||!onUnequip} onClick={()=>{onUnequip(equippedArea);back();}}>{ko?'장착 해제':'Unequip'}</button>:
      [0,1].map(i=><button type="button" key={i} data-slot-equip={i+1} disabled={disabled||!canUseArea(i,detail.id,detail.copy)} onClick={()=>requestEquip(i)}>
-      {!canUseArea(i,detail.id,detail.copy)?(ko?(2-i)+'번에 같은 종류 장착 중':'Same type in area '+(2-i)):pinned[i].item?(ko?(i+1)+'번 교체':t('교체')+' · '+area[i]):c.equip(i+1)}
+      {i===1&&outerResearchLocked?outerResearchCopy('locked',locale):!canUseArea(i,detail.id,detail.copy)?(ko?(2-i)+'번에 같은 종류 장착 중':'Same type in area '+(2-i)):pinned[i].item?(ko?(i+1)+'번 교체':t('교체')+' · '+area[i]):c.equip(i+1)}
      </button>)}
     </div>}
    </article>}
