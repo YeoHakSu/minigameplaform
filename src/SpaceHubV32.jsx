@@ -17,7 +17,7 @@ export const FACILITIES=[
  {id:'trial',name:'일일 던전',c:'#ef99a9',s:'▤',x:87.5,y:30,tabs:['trial']},
  {id:'guild',name:'함대',c:'#d7b5ff',s:'✧',x:12.5,y:70,tabs:['guild']},
  {id:'shop',name:'상점',c:'#ffca77',s:'◇',x:50,y:92.5,tabs:['shop']},
- {id:'followers',name:'격납고',c:'#80e7a8',s:'△',x:87.5,y:70,tabs:['followers','relics','slots']},
+ {id:'followers',name:'격납고',c:'#80e7a8',s:'△',x:87.5,y:70,tabs:['followers','slots']},
  {id:'arena',name:'아레나',c:'#e6acd9',s:'✦',x:50,y:11,tabs:[]},
 ];
 function SpaceHub({p,now,open,snapshot,locale,equipmentDrawStatus}){

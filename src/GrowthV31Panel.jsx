@@ -197,7 +197,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
      <button type="button" aria-label={locale==='ko'?'시계 방향 30도':'Rotate 30 degrees clockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
       onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}><HangarRotationArrow clockwise/></button>
     </div>}/>
-   <SlotAreaSelector outerResearchLocked={researchLocked} layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+   <SlotAreaSelector outerResearchLocked={researchLocked} layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels/>
    {researchLocked&&<p className="sr-outer-research-hint">{outerResearchCopy('hint',locale)}</p>}
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}

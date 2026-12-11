@@ -9,8 +9,9 @@ test('V115 preserves six lobby destinations, folds gear into hangar, and adds fl
  assert.deepEqual(ids,['research','trial','guild','shop','followers','arena']);
  assert.match(menu,/drawState=d.id==='followers'\?equipmentDrawStatus/);
  const campaign=source('CampaignV30Panel.jsx');
- assert.match(campaign,/\[\['relics','장비'\],\['followers','부하'\],\['slots','부하 슬롯'\]\]/);
- assert.match(campaign,/hangarSection==='relics'\?'relics':'followers'/);
+ assert.match(campaign,/HANGAR_TABS.map/);
+ assert.match(campaign,/disabled=\{comingSoon\|\|locked\(id\)\}/);
+ assert.match(campaign,/tab=\{facility==='followers'\?'followers':tab\}/);
 });
 test('V115 hangar and fleet labels are localized in every supported language',()=>{
  for(const [locale] of LANGUAGES){
