@@ -55,7 +55,7 @@ export function finishCampaign(raw,run,now=Date.now(),random=Math.random){
  const clearGold=won&&!trial?(newClear?12:5):0,tickets=0,xp=Math.max(0,Math.floor(kills*.4+bosses*8+Math.min(seconds,240)/12+(won?30:0)));
  if(won&&trial){const d=rewardCampaignDungeon(p,run.trialId,run.id,now);p.growth=d.growth;if(d.awarded){p.lastDungeonReward=d.reward;if(d.betaV76)p.betaV76=d.betaV76;}}
  if(!trial)p.growth.coins+=clearGold;
- const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0)});
+ const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0),bosses:nat(o.bosses)+bosses,seconds:nat(o.seconds)+seconds});
  return {...p,selectedStage:trial?p.selectedStage:stageNumber(stage+(won?1:0)),clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,tickets:p.tickets+tickets,xp:p.xp+xp,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
 }
 export function upgrade(raw,kind,id){const p=normalizeCampaign(raw),level=kind==='slot'?p.slots[id]:p.permanent[id];if(!Number.isInteger(level)||level>=(kind==='slot'?100:STAT_RESEARCH[id]?.[0]||0)||p.currency<upgradePrice(level))return p;p.currency-=upgradePrice(level);if(kind==='slot')p.slots[id]++;else p.permanent[id]++;return p;}
@@ -63,7 +63,7 @@ export function drawGear(raw,random=Math.random){const p=normalizeCampaign(raw);
 export function mergeGear(raw,i,g){const p=normalizeCampaign(raw);if(!p.gear[i]||g<0||g>=5||p.gear[i][g]<3)return p;p.gear[i][g]-=3;p.gear[i][g+1]++;return normalizeCampaign(p);}
 export function settleResearch(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.job&&now>=p.job.end){p.research[p.job.id]=Math.min(30,p.research[p.job.id]+1);p.job=null;}return p;}
 export function beginResearch(raw,id,now=Date.now()){const p=settleResearch(raw,now),n=p.research[id];if(p.job||!Number.isInteger(n)||n>=30)return p;p.job={id,end:now+(10+5*n)*60000};return p;}
-export const MISSION_GOALS={daily:[['runs',3,15],['kills',300,15],['clears',2,20]],weekly:[['runs',12,60],['kills',1500,60],['trials',3,80]]};
+export const MISSION_GOALS={daily:[['runs',3,15],['kills',300,15],['clears',2,20],['bosses',3,18],['seconds',300,18]],weekly:[['runs',12,60],['kills',1500,60],['trials',3,80],['bosses',20,70],['seconds',1800,70]]};
 export function missionRewardAvailable(p,period,[id,target],now){
  const current=period==='daily'?p.day===dayKey(now):period==='weekly'&&p.week===weekKey(now);
  return current&&(p[period]?.[id]||0)>=target&&!p[period]?.['claimed_'+id];

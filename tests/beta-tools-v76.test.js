@@ -94,3 +94,25 @@ test('beta reset drops actual legacy effects and pending research without spendi
  assert.equal(readLabSchedule(beta).active?.paid,8);
  assert.equal(readLabSchedule(beta).queued?.paid,5);
 });
+
+test('resource max, promotion controls and zone 2 switch mutate only an isolated test snapshot',async()=>{
+ const {BETA_WALLET_LIMIT,createBetaCampaign,maxBetaWallet,setBetaSlotArea2,betaSlotArea2,setBetaDrawPromotions,betaDrawPromotions}=await import('../src/games/star-breaker/core/betaToolsV76.js');
+ const regular=normalizeCampaign({growth:{coins:13,slotPoolV96:true,ringLayouts:['starter','twin'],ringCopies:[0,0],slotInventory:{starter:1,twin:1},
+   followers:[{id:'orange',type:'orange'}],formation:[null,null,null,'orange',null,null],equipped:['orange'],slotOuterUnlocked:true}});
+ const before=structuredClone(regular);
+ assert.equal(maxBetaWallet(regular),regular);assert.equal(setBetaSlotArea2(regular,false),regular);assert.equal(setBetaDrawPromotions(regular,{equipment:3,slots:2}),regular);
+ const test=createBetaCampaign(regular), rich=maxBetaWallet(test);
+ const wallet=betaWallet(rich);
+ for(const key of ['coins','crystals','relicTickets','followerEggShards','slotShards'])assert.equal(wallet[key],BETA_WALLET_LIMIT);
+ assert.equal(wallet.startingGold,Number.MAX_SAFE_INTEGER);
+ assert.equal(wallet.partDrawPromotion,0);
+ const ascended=setBetaDrawPromotions(rich,{equipment:3,slots:2});
+ assert.deepEqual(betaDrawPromotions(ascended),{equipment:3,slots:2});
+ assert.equal(betaWallet(ascended).coins,wallet.coins);
+ const locked=normalizeCampaign(setBetaSlotArea2(ascended,false));
+ assert.equal(betaSlotArea2(locked),false);assert.equal(locked.growth.ringLayouts[1],null);
+ assert.equal(locked.growth.followers[0].id,'orange');
+ const reopened=normalizeCampaign(setBetaSlotArea2(locked,true));
+ assert.equal(betaSlotArea2(reopened),true);assert.equal(reopened.growth.ringLayouts[1],'twin');
+ assert.equal(reopened.growth.formation[3],'orange');assert.deepEqual(regular,before);
+});

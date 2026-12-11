@@ -129,4 +129,4 @@ export function claimAchievementRewards(profile,id){
 
 export function syncAccountAchievements(p){const ids=new Set(p?.achievements||[]);for(const v of ACHIEVEMENTS)if(v.read&&v.read(p||{})>=v.goal)ids.add(v.id);return {...p,achievements:[...ids]};}
 // One reward schedule drives both displayed amounts and new claims, including legacy entitlements.
-export const achievementReward=id=>(rewardRegistry.get(id)?.reward??100)/10;
+export const achievementReward=()=>2;

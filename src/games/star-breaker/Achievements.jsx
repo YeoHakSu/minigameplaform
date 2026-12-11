@@ -1,3 +1,4 @@
+import {AchievementCrystalIcon,crystalLabelFor} from '../../AchievementCrystalIcon.jsx';
 import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -9,8 +10,7 @@ import referenceArt from './achievement-art-reference.webp';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
-const Crystal = () => <ArtSlice className="v64-ach-crystal" box="615 385 33 42"/>;
-const crystalLabels=['크리스탈','Crystals','クリスタル','水晶','Cristales','Cristaux','Kristalle','Cristais'];
+const Crystal = () => <AchievementCrystalIcon className="v64-ach-crystal"/>;
 
 function achievementCategory(id) {
   const [group, key] = id.split(':');
@@ -62,7 +62,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const listRef=useRef(null);
   useEffect(()=>{if(listRef.current)listRef.current.scrollTop=0;},[category]);
   const languageIndex=Math.max(0,LANGUAGES.findIndex(([code])=>code===locale));
-  const crystalLabel=crystalLabels[languageIndex];
+  const crystalLabel=crystalLabelFor(locale);
   const earned = new Set(ids);
   const claimedIds = new Set(claimed);
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;

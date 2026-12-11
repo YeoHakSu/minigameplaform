@@ -50,12 +50,12 @@ const areaNames={
  ko:['1번 영역','2번 영역'],en:['Area 1','Area 2'],ja:['エリア 1','エリア 2'],'zh-CN':['区域 1','区域 2'],
  es:['Área 1','Área 2'],fr:['Zone 1','Zone 2'],de:['Bereich 1','Bereich 2'],pt:['Área 1','Área 2'],
 };
-export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],copies=[],levels,outerLevels,hideLevels=false,summaries}){
+export function SlotAreaSelector({locale='ko',layer,onLayerChange,current=[],copies=[],levels,outerLevels,hideLevels=false,summaries,outerResearchLocked=false}){
  const labels=hideLevels&&locale==='ko'?['1번 영역','2번 영역']:areaNames[locale]??areaNames.en;
  return <div className="sr57-ring-options sr85-ring-options" role="group" aria-label={translate('장착할 영역',locale)}>
-  {labels.map((label,i)=><button key={i} type="button" data-ring-index={i} aria-pressed={i===layer} onClick={()=>onLayerChange(i)}>
+  {labels.map((label,i)=><button key={i} type="button" data-ring-index={i} data-area-locked={i===1&&outerResearchLocked||undefined} aria-pressed={i===layer} aria-label={i===1&&outerResearchLocked?outerResearchCopy('locked',locale):undefined} disabled={i===1&&outerResearchLocked} onClick={()=>onLayerChange(i)}>
    <strong>{label}</strong>
-   {summaries&&<small>{summaries[i]}</small>}
+   {i===1&&outerResearchLocked?<small><LockGlyph/>{locale==='ko'?'잠김':copyText[locale]?.lock??'Locked'}</small>:summaries&&<small>{summaries[i]}</small>}
    {!hideLevels&&current[i]&&<small>Lv.{(i?outerLevels:levels)?.[slotCopyKey(current[i],copies[i])]||0}</small>}
   </button>)}
  </div>;

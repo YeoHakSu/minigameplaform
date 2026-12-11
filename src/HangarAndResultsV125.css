@@ -498,12 +498,15 @@
 }
 #root .sr94-hangar-board .sr-ring-rotation button {
  position:absolute;display:grid;place-items:center;box-sizing:border-box;width:40px;min-width:0;height:40px;padding:0;
- pointer-events:auto;color:inherit;border:1px solid transparent;border-radius:50%;isolation:isolate;overflow:visible;
+ pointer-events:auto;color:inherit;border:0;border-radius:50%;isolation:isolate;overflow:visible;background:none;box-shadow:none;
+}
+#root .sr94-hangar-board .sr-ring-rotation button::after{
+ content:"";position:absolute;inset:1px;z-index:-2;border:1px solid transparent;border-radius:50%;pointer-events:none;
  background:radial-gradient(circle at 49% 41%,#172129,#06090c 68%,#010203) padding-box,linear-gradient(#22303d,#070b0f) border-box;
  box-shadow:inset 0 0 9px #000b,0 3px 8px #000e;
 }
 #root .sr94-hangar-board .sr-ring-rotation button::before{
- content:"";position:absolute;inset:-2px;z-index:-1;border-radius:50%;pointer-events:none;
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;pointer-events:none;
  background:url('./art/orbital-metal/launch-ring-glint.svg') 50% 50% / 100% 100% no-repeat,
   var(--sr-reference-ring) 50% 50% / 110% 110% no-repeat;
 }

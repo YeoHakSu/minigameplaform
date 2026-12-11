@@ -1,6 +1,6 @@
 export const RESEARCH_CRYSTAL_INTERVAL_MS = 10 * 60_000;
 export const STAR_CRYSTAL_PACKS = Object.freeze([
-  [1500, 54], [4900, 189], [9900, 405], [19900, 864], [49900, 2268]
+  [4900, 189], [9900, 393], [19900, 821], [49900, 2136], [99900, 4431]
 ].map(([krw, crystals]) => Object.freeze({ krw, crystals })));
 function crystalAmount(balance) {
   return Number.isSafeInteger(balance) && balance >= 0 ? balance : 0;

@@ -8,7 +8,7 @@ const hour=3_600_000, now=24*hour;
 const makeWallet=crystals=>normalizeCampaign({betaV76:{crystals},permanent:{maxHp:1,damage:13},labV50:{startGold:1},storageLevel:1});
 const quote=p=>{const active=readLabSchedule(p).active;return {...active,cost:instantResearchCrystalCost(active.endsAt-now)};};
 test('star crystal price proposal and 10-minute ceiling',()=>{
- assert.deepEqual(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>[krw,crystals]),[[1500,54],[4900,189],[9900,405],[19900,864],[49900,2268]]);
+ assert.deepEqual(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>[krw,crystals]),[[4900,189],[9900,393],[19900,821],[49900,2136],[99900,4431]]);
  for(const [remaining,expected] of [[-1,0],[0,0],[1,1],[600000,1],[600001,2],[hour,6],[24*hour,144],[24*hour+1,145],[7*24*hour,1008],[10*24*hour,1440]])assert.equal(instantResearchCrystalCost(remaining),expected);
 });
 test('beta crystals debit the recalculated cost and start the queued job without ordinary gold spending',()=>{

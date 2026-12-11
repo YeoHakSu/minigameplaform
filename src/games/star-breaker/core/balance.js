@@ -70,3 +70,16 @@ export function campaignReferencePressure(stage,capDensity=false){
   bossDamage:1+.25*early**1.5+.30*late
  };
 }
+
+
+// Boost the opening chapter only, easing back to the original cadence in chapter two.
+// Boss/dungeon schedules and the existing Stage 100 density ceiling are unchanged.
+export const CAMPAIGN_REGULAR_SPAWN_RATE=1.5;
+export function campaignRegularSpawnMultiplier(stage){
+ return 1+(CAMPAIGN_REGULAR_SPAWN_RATE-1)*Math.max(0,Math.min(1,(20-stage)/10));
+}
+export function campaignRegularSpawnInterval(stage,interval,bossAlive=false,batch=1){
+ const base=stage===1?Math.max(interval,bossAlive?7:2.4):batch*interval/campaignPressure(stage).density;
+ return base/campaignRegularSpawnMultiplier(stage);
+}
+export const stageOneRegularEnemyCap=bossAlive=>Math.floor((bossAlive?3:8)*CAMPAIGN_REGULAR_SPAWN_RATE);

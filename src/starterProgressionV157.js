@@ -40,7 +40,7 @@ export function starterAction({open,facility,section,growth,active,selected}){
   return open?'hangar':'menu';
  }
  if(facility!=='followers')return null;
- if(section==='followers')return growth.starterFollowerV157?'followerBack':'followerDraw';
+ if(section==='followers')return growth.starterFollowerV157?'slots':'followerDraw';
  if(section==='slots')return !growth.starterSlotDrawV157?'slotDraw':starterSlotPlaced(growth)?'slotBack':'slotEquip';
  if(!growth.starterFollowerV157)return 'followers';
  if(!starterSlotPlaced(growth))return 'slots';

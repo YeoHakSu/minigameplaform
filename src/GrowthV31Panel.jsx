@@ -15,9 +15,8 @@ import useAndroidBack from './useAndroidBack.js';
 import SlotLayouts,{SlotAreaSelector,HangarDrawControls} from './SlotLayoutsV56.jsx';
 import FollowerFormation from './FollowerFormationV66.jsx';
 import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
-import FollowerMaterials from './FollowerMaterialsV93.jsx';
-import FacilityQuickDialog from './FacilityQuickDialog.jsx';
-import {followerSlotChoices,groupedFollowers,materialAllocation} from './followerHangarV93.js';
+import FollowerInventory,{FollowerTrainingDialog} from './FollowerInventoryV160.jsx';
+import {followerSlotChoices} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
 import FollowerSlotCodex from './FollowerSlotCodexV111.jsx';
 import {activeLayoutSlots,slotCopyLocked,slotDrawStatus,slotDrawOdds} from './games/star-breaker/core/slotLayouts.js';
@@ -31,13 +30,15 @@ import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
 import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
-import {formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot,investAreaFollowerMaterials,areaFollowerMaterialStock,exchangeFollowerMaterials,FOLLOWER_EXCHANGE_COST} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipmentEquippedSummary,PART_OPTIONS,equipFollower,canSetFollowerSlot,setFollowerSlot} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
 function HangarRotationArrow({clockwise=false}){
- const shaft=clockwise?'M16 6A9 10 0 0 1 16 26':'M6 16A10 9 0 0 0 26 16';
+ const shaft=clockwise?'M25.697 10.778 A10.7 10.7 0 0 1 16 26':'M10.778 25.697 A10.7 10.7 0 0 0 26 16';
  // The open chevron shares the arc endpoint and follows its tangent.
  const tip=clockwise?'M20.3 22.9 16 26 20.3 29.1':'M22.9 20.3 26 16 29.1 20.3';
- return <svg width="25" height="25" viewBox="0 0 34 34" focusable="false" aria-hidden="true">
+ // Center the combined shaft and arrowhead after the ±45° icon rotation.
+ const viewBox=clockwise?'0.739 6.734 34 34':'6.734 0.739 34 34';
+ return <svg width="25" height="25" viewBox={viewBox} focusable="false" aria-hidden="true">
   <g transform={clockwise?'rotate(45 16 16)':'rotate(-45 16 16)'} fill="none" stroke="currentColor" strokeWidth="2.65" strokeLinecap="round" strokeLinejoin="round">
    <path d={shaft}/><path d={tip}/>
   </g>
@@ -116,15 +117,14 @@ function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,reserveBa
  </div>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,onStarterPicker,starterActive=false,disabled=false}){
- const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
+ const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[training,setTraining]=useState(false);
  const [followerResults,setFollowerResults]=useState(null);
  const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[innerHangarView,setInnerHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
  const hangarView=onHangarSection?hangarSection:innerHangarView;
  const setHangarView=onHangarSection??setInnerHangarView;
  const latest=useRef(null);
  latest.current={value,onChange,disabled,starterActive};
- const hangar=tab==='followers'||tab==='slots',groups=groupedFollowers(p);
- const unitById=new Map(p.formation.filter(Boolean).map(id=>[id,formationFollower(p,id)]));
+ const hangar=tab==='followers'||tab==='slots';
  const slots=activeLayoutSlots(p.ringLayouts);
  const effects=hangar?equipmentEquippedSummary(p):[];
  const researchLocked=p.outerResearchRequired&&!p.slotOuterUnlocked;
@@ -132,22 +132,17 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const guideSlot=guideSlots.find(slot=>!p.formation[slot])??guideSlots[0];
 
  const toggleHangarView=view=>{
-  setInspection(null);setPendingInvest(null);setPendingExchange(null);setPickedSlot(null);setFollowerResults(null);
+  setInspection(null);setTraining(false);setPickedSlot(null);setFollowerResults(null);
   setHangarView(current=>current===view?null:view);
  };
  const swipeHangar=useSwipeTabsV108(direction=>{
   if(hangarView==='followers'&&direction===1)toggleHangarView('slots');
   if(hangarView==='slots'&&direction===-1)toggleHangarView('followers');
- },!onHangarSection&&Boolean(hangarView)&&!pickedSlot&&!codexOpen&&!inspection&&!pendingInvest&&!pendingExchange&&!followerResults);
- const inspect=(type,area=null,slot=null)=>{setPendingInvest(null);setPendingExchange(null);setInspection(v=>v?.type===type&&v.slot===slot&&v.area===area?null:{type,area,slot});};
- const inspected=inspection?.type&&(inspection.area!==null||groups.some(group=>group.type===inspection.type))?inspection:null;
- const inspectedArea=inspected?.area!=null?inspected:null;
+ },!onHangarSection&&Boolean(hangarView)&&!pickedSlot&&!codexOpen&&!inspection&&!followerResults);
  useAndroidBack(47,()=>{
   if(followerResults){setFollowerResults(null);return true;}
   if(pickedSlot){setPickedSlot(null);return true;}
-  if(pendingExchange){setPendingExchange(null);return true;}
-  if(pendingInvest){setPendingInvest(null);return true;}
-  if(inspection){setInspection(null);return true;}
+  if(inspection){if(training)setTraining(false);else setInspection(null);return true;}
   if(codexOpen){setCodexOpen(false);return true;}
   if(hangarView){setHangarView(null);return true;}
   return false;
@@ -156,7 +151,6 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  const dismissSlotGuide=()=>{setSlotGuide(false);try{localStorage.setItem('sr88-follower-slot-guide','1');}catch{}};
  useEffect(()=>{const dialog=codexDialog.current;if(codexOpen&&dialog&&!dialog.open)dialog.showModal();},[codexOpen]);
  useLayoutEffect(()=>{onStarterPicker?.(Boolean(pickedSlot));},[pickedSlot,onStarterPicker]);
- const t=(key,args={})=>followerText(key,locale,args);
  const chooseSlot=(slot,anchor)=>{if(slotGuide)dismissSlotGuide();setFocusArea(Math.floor(slot/3));setPickedSlot({slot,...anchor});};
  const selectArea=area=>{setPickedSlot(null);setFocusArea(previous=>previous===area?null:area);};
  const assignFromPicker=type=>{
@@ -175,41 +169,6 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   }
   setPickedSlot(null);
  };
- const invest=(type,area,quantity)=>{
-  if(latest.current.disabled)return;
-  const quote=materialAllocation(p,type,area);
-  if(quote.rank>=MAX_FOLLOWER_RANK||quote.cost-quote.progress!==quantity||quote.available<quantity)return;
-  setPendingExchange(null);setPendingInvest({type,area,quantity,rank:quote.rank});
- };
- const applyInvestment=()=>{
-  const state=latest.current,request=pendingInvest;
-  if(!request||state.disabled)return;
-  const {type,area,quantity}=request,at=Date.now(),current=normalizeGrowth(state.value.growth,at);
-  const quote=materialAllocation(current,type,area);
-  setPendingInvest(null);
-  if(!quote||quote.rank!==request.rank||quote.cost-quote.progress!==quantity||quote.available<quantity)return;
-  const growth=investAreaFollowerMaterials(current,type,area,quantity,at);
-  if(materialAllocation(growth,type,area).rank===quote.rank+1)state.onChange({...state.value,growth});
- };
- const startExchange=(from,to)=>{
-  const state=latest.current;
-  if(state.disabled)return;
-  const current=normalizeGrowth(state.value.growth,Date.now());
-  const ids=areaFollowerMaterialStock(current,from).slice(0,FOLLOWER_EXCHANGE_COST).map(unit=>unit.id);
-  if(ids.length!==FOLLOWER_EXCHANGE_COST)return;
-  setPendingInvest(null);
-  setPendingExchange({from,to,ids});
- };
- const confirmExchange=()=>{
-  const state=latest.current;
-  if(!pendingExchange||state.disabled)return;
-  const now=Date.now(),current=normalizeGrowth(state.value.growth,now);
-  const {from,to,ids}=pendingExchange;
-  const growth=exchangeFollowerMaterials(current,from,to,now,ids);
-  setPendingExchange(null);
-  if(growth.followers.length===current.followers.length-1)state.onChange({...state.value,growth});
- };
- const count=n=>n.toLocaleString(locale);
  const drawResearch=(campaign,slot=false)=>({
   discountLevel:labTechLevel(campaign,slot?SLOT_DRAW_DISCOUNT_TECH:FOLLOWER_DRAW_DISCOUNT_TECH),
   extraLevel:labTechLevel(campaign,slot?SLOT_DRAW_EXTRA_TECH:FOLLOWER_DRAW_EXTRA_TECH),
@@ -238,7 +197,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
      <button type="button" aria-label={locale==='ko'?'시계 방향 30도':'Rotate 30 degrees clockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
       onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}><HangarRotationArrow clockwise/></button>
     </div>}/>
-   <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+   <SlotAreaSelector outerResearchLocked={researchLocked} layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
    {researchLocked&&<p className="sr-outer-research-hint">{outerResearchCopy('hint',locale)}</p>}
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
@@ -256,56 +215,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>
    </dialog>}
  {hangarView==='followers'&&<div className="sr94-follower-window sr95-follower-inline" aria-label={translate('부하',locale)}>
-  <div className="sr95-follower-scroll">
-   <div className="sr116-follower-legend" aria-label={locale==='ko'?'장착 상태':'Equip status'}>
-    <span><i aria-hidden="true">✓</i>{translate('장착 중',locale)}</span>
-    <span><i aria-hidden="true"/>{translate('미장착',locale)}</span>
-   </div>
-   <table className="sr125-follower-matrix">
-    <thead><tr><td/><th scope="col">{locale==='ko'?'1번 영역':'Area 1'}</th><th scope="col">{locale==='ko'?'2번 영역':'Area 2'}</th><th scope="col">{locale==='ko'?'공용 재료':'Shared materials'}</th></tr></thead>
-    <tbody>{BASIC.map(type=>{
-      const name=translate(type.name,locale),stock=materialAllocation(p,type.id,0).available;
-      return <tr key={type.id}>
-       <th scope="row"><span className="sr125-follower-emblem"><FollowerIcon type={type.id}/></span><span>{name}</span></th>
-       {[0,1].map(area=>{
-        const slot=slots.find(i=>Math.floor(i/3)===area&&unitById.get(p.formation[i])?.type===type.id);
-        const unit=unitById.get(p.formation[slot]),progress=materialAllocation(p,type.id,area);
-        const rank=Math.max(followerRank(unit?.stars??0),progress.rank);
-        const amount=progress.rank>=MAX_FOLLOWER_RANK?(locale==='ko'?'최대':'Max'):count(progress.available)+' / '+count(progress.cost-progress.progress);
-        return <td key={area}><button type="button" aria-haspopup="dialog" aria-expanded={inspectedArea?.area===area&&inspectedArea?.type===type.id}
-         aria-label={name+' · '+(locale==='ko'?(area+1)+'번 영역':'Area '+(area+1))+' · '+amount+(unit?' · '+translate('장착 중',locale):'')}
-         data-inspect-follower={slot===undefined?undefined:slot+1} data-equipped={Boolean(unit)} data-follower-rank={rank}
-         onClick={()=>inspect(type.id,area,slot??null)}>
-         {rank>0&&<span className="sr103-follower-crest" aria-label={locale==='ko'?rank+'단계 승급':'Promotion '+rank}>{['','Ⅰ','Ⅱ','Ⅲ'][rank]??rank}</span>}
-         {unit&&<span className="sr99-mounted-mark" aria-hidden="true">✓</span>}
-         <b>{amount}</b>
-        </button></td>;
-       })}
-       <td><button type="button" data-follower-type={type.id} aria-label={name+' · '+(locale==='ko'?'공용 재료':'Shared materials')+' '+count(stock)}
-        aria-expanded={inspected?.area===null&&inspected.type===type.id} disabled={!groups.some(g=>g.type===type.id)} onClick={()=>inspect(type.id)}><b>{count(stock)}</b></button></td>
-      </tr>;
-    })}</tbody>
-   </table>
-   {groups.some(g=>FOLLOWER_BY_ID[g.type]?.a)&&<details className="sr94-legacy-followers"><summary>{locale==='ko'?'이전 부하':'Legacy followers'}</summary>
-    {groups.filter(g=>FOLLOWER_BY_ID[g.type]?.a).map(g=><div key={g.type}>
-     <strong>{translate(FOLLOWER_BY_ID[g.type].name,locale)} ×{count(g.quantity)}</strong>
-     {slots.filter(slot=>unitById.get(p.formation[slot])?.type===g.type).map(slot=>
-      <button type="button" key={slot} className="sr94-open-upgrade" data-inspect-follower={slot+1} onClick={()=>inspect(g.type,Math.floor(slot/3),slot)}>{t('slot',{slot:slot+1,unit:translate('강화',locale)})}</button>)}
-     <div className="sr93-legacy-equip">{slots.map(slot=>{
-      const unit=g.units.find(u=>!p.equipped.includes(u.id)&&canSetFollowerSlot(p,u.id,slot));
-      return <button type="button" key={slot} disabled={disabled||!unit} onClick={()=>{
-       const state=latest.current;if(state.disabled)return;
-       const current=normalizeGrowth(state.value.growth,Date.now());
-       if(unit&&!current.equipped.includes(unit.id))state.onChange({...state.value,growth:setFollowerSlot(current,unit.id,slot,Date.now())});
-      }}>{t('slot',{slot:slot+1,unit:t('equip')})}</button>;
-     })}</div>
-    </div>)}
-   </details>}
-   <FacilityQuickDialog open={inspected?.area===null} onClose={()=>setInspection(null)}
-    title={locale==='ko'?'공용 재료':'Shared materials'} locale={locale}>
-    {inspected?.area===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} exchange={{pending:pendingExchange,onChoose:startExchange,onConfirm:confirmExchange,onCancel:()=>setPendingExchange(null),renderIcon:type=><FollowerIcon type={type}/>}}/>}
-   </FacilityQuickDialog>
-   </div>
+  <FollowerInventory growth={p} locale={locale} onInspect={id=>{setInspection(id);setTraining(false);}}/>
    <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} reserveBack={reserveHangarBack}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
@@ -315,19 +225,14 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    </section>};
   }}
   items={followerResults.map(({received})=><React.Fragment><FollowerMedalPreview type={received}/><strong>{translate(FOLLOWER_BY_ID[received].name,locale)}</strong></React.Fragment>)}/>}
- <FacilityQuickDialog open={hangarView==='followers'&&Boolean(inspectedArea||pendingInvest)}
-  onClose={()=>{if(pendingInvest)setPendingInvest(null);else setInspection(null);}}
-  title={pendingInvest?(locale==='ko'?'강화하시겠습니까?':'Upgrade follower?'):(locale==='ko'?'부하 강화':'Follower upgrade')} locale={locale}>
-  {inspectedArea&&!pendingInvest&&<FollowerMaterials area={inspectedArea.area} growth={p} type={inspectedArea.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspectedArea.type}/>} onInvest={invest}/>}
-  {pendingInvest&&<div className="sr94-material-confirm sr99-follower-confirm">
-   <span>{locale==='ko'
-    ?(pendingInvest.area+1)+'번 영역 · '+translate(FOLLOWER_BY_ID[pendingInvest.type].name,locale)+' 재료 '+count(pendingInvest.quantity)+'개 사용'
-    :'Area '+(pendingInvest.area+1)+' · Use '+count(pendingInvest.quantity)+' '+translate(FOLLOWER_BY_ID[pendingInvest.type].name,locale)+' materials'}</span>
-   <strong>{locale==='ko'?'승급 ':'Rank '}{pendingInvest.rank} → {pendingInvest.rank+1}</strong>
-   <button type="button" onClick={()=>setPendingInvest(null)}>{locale==='ko'?'취소':'Cancel'}</button>
-   <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'강화하기':'Upgrade'}</button>
-  </div>}
- </FacilityQuickDialog>
+ <FollowerTrainingDialog id={hangarView==='followers'&&!followerResults?inspection:null} growth={p} locale={locale} disabled={disabled||starterActive}
+  training={training} onTraining={setTraining} onClose={()=>{if(training)setTraining(false);else setInspection(null);}}
+  change={update=>{
+   const state=latest.current;if(state.disabled||state.starterActive)return false;
+   const current=normalizeGrowth(state.value.growth,Date.now()),next=update(current);
+   if(next===current)return false;
+   state.onChange({...state.value,growth:next});return true;
+  }}/>
  {hangarView==='slots'&&<SlotLayouts open reserveBack={reserveHangarBack} discountLevel={drawResearch(value,true).discountLevel} outerResearchLocked={researchLocked} starterSlotLayout={starterActive?p.starterSlotLayoutV159:null} current={p.ringLayouts} copies={p.ringCopies}
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}

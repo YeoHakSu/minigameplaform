@@ -57,7 +57,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
   const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
   const b=locale==='ko';
-  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 조정':'Adjust resources'};
+  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 설정':'Resource settings'};
   const back=()=>{if(page==='main')onClose();else setPage(page==='projectile'?'volume':'main');};
   useAndroidBack(115,()=>{if(page==='main')return false;back();return true;});
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
@@ -120,7 +120,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       </div>}
       {page==='beta'&&beta&&<>
         {!beta.active&&beta.start&&<button type="button" className="sr93-settings-secondary" data-start-beta-session onClick={beta.start}>{b?'테스트 시작':'Start test session'}</button>}
-        <BetaWalletV76 campaign={beta.campaign} locale={locale} onApply={beta.apply} onMaxResearch={beta.maxResearch} onResetResearch={beta.resetResearch} onStepResearch={beta.active?beta.stepResearch:undefined}/>
+        <BetaWalletV76 campaign={beta.campaign} locale={locale} onApply={beta.apply} onMaxFunds={beta.maxFunds} onArea2={beta.area2} onPromotion={beta.promotion} onMaxResearch={beta.maxResearch} onResetResearch={beta.resetResearch} onStepResearch={beta.stepResearch}/>
         <small className="sr93-settings-note">{b?'테스트 값은 바로 적용되며 결제·랭킹에는 반영되지 않습니다.':'Test values apply here only and do not affect purchases or rankings.'}</small>
         {beta.active&&<button type="button" className="sr93-settings-secondary" onClick={beta.leave}>{b?'테스트 변경 되돌리기':'Undo test changes'}</button>}
       </>}

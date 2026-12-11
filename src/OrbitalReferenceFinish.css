@@ -61,6 +61,10 @@
 #root [data-orbital-screen] :is(.sr115-hangar-tabs,.sr84-preview-nav,.sr100-lab-status,.sr50-dungeons-intro,.sr66-dungeon-choices,.sr110-equipped-card,.sr51-gear-bottom) {
  border-image:var(--sr-reference-rule) 1;
 }
+#root [data-orbital-screen=shop] .sr84-preview-nav {
+ position:sticky;inset-block-start:0;z-index:4;
+ background:linear-gradient(#080d14,#0b131c);
+}
 #root [data-orbital-screen] :is(.sr115-hangar-tabs,.sr84-preview-nav,.sr100-lab-tabs) button[aria-pressed=true] {
  position:relative;
 }
@@ -115,8 +119,8 @@
  min-height:clamp(132px,23dvh,211px);
 }
 #root [data-orbital-screen=shop] .sr124-shop-hero[data-shop-category=crystals] .sr-reference-crystal {
- width:clamp(89px,29vw,171px);height:auto;aspect-ratio:235/303;
- mix-blend-mode:screen;filter:none;
+ width:clamp(66px,22vw,108px);height:auto;aspect-ratio:33/42;
+ filter:drop-shadow(0 4px 12px #a676f454);
 }
 #root [data-orbital-screen=shop] .sr124-crystal-prices tr {border-image:var(--sr-reference-rule) 1}
 #root [data-orbital-screen=followers] .sr86-hangar .sr51-gear-slot {

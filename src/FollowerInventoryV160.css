@@ -1,0 +1,24 @@
+.sr160-follower-inventory>header{display:flex;align-items:center;justify-content:space-between;padding:2px 10px;color:#dbe7ff;font-size:13px}
+.sr160-follower-inventory ul,.sr160-material-rows ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sr160-follower-inventory li>button,.sr160-material-rows li>button{width:100%;display:flex;align-items:center;text-align:left;gap:10px;min-height:53px;padding:4px 9px;border:1px solid #425778;border-radius:9px;background:linear-gradient(#3c4b67,#202b42 17%,#121a2e 89%,#080e1d);color:#f5f8ff;box-shadow:inset 0 1px #b4cced30;font:inherit}
+.sr160-follower-inventory li>button svg,.sr160-training-hero>svg,.sr160-material-rows li>button svg{flex:none;width:37px;height:39px}
+.sr160-unit-text{display:grid;gap:2px;min-width:0}.sr160-unit-text strong{font-size:13px}.sr160-unit-text small{font-size:11px;color:#b8cae5}
+.sr160-unit-status{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-wrap:wrap;font-size:10px;color:#bdcee6}
+.sr160-promoted{font-size:13px;color:#ffe3a3}.sr160-equipped{color:#bef28e}
+.sr160-training-dialog{display:grid;gap:8px;color:#eff5ff}
+.sr160-training-dialog p{margin:0;color:#cbdaf0;font-size:13px;line-height:1.4}
+.sr160-training-hero{display:flex;align-items:center;gap:8px}.sr160-training-hero>button,.sr160-training-hero>b{margin-left:auto;font-size:12px}
+.sr160-follower-stats{margin:0;display:grid;gap:5px}.sr160-follower-stats>div{display:flex;gap:9px;justify-content:space-between;align-items:center;padding:8px;border-radius:7px;background:#22334b}
+.sr160-follower-stats dt{font-size:12px}.sr160-follower-stats dd{margin:0;text-align:right;color:#e8f8ff;font-weight:700}.sr160-follower-stats small{display:block;font-size:10px;color:#b7d0eb}
+.sr160-exp{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#d8e8ff}.sr160-exp strong{color:#eff7ff}
+.sr160-training-dialog progress{width:100%;accent-color:#73bcff;min-height:10px}
+.sr160-training-dialog button{border:1px solid #536f94;background:linear-gradient(#253a56,#142338);border-radius:7px;color:#e7f4ff;min-height:34px;padding:4px 8px;font-size:12px}
+.sr160-training-dialog button[aria-pressed=true]{border-color:#8acfff;background:linear-gradient(#426890,#234465);box-shadow:inset 0 1px #c4e6ff66}
+.sr160-training-dialog button:disabled{opacity:.5}
+.sr160-training-dialog .sr160-primary{background:linear-gradient(#446f99,#294968);font-weight:750}
+.sr160-material-select{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sr160-material-nudge{font-size:11px;color:#b9cde8}
+.sr160-material-rows{max-height:29dvh;min-height:44px;overflow:auto;overscroll-behavior:contain}
+.sr160-check{margin-left:auto;color:#a9d9ff;font-size:15px;font-weight:800}
+.sr160-material-actions{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+.sr160-follower-inventory .sr-medal-preview,.sr160-training-dialog .sr-medal-preview{width:39px;height:39px;flex:0 0 39px;margin:0}

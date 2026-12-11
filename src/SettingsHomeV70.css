@@ -88,3 +88,14 @@
 #root .sr-projectile-sfx-list .sr93-settings-row[aria-pressed=true] {
   border-color:#8de6ed;color:#dbfcff;
 }
+
+.sr160-resource-settings .sr160-beta-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sr160-resource-settings .sr160-beta-tabs>button{min-height:42px}
+.sr160-resource-settings .sr160-beta-max{display:block;width:100%;min-height:44px;font-weight:750}
+.sr160-resource-settings .sr160-beta-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:7px;border-top:1px solid #8eb2ca4d}
+.sr160-resource-settings .sr160-beta-toggle button{min-width:66px;min-height:40px}
+.sr160-resource-settings .sr160-beta-toggle [aria-checked=true]{background:linear-gradient(#284e69,#152b42);border-color:#a3d9f6;color:#f1fbff}
+.sr160-resource-settings .sr160-beta-research-category{display:flex;justify-content:space-between;width:100%;min-height:42px}
+#root .sr57-ring-options button[data-area-locked]{opacity:.66;cursor:not-allowed}
+#root .sr57-ring-options button[data-area-locked] small{display:inline-flex;align-items:center;gap:4px;font-size:11px}
+#root .sr57-ring-options button[data-area-locked] small svg{width:13px;height:13px}

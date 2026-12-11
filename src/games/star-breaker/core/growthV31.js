@@ -1,6 +1,6 @@
 import {followerDrawChance,followerDrawCost} from './followerDrawResearch.js';
 export {GACHA_COST,SLOT2_DUNGEON_TIER} from './slotLayouts.js';
-import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
+import {GACHA_COST,SLOT2_DUNGEON_TIER,activeLayoutSlots,getSlotLayout,layoutArc,normalizeSlotState,rollSlotLayout,slotCopyKey,slotCoverage,slotMaterialXp,slotEnhanceCost,SLOT_REINFORCE_MAX,SHARED_SLOT_MAX_STOCK,slotDrawStatus,ringSlotMultiplier,sameSlotLayoutType,slotCodexDiscoveries} from './slotLayouts.js';
 // V31 persistent follower growth, capture, relics and daily dungeon economy.
 export const BASIC=[
  ['red','다연장','#ff526a','여러 탄환 발사',40],
@@ -242,7 +242,7 @@ export function areaFollowerMaterialStock(p,type){
  let reserve=true;
  for(const u of p.followers){
   if(u.type!==type)continue;
-  if(u.stars||u.xp||assigned.has(u.id))reserve=false;
+  if(u.stars||u.xp||u.levelXp||u.locked||assigned.has(u.id))reserve=false;
   else eligible.push(u);
  }
  eligible.sort((a,b)=>a.id.localeCompare(b.id,'en'));
@@ -299,7 +299,7 @@ export const formationFollower=(growth,id)=>basicFollowerInfo(id)??growth.follow
 export function normalizeGrowth(raw,now=Date.now()){
  const p=raw||{};
  const {slotRewardFocus:_retiredFocus,slotFocusRemainder:_retiredRemainder,slotTickets:_tickets,slot1Shards:_innerShards,slot2Shards:_outerShards,outerSlotInventory:_stock,outerSlotLevels:_levels,outerSlotLocks:_locks,...rest}=p;
- const seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000)})),valid=new Set(followers.map(u=>u.id)),equipped=[];
+ const seen=new Set(),followers=(Array.isArray(p.followers)?p.followers:[]).map(u=>u?{...u,type:retiredTypes[u.type]||u.type}:u).filter(u=>u&&FOLLOWER_BY_ID[u.type]&&typeof u.id==='string'&&!seen.has(u.id)&&seen.add(u.id)).map(u=>({id:u.id,type:u.type,xp:cap(u.xp,ASCEND_XP),stars:cap(u.stars,1000),...(u.levelXp?{levelXp:cap(u.levelXp,FOLLOWER_MAX_LEVEL_XP)}:{}),...(u.locked===true?{locked:true}:{})})),valid=new Set(followers.map(u=>u.id)),equipped=[];
  for(const id of (Array.isArray(p.equipped)?p.equipped:[]))if(valid.has(id)&&!equipped.includes(id)&&equipped.length<6)equipped.push(id);
  const slotState=normalizeSlotState(p),slots=activeLayoutSlots(slotState.ringLayouts),formation=Array(6).fill(null);
  const types=new Map(followers.map(u=>[u.id,u.type])),placed=new Set(),claimed=new Set(),ringTypes=[new Set(),new Set()];
@@ -584,10 +584,9 @@ export function drawFollowerEggs(raw,count=1,random=Math.random,now=Date.now(),{
  const cost=followerDrawCost(count,GACHA_COST,discountLevel);
  if(p.followerEggShards<cost)return {growth:p,items};
  const guided=starterDraw&&count===1&&!p.starterFollowerV157;
- const pool=guided?BASIC.filter(type=>type.id!=='red'):BASIC;
  const chance=guided?0:followerDrawChance(extraLevel);
  const award=()=>{
-  const received=pool[Math.min(pool.length-1,Math.max(0,Math.floor((Number(random())||0)*pool.length)))].id;
+  const received=guided?'yellow':BASIC[Math.min(BASIC.length-1,Math.max(0,Math.floor((Number(random())||0)*BASIC.length)))].id;
   addFollower(p,received,0,0,autoEquip);items.push({id:p.followers.at(-1).id,received});
  };
  for(let i=0;i<count;i++){
@@ -619,7 +618,7 @@ export function fusionPreview(raw,a,b){const p=normalizeGrowth(raw),x=p.follower
 export function fuseFollowers(raw,_a,_b,now=Date.now()){return normalizeGrowth(raw,now);}
 function ascensionCandidates(p,target){
  const assigned=new Set([...p.formation,...p.equipped]);
- return p.followers.filter(u=>u.id!==target.id&&u.type===target.type&&!u.stars&&!assigned.has(u.id));
+ return p.followers.filter(u=>u.id!==target.id&&u.type===target.type&&!u.stars&&!u.levelXp&&!u.locked&&!assigned.has(u.id));
 }
 export function ascensionProgress(p,id){
  const target=p.followers.find(u=>u.id===id);
@@ -630,8 +629,8 @@ export function ascensionProgress(p,id){
 }
 export function hasAscensionReady(p){
  const total=new Map(),assigned=new Set([...p.formation,...p.equipped]);
- for(const u of p.followers)if(!u.stars&&!assigned.has(u.id))total.set(u.type,(total.get(u.type)||0)+1);
- return p.followers.some(u=>u.stars<LEGACY_MAX_FOLLOWER_RANK&&(total.get(u.type)||0)-Number(!u.stars&&!assigned.has(u.id))>=ascensionCost(u.stars));
+ for(const u of p.followers)if(!u.stars&&!u.levelXp&&!u.locked&&!assigned.has(u.id))total.set(u.type,(total.get(u.type)||0)+1);
+ return p.followers.some(u=>u.stars<LEGACY_MAX_FOLLOWER_RANK&&(total.get(u.type)||0)-Number(!u.stars&&!u.levelXp&&!u.locked&&!assigned.has(u.id))>=ascensionCost(u.stars));
 }
 export function ascendFollower(raw,id,now=Date.now(),expectedIds){
  const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id),progress=ascensionProgress(p,id);
@@ -677,6 +676,41 @@ export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGro
  for(const m of BASIC){const n=nat(run.shards?.[m.id]),delta=Math.max(0,n-nat(old.shards?.[m.id]));p.shards[m.id]+=delta;next.shards[m.id]=Math.max(n,nat(old.shards?.[m.id]));}
  for(const [id,n0] of Object.entries(run.xp||{})){const n=nat(n0),delta=Math.max(0,n-nat(old.xp?.[id])),u=p.followers.find(v=>v.id===id);if(u)u.xp=cap(u.xp+delta,ASCEND_XP);next.xp[id]=Math.max(n,nat(old.xp?.[id]));}
  p.ledger[run.id]=next;return p;
+}
+// New physical follower training has separate XP; legacy battle XP and area ranks stay intact.
+export const FOLLOWER_INDIVIDUAL_MAX_LEVEL=30;
+export const followerLevelRequiredXp=level=>level>=2&&level<=FOLLOWER_INDIVIDUAL_MAX_LEVEL?level+(level>=24?2:1):0;
+export const FOLLOWER_MAX_LEVEL_XP=Array.from({length:30},(_,i)=>followerLevelRequiredXp(i+1)).reduce((a,b)=>a+b,0);
+export function followerTraining(unit){
+ const total=cap(unit?.levelXp,FOLLOWER_MAX_LEVEL_XP);let level=1,xp=total;
+ while(level<FOLLOWER_INDIVIDUAL_MAX_LEVEL&&xp>=followerLevelRequiredXp(level+1))xp-=followerLevelRequiredXp(++level);
+ return {total,level,xp,required:followerLevelRequiredXp(level+1)};
+}
+export const followerTrainingDamage=unit=>1+(followerTraining(unit).level-1)*.008;
+export function followerSectorStats(unit,growth,area=null){
+ const potency=area==null?1:ringSlotMultiplier(growth,area);
+ const bonus=followerTrainingDamage(unit);
+ const v=abilityValues(unit,potency);
+ return {potency,v:{...v,strength:Math.min(30,v.strength*bonus)},multiplier:(unit.type??unit.colorId)==='homing'?potency*bonus:Math.min(30,v.strength*bonus)};
+}
+export function followerTrainingMaterials(p,id){
+ const assigned=new Set([...p.equipped,...p.formation]);
+ return p.followers.filter(u=>u.id!==id&&!assigned.has(u.id)&&!u.locked&&!u.levelXp&&!u.xp&&!u.stars);
+}
+export function trainFollower(raw,id,ids,now=Date.now()){
+ const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id),materials=Array.isArray(ids)?new Set(ids):new Set();
+ const remaining=FOLLOWER_MAX_LEVEL_XP-followerTraining(target).total;
+ if(!target||!materials.size||materials.size!==ids.length||materials.size>remaining)return p;
+ const eligible=new Set(followerTrainingMaterials(p,id).map(u=>u.id));
+ if(![...materials].every(key=>eligible.has(key)))return p;
+ target.levelXp=followerTraining(target).total+materials.size;
+ p.followers=p.followers.filter(u=>!materials.has(u.id));
+ return p;
+}
+export function setFollowerTrainingLock(raw,id,locked,now=Date.now()){
+ const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id);
+ if(target){if(locked)target.locked=true;else delete target.locked;}
+ return p;
 }
 export const BRAKE_DURATION = 2;
 export function brakeSlow(stars=0){return Math.min(45,25+2*cap(stars,1000))/100;}

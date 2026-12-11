@@ -31,7 +31,7 @@ test('beginner funds two draws once, follows actual collection/placement, and re
  const follower=drawFollowerEggs(first,1,()=>0,Date.now(),{autoEquip:false});
  assert.equal(follower.items.length,1);
  follower.growth.starterFollowerV157=follower.items[0].id;
- assert.equal(action(follower.growth,'followers','followers'),'followerBack');
+ assert.equal(action(follower.growth,'followers','followers'),'slots');
  assert.equal(action(follower.growth,'followers',null),'slots');
  const slot=drawRingLayouts(follower.growth,1,()=>0);
  assert.equal(slot.outcomes.length,1);
@@ -44,13 +44,13 @@ test('beginner funds two draws once, follows actual collection/placement, and re
  assert.equal(action(placed,null,null,false),'start');
 });
 
-test('tutorial single draws exclude multi-shot and require fitting the fixed twin layout before the next fight',()=>{
+test('first tutorial draw guarantees exactly one ricochet and require fitting the fixed twin layout before the next fight',()=>{
  const at=Date.UTC(2026,11,11);
  const first=enrollStarter({},normalizeCampaign({})).campaign.growth;
  for(const random of [()=>0,()=>.25,()=>.5,()=>.75,()=>.999]){
   const follower=drawFollowerEggs(first,1,random,at,{autoEquip:false,starterDraw:true,extraLevel:30});
   assert.equal(follower.items.length,1);
-  assert.notEqual(follower.items[0].received,'red');
+  assert.equal(follower.items[0].received,'yellow');
   assert.equal(follower.growth.equipped.length,0);
   const ring=drawRingLayouts(follower.growth,1,random,at,0,{starterDraw:true,extraLevel:30});
   assert.deepEqual(ring.ids,['twin']);
@@ -64,5 +64,8 @@ test('tutorial single draws exclude multi-shot and require fitting the fixed twi
   const equipped=setFollowerSlot(fitted,follower.items[0].id,activeLayoutSlots(fitted.ringLayouts)[0],at);
   assert.equal(guide(equipped,null,null),'start');
  }
+ const alreadyDrew={...first,starterFollowerV157:'first-follower'};
+ assert.equal(drawFollowerEggs(alreadyDrew,1,()=>0,at,{starterDraw:true}).items[0].received,'red');
  assert.equal(drawFollowerEggs(first,1,()=>0,at).items[0].received,'red');
+ assert.equal(drawFollowerEggs(first,1,()=>.999,at).items[0].received,'homing');
 });

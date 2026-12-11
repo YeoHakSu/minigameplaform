@@ -7,7 +7,7 @@ import {finalThreatLevel,finalThreatDamage} from './finalThreatV90.js';
 import {campaignContactRecovery} from './contactRecoveryV80.js';
 import {BATTLE_UPGRADE_BASES,campaignBossContactDamage,campaignContactDamage,stageGoldProfile,stageKillGold} from './stageEconomyV77.js';
 import {drawBossEdges} from './bossEdgeV61.js';
-import {campaignPressure} from './balance.js';
+import {campaignPressure,campaignRegularSpawnInterval,stageOneRegularEnemyCap} from './balance.js';
 import {BATTLE_SKILLS,activeBattleSkill,activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills,pushOut} from './battleSkillsV88.js';
 import {labTechLevel} from './labV50.js';
 import {bossEntrySpawn,keepEnteredBossVisible} from './bossEntryV138.js';
@@ -516,10 +516,10 @@ export default class GameEngine {
       const interval=tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,bossAlive);
       // Stage 1 teaches upgrades on a 22-gold budget. Leave a clear shot at the
       // first boss rather than letting a dense tutorial wave consume the budget.
-      const spawnInterval=this.campaignStage===1?Math.max(interval,bossAlive?7:2.4):(wave?.batch||1)*interval/campaignPressure(this.campaignStage).density;
+      const spawnInterval=campaignRegularSpawnInterval(this.campaignStage,interval,bossAlive,wave?.batch||1);
       if(this.spawnTimer>=spawnInterval){
         this.spawnTimer-=spawnInterval;
-        if(this.campaignStage!==1||this.enemies.filter(v=>v.alive&&!v.isBoss).length<(bossAlive?3:8))this.spawnCampaignWave(wave);
+        if(this.campaignStage!==1||this.enemies.filter(v=>v.alive&&!v.isBoss).length<stageOneRegularEnemyCap(bossAlive))this.spawnCampaignWave(wave);
       }
     }
 

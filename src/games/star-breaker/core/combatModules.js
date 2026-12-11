@@ -1,12 +1,12 @@
 import {layoutArc} from './slotLayouts.js';
-import {layoutSlotAt,ringSlotMultiplier} from './slotLayouts.js';
+import {layoutSlotAt} from './slotLayouts.js';
 import Projectile from '../entities/Projectile.js';
 import {predictBossIntercept} from '../entities/Enemy.js';
 import {leadTarget} from './projectileAim.js';
 import {followerVisualInk,traceFollowerGlyph} from './followerGlyphs.js';
 import {coreSize} from './betaConfig.js';
 import {modulePower} from './campaignV30.js';
-import {FOLLOWER_BY_ID,abilityValues,followerRank,brakeSlow,BRAKE_DURATION} from './growthV31.js';
+import {FOLLOWER_BY_ID,followerSectorStats,followerRank,brakeSlow,BRAKE_DURATION} from './growthV31.js';
 const MAX_SHOTS=320;
 const BRAKE_MODULES=new Set(['green','multiply','cluster','chainsplit','seeksplit']);
 const living=e=>e.enemies.filter(v=>v.alive&&!v.isComet&&!(v.recruitShield>0));
@@ -76,7 +76,7 @@ function parallel(e,p,count,damage,meta){
   if(q){q.dx=dx;q.dy=dy;q.parallelFamily=group;}
  }
 }
-function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const potency=ringSlotMultiplier(e.campaign?.growth,Math.floor(slot/3)),v=abilityValues(u,modulePower(u,e.campaign)*potency);v.brakeSlow=Math.min(.65,v.brakeSlow*potency);v.homingTurnRate=Math.min(12,v.homingTurnRate*potency);const angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,followerVisualId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*(m.id==='homing'?potency:v.strength)});e.moduleSeen?.add(m.id);
+function applySector(e,p,slot){const u=e.fleet.units.find(v=>v.slot===slot),m=FOLLOWER_BY_ID[u?.colorId];if(!m)return;const {potency,v,multiplier}=followerSectorStats(u,e.campaign?.growth,Math.floor(slot/3));v.brakeSlow=Math.min(.65,v.brakeSlow*potency);v.homingTurnRate=Math.min(12,v.homingTurnRate*potency);const angle=Math.atan2(p.dy,p.dx),origin={x:p.x,y:p.y},damage=p.damage,rad=p.radius,meta={moduleId:m.id,followerVisualId:m.id,moduleData:v,moduleDepth:0,volley:e.runId+'-'+e.state.elapsedTime+'-'+slot,speed:p.speed};p.sectorEffects=[...(p.sectorEffects||[]),meta];Object.assign(p,meta,{color:m.hex,damage:damage*multiplier});e.moduleSeen?.add(m.id);
  if(m.id==='homing'||m.a==='homing'||m.b==='homing'){p.homing=true;p.homingTurnRate=Math.max(p.homingTurnRate||0,v.homingTurnRate);}
  if(['red','carpet','cross','multiply','seekvolley'].includes(m.id)){parallel(e,p,v.count,damage*.65*v.strength,meta);}
 

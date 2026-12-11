@@ -1,6 +1,7 @@
-import {basicFollowerId,formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot} from './games/star-breaker/core/growthV31.js';
+import {basicFollowerId,formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot,followerTraining} from './games/star-breaker/core/growthV31.js';
 
-const strongest=(a,b)=>b.stars-a.stars||b.xp-a.xp||a.id.localeCompare(b.id,'en');
+export const strongestFollower=(a,b)=>b.stars-a.stars||followerTraining(b).total-followerTraining(a).total||b.xp-a.xp||a.id.localeCompare(b.id,'en',{numeric:true});
+const strongest=strongestFollower;
 
 // Render one row per known type, without replacing any saved individual unit.
 export function groupedFollowers(p){

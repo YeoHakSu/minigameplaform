@@ -4,7 +4,7 @@ import {CRYSTAL_PREVIEW_PACKS,DUNGEON_PASS_PREVIEW,DRAW_PREVIEW_PACKS} from '../
 
 test('Korean preview shows progressively better value through seven crystal packs',()=>{
  assert.deepEqual(CRYSTAL_PREVIEW_PACKS.map(({krw,crystals})=>[krw,crystals]),[
-  [1500,54],[4900,189],[9900,405],[19900,864],[49900,2268],[69900,3348],[99900,4968],
+  [4900,189],[9900,393],[19900,821],[49900,2136],[99900,4431],
  ]);
  assert.equal(CRYSTAL_PREVIEW_PACKS[0].bonusRate,0);
  for(let i=1;i<CRYSTAL_PREVIEW_PACKS.length;i++){

@@ -4,9 +4,7 @@ import {DUNGEONS} from './games/star-breaker/core/growthV31.js';
 
 // Display-only price proposals in KRW. These are not billing product IDs.
 const basicPack=STAR_CRYSTAL_PACKS[0];
-export const CRYSTAL_PREVIEW_PACKS=Object.freeze([
-  ...STAR_CRYSTAL_PACKS, {krw:69900,crystals:3348}, {krw:99900,crystals:4968},
-].map(({krw,crystals})=>Object.freeze({
+export const CRYSTAL_PREVIEW_PACKS=Object.freeze(STAR_CRYSTAL_PACKS.map(({krw,crystals})=>Object.freeze({
   krw, crystals, bonusRate:(crystals * basicPack.krw) / (krw * basicPack.crystals) - 1,
 })));
 export const DUNGEON_PASS_PREVIEW=Object.freeze({krw:2400,quantity:3,dailyUsesPerDungeon:1});
