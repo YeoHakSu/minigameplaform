@@ -137,7 +137,9 @@
 /* Keep the lobby grid reserved in both states. Only the dial art and start
    button shrink; the right-hand menu trigger keeps its original tap target. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby]{
- --sr146-dial-scale:.95;
+ --sr146-dial-scale:.855; /* 90% of the previous .95 scale. */
+ --sr154-dial-shift:clamp(5px,2vw,10px);
+ --sr154-settings-lift:clamp(6px,2vw,10px);
  --sr146-dial-size:calc(var(--sr140-wheel-size) * var(--sr146-dial-scale));
  --sr146-dial-drop:calc(var(--sr140-wheel-size) * .05);
 }
@@ -146,9 +148,11 @@
 }
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr70-battle-launch>.sr140-wheel-dock:not([hidden]){
  width:var(--sr146-dial-size);height:var(--sr146-dial-size);
+ inset-block-start:var(--sr154-dial-shift);
 }
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr70-battle-launch>.sr61-start{
  width:calc(var(--sr146-dial-size) * .301);height:calc(var(--sr146-dial-size) * .301);
+ inset-block-start:var(--sr154-dial-shift);
 }
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr140-sector-label{font-size:30.526px}
 
@@ -156,11 +160,25 @@
    as the launch ring. No border or separate panel. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {
   left:calc(50% + var(--sr146-dial-size)*.5 + 24px);
-  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size)*.5 - 22px);
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size)*.5 - 22px + var(--sr154-dial-shift));
   translate:-50% 0;display:flex;justify-content:center;align-items:center;
   width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:3px;
   border:0;background:transparent;box-shadow:none;
 }
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch:focus-visible{
   outline:2px solid #dbe8ff;outline-offset:0;
+}
+
+/* Relative positions preserve the reserved grid and the existing opening/closing choreography. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=closed] .sr123-rail-switch {
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size)*.5 - 22px + var(--sr154-dial-shift));
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr32-stage-select {
+  top:var(--sr154-dial-shift);
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr143-drawer {
+  inset-block-start:calc(0px - var(--sr154-settings-lift));
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open]:has(.sr143-drawer-panel[data-open=true]) .sr123-rail-switch {
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 34px - var(--sr154-settings-lift));
 }
