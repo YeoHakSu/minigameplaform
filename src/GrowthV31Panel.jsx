@@ -1,3 +1,4 @@
+import FollowerMedalPreview from "./FollowerMedalPreview.jsx";
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH} from './games/star-breaker/core/followerDrawResearch.js';
 import {labTechLevel} from './games/star-breaker/core/labV50.js';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
@@ -226,7 +227,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
      <div className="sr111-codex-tabs" role="group" aria-label={translate('부하 도감',locale)}>
       {['부하','부하 슬롯'].map((label,index)=><button type="button" key={label} aria-pressed={codexTab===index} onClick={()=>setCodexTab(index)}>{translate(label,locale)}</button>)}
      </div>
-     <div className="sr-codex-scroll" key={codexTab}>{codexTab===0?<><ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerIcon type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
+     <div className="sr-codex-scroll" key={codexTab}>{codexTab===0?<><ul className="sr68-codex-list">{BASIC.map(type=><li key={type.id} data-follower-type={type.id}><FollowerMedalPreview type={type.id}/><div><strong>{translate(type.name,locale)}</strong><small>{translate(type.role,locale)}</small></div></li>)}</ul>
      <FollowerCombinations locale={locale}/></>:<FollowerSlotCodex growth={p} locale={locale}/>}</div>
     </div>
    </dialog>}
@@ -284,7 +285,12 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} onBack={onHangarSection?returnToLobby:undefined}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
-  items={followerResults.map(({received})=><React.Fragment><FollowerIcon type={received}/><strong>{translate(FOLLOWER_BY_ID[received].name,locale)}</strong></React.Fragment>)}/>}
+  describe={index=>{const type=followerResults[index]?.received,item=FOLLOWER_BY_ID[type];if(!item)return null;
+   return {title:translate(item.name,locale),body:<section className="sr144-draw-explanation" data-follower-draw-info={type}>
+    <FollowerMedalPreview type={type}/><strong>{translate(item.role,locale)}</strong><p>{followerText('effect_'+type,locale)}</p>
+   </section>};
+  }}
+  items={followerResults.map(({received})=><React.Fragment><FollowerMedalPreview type={received}/><strong>{translate(FOLLOWER_BY_ID[received].name,locale)}</strong></React.Fragment>)}/>}
  <FacilityQuickDialog open={hangarView==='followers'&&Boolean(inspectedArea||pendingInvest)}
   onClose={()=>{if(pendingInvest)setPendingInvest(null);else setInspection(null);}}
   title={pendingInvest?(locale==='ko'?'강화하시겠습니까?':'Upgrade follower?'):(locale==='ko'?'부하 강화':'Follower upgrade')} locale={locale}>

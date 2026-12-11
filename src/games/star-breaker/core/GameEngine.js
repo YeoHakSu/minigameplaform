@@ -269,13 +269,14 @@ export default class GameEngine {
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
     this.visualPackSequence=this.enemies.reduce((max,e)=>Math.max(max,Number(e.visualPack)||0),0);
     this.skillLoadout=this.campaignTrial?[]:getBattleSkillLoadout(Array.isArray(s.battleSkillLoadout)?{...this.campaign,battleSkillLoadout:s.battleSkillLoadout}:this.campaign);
+    if(!this.skillLoadout.includes('gravity'))for(const e of this.enemies)e.statusEffects=e.statusEffects.filter(x=>x.id!=='gravityField');
     this.skills=restoreBattleSkills(s.battleSkills,this.enemies,this.state.elapsedTime,this.skillEffects,this.skillLoadout);
     this.firstShotAt=s.combatModelV77?(s.firstShotAt===null?null:Math.max(0,Number(s.firstShotAt)||0)):0;
     this.campaignNormalGoldPoints=s.combatModelV77
       ? Math.max(0,Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.floor(Number(s.campaignNormalGoldPoints)||0)))
       : Math.min(stageGoldProfile(this.campaignStage).normalPoints,Math.max(0,(this.state.kills||0)-(Number(s.bossKills)||0)));
     this.weaponManager.weapons=s.weapons;this.weaponManager.weapons.laser.range=battleShotReach(this.view);
-    this.weaponManager.projectiles=s.projectiles.map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.homingTarget=this.enemies[o.homingIndex]??null;delete p.homingIndex;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
+    this.weaponManager.projectiles=s.projectiles.filter(o=>!o.orbitalShot||this.skillLoadout.includes('orbital')).map(o=>{const p=Object.assign(new Projectile({...o,target:{x:o.x+o.dx,y:o.y+o.dy}}),o);p.x+=dx;p.y+=dy;p.homingTarget=this.enemies[o.homingIndex]??null;delete p.homingIndex;p.hitTargets=new Set(o.hitIndices.map(i=>this.enemies[i]).filter(Boolean));while(p.hitTargets.size<o.hitCount)p.hitTargets.add({});return p;});
     restoreParallelFamilies(this);
     this.lifeClaims=new Set((s.lifeClaims||[]).filter(id=>s.v46||!id.startsWith('shape:')));this.trialStatus={...(s.trialStatus||{})};this.trialEnd=Number(s.trialEnd)||0;this.autoTrial=!!s.autoTrial;this.aimAngle=Number.isFinite(s.aimAngle)?s.aimAngle:-Math.PI/2;
     this.gold=(s.gold||0)/(s.economyVersion===2?1:10);this.damageStats=s.damageStats||{};this.statsPartial=!s.v52||!!s.statsPartial;this.bonusGold=s.bonusGold||0;const savedLevels={damage:0,attackSpeed:0,maxHp:0,regen:s.shopLevels?.fleetDamage||0,goldRate:0,crit:0,critDamage:0,...s.shopLevels};
@@ -682,7 +683,7 @@ export default class GameEngine {
       const eligible=projectile.researchCoreShot===true&&!projectile.moduleSecondary;
       // When two bodies overlap in one frame, resolve the first contact in the
       // direction of travel, not in enemy-spawn order.
-      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&(!enemy.enteringView||this.targetVisible(enemy));
+      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.targetVisible(enemy);
       const targets=projectile.hasSweptPath
         ?this.enemies.filter(hittable).map(enemy=>[enemy,projectile.contactTime(enemy)])
           .filter(([,time])=>time!==null).sort((a,b)=>a[1]-b[1]).map(([enemy])=>enemy)

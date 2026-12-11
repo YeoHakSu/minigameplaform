@@ -26,3 +26,9 @@
 /* Keep vertical reading scroll native while the dialog handles horizontal swipes. */
 .sr60-guide,.sr60-guide-scroll{touch-action:pan-y pinch-zoom}
 .sr60-guide :is(button,a){touch-action:pan-y pinch-zoom}
+
+.sr60-guide-tabs>button {min-width:0;word-break:keep-all;font-size:clamp(11px,3vw,14px);}
+.sr60-guide .sr144-combination-jump {margin:0 0 8px;}
+.sr144-guide-combinations {margin-block-start:11px;scroll-margin-block-start:4px;}
+.sr144-guide-combinations:focus-visible {outline:2px solid #a5dcee;outline-offset:-2px;}
+#root .sr60-guide-scroll .sr111-slot-codex ul {padding-inline-start:0;}

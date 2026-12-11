@@ -6,7 +6,8 @@ import ShipPreview,{formationPreviewBands} from './ShipPreviewV34.jsx';
 import {focusedFormationBands} from './followerFormationGeometryV94.js';
 import {formationFollower,areaFollowerUpgrade,FOLLOWER_BY_ID,followerRank} from './games/star-breaker/core/growthV31.js';
 import {getSlotLayout,layoutArcs,slotCoverage,slotGrade} from './games/star-breaker/core/slotLayouts.js';
-import {followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
+import MedalFace from './art/orbital-metal/medallion.webp';
+import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import './FollowerFormationV96.css';
 
 const point=(r,a)=>[150+r*Math.cos(a),150+r*Math.sin(a)].join(',');
@@ -59,6 +60,16 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
          {length===12?<><circle className="sr96-grade-shadow" cx="150" cy="150" r={outer-1}/><circle className="sr96-grade-edge" cx="150" cy="150" r={outer-1}/>{quality>=8&&<circle className="sr96-grade-inlay" cx="150" cy="150" r={outer-4}/>}</>:
           <><path className="sr96-grade-shadow" d={insetArc(outer-1,lo,hi)}/><path className="sr96-grade-edge" d={insetArc(outer-1,lo,hi)}/>{quality>=8&&<path className="sr96-grade-inlay" d={insetArc(outer-4,lo,hi)}/>}</>}
         </g>}
+        {unit&&(()=>{
+          const radius=Math.min(19,(outer-inner)*.39,mid*Math.sin(Math.min(6,length)*Math.PI/12)*.8);
+          const cx=150+mid*Math.cos(angle),cy=150+mid*Math.sin(angle),clip=patternPrefix+'-medal-'+slot;
+          return <g aria-hidden="true" pointerEvents="none" data-sector-medal={unit.id} transform={`translate(${cx} ${cy})`}>
+            <defs><clipPath id={clip}><circle r={radius}/></clipPath></defs>
+            <circle r={radius} fill="#0b0e10"/>
+            <image href={MedalFace} x={-radius*1.12} y={-radius*1.12} width={radius*2.24} height={radius*2.24} clipPath={`url(#${clip})`}/>
+            <path d={followerGlyphPath(unit.id)} transform={`scale(${radius*.034})`} fill="none" stroke={color} strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>;
+        })()}
         {rank>0&&<g className="sr99-promotion-bevel" aria-hidden="true">
          {(rank===1?[2]:rank===2?[2,5]:[2,5,8]).map((offset,i)=>length===12
           ?<circle key={offset} cx="150" cy="150" r={inner+offset} className={i===0?'sr99-bevel-highlight':undefined}/>

@@ -257,6 +257,17 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
    </div>
   </FacilityQuickDialog>
   {open&&drawResult&&<DrawRevealV102 title={ko?'부하 슬롯 뽑기 결과':'Follower slot results'} locale={locale} close={()=>setDrawResult(null)}
+   describe={index=>{const item=getSlotLayout(drawResult[index]?.id);if(!item)return null;
+    const grade=slotGrade(item),tier=slotItemTier(item);
+    return {title:itemText(item),body:<section className="sr-codex-detail sr144-draw-explanation" data-slot-draw-info={item.id} style={{'--grade-ink':grade.color}}>
+     <div className="sr-codex-enlarged-disc"><SlotDiscArt item={item}/></div>
+     <div className="sr-codex-detail-rank"><strong>{t(grade.name)}</strong>{tier>0&&<small>{c.tier(tier)}</small>}</div>
+     <dl><div><dt>{ko?'장착 구역':'Follower positions'}</dt><dd>{item.cells.length}{ko?'개':''}</dd></div>
+      <div><dt>{ko?'채워진 칸':'Coverage'}</dt><dd>{slotCoverage(item)} / 12</dd></div>
+      <div><dt>{ko?'구역별 크기':'Cells per position'}</dt><dd>{item.cells.map(([,width])=>width).join(' · ')}</dd></div></dl>
+     <p>{ko?'색이 있는 구역마다 부하 한 기를 장착할 수 있습니다.':'Each colored section can hold one follower.'}</p>
+    </section>};
+   }}
    items={drawResult.map(({id},i)=>{const item=getSlotLayout(id),slotTier=slotItemTier(item),rank=slotGrade(item);return <div key={i} className="sr102-slot-draw-result" data-slot-reveal-id={id}>
     <span className="sr99-slot-disc sr102-slot-metal" data-metal-tier={slotTier} style={{'--layout-ink':rank.color}}>
      <SlotDiscArt item={item}/>

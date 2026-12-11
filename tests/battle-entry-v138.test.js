@@ -61,3 +61,28 @@ test('camera-extending bullets remain live out to the edge; manual aim is not bl
   e.manualAim=true;e.firstShotAt=0;e.autoAttack(0);
   assert.equal(e.weaponManager.projectiles.length,1);
 });
+test('bottom HUD extension is visible, targetable and updates spawn and shot travel together',()=>{
+  const e=make(960,1200),oldReach=e.weaponManager.weapons.laser.range;
+  const oldDistance=e.view.bottom-e.player.y;
+  e.resize(960,1320);
+  const lower=e.view.bottom-e.player.y;
+  assert.ok(lower>oldDistance);
+  assert.ok(e.weaponManager.weapons.laser.range>oldReach);
+  assert.equal(e.weaponManager.weapons.laser.range,battleShotReach(e.view));
+  const n=new Enemy(e.player.x,e.player.y+(oldDistance+lower)/2,'normal');
+  assert.equal(e.targetVisible(n),true);
+  n.y=e.view.bottom+n.radius+1;e.enemies=[n];
+  assert.equal(e.targetVisible(n),false);
+  e.firstShotAt=0;e.autoAttack(0);
+  assert.equal(e.weaponManager.projectiles.length,0);
+  e.weaponManager.projectiles=[new Projectile({x:n.x,y:n.y,target:{x:n.x+1,y:n.y},damage:1})];
+  const hp=n.hp;
+  e.checkProjectileCollisions();
+  assert.equal(n.hp,hp);
+  n.y=e.view.bottom+n.radius-1;
+  assert.equal(e.targetVisible(n),true);
+  e.checkProjectileCollisions();
+  assert.ok(n.hp<hp);
+  e.spawnEnemy({side:2,offset:480,type:'normal'});
+  assert.ok(e.enemies.at(-1).y>e.view.bottom+e.enemies.at(-1).radius);
+});

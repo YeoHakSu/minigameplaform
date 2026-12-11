@@ -30,6 +30,10 @@ export const battleSkillEffects=(level={})=>({
   ...Object.fromEntries(timedSkills.map(({id})=>[id,battleSkillEffectAt(id,level[id])]))
 });
 export const skillResearchLevels=raw=>Object.fromEntries(BATTLE_SKILLS.map(skill=>[skill.tech,capLevel(raw?.[skill.tech],skill.cap)]));
+export const battleSkillResearchUnlocked=(campaign,id)=>{
+ const skill=BATTLE_SKILLS.find(s=>s.id===id);
+ return Boolean(skill&&capLevel(campaign?.labV50?.[skill.tech],skill.cap)>=1);
+};
 const allowedEnemy=enemy=>enemy.alive&&!enemy.isComet;
 const orbitalTarget=enemy=>allowedEnemy(enemy)&&!(enemy.recruitShield>0);
 const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=28;
@@ -49,7 +53,7 @@ export function battleSkillStatus(e){
   return BATTLE_SKILLS.map(skill=>{
     const remaining=Math.max(0,(e.skills?.readyAt[skill.id]??0)-e.state.elapsedTime);
     const hasTarget=skillTarget(skill,e,enemies);
-    const unlocked=!skill.effect||e.skillEffects?.[skill.id]?.duration>0;
+    const unlocked=battleSkillResearchUnlocked(e.campaign,skill.id);
     const activeRemaining=Math.max(0,(activeBattleSkill(e,skill.id)?.endsAt??0)-e.state.elapsedTime);
     const equipped=e.skillLoadout?.includes(skill.id)??true;
     return {...skill,remaining,hasTarget,unlocked,equipped,activeRemaining,ready:equipped&&unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
@@ -99,7 +103,7 @@ export function recordOrbitalImpact(e,x,y){
 }
 export function activateBattleSkill(e,id,effects){
   const skill=BATTLE_SKILLS.find(skill=>skill.id===id),time=e.state.elapsedTime;
-  if(!skill||e.skillLoadout&&!e.skillLoadout.includes(id)||!canUseBattleSkills(e)||(e.skills.readyAt[id]??0)>time)return false;
+  if(!skill||!battleSkillResearchUnlocked(e.campaign,id)||e.skillLoadout&&!e.skillLoadout.includes(id)||!canUseBattleSkills(e)||(e.skills.readyAt[id]??0)>time)return false;
   const enemies=e.enemies.filter(allowedEnemy);
   if(!skillTarget(skill,e,enemies))return false;
   if(skill.effect){

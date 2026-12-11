@@ -14,6 +14,7 @@ import './BattleHudV100.css';
 import './BattleVoyageV121.css';
 import './ThumbFanV122.css';
 import './MetallicTopHudV139.css';
+import './BattleViewportV144.css';
 import UpgradeOrderV62,{useUpgradeOrder,useUpgradeSettings} from './UpgradeOrderV62.jsx';
 import {readBossAutoPreference,writeBossAutoPreference,readBossPriorityPreference,writeBossPriorityPreference} from './core/bossAutoPreferenceV67.js';
 import {upgradePlanDecision} from './core/upgradeOrderV61.js';
@@ -39,7 +40,7 @@ import {localizeTree,translate} from "../../i18n.jsx";
 import GameGuide from "./GameGuide.jsx";
 import { SYNERGY_LEVEL, chapterNumber, chapterProgress, chapterLabel } from "./core/balance.js";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import GameEngine, { BOSS_COLOR_ORDER, BOSS_COLORS } from "./core/GameEngine.js";
 import { ATTACK_TYPES,SUPPORT_TYPES,DEFAULT_ATTACK,DEFAULT_SUPPORT,fusionColor, SHAPES, COLORS, MAX_FLEET, START_GOLD, mergeResult, SHOT_COUNT, EVOLUTION, attackInterval, evolutionOffer, featureUnlocked } from "./core/Fleet.js";
 const GAME_CONFIG = {
@@ -83,6 +84,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const seenHitRef=useRef(-Infinity);
   const screenRef = useRef(null);
   const arenaRef = useRef(null);
+  const battleDockRef = useRef(null);
   const [speed,setSpeed]=useState(1);
   const [manualPause,setManualPause]=useState(false);const [menuOpen,setMenuOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);const [betaAchievementsOpen,setBetaAchievementsOpen]=useState(false);const [betaProfile,setBetaProfile]=useState(()=>({achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS}));const betaProfileRef=useRef(betaProfile);const changeBetaAchievements=(id,upgrade=false)=>{const e=engineRef.current;if(!betaMode||!e?.betaMode)return;const next=upgrade?upgradeAchievement(betaProfileRef.current,id):toggleBetaAchievement(betaProfileRef.current,id);if(!next||!e.applyBetaAchievements(next))return;betaProfileRef.current=next;setBetaProfile(next);setHp(Math.ceil(e.player.hp));setMaxHp(Math.round(e.player.maxHp));setShop(e.getShop());syncLife(e);};const aimPointer=useRef(null);
   const [life,setLife]=useState({sets:[],collected:0,invulnerable:0,speeds:[.5,1,2],trials:[],relicCount:0});
@@ -110,12 +112,6 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const [upgradeChoice,setUpgradeChoice]=useState('damage');
   const availableShop=shop=>shop;
   const engineRef = useRef(null);
-  useEffect(() => {
-    const arena=arenaRef.current,canvas=canvasRef.current;
-    if(!arena||!canvas)return;
-    const fit=()=>{const w=arena.clientWidth,h=arena.clientHeight;if(w<1||h<1)return;const width=960,height=Math.max(120,Math.round(width*h/w));if(engineRef.current)engineRef.current.resize(width,height);else if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}};
-    fit();const observer=new ResizeObserver(fit);observer.observe(arena);return ()=>observer.disconnect();
-  }, []);
   const startLockRef = useRef(false);
   const [musicMuted, setMusicMuted] = useState(false);
 
@@ -290,6 +286,29 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
 
   const [started, setStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  useLayoutEffect(() => {
+    const arena=arenaRef.current,canvas=canvasRef.current,dock=battleDockRef.current;
+    if(!arena||!canvas)return;
+    const edge=dock?.querySelector('.sr144-upgrade-edge');
+    const fit=()=>{
+      if(edge&&dock){
+        const overlap=Math.max(0,Math.floor(edge.getBoundingClientRect().top-dock.getBoundingClientRect().top-5));
+        const lift=`${overlap}px`;
+        if(dock.style.getPropertyValue('--sr144-viewport-lift')!==lift)dock.style.setProperty('--sr144-viewport-lift',lift);
+      }
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(w<1||h<1)return;
+      const width=960,height=Math.max(120,Math.round(width*h/w));
+      if(engineRef.current)engineRef.current.resize(width,height);
+      else if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    };
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(arena);
+    if(dock)observer.observe(dock);
+    if(edge?.parentElement)observer.observe(edge.parentElement);
+    return ()=>observer.disconnect();
+  }, [gameOver]);
   const togglePause=()=>{const e=engineRef.current;if(guideReading.current||guideAction.current||!e?.running||e.state.gameOver||fleetGuide||exitOpen||menuOpen||rewardOptions||detailOpen)return;if(manualPause){setManualPause(false);e.planning=false;e.resume();}else if(!e.state.paused){aimPointer.current=null;e.manualAim=false;e.pause();e.planning=false;setManualPause(true);safeSave();}};
   const openMenu=()=>{const e=engineRef.current;if(guideReading.current||guideAction.current||!e?.running||e.state.gameOver||fleetGuide||rewardOptions||detailOpen)return;e.pause();e.planning=false;setMenuOpen(true);};
   const closeMenu=()=>{setRestartOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions)e.resume();}};
@@ -298,8 +317,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   useEffect(()=>{if(!started)return;const save=()=>{try{safeSave();}catch{}};const hide=()=>{if(document.hidden)save();};window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',hide);return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hide);};},[started,accountId]);
   const exitRef=useRef(requestExit);exitRef.current=requestExit;
   const lastBack=useRef({time:0,source:''});
-  const handleBack=source=>{if(entranceRunning.current)return;const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};const skillTip=document.querySelector('[data-skill-inspect]');if(skillTip){skillTip.dispatchEvent(new Event('dismiss-skill-tip'));return;}if(battleMenuGuide.current){menuGuideBack.current();return;}exitRef.current();};
-  useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&(menuLayerRef.current==='upgrade'))return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
+  const handleBack=source=>{if(entranceRunning.current)return;const now=Date.now(),last=lastBack.current;if(now-last.time<180&&last.source!==source)return;lastBack.current={time:now,source};const skillTip=document.querySelector('[data-skill-inspect]');if(skillTip){skillTip.dispatchEvent(new Event('dismiss-skill-tip'));return;}const slotDetail=document.querySelector('.sr60-guide dialog[open]');if(slotDetail){slotDetail.dispatchEvent(new Event('cancel',{cancelable:true}));return;}if(battleMenuGuide.current){menuGuideBack.current();return;}exitRef.current();};
+  useEffect(()=>{if(!started||nativeAndroidApp)return;const marker={...history.state,starRushGuard:true,starRushRun:engineRef.current?.runId};const arm=()=>{try{history.pushState(marker,'',location.href);}catch{}};arm();const back=()=>{arm();handleBack('history');};const key=ev=>{if(ev.key==='Escape'&&(menuLayerRef.current==='upgrade'||document.querySelector('.sr60-guide dialog[open]')))return;if((ev.key==='Escape'||ev.key==='BrowserBack'||ev.key==='GoBack')&&!ev.repeat){ev.preventDefault();ev.stopPropagation();handleBack('key');}};window.addEventListener('popstate',back);window.addEventListener('keydown',key,true);return()=>{window.removeEventListener('popstate',back);window.removeEventListener('keydown',key,true);};},[started]);
   const [autoReward,setAutoReward]=useState(false),[rewardSeconds,setRewardSeconds]=useState(1);const [selectedReward,setSelectedReward]=useState(null);const rewardSelectionLock=useRef(false);const chooseReward=(id,automatic=false)=>{const e=engineRef.current;if(rewardSelectionLock.current||!e?.rewardOptions?.includes(id))return;rewardSelectionLock.current=true;setSelectedReward({id,automatic});setTimeout(()=>{if(engineRef.current!==e){rewardSelectionLock.current=false;setSelectedReward(null);return;}if(e.chooseReward(id)){setRewardOptions(null);setManualPause(false);e.planning=false;setHp(Math.ceil(e.player.hp));setMaxHp(Math.ceil(e.player.maxHp));setShop(e.getShop());syncFleet(e);syncLife(e);if(!exitOpen&&!fleetGuide)e.resume();safeSave();}rewardSelectionLock.current=false;setSelectedReward(null);},150);};
   const [rewardPriority,setRewardPriority]=useState(()=>{try{const a=JSON.parse(localStorage.getItem('star-rush-reward-priority')||'[]');return [0,1,2].map(i=>Object.hasOwn(BOSS_BUFFS,a[i])?a[i]:'');}catch{return ['','',''];}});const [priorityPicker,setPriorityPicker]=useState(null);const priorityRef=useRef(rewardPriority);priorityRef.current=rewardPriority;const changePriority=(i,id)=>{const next=rewardPriority.map((v,j)=>j===i?id:id&&v===id?'':v);setRewardPriority(next);try{localStorage.setItem('star-rush-reward-priority',JSON.stringify(next));}catch{}};const rewardChooseRef=useRef(chooseReward);rewardChooseRef.current=chooseReward;const rewardKey=rewardOptions?.join('|')||'';
   useEffect(()=>{setRewardSeconds(1);if(!started||!autoReward||!rewardKey||exitOpen||priorityPicker!==null)return;let left=1;const timer=setInterval(()=>{if(document.hidden)return;left--;setRewardSeconds(left);if(left<=0){clearInterval(timer);const opts=engineRef.current?.rewardOptions;if(opts?.length)rewardChooseRef.current(priorityRef.current.find(id=>opts.includes(id))||opts[Math.floor(Math.random()*opts.length)],true);}},1000);return()=>clearInterval(timer);},[started,autoReward,rewardKey,exitOpen,priorityPicker]);useEffect(()=>{setPriorityPicker(null);},[rewardKey]);
@@ -718,7 +737,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             </div>
           )}
         </div>
-        {!gameOver&&<div className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
+        {!gameOver&&<div ref={battleDockRef} className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
 
           <div className="sr122-fan-deck">
           <div className="sr89-battle-dock" data-skills={started&&!trialId&&!gameOver||undefined}>
@@ -733,11 +752,11 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
           {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex,ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?30:60)));return <button type="button" className="sr32-boss-ring" data-next-boss={bossColor} data-ready={Boolean(e?.canQuickBoss)} data-onboarding-focus={tutorial===ONBOARDING[2]||tutorial===ONBOARDING[3]||introStage.current===4||undefined} style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'} aria-label={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'} disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen)||(!e?.canQuickBoss&&guideAction.current!=='summon')} data-summon-guide={guideAction.current==='summon'||undefined} onClick={quickBoss}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".45" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" strokeDasharray={(131.947*ratio)+' 131.947'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg></button>;})()}
           {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
-          {controlsCollapsed&&started&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label="빠른 강화"><BattleUpgradeArch/><style>{`
+          {controlsCollapsed&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label={started?"빠른 강화":undefined}><span className="sr144-upgrade-edge" aria-hidden="true" style={upgradeArchStyle('attackSpeed')}/>{started&&<><BattleUpgradeArch/><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}
 .v48-compact-orb[data-guide=true]::after{content:'';position:absolute;inset:-4px;border:2px solid #ffdf82;border-right-color:transparent;border-bottom-color:#ffbd5260;border-radius:50%;box-shadow:0 0 7px #ffce65a0;pointer-events:none;animation:upgrade-guide-orbit 1.1s linear infinite;z-index:2}
 @media(prefers-reduced-motion:reduce){.v48-compact-orb[data-guide=true]::after{animation:none;border-color:#ffdf82}}
-`}</style>{manualShop.map(item=><button type="button" key={item.id} className="v48-compact-button" style={upgradeArchStyle(item.id)} data-upgrade-node={item.id} aria-label={item.name+' Lv.'+item.level+' '+upgradeBreakdown(item,locale)+' · '+item.level+'/'+item.max+' · 터치 강화'+(aiMode&&aiTarget===item.id?(locale==='ko'?' · 자동 강화 목표':' · AI upgrade target'):'')} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onPointerDown={event=>holdUpgrade(event,item.id)} onPointerUp={releaseUpgrade} onPointerCancel={releaseUpgrade} onPointerLeave={releaseUpgrade} onClick={event=>pressUpgrade(event,item.id)}><span className="v48-compact-orb" data-auto={aiMode&&aiTarget===item.id&&!item.capped&&!item.locked&&!gameOver||undefined} data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><UpgradeArchFace id={item.id}/>{item.locked&&<span className="v48-lock">🔒</span>}<span className="sr114-upgrade-badge" aria-hidden="true" title={upgradeBreakdown(item,locale)}>{item.capped?'MAX':'L'+item.level.toLocaleString(locale)}</span></span><span className="v48-compact-name">{locale==='ko'?COMPACT_UPGRADE_NAMES_KO[item.id]:SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small>{controlMode===1&&!item.capped&&<small><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></small>}</button>)}</div>}
+`}</style>{manualShop.map(item=><button type="button" key={item.id} className="v48-compact-button" style={upgradeArchStyle(item.id)} data-upgrade-node={item.id} aria-label={item.name+' Lv.'+item.level+' '+upgradeBreakdown(item,locale)+' · '+item.level+'/'+item.max+' · 터치 강화'+(aiMode&&aiTarget===item.id?(locale==='ko'?' · 자동 강화 목표':' · AI upgrade target'):'')} data-locked={item.locked?'true':undefined} data-capped={item.capped?'true':undefined} disabled={!started||guideReading.current||manualPause||item.locked||item.capped||gold<item.cost||!!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)} onContextMenu={ev=>ev.preventDefault()} onPointerDown={event=>holdUpgrade(event,item.id)} onPointerUp={releaseUpgrade} onPointerCancel={releaseUpgrade} onPointerLeave={releaseUpgrade} onClick={event=>pressUpgrade(event,item.id)}><span className="v48-compact-orb" data-auto={aiMode&&aiTarget===item.id&&!item.capped&&!item.locked&&!gameOver||undefined} data-guide={guided&&!guideRunUsed&&!guideSkipped.current&&guideAction.current==='buy'&&!item.locked&&!item.capped&&Number.isFinite(item.cost)&&gold>=item.cost&&!(fleetGuide||menuOpen||detailOpen||exitOpen||rewardOptions)?'true':undefined} data-affordable={!item.locked&&!item.capped&&gold>=item.cost?'true':'false'} ref={node=>{if(node&&item.pulse&&node.dataset.lastPulse!==String(item.pulse)){node.dataset.lastPulse=String(item.pulse);node.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)',offset:.45},{transform:'scale(1)'}],{duration:200,easing:'ease-out'});}}}><UpgradeArchFace id={item.id}/>{item.locked&&<span className="v48-lock">🔒</span>}<span className="sr114-upgrade-badge" aria-hidden="true" title={upgradeBreakdown(item,locale)}>{item.capped?'MAX':'L'+item.level.toLocaleString(locale)}</span></span><span className="v48-compact-name">{locale==='ko'?COMPACT_UPGRADE_NAMES_KO[item.id]:SHORT_UPGRADE_NAMES[item.id]}</span><small className="v54-upgrade-value" title={String(item.value)}>{item.value}</small>{controlMode===1&&!item.capped&&<small><span style={{color:'#ffdc73'}}>◆</span><span style={{color:gold<item.cost?'#ff626b':'#ffdc73'}}>{item.cost}</span></small>}</button>)}</>}</div>}
           </div>
           <div id="fleet-controls-panels" className="fleet-controls-panels" hidden={controlsCollapsed}>
         <section data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} className={`command-dock ${recruitUnlocked?"":"early-upgrades"}`} aria-label="실시간 강화">

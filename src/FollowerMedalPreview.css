@@ -1,0 +1,10 @@
+.sr-medal-preview {
+ display:grid;place-items:center;aspect-ratio:1;width:40px;flex:none;border-radius:50%;overflow:hidden;
+ background:var(--sr-reference-medal) center/112% 112% no-repeat,var(--sr-reference-face);
+ box-shadow:inset 0 0 10px #000b,0 3px 8px #000c;
+}
+.sr-medal-preview svg {width:83%;height:83%}
+#root .sr102-reveal-grid .sr-medal-preview {width:clamp(28px,10vw,42px)}
+#root .sr60-guide-codex li {grid-template-columns:40px minmax(0,1fr)}
+#root .sr68-codex-list .sr-medal-preview {width:38px}
+#root .sr67-combinations .sr-medal-preview {width:23px;display:inline-grid;vertical-align:middle}

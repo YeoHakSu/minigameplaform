@@ -19,7 +19,7 @@ const strings={
  es:['Descubierto','Sin descubrir','Diseños descubiertos'],fr:['Découvert','Inconnu','Plans découverts'],
  de:['Entdeckt','Unentdeckt','Entdeckte Slot-Muster'],pt:['Descoberto','Não descoberto','Modelos descobertos'],
 };
-export default function FollowerSlotCodex({growth,locale}){
+export default function FollowerSlotCodex({growth,locale,detailBackPriority}){
  const [selected,setSelected]=useState(null);
  const ko=locale==='ko',name=item=>ko?item.name:patternTranslations[SLOT_DRAW_LAYOUTS.indexOf(item)];
  const known=new Set(slotCodexDiscoveries(growth));
@@ -41,7 +41,7 @@ export default function FollowerSlotCodex({growth,locale}){
     })}</ul>
    </section>;
   })}
-  <FacilityQuickDialog open={Boolean(selected)} onClose={()=>setSelected(null)} title={selected?name(selected):''} locale={locale}>
+  <FacilityQuickDialog backPriority={detailBackPriority} open={Boolean(selected)} onClose={()=>setSelected(null)} title={selected?name(selected):''} locale={locale}>
    {selected&&<section className="sr-codex-detail" data-slot-codex-detail={selected.id} style={{'--grade-ink':SLOT_GRADES[slotCoverage(selected)].color}}>
     <div className="sr-codex-enlarged-disc"><SlotDiscArt item={selected} muted={!known.has(selected.id)}/></div>
     <div className="sr-codex-detail-rank"><strong>{translate(SLOT_GRADES[slotCoverage(selected)].name,locale)}</strong><small>{known.has(selected.id)?discovered:undiscovered}</small></div>

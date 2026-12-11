@@ -7,7 +7,7 @@ import {tickBattleSkills} from '../src/games/star-breaker/core/battleSkillsV88.j
 globalThis.window ??= {addEventListener(){}, removeEventListener(){}};
 
 function harness() {
-  const e = new GameEngine({width:360,height:780,getContext:()=>({})},{});
+  const e = new GameEngine({width:360,height:780,getContext:()=>({})},{campaign:{battleSkillLoadout:['orbital'],labV50:{'skill:orbital':1}}});
   e.running = true; e.state.start();
   const events=[], gains=[];
   const param = values => ({

@@ -1,3 +1,4 @@
+import {layoutArc} from './slotLayouts.js';
 import {layoutSlotAt,ringSlotMultiplier} from './slotLayouts.js';
 import Projectile from '../entities/Projectile.js';
 import {predictBossIntercept} from '../entities/Enemy.js';
@@ -173,15 +174,30 @@ function drawLegacyModule(ctx,u,hideRankLabel=false){
  ctx.restore();
 }
 
+const previewMedal=typeof Image==='function'?new Image():null;
+if(previewMedal)previewMedal.src=new URL('../../../art/orbital-metal/medallion.webp',import.meta.url).href;
 export function drawModule(ctx,u,e,hideRankLabel=false){
  if(e?.legacyFollowerPresentation)return drawLegacyModule(ctx,u,hideRankLabel);
  const id=u.colorId;if(!FOLLOWER_BY_ID[id])return;
  const r=25+({triangle:3,square:4,pentagon:5,hexagon:6}[u.shape]||3)-3;
  const ink=followerVisualInk(id);
  ctx.save();ctx.translate(u.x,u.y);
+ const band=sectorBands(e)[u.slot>=3?1:0];
+ const span=layoutArc(e.campaign?.growth?.ringLayouts,u.slot)?.length??4;
+ const clearance=Math.min((band.outer-band.inner)*.41,band.port*Math.sin(Math.min(6,span)*Math.PI/12)*.83);
+ const badge=Math.min(26,clearance);
+ ctx.save();
+ ctx.beginPath();ctx.arc(0,0,badge,0,Math.PI*2);ctx.clip();
+ const shade=ctx.createRadialGradient(-badge*.38,-badge*.7,0,0,0,badge*1.12);
+ shade.addColorStop(0,'#32363a');shade.addColorStop(.75,'#0c1116');shade.addColorStop(1,'#030509');
+ ctx.fillStyle=shade;ctx.fillRect(-badge,-badge,badge*2,badge*2);
+ if(previewMedal?.complete&&previewMedal.naturalWidth)ctx.drawImage(previewMedal,-badge*1.12,-badge*1.12,badge*2.24,badge*2.24);
+ ctx.restore();
+ ctx.save();ctx.scale(badge*.034,badge*.034);
  if(traceFollowerGlyph(ctx,id)){
-  ctx.strokeStyle=ink;ctx.lineWidth=2.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=ink;ctx.shadowBlur=3;ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle=ink;ctx.lineWidth=2.75;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=ink;ctx.shadowBlur=2;ctx.stroke();ctx.shadowBlur=0;
  }
+ ctx.restore();
  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#0a1421';ctx.lineWidth=3;
  if(u.stars&&!hideRankLabel){ctx.fillStyle='#ffd966';ctx.fillText('★'+followerRank(u.stars),0,-r-4);}
  ctx.restore();

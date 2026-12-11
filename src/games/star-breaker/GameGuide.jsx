@@ -4,28 +4,29 @@ import {backdropDismiss} from '../../backdropDismissV101.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {followerText} from '../../FollowerStringsV54.js';
 import FollowerCombinations from '../../FollowerCombinationsV67.jsx';
+import FollowerSlotCodex from '../../FollowerSlotCodexV111.jsx';
 import {localizeTree} from '../../i18n.jsx';
 import {DUNGEONS,DUNGEON_MAX_LEVEL,DUNGEON_DAILY_LIMIT,GACHA_COST,EQUIPMENT_DRAW_CURRENT_FLOOR_MS,dungeonInfo,dungeonId} from './core/growthV31.js';
 import {combatDungeonMission} from './core/dungeonCombatV64.js';
 import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
-import {followerGlyphPath,followerVisualInk} from './core/followerGlyphs.js';
+import FollowerMedalPreview from '../../FollowerMedalPreview.jsx';
 import {guideFollowerCodex} from './core/guideFollowerCodexV60.js';
 import './GameGuideV60.css';
 
-const tabs=[['start','가이드'],['collection','부하 도감'],['combinations',null]];
+const tabs=[['start','가이드','Guide'],['collection','부하 도감','Followers'],['slots','부하 슬롯 도감','Slot codex']];
 const topics=[
  ['battle','전투','Battle'],['dungeons','일일 던전','Daily dungeons'],['gear','장비','Equipment'],['lab','연구소','Research'],['fleet','부하','Followers'],
 ];
 const bilingual=(locale,ko,en)=>locale==='ko'?ko:en;
 export default function GameGuide({onClose,locale='ko',growth,initialTab='start',onTogglePlay,playing,inGame}){
- const [tab,setTab]=useState(initialTab==='collection'?'collection':'start');
- const guideId=useId(),topicRefs=useRef({}),modal=useRef(null),tabElements=useRef({}),scrollArea=useRef(null),closeRef=useRef(onClose);
+ const [tab,setTab]=useState(tabs.some(([id])=>id===initialTab)?initialTab:'start');
+ const guideId=useId(),topicRefs=useRef({}),modal=useRef(null),tabElements=useRef({}),scrollArea=useRef(null),combinations=useRef(null),closeRef=useRef(onClose);
  closeRef.current=onClose;
  useEffect(()=>{
   const previous=document.activeElement;
   modal.current?.focus();
   const keepFocus=e=>{
-   if(e.defaultPrevented)return;
+   if(e.defaultPrevented||modal.current?.querySelector('dialog[open]'))return;
    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRef.current?.();return;}
    if(e.key!=='Tab')return;
    const focusable=[...(modal.current?.querySelectorAll('button:not([disabled]):not([tabindex="-1"]),[tabindex="0"]')||[])];
@@ -55,17 +56,20 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
   <div className="v20-modal sr60-guide" ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={guideId+'-title'} {...swipe}>
    <h2 id={guideId+'-title'}>슈퍼 러시 가이드</h2>
    <div className="sr60-guide-tabs" role="tablist" aria-label="가이드">
-    {tabs.map(([key,label],index)=><button key={key} ref={node=>{tabElements.current[key]=node;}} id={guideId+'-'+key} type="button" role="tab" aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-controls={guideId+'-page'} onKeyDown={e=>selectWithKey(e,index)} onClick={()=>setTab(key)}>{label||followerText(key,locale)}</button>)}
+    {tabs.map(([key,ko,en],index)=><button key={key} ref={node=>{tabElements.current[key]=node;}} id={guideId+'-'+key} type="button" role="tab" aria-selected={tab===key} tabIndex={tab===key?0:-1} aria-controls={guideId+'-page'} onKeyDown={e=>selectWithKey(e,index)} onClick={()=>setTab(key)}>{bilingual(locale,ko,en)}</button>)}
    </div>
    <div className="sr60-guide-scroll" id={guideId+'-page'} role="tabpanel" aria-labelledby={guideId+'-'+tab} ref={scrollArea} tabIndex={0}>
-   {tab==='combinations'?<FollowerCombinations locale={locale} heading={false}/>:tab==='collection'?<>
+   {tab==='slots'?<FollowerSlotCodex growth={growth} locale={locale} detailBackPriority={110}/>:tab==='collection'?<>
+    <button type="button" className="sr86-guide-codex-link sr144-combination-jump" onClick={()=>{combinations.current?.focus({preventScroll:true});combinations.current?.scrollIntoView({block:'start'});}}>{bilingual(locale,'공격 조합 보기','See attack combinations')}</button>
     <ul className="sr60-guide-codex">{codex.map(item=>{
-     const ink=followerVisualInk(item.id);
      return <li key={item.id} data-follower-type={item.id}>
-      <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><path transform="translate(24 24)" d={followerGlyphPath(item.id)} fill="none" stroke={ink} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <FollowerMedalPreview type={item.id}/>
       <div><strong>{item.name}</strong><small>{item.role}</small></div>
      </li>;
     })}</ul>
+    <div className="sr144-guide-combinations" tabIndex={-1} ref={combinations}>
+      <FollowerCombinations locale={locale}/>
+    </div>
    </>:<>
     <div className="sr86-guide-lead">
      <strong>{bilingual(locale,'첫 출격, 이렇게 시작하십시오','Your first launch')}</strong>

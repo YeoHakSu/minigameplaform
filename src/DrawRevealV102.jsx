@@ -2,9 +2,11 @@ import React,{useEffect,useRef,useState} from 'react';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import './DrawRevealV102.css';
 
-export default function DrawRevealV102({title,items,close,locale='ko'}){
+export default function DrawRevealV102({title,items,close,describe,locale='ko'}){
  const total=items.length,ko=locale==='ko';
  const [visible,setVisible]=useState(()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?total:Math.min(total,1));
+ const [selected,setSelected]=useState(null);
+ const detail=selected===null?null:describe?.(selected);
  const grid=useRef(null),autoScroll=useRef(true);
  const finished=visible>=total;
  useEffect(()=>{
@@ -20,7 +22,9 @@ export default function DrawRevealV102({title,items,close,locale='ko'}){
  return <FacilityQuickDialog open title={title} locale={locale} onClose={close} hideHeaderClose>
   <div className="sr102-draw-reveal" data-draw-reveal>
    <ol className="sr102-reveal-grid" ref={grid} onPointerDown={()=>{autoScroll.current=false}} onWheel={()=>{autoScroll.current=false}} aria-label={title}>
-    {items.slice(0,visible).map((item,index)=><li key={index} data-draw-result-index={index}>{item}</li>)}
+    {items.slice(0,visible).map((item,index)=><li key={index} data-draw-result-index={index}>{describe
+      ?<button type="button" className="sr144-draw-detail-trigger" aria-haspopup="dialog"
+        onClick={()=>{autoScroll.current=false;setSelected(index);}}>{item}</button>:item}</li>)}
    </ol>
    <div className="sr102-result-actions">
     <span aria-label={ko?'공개한 결과 수':'Revealed results'}>{visible} / {total}</span>
@@ -28,5 +32,8 @@ export default function DrawRevealV102({title,items,close,locale='ko'}){
     <button type="button" autoFocus onClick={close}>{ko?'닫기':'Close'}</button>
    </div>
   </div>
+  <FacilityQuickDialog open={Boolean(detail)} onClose={()=>setSelected(null)} title={detail?.title??''} locale={locale} backPriority={52}>
+   {detail?.body}
+  </FacilityQuickDialog>
  </FacilityQuickDialog>;
 }

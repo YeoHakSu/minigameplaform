@@ -2,12 +2,10 @@ import React,{useState} from 'react';
 import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import {BASIC} from './games/star-breaker/core/growthV31.js';
-import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
+import FollowerMedalPreview from './FollowerMedalPreview.jsx';
 import './FollowersV50.css';
 
-function Icon({id}){
- return <svg width="24" height="24" viewBox="-20 -20 40 40" aria-hidden="true"><path d={followerGlyphPath(id)} fill="none" stroke={followerVisualInk(id)} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-}
+const Icon=({id})=><FollowerMedalPreview type={id}/>;
 
 export default function FollowerCombinations({locale='ko',heading=true}){
  const [selected,setSelected]=useState('homing'),inner=BASIC.find(m=>m.id===selected);

@@ -1,15 +1,12 @@
-import {BATTLE_SKILLS} from './battleSkillsV88.js';
+import {battleSkillResearchUnlocked} from './battleSkillsV88.js';
 
 export const BATTLE_SKILL_SLOTS=3;
 
-export function isLoadoutSkillUnlocked(campaign,id){
- const skill=BATTLE_SKILLS.find(entry=>entry.id===id);
- return Boolean(skill&&(!skill.effect||Number(campaign?.labV50?.[skill.tech])>=1));
-}
+export const isLoadoutSkillUnlocked=battleSkillResearchUnlocked;
 
 export function getBattleSkillLoadout(campaign){
  const selected=Array.isArray(campaign?.battleSkillLoadout)
-  ?campaign.battleSkillLoadout:BATTLE_SKILLS.map(skill=>skill.id);
+  ?campaign.battleSkillLoadout:[];
  return [...new Set(selected)].filter(id=>isLoadoutSkillUnlocked(campaign,id)).slice(0,BATTLE_SKILL_SLOTS);
 }
 

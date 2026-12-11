@@ -1,0 +1,16 @@
+/* Use the empty strip above the upgrade fan for the actual game viewport.
+   Keep the surrounding controls in their original screen positions. */
+#root .tower-screen.sr122-thumb-fan .fleet-controls.fleet-controls-collapsed {
+  position:relative;
+  margin-block-start:calc(-1 * var(--sr144-viewport-lift,0px));
+  pointer-events:none;
+}
+#root .tower-screen.sr122-thumb-fan .fleet-controls.fleet-controls-collapsed button {
+  pointer-events:auto;
+}
+.sr144-upgrade-edge {
+  position:absolute;
+  top:calc(var(--arch-y) - var(--arch-size)/2);
+  width:0;height:0;
+  pointer-events:none;
+}

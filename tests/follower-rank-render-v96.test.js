@@ -8,6 +8,7 @@ test('hangar can hide the rank label while both standard combat drawing and lega
   const ctx=new Proxy({},{
    get:(target,key)=>target[key]??{
     fillText:(text)=>labels.push(text),
+    createRadialGradient:()=>({addColorStop(){}}),
     stroke:()=>strokes.push('glyph'),
    }[key]??(()=>null),
   });

@@ -133,7 +133,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
   <div className="sr123-lobby-deck">
    <div className="sr124-dial">
    <aside className="sr123-facility-rail">
-    <button type="button" className="sr123-rail-switch" aria-expanded={lobbyMenuOpen} aria-controls="sr140-facilities" onClick={onLobbyMenuToggle}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> {lobbyMenuOpen?'닫기':'메뉴'}</button>
+    <button type="button" className="sr123-rail-switch" aria-expanded={lobbyMenuOpen} aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label={lobbyMenuOpen?'닫기':'메뉴'}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> <span className="sr144-menu-caption">{lobbyMenuOpen?'닫기':'메뉴'}</span></button>
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
   <div className="sr61-launch-inner">
     <div className="sr32-stage-select sr33-stage-select">

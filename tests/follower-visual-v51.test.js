@@ -10,8 +10,9 @@ test('all five base and ten fused followers have unique open monoline paths, usa
  for(const {id} of FOLLOWERS){
   const cmds=followerGlyphCommands[id];
   assert.ok(cmds.length>=4&&cmds.every(([c,...args])=>['M','L','Q','C'].includes(c)&&args.every(n=>Number.isFinite(n))));
-  const trace=[],calls=[],ctx={save(){},restore(){},translate(x,y){calls.push([x,y]);},beginPath(){},moveTo(...x){trace.push(['M',...x]);},lineTo(...x){trace.push(['L',...x]);},quadraticCurveTo(...x){trace.push(['Q',...x]);},bezierCurveTo(...x){trace.push(['C',...x]);},stroke(){},strokeText(){},fillText(){},closePath(){throw Error('Enclosing outline');},fill(){throw Error('Filled geometry');}};
+  const trace=[],calls=[],badgeArcs=[],ctx={scale(){},arc(...args){badgeArcs.push(args);},clip(){},fillRect(){},createRadialGradient(){return {addColorStop(){}};},save(){},restore(){},translate(x,y){calls.push([x,y]);},beginPath(){},moveTo(...x){trace.push(['M',...x]);},lineTo(...x){trace.push(['L',...x]);},quadraticCurveTo(...x){trace.push(['Q',...x]);},bezierCurveTo(...x){trace.push(['C',...x]);},stroke(){},strokeText(){},fillText(){},closePath(){throw Error('Enclosing outline');},fill(){throw Error('Filled geometry');}};
   drawModule(ctx,{colorId:id,shape:'hexagon',level:62,stars:1,x:31,y:52},{});
+  assert.equal(badgeArcs.length,1);assert.ok(badgeArcs[0][2]>0);
   assert.deepEqual(calls,[[31,52]]);assert.deepEqual(trace,cmds);
   assert.equal(ctx.lineCap,'round');
  }

@@ -9,7 +9,8 @@ import {labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from
 
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const make=(config={})=>{
- const e=new GameEngine({width:390,height:780,getContext:()=>({})},config);
+ const campaign=config.campaign??{battleSkillLoadout:['shockwave','gravity','orbital'],labV50:{'skill:shockwave':1,'skill:gravity':1,'skill:orbital':1}};
+ const e=new GameEngine({width:390,height:780,getContext:()=>({})},{...config,campaign});
  e.running=true;e.state.start();return e;
 };
 const enemy=(e,d,type='normal')=>{
@@ -23,11 +24,11 @@ test('shockwave pushes every living normal enemy and boss without damage or snap
  const e=make(),a=enemy(e,120),b=enemy(e,155,'boss'),dead=enemy(e,80);dead.alive=false;
  e.enemies=[a,b,dead];const hp=[a.hp,b.hp];
  assert.ok(e.activateSkill('shockwave'));
- approx(a.x-e.player.x,192);approx(b.x-e.player.x,227);approx(dead.x-e.player.x,80);
+ approx(a.x-e.player.x,196);approx(b.x-e.player.x,231);approx(dead.x-e.player.x,80);
  assert.deepEqual([a.hp,b.hp],hp);
  assert.equal(e.activateSkill('shockwave'),false);
  b.update(.001,e.player);
- assert.ok(Math.hypot(b.x-e.player.x,b.y-e.player.y)>226);
+ assert.ok(Math.hypot(b.x-e.player.x,b.y-e.player.y)>230);
  assert.equal(e.skillStatus[0].remaining,20);
 });
 
@@ -39,16 +40,16 @@ test('gravity field applies only movement slow and expires; bosses receive the l
  approx((e.player.x+300-a.x)/(e.player.x+300-a0.x),.6);
  approx(b.orbitMotion/b0.orbitMotion,.75);
  assert.deepEqual([a.hp,a.damage,b.hp,b.damage],hpAndDamage);
- assert.equal(a.statusEffects[0].duration,2.9);
- a.updateStatusEffects(3);b.updateStatusEffects(3);
+ approx(a.statusEffects[0].duration,3.1);
+ a.updateStatusEffects(3.2);b.updateStatusEffects(3.2);
  assert.equal(a.statusEffects.length,0);assert.equal(b.statusEffects.length,0);
 });
 
 test('orbital support is spread evenly over five times the old launch window, aiming at the nearest enemy at emission',()=>{
  const random=Math.random;Math.random=()=>0;
  try {
-  for(const [level,count] of [[0,40],[1,50],[2,60],[3,70],[30,340]]){
-   const e=make({campaign:{labV50:{'skill:orbital':level}}});
+  for(const [level,count] of [[1,50],[2,60],[3,70],[30,340]]){
+   const e=make({campaign:{battleSkillLoadout:['orbital'],labV50:{'skill:orbital':level}}});
    const far=enemy(e,160),near=enemy(e,90);near.y+=40;e.enemies=[far,near];
    assert.ok(e.activateSkill('orbital'));assert.equal(e.skills.pending.count,count);
    const duration=orbitalLaunchSeconds(count);

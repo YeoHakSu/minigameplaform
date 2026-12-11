@@ -77,7 +77,32 @@
   .sr142-outer-facets.sr143-facets,.sr142-outer-facets.sr143-facets[data-expanded=true],.sr143-drawer,.sr143-drawer[aria-hidden=true],
   .sr143-drawer-panel,.sr143-drawer-caret {transition:none}
 }
-/* Keep the main close action clear of the expanded panel, even on a short phone. */
+/* Lower the entire deck by about half of its former bottom clearance. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-lobby-deck {
+  margin-block-end:max(12px,calc((clamp(38px,12vw,46px) - clamp(12px,4vw,22px))/2));
+}
+/* When the drawer is raised, the short close action fits beside its trigger
+   rather than consuming the reduced bottom clearance. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open]:has(.sr143-drawer-panel[data-open=true]) .sr123-rail-switch {
-  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 74px);
+  left:auto;right:0;translate:none;top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 34px);
+  min-width:38px;width:38px;min-height:40px;height:40px;padding:0;justify-content:center;
+}
+#root [data-orbital-screen=lobby]:has(.sr143-drawer-panel[data-open=true]) .sr144-menu-caption {
+  display:none;
+}
+#root [data-orbital-screen=lobby] .sr143-drawer:has(.sr143-drawer-panel[data-open=true]) {
+  width:min(76%,calc(100% - 84px),330px);
+}
+/* Keep title and text shortcuts aligned above the lower launch deck. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] {
+  --sr144-lobby-top:max(clamp(15px,6.6vw,31px),calc(env(safe-area-inset-top,0px) + 7px));
+  padding-block-start:var(--sr144-lobby-top);
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr143-shortcuts {
+  inset-block-start:var(--sr144-lobby-top);
+}
+@media(max-height:660px) {
+  #root .sr33-home .sr123-void[data-orbital-screen=lobby] {
+    --sr144-lobby-top:max(12px,calc(env(safe-area-inset-top,0px) + 7px));
+  }
 }

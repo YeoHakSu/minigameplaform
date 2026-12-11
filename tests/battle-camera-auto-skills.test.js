@@ -5,7 +5,7 @@ import Enemy from '../src/games/star-breaker/entities/Enemy.js';
 import {canvasToBattle} from '../src/games/star-breaker/core/battleCamera.js';
 
 globalThis.window??={addEventListener(){},removeEventListener(){}};
-const make=()=>{const e=new GameEngine({width:960,height:960,getContext:()=>({})});e.running=true;e.state.start();return e;};
+const make=(campaign)=>{const e=new GameEngine({width:960,height:960,getContext:()=>({})},{campaign});e.running=true;e.state.start();return e;};
 
 test('camera keeps the ship just below center and bosses enter from outside the visible view',()=>{
  for(const height of [670,960,1240]){
@@ -30,8 +30,7 @@ test('camera keeps the ship just below center and bosses enter from outside the 
 });
 
 test('auto skills use only equipped ready skills and retry when a target arrives',()=>{
- const e=make();
- e.skillLoadout=['gravity'];
+ const e=make({battleSkillLoadout:['gravity'],labV50:{'skill:gravity':1}});
  assert.equal(e.autoSkills,false);
  e.autoSkills=true;
  e.useReadySkills();
