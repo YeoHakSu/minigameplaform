@@ -7,6 +7,12 @@
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=closed] .sr61-launch-inner .sr32-stage-select {
   translate:0 calc(var(--sr140-wheel-size) * .339 - 5px);
 }
+/* Close only: allow the stage label to wait one beat before settling. */
+@media(prefers-reduced-motion:no-preference){
+ #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=closed] .sr61-launch-inner .sr32-stage-select {
+  transition:translate .41s cubic-bezier(.36,0,.40,1) .12s;
+ }
+}
 @media(prefers-reduced-motion:reduce){
  #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-launch-inner .sr32-stage-select{transition:none}
 }

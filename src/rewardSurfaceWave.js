@@ -23,10 +23,10 @@ export function paintRewardSurface(ctx,w,h,wave){
  const inner=Math.max(ring-2,radius-2.15*depth),outer=radius+.98*depth;
  if(outer<=inner)return;
  const field=ctx.createRadialGradient(tx,ty,inner,tx,ty,outer);
- const stops=[[-2.15,'rgba(1,7,16,0)'],[-1.64,'rgba(100,151,194,.09)'],[-1.19,'rgba(152,196,221,.19)'],[-.76,'rgba(8,23,39,.16)'],[-.38,'rgba(82,156,197,.13)'],[-.07,'rgba(113,214,242,.39)'],[.12,'rgba(183,237,251,.32)'],[.44,'rgba(129,190,216,.12)'],[.98,'rgba(136,194,220,0)']];
- field.addColorStop(0,'rgba(1,7,16,0)');
+ const stops=[[-2.15,'rgba(0,0,0,0)'],[-1.64,'rgba(39,40,45,.13)'],[-1.19,'rgba(82,84,91,.18)'],[-.76,'rgba(0,0,0,.54)'],[-.38,'rgba(12,12,15,.36)'],[-.07,'rgba(8,8,11,.63)'],[.12,'rgba(116,118,125,.30)'],[.44,'rgba(55,56,62,.22)'],[.98,'rgba(0,0,0,0)']];
+ field.addColorStop(0,'rgba(0,0,0,0)');
  for(const [offset,color] of stops){const p=(radius+offset*depth-inner)/(outer-inner);if(p>0&&p<1)field.addColorStop(p,color);}
- field.addColorStop(1,'rgba(136,194,220,0)');
+ field.addColorStop(1,'rgba(0,0,0,0)');
  ctx.globalAlpha=strength;ctx.fillStyle=field;ctx.fillRect(0,0,w,h);
  // Small surface marks bend over the crest, then disappear into the sky.
  // Unlike radial outlines, these follow the height field, not the contour.
@@ -47,7 +47,7 @@ export function paintRewardSurface(ctx,w,h,wave){
  }
  for(let y=0;y<=h;y+=step){let prev=node(0,y);for(let x=sample;x<=w+sample;x+=sample){const next=node(x,y);segment(prev,next);prev=next;}}
  for(let x=0;x<=w;x+=step){let prev=node(x,0);for(let y=sample;y<=h+sample;y+=sample){const next=node(x,y);segment(prev,next);prev=next;}}
- ctx.lineWidth=.7;ctx.strokeStyle='#85d4f1';
+ ctx.lineWidth=.7;ctx.strokeStyle='#65666b';
  for(const [i,path] of paths.entries()){ctx.globalAlpha=strength*[.05,.12,.23][i];ctx.stroke(path);}
 
 }

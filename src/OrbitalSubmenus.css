@@ -110,7 +110,7 @@
  border:1px solid #9ab3c2a3;
  box-shadow:inset 0 1px #e2f2f879,0 16px 36px #000b;
 }
-#root dialog.sr62-order.sr72-order[open]:not([data-upgrade-mode=plan]) {height:auto}
+/* All three modes use the shared dialog height. Only the inner list scrolls. */
 #root dialog.sr62-order.sr72-order>h2 {color:#f2f9ff;margin-block:0 3px}
 #root dialog.sr62-order.sr72-order .sr92-ai-choices button[data-ai-profile] {
  padding-block:7px;

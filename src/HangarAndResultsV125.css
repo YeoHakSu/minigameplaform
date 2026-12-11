@@ -491,19 +491,21 @@
  box-shadow:inset 0 1px #c7eaff35,inset 0 -2px #02070bb3!important;
 }
 
-#root .sr94-hangar-board .sr-hangar-area-controls {grid-area:2/2;align-self:center;min-width:0;display:grid;gap:8px}
+/* Mount the paired controls to the craft preview instead of the area tabs. */
 #root .sr94-hangar-board .sr-ring-rotation {
- display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;justify-items:center;
- margin-inline:10px 0;min-width:0;color:#d4e7f2;font-size:clamp(10px,2.9vw,14px);font-variant-numeric:tabular-nums;
+ position:absolute;z-index:4;inset-inline-end:-6px;inset-block-start:76%;
+ width:76px;height:64px;pointer-events:none;
+ color:#d4e7f2;font-size:10px;font-variant-numeric:tabular-nums;
 }
-#root .sr94-hangar-board .sr-ring-rotation button{
- display:grid;place-items:center;width:40px;min-width:0;height:40px;padding:0;
- color:#e5f7ff;border:1px solid #8aabba;border-radius:50%;font:inherit;font-size:22px;
+#root .sr94-hangar-board .sr-ring-rotation button {
+ position:absolute;display:grid;place-items:center;width:40px;min-width:0;height:40px;padding:0;
+ pointer-events:auto;color:#e5f7ff;border:1px solid #8aabba;border-radius:50%;font:inherit;font-size:22px;
  background:linear-gradient(152deg,#34434d,#0a1118 77%);box-shadow:inset 0 1px #f1fafb33,0 1px 5px #000a;
 }
-#root .sr94-hangar-board .sr-ring-rotation button:disabled{opacity:.40}
-#root .sr94-hangar-board .sr-ring-rotation output{max-width:100%;white-space:nowrap}
-@media(max-width:350px){
- #root .sr94-hangar-board .sr-ring-rotation {margin-inline:3px 0;grid-template-columns:34px minmax(0,1fr) 34px}
- #root .sr94-hangar-board .sr-ring-rotation button{width:34px;height:38px}
+#root .sr94-hangar-board .sr-ring-rotation button:first-child {inset-inline-end:0;inset-block-start:0}
+#root .sr94-hangar-board .sr-ring-rotation button:last-child {inset-inline-start:0;inset-block-end:0}
+#root .sr94-hangar-board .sr-ring-rotation button:disabled {opacity:.40}
+#root .sr94-hangar-board .sr-ring-rotation output {position:absolute;inset: auto 0 0 auto;white-space:nowrap}
+@media(max-height:600px) {
+ #root .sr94-hangar-board .sr-ring-rotation {inset-block-start:69%;height:58px;width:70px}
 }

@@ -3,7 +3,6 @@ import FollowerMedalPreview from "./FollowerMedalPreview.jsx";
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH} from './games/star-breaker/core/followerDrawResearch.js';
 import {labTechLevel} from './games/star-breaker/core/labV50.js';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
-import LobbyReturnButton from './LobbyReturnButton.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import './FacilityDocksV108.css';
 import './HangarSummaryV103.css';
@@ -98,13 +97,13 @@ function StageRecruitInfo({locale='ko',cleared}){
  };
  return <div style={box}><small>{(messages[locale]??messages.en)[cleared?1:0]}</small></div>;
 }
-function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,onBack}){
+function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,reserveBack}){
  const [batch,setBatch]=useState(1);
  return <div className="sr101-hangar-draw" role="group" data-hangar-draw="followers" aria-label={translate('부하 뽑기',locale)}>
-  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} onBack={onBack} follower/>
+  <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} reserveBack={reserveBack} follower/>
  </div>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,returnToLobby,hangarSection,onHangarSection,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,disabled=false}){
  const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[pendingInvest,setPendingInvest]=useState(null),[pendingExchange,setPendingExchange]=useState(null);
  const [followerResults,setFollowerResults]=useState(null);
  const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[innerHangarView,setInnerHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
@@ -215,17 +214,15 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  return <>
  {hangar&&<div className="sr95-hangar" data-hangar-view={hangarView??"formation"} {...swipeHangar}>
  {hangarView===null&&<div className="sr93-hangar-board sr94-hangar-board">
-   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}}/>
-   <div className="sr-hangar-area-controls">
-   <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
+   <FollowerFormation campaign={value} growth={p} snapshot={snapshot} locale={locale} viewedArea={focusArea} selected={pickedSlot?.slot} onSelect={chooseSlot} headerBalances={<HangarDrawBalances growth={p} locale={locale}/>} onOpenCodex={()=>{setCodexTab(0);setCodexOpen(true);}} rotationControls={
     <div className="sr-ring-rotation" role="group" aria-label={locale==='ko'?'선택 영역 회전':'Rotate selected area'}>
      <button type="button" aria-label={locale==='ko'?'반시계 방향 30도':'Rotate 30 degrees counterclockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
       onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,-1)})}>↶</button>
      <output aria-live="polite">{focusArea===null||!p.ringLayouts[focusArea]?'—':(p.ringRotationSteps[focusArea]*30)+'°'}</output>
      <button type="button" aria-label={locale==='ko'?'시계 방향 30도':'Rotate 30 degrees clockwise'} disabled={disabled||focusArea===null||!p.ringLayouts[focusArea]}
       onClick={()=>onChange({...value,growth:rotateRing(p,focusArea,1)})}>↷</button>
-    </div>
-   </div>
+    </div>}/>
+   <SlotAreaSelector layer={focusArea} onLayerChange={selectArea} locale={locale} hideLevels summaries={[0,1].map(area=>{const part=slots.filter(slot=>Math.floor(slot/3)===area);return part.filter(slot=>p.formation[slot]).length+'/'+part.length;})}/>
    <HangarStats campaign={value} effects={effects} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
@@ -292,7 +289,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     {inspected?.area===null&&<FollowerMaterials key={inspected.type} growth={p} type={inspected.type} locale={locale} disabled={disabled} icon={<FollowerIcon type={inspected.type}/>} onInvest={invest} exchange={{pending:pendingExchange,onChoose:startExchange,onConfirm:confirmExchange,onCancel:()=>setPendingExchange(null),renderIcon:type=><FollowerIcon type={type}/>}}/>}
    </FacilityQuickDialog>
    </div>
-   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} onBack={onHangarSection?returnToLobby:undefined}/>
+   <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} reserveBack={reserveHangarBack}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
   describe={index=>{const type=followerResults[index]?.received,item=FOLLOWER_BY_ID[type];if(!item)return null;
@@ -314,7 +311,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <button type="button" data-confirm-follower-invest onClick={applyInvestment}>{locale==='ko'?'강화하기':'Upgrade'}</button>
   </div>}
  </FacilityQuickDialog>
- {hangarView==='slots'&&<SlotLayouts open onBack={onHangarSection?returnToLobby:undefined} discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
+ {hangarView==='slots'&&<SlotLayouts open reserveBack={reserveHangarBack} discountLevel={drawResearch(value,true).discountLevel} current={p.ringLayouts} copies={p.ringCopies}
   stock={p.slotInventory} locks={p.slotLocks} levels={p.slotLevels} shards={p.slotShards}
   drawStatus={slotDrawStatus(p)} drawOdds={hangarView==='slots'?slotDrawOdds(p):undefined}
   onToggleLock={toggleSlotLock} canEquip={(layer,id,copy)=>canEquipSlotLayout(p,layer,id,copy)}
@@ -350,14 +347,13 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    if(disabled||id===p.ringLayouts[layer]&&copy===p.ringCopies[layer])return;
    const current=latest.current;if(!current.disabled)current.onChange({...current.value,growth:equipSlotLayout(current.value.growth,layer,id,Date.now(),copy)});
   }}/>}
-  {!onHangarSection&&<div className={'sr94-hangar-dock'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row':'')} data-no-tab-swipe role="group" aria-label={translate('부하 격납고',locale)}>
-   {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby}/>}
+  {!onHangarSection&&<div className="sr94-hangar-dock" data-no-tab-swipe role="group" aria-label={translate('부하 격납고',locale)}>
    <button type="button" data-open-followers aria-pressed={hangarView==='followers'} onClick={()=>toggleHangarView('followers')}>{translate('부하',locale)}</button>
    <button type="button" data-open-slots aria-pressed={hangarView==='slots'} onClick={()=>toggleHangarView('slots')}>{translate('부하 슬롯',locale)}</button>
   </div>}
  </div>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
- {tab==='relics'&&<PartsV47 returnToLobby={returnToLobby} equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
+ {tab==='relics'&&<PartsV47 reserveBack={reserveHangarBack} equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
  {tab==='trial'&&<DailyDungeonsV50 askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
 
 

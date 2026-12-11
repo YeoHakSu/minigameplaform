@@ -1,4 +1,3 @@
-import LobbyReturnButton from './LobbyReturnButton.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
 import useAndroidBack from './useAndroidBack.js';
 import {localized,translate} from './i18n.jsx';
@@ -100,7 +99,7 @@ function DrawCrate({reveal,lap}){
    {reveal?.icon&&<span className="sr59-equipment-pop" key={reveal.at}><EquipmentPartArt part={reveal.icon}/></span>}
  </span>;
 }
-function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
+function PartsV47({locale='ko',value,onChange,now,equipmentDraw,reserveBack}){
  const p=normalizeGrowth(value.growth,now),lab=relicLabEffects(p.relicLab);
  const [slot,setSlot]=useState(0),[details,setDetails]=useState(false),[resultDetails,setResultDetails]=useState(null),[detailsTab,setDetailsTab]=useState('sale'),[sort,setSort]=useState('quality'),[inventorySelected,setInventorySelected]=useState(null),[salePreview,setSalePreview]=useState(null),[previewChanged,setPreviewChanged]=useState(false),[gearDecision,setGearDecision]=useState(null),[summaryOpen,setSummaryOpen]=useState(false),[showResults,setShowResults]=useState(true),[promotionPreview,setPromotionPreview]=useState(null);
  const latest=useRef(null),summaryDialog=useRef(null),summaryButton=useRef(null),dialog=useRef(null),detailsButton=useRef(null),saleDialog=useRef(null),drawButton=useRef(null),pane=useRef(null),gearDialog=useRef(null),gearAction=useRef(null),resultDialog=useRef(null),resultTrigger=useRef(null),promotionDialog=useRef(null),promotionButton=useRef(null),releaseSelection=useRef(null);
@@ -342,8 +341,7 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,returnToLobby}){
       ?copy('ready'):resultText('drawRank',drawProgress.nextLevel)+' '+copy('unlock')+' · '+format(drawProgress.total)+'/'+format(drawProgress.next)}</small>
     {drawProgress.canPromote&&<button type="button" className="sr78-draw-promote" disabled={running} ref={promotionButton} onClick={promote}>{copy('promote')}</button>}
    </div>
-   <div className={'sr51-gear-controls sr55-gear-controls sr-hangar-draw-row'+(returnToLobby?' sr108-facility-dock sr106-lobby-return-row sr-hangar-draw-back':'')}>
-    {returnToLobby&&<LobbyReturnButton locale={locale} onClick={returnToLobby} label="격납고로 돌아가기"/>}
+   <div className={'sr51-gear-controls sr55-gear-controls sr-hangar-draw-row'+(reserveBack?' sr108-facility-dock sr-hangar-draw-back':'')}>
     <button className={'sr50-draw-control'+(running?' is-running':'')} aria-pressed={running} disabled={!running&&!batch} ref={drawButton} onClick={requestDraw} data-draw-phase={reveal?'opened':due?.phase==='drawing'&&!finalReveal?'charging':'idle'} data-new-ability={!!reveal?.novel}><span className="sr-gear-draw-label"><DrawCrate reveal={reveal} lap={due}/><strong className="sr-draw-pocket-title">{running?'뽑기 정지':'장비 뽑기'}</strong><small>{gearText(ownedLabel,locale).replace('{n}',format(inventoryCount))}</small></span><DrawBalancePocket locale={locale} balance={p.relicTickets} cost={GACHA_COST} icon={<FacilityIconV51 kind="ticket" size={15}/>}/></button>
     <button className="sr50-equipment-details" ref={detailsButton} aria-label="세부 설정" aria-haspopup="dialog" onClick={()=>{setDetailsTab('sale');setDetails(true);}}><SettingsPic/></button>
    </div>

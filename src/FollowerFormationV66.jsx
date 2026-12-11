@@ -21,7 +21,7 @@ function wedge(inner,outer,lo,hi){
 }
 const insetArc=(r,lo,hi)=>arcLine(r,...satinArcBounds(r,lo,hi,SURFACE_GAP));
 
-export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex,headerBalances}){
+export default function FollowerFormation({campaign,growth,snapshot,locale,selected,viewedArea=null,onSelect,onOpenCodex,headerBalances,rotationControls}){
  const t=(key,args)=>followerText(key,locale,args),tr=key=>translate(key,locale);
  const patternPrefix=useId().replace(/[^a-zA-Z0-9_-]/g,'');
  const bands=focusedFormationBands(formationPreviewBands(campaign,snapshot),viewedArea);
@@ -80,6 +80,7 @@ export default function FollowerFormation({campaign,growth,snapshot,locale,selec
      </g>;
     })}
    </svg>
+   {rotationControls}
   </div>
  </section>;
 }
