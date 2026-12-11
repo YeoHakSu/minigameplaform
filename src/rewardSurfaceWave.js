@@ -1,9 +1,10 @@
 import {waveArrival,waveTravel} from './rewardGravityV146.js';
 
-export const rewardSurfaceArrival=(distance)=>waveArrival(distance,0)*2;
+const propagationRate=1; // Twice the V152 rate (.5). Pulse cadence is unchanged.
+export const rewardSurfaceArrival=(distance)=>waveArrival(distance,0)/propagationRate;
 const pulses=[[0,1],[680,.58],[1360,.31]];
 export function rewardSurfaceWaves(elapsed,geometry,w,h){
- return pulses.map(([delay,gain])=>rewardSurfaceWave((elapsed-delay)*.5,geometry,w,h,gain)).filter(Boolean);
+ return pulses.map(([delay,gain])=>rewardSurfaceWave((elapsed-delay)*propagationRate,geometry,w,h,gain)).filter(Boolean);
 }
 
 export function rewardSurfaceWave(age,geometry,w,h,gain=1){
