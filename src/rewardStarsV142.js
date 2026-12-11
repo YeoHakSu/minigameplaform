@@ -24,7 +24,8 @@ export function makeRewardStars(limit=765){
  }
  return stars;
 }
-export const REWARD_GATHER_MS=9100;
+// Cover the furthest visible star at half wave speed and its full flight.
+export const REWARD_GATHER_MS=14000;
 const fastFactor=.70;
 const group=star=>star.d<.30?0:star.d<.60?1:2;
 const linger=star=>clampStar((star.b-.28)/.72)**1.55;

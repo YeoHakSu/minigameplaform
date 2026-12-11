@@ -3,7 +3,7 @@ import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import BetaWalletV76 from "./BetaWalletV76.jsx";
 import useAndroidBack from "./useAndroidBack.js";
-import {LANGUAGES,localizeTree} from "./i18n.jsx";
+import {LANGUAGES,localizeTree,translate} from "./i18n.jsx";
 import './SettingsHomeV70.css';
 
 const INFO_LINKS=[
@@ -21,7 +21,7 @@ export function SettingsExitButton({locale,goBack=false,onClick}){
 }
 
 function ProjectileSfxSetting({locale,id,effects,onChange}){
-  const key=normalizeProjectileSfx(id),ko=locale==='ko',inputId=useId();
+  const key=normalizeProjectileSfx(id),t=label=>translate(label,locale),inputId=useId();
   const [failed,setFailed]=useState(false),ref=useRef({context:null,ticket:0});
   useEffect(()=>()=>{const state=ref.current;state.ticket++;state.context?.close()?.catch(()=>{});state.context=null;},[]);
   useEffect(()=>{ref.current.ticket++;},[key,effects]);
@@ -39,12 +39,12 @@ function ProjectileSfxSetting({locale,id,effects,onChange}){
     }catch{if(state.ticket===ticket)setFailed(true);}
   };
   return <div className="sr-projectile-sfx-setting">
-   <label htmlFor={inputId}>{ko?'공격 발사음':'Shot sound'}</label>
+   <label htmlFor={inputId}>{t('공격 발사음')}</label>
    <div><select id={inputId} value={key} onChange={e=>{ref.current.ticket++;setFailed(false);onChange(Number(e.target.value));}}>
-    <option value="0">{ko?'기존 발사음':'Original sound'}</option>
-    {PROJECTILE_SFX.map(s=><option key={s.id} value={s.id}>{s.id}. {ko?s.ko:s.en}</option>)}
-   </select><button type="button" onClick={play} disabled={!key||effects<=0}>{ko?'미리 듣기':'Preview'}</button></div>
-   {failed&&<small role="status">{ko?'소리를 재생하지 못했습니다.':'Could not play the sound.'}</small>}
+    <option value="0">{t('기존 발사음')}</option>
+    {PROJECTILE_SFX.map(s=><option key={s.id} value={s.id}>{s.id}. {t(s.ko)}</option>)}
+   </select><button type="button" onClick={play} disabled={!key||effects<=0}>{t('미리 듣기')}</button></div>
+   {failed&&<small role="status">{t('소리를 재생하지 못했습니다.')}</small>}
   </div>;
 }
 

@@ -125,3 +125,9 @@
    states now fit the same viewport and must ignore that legacy offset. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] {min-height:100dvh}
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-lobby-deck {inset:auto}
+
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr61-start>span {
+ position:absolute;inset:0 10%;display:grid;align-content:center;text-align:center;min-width:0;
+ white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.10;
+ font-size:clamp(9px,calc(var(--sr140-wheel-size)*.051),18px);
+}

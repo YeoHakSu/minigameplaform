@@ -1,4 +1,5 @@
-import {waveArrival,waveTravel,waveScale} from './rewardGravityV146.js';
+import {waveScale} from './rewardGravityV146.js';
+import {rewardSurfaceWaves,rewardSurfaceArrival,paintRewardSurface,rippleRewardLight} from './rewardSurfaceWave.js';
 import React,{useEffect,useRef} from 'react';
 import {clampStar,makeRewardStars,rewardPoint,rewardFlight,rewardStarCount,REWARD_GATHER_MS} from './rewardStarsV142.js';
 import './RewardStarsV142.css';
@@ -63,36 +64,28 @@ export default function RewardStarsV142({elapsed,claim,anchor,active}){
     const scale=waveScale(w,h);
     geometry={at:claim.at,tx,ty,ring,scale,flights:Array.from({length:n},(_,i)=>{
       const o=star(i), [ox,oy]=air(o,claim.at), distance=Math.hypot(ox-tx,oy-ty);
-      return {...rewardFlight(o,distance),ox,oy,delay:waveArrival(Math.max(0,distance-ring)/scale,0)};
+      return {...rewardFlight(o,distance),ox,oy,delay:rewardSurfaceArrival(Math.max(0,distance-ring)/scale)};
     })};
    }
    if(!gathering)geometry={};
+   const waves=gathering?rewardSurfaceWaves(t-claim.at,geometry,w,h):[];
+   for(const wave of waves)paintRewardSurface(ctx,w,h,wave);
+   const refraction=(x,y)=>waves.reduce((point,wave)=>rippleRewardLight(...point,wave),[x,y]);
    for(let i=0;i<n;i++){
     const o=star(i),flight=geometry.flights?.[i],m=flight?clampStar((t-claim.at-flight.delay)/flight.duration):0;
     if(m===1)continue;
     const [ox,oy]=flight?[flight.ox,flight.oy]:air(o,reducing?0:t);
-    const [x,y]=m?rewardPoint(o,ox,oy,geometry.tx,geometry.ty,m):[ox,oy];
+    const [px,py]=m?rewardPoint(o,ox,oy,geometry.tx,geometry.ty,m):[ox,oy];
+    const [x,y]=refraction(px,py);
     const ray=!o.small&&(o.ray||promote.has(i)),r=(.56+.82*o.d)*(o.extra?.45:o.small?.62:1)*(ray?5.4*(option?.scale??1):3.7);
     const alpha=(.46+.36*o.c+(reducing?0:.18*Math.sin(t*.00185+o.b*6.283)))*(o.extra?.46:o.small?.46:1)*(1-clampStar((m-.88)/.12));
     const lights=option&&!o.small?Math.min(1,alpha*(1+(ray?option.lift:chosen(i)?.26:option.lift*.18))):alpha;
     if(m>.05&&m<.97&&!o.small&&i%2===0){
-     const [bx,by]=rewardPoint(o,ox,oy,geometry.tx,geometry.ty,Math.max(0,m-47/flight.duration));
+     const [bx,by]=refraction(...rewardPoint(o,ox,oy,geometry.tx,geometry.ty,Math.max(0,m-47/flight.duration)));
      ctx.globalAlpha=lights*.29;ctx.strokeStyle=o.blue?blue:gold;ctx.lineWidth=ray?.84:.5;
      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke();
     }
     ctx.globalAlpha=lights;ctx.drawImage(sprites[(o.blue?2:0)+(ray?1:0)],x-r,y-r,r*2,r*2);
-   }
-   if(gathering&&geometry.flights){
-    const age=t-claim.at;
-    for(const [i,delay] of [0,275,585].entries()){
-     const time=age-delay;
-     if(time<0||time>=5000)continue;
-     const rad=geometry.ring+waveTravel(time)*geometry.scale;
-     const fade=(1-time/5000)**1.45*[.67,.33,.17][i];
-     ctx.beginPath();ctx.arc(geometry.tx,geometry.ty,rad,0,2*Math.PI);
-     ctx.globalAlpha=fade*.21;ctx.lineWidth=7;ctx.strokeStyle='#839cf1';ctx.stroke();
-     ctx.globalAlpha=fade*.61;ctx.lineWidth=1.35;ctx.strokeStyle='#d7e2ff';ctx.stroke();
-    }
    }
    ctx.globalAlpha=1;
   }

@@ -84,3 +84,7 @@
  align-content:center;justify-items:center;text-align:center;
 }
 #root [data-orbital-screen=lobby] .sr142-claim-copy strong{margin:0 auto;text-align:center;max-inline-size:82%}
+
+/* Relative to the ring, independent of the longest translated word. */
+#root [data-orbital-screen=lobby] .sr142-claim-copy {display:grid;grid-template-columns:minmax(0,1fr);width:auto;inset:0 11%;}
+#root [data-orbital-screen=lobby] .sr142-claim-copy strong {width:100%;max-inline-size:100%;min-width:0;overflow-wrap:anywhere;font-size:clamp(8px,calc(var(--reward-ring)*.154),12.5px);}

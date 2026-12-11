@@ -1,0 +1,21 @@
+// Columns match LANGUAGES in localeTextV49.
+export const audioAndLobbyRows=[
+ ['보상 받기','Claim rewards','報酬を受取','领取奖励','Cobrar premio','Prendre le lot','Bonus holen','Receber prêmio'],
+ ['수령 완료','Claimed','受取済み','已领取','Cobrado','Reçu','Abgeholt','Recebido'],
+ ['음량 조절','Volume','音量調整','音量调节','Volumen','Volume','Lautstärke','Volume'],
+ ['게임창을 벗어나면 배경음악 끄기','Pause music when the game is in the background','バックグラウンドでは音楽を停止','游戏切到后台时暂停音乐','Pausar la música en segundo plano','Mettre la musique en pause en arrière-plan','Musik im Hintergrund pausieren','Pausar música em segundo plano'],
+ ['공격 발사음','Shot sound','射撃音','射击音效','Sonido de disparo','Son de tir','Schussgeräusch','Som do disparo'],
+ ['기존 발사음','Original sound','従来の射撃音','原版音效','Sonido original','Son d’origine','Originalton','Som original'],
+ ['미리 듣기','Preview','試聴','试听','Escuchar','Écouter','Anhören','Ouvir'],
+ ['소리를 재생하지 못했습니다.','Could not play the sound.','音を再生できませんでした。','无法播放声音。','No se pudo reproducir el sonido.','Impossible de lire le son.','Der Ton konnte nicht abgespielt werden.','Não foi possível reproduzir o som.'],
+ ['클래식 발사','Classic pew','クラシックショット','经典射击','Disparo clásico','Tir classique','Klassischer Schuss','Disparo clássico'],
+ ['부드러운 발사','Soft piu','ソフトショット','柔和射击','Disparo suave','Tir doux','Sanfter Schuss','Disparo suave'],
+ ['짧은 블립','Short blip','短い電子音','短电子音','Pitido corto','Bip bref','Kurzer Blip','Bipe curto'],
+ ['가벼운 핍','Light pip','軽いピッ音','轻提示音','Pitido ligero','Bip léger','Leichter Piepton','Bipe leve'],
+ ['둥근 팝','Round pop','丸いポップ音','圆润爆音','Pop redondo','Pop rond','Runder Pop','Estalo redondo'],
+ ['밝은 발사','Bright pew','明るいショット','明亮射击','Disparo agudo','Tir clair','Heller Schuss','Disparo agudo'],
+ ['낮은 발사','Low pew','低いショット','低沉射击','Disparo grave','Tir grave','Tiefer Schuss','Disparo grave'],
+ ['드라이 칙','Dry chik','乾いたクリック音','干脆咔嗒','Chasquido seco','Clic sec','Trockenes Klicken','Clique seco'],
+ ['작은 휙','Tiny fwit','小さな風切り音','轻微嗖声','Silbido leve','Sifflement léger','Leises Surren','Assobio leve'],
+ ['모던 발사','Modern pew','モダンショット','现代射击','Disparo moderno','Tir moderne','Moderner Schuss','Disparo moderno'],
+];
