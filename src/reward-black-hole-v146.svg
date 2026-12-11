@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+   <defs>
+   <radialGradient id="bh-corona"><stop offset=".60" stop-color="#110d26" stop-opacity="0"/><stop offset=".77" stop-color="#6474b9" stop-opacity=".54"/><stop offset=".84" stop-color="#818fe6" stop-opacity=".20"/><stop offset="1" stop-color="#8480f0" stop-opacity="0"/></radialGradient>
+   <radialGradient id="bh-dark" cx=".54" cy=".39" r=".65"><stop offset=".45" stop-color="#010105"/><stop offset=".77" stop-color="#050710"/><stop offset="1" stop-color="#191830"/></radialGradient>
+   <linearGradient id="bh-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#63547f"/><stop offset=".18" stop-color="#dfe8ff"/><stop offset=".30" stop-color="#fffaf7"/><stop offset=".38" stop-color="#9eabdd"/><stop offset=".47" stop-color="#2b2456"/><stop offset=".62" stop-color="#716694"/><stop offset=".82" stop-color="#dbe3ff"/><stop offset=".91" stop-color="#8d83c6"/><stop offset="1" stop-color="#2a263e"/></linearGradient>
+   <linearGradient id="bh-light" x1="0" y1="0" x2="1" y2=".78"><stop stop-color="#8f79be" stop-opacity=".04"/><stop offset=".28" stop-color="#dbeaff"/><stop offset=".55" stop-color="#ffffff"/><stop offset=".74" stop-color="#a1a4f0" stop-opacity=".75"/><stop offset="1" stop-color="#7866ab" stop-opacity="0"/></linearGradient>
+   <filter id="bh-bloom"><feGaussianBlur stdDeviation="2"/></filter>
+   </defs>
+   <circle cx="60" cy="60" r="60" fill="url(#bh-corona)"/>
+   <circle cx="60" cy="60" r="45" fill="url(#bh-dark)"/>
+   <circle cx="60" cy="60" r="42" fill="#010205"/>
+   <path d="M 14 56 A 46 46 0 0 1 91 25 M 96 78 A 43 43 0 0 1 57 105" fill="none" stroke="#c6befe" stroke-width="5" opacity=".64" filter="url(#bh-bloom)"/>
+   <circle cx="60" cy="60" r="47.9" fill="none" stroke="#6875af" stroke-width=".65" opacity=".55"/>
+   <circle cx="60" cy="60" r="44.8" fill="none" stroke="url(#bh-metal)" stroke-width="2.5"/>
+   <path d="M 16 52 C 23 27 46 12 72 18 C 86 20 91 27 97 34 M 104 69 C 97 92 78 105 56 105 C 47 105 36 102 30 98" fill="none" stroke="url(#bh-light)" stroke-linecap="round" stroke-width="2.15"/>
+   <path d="m23 34 8-7 6-1-8 5zm25-17 11-2 5 3-8 1zM94 88l-7 8-5 2 5-6zm-22 13-8 4-8-1 8-2z" fill="#fbfcff" opacity=".86"/>
+   <path d="M21 43a43 43 0 0 1 34-26 M91 89a42 42 0 0 1-31 13" fill="none" stroke="#bdcaff" opacity=".5" stroke-width=".75"/>
+   <path d="M27 25h8m-4-4v8m57 68h7m-3.5-3.5v7" stroke="#fffdf9" opacity=".86" stroke-width=".75"/>
+   </svg>

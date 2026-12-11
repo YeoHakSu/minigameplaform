@@ -1,14 +1,15 @@
 import LobbyReturnButton from '../../LobbyReturnButton.jsx';
-import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, localized } from '../../i18n.jsx';
 import { ACHIEVEMENTS, achievementReward, achievementRows, pendingAchievementIds } from './core/achievements.js';
 import './AchievementsV51.css';
+import './AchievementsReference.css';
+import referenceArt from './achievement-art-reference.webp';
 
 const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
-const Crystal = () => <CurrencyIcon className="v64-ach-crystal" kind="crystal"/>;
+const Crystal = () => <ArtSlice className="v64-ach-crystal" box="615 385 33 42"/>;
 const crystalLabels=['크리스탈','Crystals','クリスタル','水晶','Cristales','Cristaux','Kristalle','Cristais'];
 
 function achievementCategory(id) {
@@ -39,6 +40,23 @@ const art = {
   dungeon: <path fillRule="evenodd" d="M3 3h4v4h3V3h4v4h3V3h4v18h-7v-5a2 2 0 0 0-4 0v5H3V3Zm3 8v3h2v-3H6Zm10 0v3h2v-3h-2Z"/>
 };
 
+const medals={
+  'first:upgrade':'77 620 112 112',
+  'account:runs':'75 778 116 116',
+  'account:kills':'75 938 116 116',
+  'account:bosses':'75 1101 116 116',
+  'account:survive':'75 1263 116 116'
+};
+const samplesByOrder=new Map(Object.keys(medals).map((id,i)=>[id,i]));
+const ArtSlice=({box,className})=><svg className={className} viewBox={box} aria-hidden="true" focusable="false"><image href={referenceArt} x="0" y="0" width="899" height="1748"/></svg>;
+const AchFrame=()=> <svg className="sr-ach-frame" viewBox="0 0 899 1660" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="sr-ach-frame-ink" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bcabd1"/><stop offset=".17" stopColor="#55505e"/><stop offset=".44" stopColor="#a299b4"/><stop offset=".66" stopColor="#40394a"/><stop offset=".9" stopColor="#b69bbe"/><stop offset="1" stopColor="#695575"/></linearGradient></defs>
+  <path d="M17 91 45 64H281L305 47H835L882 89V1609L838 1646H64L17 1609Z" fill="none" stroke="#40384d" strokeWidth="5"/>
+  <path d="M21 93 47 68H285L309 51H833L878 91V1607L836 1642H66L21 1607Z" fill="none" stroke="url(#sr-ach-frame-ink)" strokeWidth="2.3"/>
+  <path d="M450 1629 465 1645 450 1660 434 1645Z" fill="#493462" stroke="#cdb4e5" strokeWidth="2"/>
+  <path d="M450 1634 460 1645 450 1655 439 1645Z" fill="#b194de" stroke="#e7d6ff" strokeWidth="1.4"/>
+  <path d="M17 284v19m865-42v26M87 64h108M61 1646h176m432 0h135" fill="none" stroke="#debbfc" strokeOpacity=".76" strokeWidth="2.3"/>
+</svg>;
 function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, onClose }) {
   const [category,setCategory]=useState('combat');
   const listRef=useRef(null);
@@ -53,7 +71,7 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
   const totalPendingCrystals = pending.reduce((sum,id) => sum + achievementReward(id), 0);
   const format = new Intl.NumberFormat(locale);
-  const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b));
+  const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b)||(samplesByOrder.get(a.id)??99)-(samplesByOrder.get(b.id)??99));
   const oldClaimed=visible.filter(a=>a.retired&&rank(a)===2);
   const closeOnEscape = event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
@@ -65,8 +83,8 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
           const status = rank(a) === 0 ? 'ready' : rank(a) === 2 ? 'claimed' : 'pending';
           const reward = format.format(achievementReward(a.id));
           return <article key={a.id} data-done={earned.has(a.id)} data-category={category} data-status={status} className="v47-ach-row v51-ach-row">
-            <div className="v47-ach-main">
-              <span className="v51-ach-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">{art[category]}</svg></span>
+            <div className="sr-ach-silk" aria-hidden="true"/><div className="v47-ach-main">
+              <span className="v51-ach-icon" aria-hidden="true">{medals[a.id]?<ArtSlice className="sr-ach-badge-art" box={medals[a.id]}/>:<svg viewBox="0 0 24 24" fill="currentColor">{art[category]}</svg>}</span>
               <div className="v51-ach-copy">
                 <strong className="v64-ach-condition" id={'v64-ach-'+a.id}>{a.description}</strong>
                 <small className="v64-ach-name">{a.name}</small>
@@ -82,11 +100,15 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
             </div>
           </article>;
   };
-  return <div className="v20-overlay" {...backdropDismiss(onClose)}>
-    <div className="v46-achievements v47-achievements v51-achievements" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
+  return <div className="v20-overlay sr-ach-overlay" {...backdropDismiss(onClose)}>
+    <div className="v46-achievements v47-achievements v51-achievements sr-ach-reference" role="dialog" aria-modal="true" aria-label="업적" onKeyDown={closeOnEscape}>
+      <AchFrame/>
+      <ArtSlice className="sr-ach-nebula" box="160 1416 615 213"/>
+      <div className="sr-ach-brand" aria-hidden="true">SUPER RUSH</div>
       <header>
-        <div>
-          <h2>🏆 업적</h2>
+        <ArtSlice className="sr-ach-hero-art" box="530 0 228 316"/>
+        <div className="sr-ach-heading">
+          <h2><ArtSlice className="sr-ach-trophy" box="73 175 59 64"/><span>업적</span></h2>
           <p>{earnedCount} / {ACHIEVEMENTS.length} 달성 · 미수령 {pending.length}</p>
         </div>
       </header>

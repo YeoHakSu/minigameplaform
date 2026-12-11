@@ -55,3 +55,22 @@
   top:max(72px,calc(env(safe-area-inset-top,0px) + 55px));
  }
 }
+
+/* A black core, crystal rim and an independent safe-area offset. */
+#root [data-orbital-screen=lobby]>.sr142-utilities{
+ --reward-ring:calc(clamp(182px,min(70.5vw,calc(100dvh - 223px)),388px) * .244412);
+ transform:translateY(12px);
+}
+#root [data-orbital-screen=lobby] .sr142-utilities button.sr142-claim{
+ box-sizing:border-box;position:relative;isolation:isolate;display:grid;place-items:center;
+ width:var(--reward-ring);height:var(--reward-ring);min-height:0;padding:0;
+ border:0;border-radius:50%;background:transparent;box-shadow:none;overflow:visible;
+}
+#root [data-orbital-screen=lobby] .sr142-claim::before{
+ content:'';position:absolute;inset:-11%;background:url('./reward-black-hole-v146.svg') center/contain no-repeat;pointer-events:none;z-index:-1;
+}
+#root [data-orbital-screen=lobby] .sr142-claim:focus-visible{outline:2px solid #f3f1ff;outline-offset:3px}
+.sr142-claim-anchor{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#root [data-orbital-screen=lobby] .sr142-claim-copy{display:grid;max-width:78%;gap:2px;padding-top:1px;color:#f5f7ff;text-shadow:0 1px 3px #000}
+#root [data-orbital-screen=lobby] .sr142-claim-copy strong{max-width:none;width:max-content;max-inline-size:100%;font-size:clamp(8px,2.38vw,11px);line-height:1.14;text-wrap:balance}
+#root [data-orbital-screen=lobby] .sr142-claim-copy small{font-size:clamp(5.8px,1.5vw,8px);line-height:1.2;color:#c2cadd}

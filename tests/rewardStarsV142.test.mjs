@@ -1,3 +1,4 @@
+import {waveArrival,waveTravel,waveScale} from '../src/rewardGravityV146.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRewardStars,rewardStarCount,rewardFlight,rewardPoint,REWARD_GATHER_MS} from '../src/rewardStarsV142.js';
@@ -11,11 +12,18 @@ test('visual density grows with actual banked time and stops at the 24-hour mode
  }
  assert.ok(stars.slice(0,77).some(s=>s.y<.16)&&stars.slice(0,77).some(s=>s.y>.9));
 });
-test('staggered stars take near-straight paths and all finish before receipt',()=>{
- const durations=stars.map(s=>rewardFlight(s,900));
- assert.ok(Math.max(...durations.map(s=>s.delay))>750);
- assert.ok(Math.min(...durations.map(s=>s.duration))<1100&&Math.max(...durations.map(s=>s.duration))>1510);
- assert.ok(durations.every(s=>s.delay+s.duration<REWARD_GATHER_MS));
+test('stars wait for the gravity wave, then take near-straight paths',()=>{
+ for(const [w,h] of [[320,568],[390,844],[480,1000],[1200,900],[1440,1920]]){
+  const scale=waveScale(w,h), diameter=34;
+  const arrivals=stars.map(s=>{
+   const d=Math.hypot((s.x-.5)*w,s.y*h-160);
+   const delay=waveArrival(Math.max(0,d-diameter)/scale,0);
+   assert.ok(Math.abs(waveTravel(delay)*scale-Math.max(0,d-diameter))<1e-8);
+   assert.equal(rewardFlight(s,d).delay,0);
+   return delay+rewardFlight(s,d).duration;
+  });
+  assert.ok(Math.max(...arrivals)<REWARD_GATHER_MS);
+ }
  let straight=0;
  for(const s of stars){
   const x=300,y=530,tx=25,ty=135;

@@ -1,0 +1,93 @@
+#root .sr-ach-overlay{padding:0;background:#04060beb}
+#root .v51-achievements.sr-ach-reference{
+ position:relative;isolation:isolate;box-sizing:border-box;width:min(100%,550px);max-height:100dvh;block-size:100dvh;
+ padding:max(24px,env(safe-area-inset-top,0px)) clamp(17px,5.2vw,27px) max(28px,calc(env(safe-area-inset-bottom,0px) + 19px));
+ border:0;border-radius:0;color:#f1f1fa;
+ background:radial-gradient(ellipse at 80% 15%,#30214b86,transparent 32%),radial-gradient(ellipse at 30% 52%,#1719237a,transparent 70%),radial-gradient(circle,#c6bcff90 .5px,transparent 1px) 6px 23px/89px 126px,radial-gradient(circle,#b6b5ff6e .45px,transparent 1px) 50px 9px/128px 173px,#090b13;
+ box-shadow:none;overflow:hidden;
+}
+#root .sr-ach-reference .sr-ach-frame{position:absolute;inset:3.1% 0 3%;width:100%;height:93.9%;pointer-events:none;z-index:-1}
+#root .sr-ach-reference .sr-ach-nebula{position:absolute;bottom:4.5%;right:3%;width:78%;height:auto;pointer-events:none;z-index:-2;opacity:.85;mask-image:radial-gradient(ellipse,#000 14%,transparent 72%)}
+#root .sr-ach-reference .sr-ach-brand{letter-spacing:.24em;font-size:clamp(10px,2.65vw,14px);font-weight:850;color:#dfdcea;margin-left:4px;text-shadow:0 2px 5px #000}
+#root .v51-achievements.sr-ach-reference>header{
+ position:relative;display:flex;align-items:center;text-align:left;min-height:clamp(104px,25vw,145px);margin:0 0 12px;padding:0 clamp(7px,3vw,16px);
+ border:0;background:linear-gradient(90deg,transparent,#af8fca 47%,transparent) center bottom/100% 1px no-repeat;
+}
+#root .sr-ach-reference>header::after{
+ content:"";position:absolute;bottom:-5px;left:50%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);
+ border:1px solid #eacaff;background:linear-gradient(135deg,#f2d8ff,#6f3baa 53%,#272337);box-shadow:0 0 10px #b477fdb0;
+}
+#root .sr-ach-reference .sr-ach-hero-art{
+ position:absolute;right:12%;top:clamp(-48px,-8vw,-30px);width:clamp(75px,23.2vw,126px);height:auto;z-index:0;
+ mask-image:linear-gradient(#000 94%,transparent);pointer-events:none;
+}
+#root .sr-ach-reference .sr-ach-heading{position:relative;z-index:1}
+#root .sr-ach-reference>header h2{display:flex;align-items:center;gap:8px;margin:0;color:#f6f5fb;font-size:clamp(25px,7vw,39px);font-weight:900;letter-spacing:-.045em;line-height:1.06}
+#root .sr-ach-reference .sr-ach-trophy{width:clamp(22px,6vw,32px);height:auto;mask-image:radial-gradient(ellipse,#000 60%,transparent 87%)}
+#root .sr-ach-reference>header p{margin:6px 0 0;font-size:clamp(11px,3.3vw,16px);color:#c9c3db;line-height:1.2}
+#root .sr-ach-reference>.v51-ach-bulk.sr42-ach-reward{min-height:39px;margin:0 3px 13px auto;padding:4px 11px;font-size:clamp(10px,2.8vw,15px);border-radius:10px}
+#root .sr-ach-reference .v51-ach-claim.sr42-ach-reward,#root .sr-ach-reference>.v51-ach-bulk.sr42-ach-reward:not(:disabled){
+ background:linear-gradient(161deg,#fff1ce 0%,#b18147 15%,#fbe1a7 29%,#dab46f 66%,#e7c482 89%,#ffdf9e);
+ border:1px solid #ffe7b5;color:#171005;box-shadow:inset 0 1px 3px #fff5d8,0 0 9px #ffd88d40;
+}
+#root .sr-ach-reference .v64-ach-bulk-content>.v51-ach-rp{border-inline-start:1px solid #5d452d;padding-inline-start:8px}
+#root .sr-ach-reference .v74-ach-tabs{border:0;margin:0 0 12px;padding:0;gap:4px}
+#root .sr-ach-reference .v74-ach-tabs>button{
+ min-height:44px;padding:3px 2px;border:1px solid #585765;border-radius:8px;color:#efeff9;
+ background:linear-gradient(#23252e,#10131b 44%,#10111a);font-size:clamp(9px,2.7vw,14px);box-shadow:inset 0 1px #ffffff15!important;
+}
+#root .sr-ach-reference .v74-ach-tabs>button[aria-pressed=true]{
+ border-color:#8e7fae;background:radial-gradient(ellipse at bottom,#7954b5a0,transparent 54%),linear-gradient(#262734,#151824 44%,#151625);box-shadow:inset 0 -2px 6px #b98cf0a0,0 2px 7px #8962e357!important;
+}
+#root .sr-ach-reference .v74-ach-tabs b{margin:2px 0 0;padding:1px 5px;background:linear-gradient(#ffedb7,#d5a14f)}
+#root .v51-achievements.sr-ach-reference .v46-ach-list{gap:7px;display:flex;flex-direction:column;scrollbar-width:none}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row{
+ flex:none;min-height:clamp(60px,15.8vw,83px);margin:0;padding:5px clamp(4px,1.55vw,8px);display:grid;align-content:center;border:1px solid #777487;border-radius:10px;
+ background:radial-gradient(ellipse at 69% 101%,#7769912b,transparent 55%),linear-gradient(153deg,#303541,#11151f 39%,#11131c 72%,#242635);
+ box-shadow:inset 0 1px #e5dafa30,inset 0 -1px #bcb5d020;
+}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row[data-status=ready]{
+ border-inline-start:2px solid #ffd999;border-top-color:#b3a6a6;
+ box-shadow:inset 3px 0 9px #ffc86a3a,inset 0 1px #f8e2bf49;
+}
+#root .sr-ach-reference .v47-ach-main{align-items:center;grid-template-columns:clamp(39px,12vw,61px) minmax(0,1fr) clamp(76px,25vw,125px);gap:clamp(4px,1.55vw,9px)}
+#root .v51-achievements.sr-ach-reference .v51-ach-icon{
+ width:100%;height:auto;aspect-ratio:1;position:relative;color:#d1cfdf;border-radius:50%;background:radial-gradient(circle at 42% 35%,#383b4b,#11141f 61%,#b2afb9 63%,#313341 65%,#12151c 68%);
+}
+#root .v51-achievements.sr-ach-reference .v51-ach-icon:has(.sr-ach-badge-art){background:none}
+#root .sr-ach-reference .v51-ach-icon .sr-ach-badge-art{width:100%;height:100%;mask-image:radial-gradient(circle,#000 59%,transparent 77%)}
+#root .sr-ach-reference .v64-ach-condition{font-size:clamp(11.5px,3.45vw,18px);line-height:1.21;word-break:keep-all;overflow-wrap:break-word;letter-spacing:-.025em}
+#root .sr-ach-reference .v64-ach-name,#root .sr-ach-reference .v51-ach-progress{display:block;margin:2px 0 0;color:#c3bfd1;font-size:clamp(9.5px,2.9vw,14px);line-height:1.19}
+#root .sr-ach-reference .v51-ach-claim,#root .sr-ach-reference .v64-ach-state{width:100%;min-height:43px;gap:2px;font-size:clamp(9px,2.7vw,13px);padding:3px 1px;border-radius:8px}
+#root .sr-ach-reference .v51-ach-rp,#root .sr-ach-reference .v64-ach-future{font-size:inherit;color:inherit;gap:3px}
+#root .sr-ach-reference .v64-ach-state{background:linear-gradient(#303044,#202332);border-color:#817a99;color:#dcd5ea}
+#root .sr-ach-reference .v64-ach-crystal{width:clamp(10px,3.55vw,18px);height:clamp(10px,3.55vw,18px)}
+#root .sr-ach-reference>footer.sr126-dialog-back{flex:none;border:0;background:none;justify-content:flex-start;margin:10px 0 0;padding:0}
+#root .sr-ach-reference>footer .sr106-lobby-return{
+ min-width:44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid #929097;
+ color:#ede8e0;background:radial-gradient(circle at 34% 16%,#3d3d47,#191a22 49%,#100f16 64%);
+ box-shadow:inset 0 0 0 2px #2b2632,inset 0 1px 3px 2px #e3d6c599,0 2px 6px #000;
+}
+@media(max-height:630px){
+ #root .v51-achievements.sr-ach-reference{padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(17px,env(safe-area-inset-bottom,0px))}
+ #root .v51-achievements.sr-ach-reference>header{min-height:81px;margin-bottom:7px}
+ #root .sr-ach-reference .sr-ach-hero-art{top:-21px;width:75px}
+ #root .sr-ach-reference>.v51-ach-bulk.sr42-ach-reward,#root .sr-ach-reference .v74-ach-tabs{margin-bottom:8px}
+ #root .sr-ach-reference>footer.sr126-dialog-back{margin-top:5px}
+}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row>.v47-ach-main{
+ display:grid;min-width:0;grid-template-columns:clamp(39px,12vw,61px) minmax(0,1fr) clamp(76px,25vw,125px);
+}
+#root .sr-ach-reference .sr-ach-hero-art{
+ clip-path:polygon(21% 0%,76% 0%,76% 24%,69% 30%,59% 36%,54% 39%,54% 44%,66% 47%,76% 51%,78% 56%,82% 61%,86% 59%,87% 70%,90% 76%,88% 84%,83% 90%,71% 94%,55% 100%,44% 98%,35% 96%,24% 93%,15% 88%,9% 82%,9% 72%,11% 65%,14% 57%,18% 57%,22% 53%,28% 50%,40% 46%,46% 45%,46% 38%,37% 34%,29% 29%,21% 25%);
+}
+#root .sr-ach-reference svg.v64-ach-crystal{clip-path:polygon(52% 3%,92% 30%,92% 73%,52% 98%,8% 76%,8% 32%)}
+#root .v51-achievements.sr-ach-reference .v46-ach-list{max-block-size:calc(5 * clamp(60px,15.8vw,83px) + 28px)}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row{grid-template-columns:minmax(0,1fr)}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row>.v47-ach-main{width:100%;justify-self:stretch;justify-content:stretch}
+#root .v51-achievements.sr-ach-reference>footer.sr126-dialog-back{margin-block-start:auto;padding-top:5px}
+
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row{position:relative;isolation:isolate;overflow:hidden}
+#root .v51-achievements.sr-ach-reference .v46-ach-list .v51-ach-row>.v47-ach-main{position:relative;z-index:1}
+#root .sr-ach-reference .sr-ach-silk{position:absolute;z-index:0;inset:0;pointer-events:none;mix-blend-mode:screen;background:url('./achievement-silk-v146.svg') center/100% 100% no-repeat}
+#root .sr-ach-reference [data-status=ready]>.sr-ach-silk{opacity:.82}
