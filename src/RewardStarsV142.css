@@ -32,3 +32,26 @@
  #root [data-orbital-screen=lobby] .sr142-quick{margin-top:-1px}
 }
 @media(prefers-reduced-motion:reduce){.sr142-claim-icon[data-flash],.sr142-outer-facets{animation:none}}
+
+/* Keep the reward centered; the title and right-side shortcuts keep their own lanes. */
+#root [data-orbital-screen=lobby]>.sr142-utilities {
+ top:max(clamp(86px,13.6dvh,127px),calc(env(safe-area-inset-top,0px) + 58px));
+ justify-content:center;
+}
+.sr142-production {display:grid;justify-items:center;position:relative;min-width:0}
+#root [data-orbital-screen=lobby] .sr142-claim {
+ flex-direction:column;justify-content:center;gap:4px;
+ width:clamp(94px,25vw,116px);min-height:63px;padding:6px 5px;
+ border:1px solid #7c99b455;border-top-color:#9aafb86b;border-radius:8px;
+ background:linear-gradient(166deg,#212f3ae8,#0c141df5 52%,#070c12f5);
+ text-align:center;
+}
+.sr142-claim-copy {gap:3px;justify-items:center}
+.sr142-claim-copy strong {line-height:1.14}
+.sr142-claim-copy small {white-space:nowrap}
+.sr142-receipt {justify-content:center;text-align:center;margin-inline:auto}
+@media(max-height:660px) {
+ #root [data-orbital-screen=lobby]>.sr142-utilities {
+  top:max(72px,calc(env(safe-area-inset-top,0px) + 55px));
+ }
+}

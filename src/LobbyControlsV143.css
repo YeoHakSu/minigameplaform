@@ -24,8 +24,13 @@
   display:flex;align-items:center;justify-content:flex-start;gap:7px;position:relative;
   min-height:39px;min-width:74px;padding:0 6px;border:0!important;background:none!important;box-shadow:none!important;
   color:#edf6ff;text-shadow:0 1px 4px #000,0 1px 8px #000;
-  font-size:clamp(11px,3.35vw,14px);font-weight:780;white-space:nowrap;touch-action:manipulation;
+  font-size:clamp(11px,3.35vw,14px);font-weight:780;white-space:nowrap;touch-action:manipulation;box-sizing:border-box;
 }
+/* Bring the visible labels closer without shrinking the shortcut hit rows. */
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(2) {padding-bottom:6px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(3) {padding-bottom:12px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(4) {padding-bottom:18px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(5) {padding-bottom:24px}
 .sr143-shortcuts svg {flex:none;color:#e0f2ff;filter:drop-shadow(0 1px 3px #000)}
 .sr143-shortcuts i {width:5px;height:5px;background:#ffcc79;border-radius:50%;box-shadow:0 0 7px #ffcc79a0}
 .sr143-shortcuts>button:active {opacity:.68}
@@ -81,17 +86,36 @@
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-lobby-deck {
   margin-block-end:max(12px,calc((clamp(38px,12vw,46px) - clamp(12px,4vw,22px))/2));
 }
+/* A readable label and a generous target, without moving the center ring. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-rail-switch {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-width:68px;font-size:clamp(14px,4vw,18px);font-weight:800;
+  color:#f1f7ff;text-shadow:0 1px 5px #000,0 0 8px #000;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-rail-switch[aria-expanded=false]>span {
+  transform:none;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-rail-switch[aria-expanded=false]>span:first-child {
+  font-size:.52em;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=closed] .sr123-rail-switch {
+  min-width:68px;padding-inline:8px;gap:6px;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-rail-switch {
+  top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) - 6px);
+  min-height:40px;height:40px;
+}
 /* When the drawer is raised, the short close action fits beside its trigger
    rather than consuming the reduced bottom clearance. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open]:has(.sr143-drawer-panel[data-open=true]) .sr123-rail-switch {
   left:auto;right:0;translate:none;top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 34px);
-  min-width:38px;width:38px;min-height:40px;height:40px;padding:0;justify-content:center;
+  min-width:44px;width:44px;min-height:40px;height:40px;padding:0;justify-content:center;
 }
 #root [data-orbital-screen=lobby]:has(.sr143-drawer-panel[data-open=true]) .sr144-menu-caption {
   display:none;
 }
 #root [data-orbital-screen=lobby] .sr143-drawer:has(.sr143-drawer-panel[data-open=true]) {
-  width:min(76%,calc(100% - 84px),330px);
+  width:min(76%,calc(100% - 96px),330px);
 }
 /* Keep title and text shortcuts aligned above the lower launch deck. */
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] {
@@ -106,3 +130,6 @@
     --sr144-lobby-top:max(12px,calc(env(safe-area-inset-top,0px) + 7px));
   }
 }
+
+/* Handle inward drags on the facility slices without turning them into page scrolling. */
+#root [data-orbital-screen=lobby][data-lobby-menu=open] .sr140-wheel-dock {touch-action:none}

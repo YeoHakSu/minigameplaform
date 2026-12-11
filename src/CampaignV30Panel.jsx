@@ -54,7 +54,7 @@ const facilityIcon={followers:'fleet',guild:'fleet',relics:'lens',shop:'coin',tr
 function StageDifficultyDots({rank}){
  return rank==='normal'?null:<span className="sr126-stage-dots" data-rank={rank} aria-hidden="true"/>;
 }
-function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null);
+function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
 useEffect(()=>()=>{clearTimeout(claimNotice.current);clearTimeout(gatherTimer.current);},[]);
 useAndroidBack(20,()=>{
  if(orderOpen){setOrderOpen(false);return true;}
@@ -95,6 +95,39 @@ const hangarSwipe=useSwipeTabsV108(direction=>{
 },facility==='followers');
 const [selectedLabel,clearedLabel,lockedLabel]=stageSelectionCopy[locale]||stageSelectionCopy.en;
 const rewardReady=Boolean(prod.amount.gold||prod.amount.relic);
+const beginWheelDrag=event=>{
+ if(!event.isPrimary)return;
+ skipWheelClick.current=false;wheelDrag.current=null;
+ if(event.button!==0||disabled||!lobbyMenuOpen||!event.target.closest?.('.sr140-sector[data-route]'))return;
+ wheelDrag.current={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+};
+const trackWheelDrag=event=>{
+ const drag=wheelDrag.current;
+ if(!drag||drag.id!==event.pointerId)return;
+ if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>=16)drag.moved=true;
+};
+const endWheelDrag=event=>{
+ const drag=wheelDrag.current;
+ if(!drag||drag.id!==event.pointerId)return;
+ trackWheelDrag(event);wheelDrag.current=null;
+ if(!drag.moved)return;
+ // Dragging a sector must not also activate its click or collect the reward.
+ skipWheelClick.current=true;
+ const r=launchButton.current?.getBoundingClientRect();
+ if(r&&lobbyMenuOpen&&Math.hypot(event.clientX-(r.left+r.width/2),event.clientY-(r.top+r.height/2))<=Math.min(r.width,r.height)/2+5)
+  onLobbyMenuToggle?.();
+};
+const consumeWheelDragClick=event=>{
+ if(!skipWheelClick.current||event.detail===0)return;
+ skipWheelClick.current=false;event.preventDefault();event.stopPropagation();
+};
+const collectFromLobbyBackground=event=>{
+ if(event.defaultPrevented||event.detail===0||facility||disabled||coreOpen||orderOpen||!rewardReady||claimGuard.current)return;
+ const target=event.target;
+ if(!(target instanceof Element)||!event.currentTarget.contains(target))return;
+ if(target.closest('button,a,input,select,textarea,label,summary,[role="button"],[role="link"],[role="dialog"],[contenteditable]:not([contenteditable="false"]),dialog'))return;
+ collectAll();
+};
 const rewardElapsed=rewardReady?Math.max(prod.used,prod.elapsed.relic):0;
 const rewardMinutes=Math.floor((starClaim?.elapsed??rewardElapsed)/60000);
 const rewardHours=Math.floor(rewardMinutes/60);
@@ -110,7 +143,8 @@ const stageRank=campaignStageDifficulty(stage),stageHard=stageRank!=='normal',st
  const picker=facility==='stage'?stagePickerPage(stagePage,STAGE_COUNT,limit,p.clear,stage):null;
  const chapter=picker?stageChapter(picker.start):null;
  const chapterLabel=chapter=>locale==='ko'?`챕터 ${chapter.id} · ${chapter.ko}`:`Chapter ${chapter.id} · ${chapter.en}`;
-return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
+return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} {...(!facility?{onClick:collectFromLobbyBackground,onPointerDownCapture:beginWheelDrag,onPointerMoveCapture:trackWheelDrag,
+ onPointerUpCapture:endWheelDrag,onPointerCancelCapture:()=>{wheelDrag.current=null;},onClickCapture:consumeWheelDragClick}:{})} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
 <nav className="sr143-shortcuts" aria-label={locale==='ko'?'로비 바로가기':'Lobby shortcuts'}>
   <button type="button" onClick={onSettings}><Settings size={16} aria-hidden="true"/>{translate('설정',locale)}</button>
   {lobbyMenuOpen&&<>
@@ -149,7 +183,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
           return {id,label,badge,progress};
         })} onSelect={item=>open(item.id)} />
       </nav>
-      <button type="button" className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>
+      <button type="button" ref={launchButton} className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>
         <span>전투 시작</span>
       </button>
     </HomeBattlePreferencesV67>
