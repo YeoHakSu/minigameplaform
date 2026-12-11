@@ -678,13 +678,29 @@ export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGro
  p.ledger[run.id]=next;return p;
 }
 // New physical follower training has separate XP; legacy battle XP and area ranks stay intact.
-export const FOLLOWER_INDIVIDUAL_MAX_LEVEL=30;
-export const followerLevelRequiredXp=level=>level>=2&&level<=FOLLOWER_INDIVIDUAL_MAX_LEVEL?level+(level>=24?2:1):0;
-export const FOLLOWER_MAX_LEVEL_XP=Array.from({length:30},(_,i)=>followerLevelRequiredXp(i+1)).reduce((a,b)=>a+b,0);
+export const FOLLOWER_LEVEL_CAPS=Object.freeze([30,50,70]);
+export const FOLLOWER_INDIVIDUAL_MAX_LEVEL=FOLLOWER_LEVEL_CAPS.at(-1);
+export function followerLevelRequiredXp(level){
+ if(!Number.isInteger(level)||level<2||level>FOLLOWER_INDIVIDUAL_MAX_LEVEL)return 0;
+ if(level<=30)return level+(level>=24?2:1);
+ if(level<=50)return level+9+(level>=41?1:0);
+ return level+39+(level>=61?1:0);
+}
+const FOLLOWER_XP_BY_LEVEL=Object.freeze(Array.from({length:FOLLOWER_INDIVIDUAL_MAX_LEVEL+1}).reduce((a,_,i)=>(a.push((a.at(-1)??0)+followerLevelRequiredXp(i)),a),[]));
+export const FOLLOWER_MAX_LEVEL_XP=FOLLOWER_XP_BY_LEVEL.at(-1);
 export function followerTraining(unit){
- const total=cap(unit?.levelXp,FOLLOWER_MAX_LEVEL_XP);let level=1,xp=total;
- while(level<FOLLOWER_INDIVIDUAL_MAX_LEVEL&&xp>=followerLevelRequiredXp(level+1))xp-=followerLevelRequiredXp(++level);
- return {total,level,xp,required:followerLevelRequiredXp(level+1)};
+ const rank=followerRank(unit?.stars),maxLevel=FOLLOWER_LEVEL_CAPS[rank],xpCap=FOLLOWER_XP_BY_LEVEL[maxLevel];
+ const total=cap(unit?.levelXp,xpCap);let level=1,xp=total;
+ while(level<maxLevel&&xp>=followerLevelRequiredXp(level+1))xp-=followerLevelRequiredXp(++level);
+ return {total,level,xp,required:level<maxLevel?followerLevelRequiredXp(level+1):0,rank,maxLevel,xpCap,ready:level===maxLevel&&rank<FOLLOWER_LEVEL_CAPS.length-1};
+}
+export function promoteTrainedFollower(raw,id,expectedRank,now=Date.now()){
+ const p=normalizeGrowth(raw,now),unit=p.followers.find(u=>u.id===id);
+ if(!unit)return p;
+ const current=followerTraining(unit);
+ if(!current.ready||current.rank!==expectedRank)return p;
+ unit.stars=current.rank+1;p.ascensionsDone++;
+ return p;
 }
 export const followerTrainingDamage=unit=>1+(followerTraining(unit).level-1)*.008;
 export function followerSectorStats(unit,growth,area=null){
@@ -699,11 +715,11 @@ export function followerTrainingMaterials(p,id){
 }
 export function trainFollower(raw,id,ids,now=Date.now()){
  const p=normalizeGrowth(raw,now),target=p.followers.find(u=>u.id===id),materials=Array.isArray(ids)?new Set(ids):new Set();
- const remaining=FOLLOWER_MAX_LEVEL_XP-followerTraining(target).total;
+ const current=followerTraining(target),remaining=current.xpCap-current.total;
  if(!target||!materials.size||materials.size!==ids.length||materials.size>remaining)return p;
  const eligible=new Set(followerTrainingMaterials(p,id).map(u=>u.id));
  if(![...materials].every(key=>eligible.has(key)))return p;
- target.levelXp=followerTraining(target).total+materials.size;
+ target.levelXp=current.total+materials.size;
  p.followers=p.followers.filter(u=>!materials.has(u.id));
  return p;
 }

@@ -22,3 +22,55 @@
 .sr160-check{margin-left:auto;color:#a9d9ff;font-size:15px;font-weight:800}
 .sr160-material-actions{display:grid;grid-template-columns:1fr 2fr;gap:6px}
 .sr160-follower-inventory .sr-medal-preview,.sr160-training-dialog .sr-medal-preview{width:39px;height:39px;flex:0 0 39px;margin:0}
+
+/* Same five-column catalog rhythm and circular metal emblems as the slot tab. */
+#root [data-orbital-screen=followers] .sr160-follower-inventory{padding:10px 0 9px}
+.sr160-follower-inventory .sr161-tile-grid,.sr160-material-rows .sr161-tile-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 5px;align-content:start;min-width:0;padding:0;margin:0}
+.sr161-tile-grid li{min-width:0}
+.sr160-follower-inventory li>button.sr161-tile,.sr160-material-rows li>button.sr161-tile{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;min-height:0;width:100%;padding:5px 2px 7px;border:1px solid #adcde31f;border-top-color:#bdd4e238;border-radius:8px;text-align:center;color:#ebf3f8;background:linear-gradient(165deg,#adcee824,#19263346 44%,#060b1270 90%);box-shadow:inset 0 1px #f4faff0d}
+.sr161-tile>strong,.sr161-tile>small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 clamp(9px,2.9vw,13px)/1.3 system-ui}
+.sr161-tile>small{color:#adbecb;font-weight:650;font-size:11px}
+.sr161-portrait{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;min-width:0;}
+.sr161-tile .sr161-portrait .sr-medal-preview{width:87%;height:auto;aspect-ratio:1;flex:none;}
+.sr161-tile .sr161-portrait svg{width:67%;height:67%}
+.sr161-rank,.sr161-mark,.sr161-lock{position:absolute;border-radius:4px;padding:1px 3px;font:bold 10px/1.3 system-ui;color:#1b180f;text-shadow:none;box-shadow:0 2px 4px #000a}
+.sr161-rank{inset-block-start:0;inset-inline-end:2px;border:1px solid #ffe7ad;background:linear-gradient(#fae8b7,#9a7f45)}
+.sr161-mark{inset-block-end:0;inset-inline-end:1px;background:#8fdfcc;color:#082a26;border:1px solid #bff9e8}
+.sr161-lock{inset-block-end:0;inset-inline-start:1px;background:#263b49;color:#d6edf8;}
+.sr72-quick-dialog.sr161-follower-detail-modal{width:min(calc(100vw - 32px),454px);border:1px solid #738796;border-radius:17px;background:linear-gradient(161deg,#273743,#151f28 24%,#0c131a 94%);box-shadow:inset 0 1px #eef9ff62,0 16px 60px #0008}
+.sr161-follower-detail-modal::backdrop,.sr161-follower-material-modal::backdrop{background:#000a}
+.sr161-follower-detail-modal .sr72-quick-shell>header,.sr161-follower-material-modal .sr72-quick-shell>header{background:none;border:0;padding:12px 15px 5px}
+.sr161-follower-detail-modal .sr72-quick-shell>header h2{font-size:12px;letter-spacing:.12em;color:#a6bdcb}
+.sr161-follower-detail-modal .sr72-quick-shell>header button,.sr161-follower-material-modal .sr72-quick-shell>header button{width:34px;min-height:34px;border-radius:50%;background:#071017af;border-color:#455a67;font-size:25px}
+.sr161-follower-detail-modal .sr72-quick-pane{padding:7px 15px 15px}
+.sr160-training-dialog{gap:11px}
+.sr160-training-hero>.sr-medal-preview{width:66px;height:66px;flex:0 0 66px}
+.sr161-hero-copy{display:grid;gap:4px;min-width:0}
+.sr161-hero-copy strong{font-size:clamp(17px,5.5vw,26px);line-height:1.15;color:#f0f5f8}
+.sr161-hero-copy small{color:#a7bfce;font-size:11px}
+.sr161-hero-copy em{white-space:nowrap;font:700 10px system-ui;border-radius:4px;border:1px solid #e7c37d60;color:#f5d38c;padding:2px 4px;}
+.sr160-training-hero>button.sr161-lock-action{min-height:27px;padding:2px 6px;white-space:nowrap;font-size:10px;align-self:start}
+.sr160-follower-stats>div{background:#182732a6;border:1px solid #96b6c71d}
+.sr160-training-dialog .sr160-primary{min-height:40px;font-size:15px;border-color:#799da9;background:linear-gradient(#3e6272,#213d4a);box-shadow:inset 0 1px #bcdeec43}
+.sr160-training-dialog progress{accent-color:#86cfca;min-height:7px;height:7px}
+.sr72-quick-dialog.sr161-follower-material-modal{width:min(calc(100vw - 24px),454px);max-height:calc(100dvh - 28px);border-radius:14px;border:1px solid #425765;background:#04070b url('./art/lobby-night-sky.webp') center/cover}
+.sr161-follower-material-modal .sr72-quick-shell{height:min(calc(100dvh - 28px),830px);max-height:none}
+.sr161-follower-material-modal .sr72-quick-pane{flex:1;display:grid;padding:8px 12px 12px;overflow:hidden}
+.sr161-follower-material-modal .sr160-training-dialog{min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px}
+.sr161-target{display:grid;gap:5px;padding:10px;border:1px solid #4f657489;border-radius:12px;background:linear-gradient(150deg,#263946,#0d151df0 75%);box-shadow:inset 0 1px #e5f5ff34}
+.sr161-target .sr160-training-hero>.sr-medal-preview{width:48px;height:48px;flex-basis:48px}
+.sr161-target .sr160-material-nudge{display:none}
+.sr161-follower-material-modal .sr160-material-select{grid-template-columns:repeat(6,minmax(0,1fr))}
+.sr161-follower-material-modal .sr160-material-select button{min-width:0;min-height:32px;color:#dfedf4;font-size:clamp(8px,2.5vw,11px);padding:3px 1px;background:linear-gradient(#243542,#101820);border-color:#52717f;overflow-wrap:anywhere}
+.sr161-follower-material-modal .sr160-material-rows{max-height:none;min-height:0;}
+.sr160-material-rows li>button.sr161-tile[aria-pressed=true]{border-color:#8ce8d9;background:linear-gradient(160deg,#315451,#101f25)}
+.sr161-selection-summary{display:flex;justify-content:space-between;gap:8px;color:#aaddd6;font-size:12px;padding:1px 0}
+#root .sr72-quick-dialog.sr161-follower-detail-modal{background:linear-gradient(156deg,#24343f,#151f28 29%,#0d141b 94%)!important}
+#root .sr72-quick-dialog.sr161-follower-material-modal{background:#04070b url('./art/lobby-night-sky.webp') center/cover!important}
+#root :is(.sr161-follower-detail-modal,.sr161-follower-material-modal) :is(.sr72-quick-shell,.sr72-quick-pane,.sr72-quick-shell>header){background:transparent!important}
+#root :is(.sr161-follower-detail-modal,.sr161-follower-material-modal) .sr72-quick-shell>header{border:0}
+#root :is(.sr161-follower-detail-modal,.sr161-follower-material-modal) .sr72-quick-shell>header>button{width:34px;min-width:34px;height:34px;min-height:34px}
+#root .sr161-follower-material-modal .sr160-material-select button[aria-pressed=true]{border-color:#89cbd4;background:linear-gradient(#3e626a,#203843)!important;color:#f0faff}
+.sr160-training-dialog progress{appearance:none;border:1px solid #779bab45;border-radius:10px;background:#0b1219;overflow:hidden}
+.sr160-training-dialog progress::-webkit-progress-bar{background:#0b1219}
+.sr160-training-dialog progress::-webkit-progress-value{background:linear-gradient(90deg,#3a6b7c,#8adace)}

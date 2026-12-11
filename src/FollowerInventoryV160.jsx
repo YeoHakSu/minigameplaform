@@ -4,7 +4,7 @@ import FollowerMedalPreview from './FollowerMedalPreview.jsx';
 import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import {strongestFollower} from './followerHangarV93.js';
-import {BASIC,FOLLOWER_BY_ID,FOLLOWER_MAX_LEVEL_XP,areaFollowerUpgrade,followerRank,followerSectorStats,followerTraining,followerTrainingDamage,followerTrainingMaterials,setFollowerTrainingLock,trainFollower} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,promoteTrainedFollower,areaFollowerUpgrade,followerRank,followerSectorStats,followerTraining,followerTrainingDamage,followerTrainingMaterials,setFollowerTrainingLock,trainFollower} from './games/star-breaker/core/growthV31.js';
 import './FollowerInventoryV160.css';
 
 const words={
@@ -21,22 +21,31 @@ const lex=locale=>words[locale]??words.en;
 const percent=(n,locale,sign=false)=>new Intl.NumberFormat(locale,{style:'percent',signDisplay:sign?'exceptZero':'auto',maximumFractionDigits:1}).format(n);
 const name=(type,locale)=>translate(FOLLOWER_BY_ID[type]?.name,locale);
 
-function UnitText({unit,locale}){
- return <><FollowerMedalPreview type={unit.type}/><span className="sr160-unit-text"><strong>{name(unit.type,locale)}</strong><small>Lv. {followerTraining(unit).level}</small></span></>;
+function FollowerTile({unit,locale,placed=false,selected=false}){
+ const rank=followerRank(unit.stars);
+ return <>
+  <span className="sr161-portrait"><FollowerMedalPreview type={unit.type}/>
+   {rank>0&&<b className="sr161-rank">{rank}</b>}
+   {unit.locked&&<span className="sr161-lock" aria-label={lex(locale)[7]}>▣</span>}
+   {(placed||selected)&&<b className="sr161-mark" aria-label={placed?translate('장착 중',locale):undefined}>✓</b>}
+  </span>
+  <strong>{name(unit.type,locale)}</strong><small>Lv.{followerTraining(unit).level}</small>
+ </>;
+}
+function FollowerHero({unit,locale,meta,children}){
+ const rank=followerRank(unit.stars);
+ return <header className="sr160-training-hero"><FollowerMedalPreview type={unit.type}/>
+  <span className="sr161-hero-copy"><strong>{name(unit.type,locale)} {rank>0&&<em>{locale==='ko'?rank+'승급':['','Ⅰ','Ⅱ'][rank]}</em>}</strong>
+   <small>Lv.{followerTraining(unit).level}{meta?' · '+meta:''}</small></span>{children}
+ </header>;
 }
 export default function FollowerInventory({growth,locale,onInspect}){
  const t=lex(locale),units=[...growth.followers].sort(strongestFollower);
  const placed=new Set(growth.formation.filter(Boolean));
  return <section className="sr95-follower-scroll sr160-follower-inventory" aria-label={t[0]}>
-  <header>{t[0]} <b>{units.length.toLocaleString(locale)}</b></header>
-  {units.length===0?<p>{t[1]}</p>:<ul>{units.map(unit=><li key={unit.id}>
-   <button type="button" data-follower-instance={unit.id} aria-haspopup="dialog" onClick={()=>onInspect(unit.id)}>
-    <UnitText unit={unit} locale={locale}/>
-    <span className="sr160-unit-status">
-     {followerRank(unit.stars)>0&&<span className="sr160-promoted">{['','Ⅰ','Ⅱ'][followerRank(unit.stars)]}</span>}
-     {unit.locked&&<span aria-label={t[7]}>▣</span>}
-     {placed.has(unit.id)&&<span className="sr160-equipped">{translate('장착 중',locale)}</span>}
-    </span>
+  {units.length===0?<p className="sr99-slot-empty">{t[1]}</p>:<ul className="sr161-tile-grid">{units.map(unit=><li key={unit.id}>
+   <button type="button" className="sr161-tile" data-follower-instance={unit.id} aria-haspopup="dialog" onClick={()=>onInspect(unit.id)}>
+    <FollowerTile unit={unit} locale={locale} placed={placed.has(unit.id)}/>
    </button>
   </li>)}</ul>}
  </section>;
@@ -44,7 +53,7 @@ export default function FollowerInventory({growth,locale,onInspect}){
 
 export function FollowerTrainingDialog({id,growth,locale,disabled,training,onTraining,onClose,change}){
  const unit=growth.followers.find(u=>u.id===id),t=lex(locale);
- return <FacilityQuickDialog open={Boolean(unit)} title={t[training?3:2]} locale={locale} onClose={onClose}>
+ return <FacilityQuickDialog className={training?"sr161-follower-material-modal":"sr161-follower-detail-modal"} open={Boolean(unit)} title={t[training?3:2]} locale={locale} onClose={onClose}>
   {unit&&(training?<Materials key={id} {...{unit,growth,locale,disabled,change}} onDone={()=>onTraining(false)}/>:
    <Details {...{unit,growth,locale,disabled,change}} onTraining={()=>onTraining(true)}/>)}
  </FacilityQuickDialog>;
@@ -56,23 +65,28 @@ function Details({unit,growth,locale,disabled,onTraining,change}){
  const nextXp=training.total+training.required-training.xp;
  const next=training.required?followerSectorStats({...fitted,levelXp:nextXp},growth,area).multiplier:null;
  return <section className="sr160-training-dialog" data-follower-detail={unit.id}>
-  <header className="sr160-training-hero"><UnitText unit={unit} locale={locale}/>
-   <button type="button" disabled={disabled} aria-pressed={Boolean(unit.locked)}
+  <FollowerHero unit={unit} locale={locale} meta={area===null?'':locale==='ko'?(area+1)+'번 영역 장착 중':translate('장착 중',locale)}>
+   <button type="button" className="sr161-lock-action" disabled={disabled} aria-pressed={Boolean(unit.locked)}
     onClick={()=>change(current=>setFollowerTrainingLock(current,unit.id,!unit.locked))}>{t[unit.locked?8:7]}</button>
-  </header>
+  </FollowerHero>
   <p>{followerText('effect_'+unit.type,locale)||translate(FOLLOWER_BY_ID[unit.type].role,locale)}</p>
   <dl className="sr160-follower-stats">
    <div><dt>{t[4]}{area===null&&<small>{t[16]}</small>}</dt><dd>{percent(multiplier,locale)}{next!==null&&<small>{t[6]} · {percent(next,locale)}</small>}</dd></div>
    <div><dt>{t[5]}</dt><dd>{percent(followerTrainingDamage(unit)-1,locale,true)}</dd></div>
   </dl>
-  <div className="sr160-exp"><span>{t[17]}</span><strong>{training.total} / {FOLLOWER_MAX_LEVEL_XP} EXP</strong></div>
-  <progress value={training.total} max={FOLLOWER_MAX_LEVEL_XP} aria-label={t[17]}/>
-  <button className="sr160-primary" type="button" data-follower-train disabled={disabled||!training.required} onClick={onTraining}>{training.required?translate('강화',locale):t[unit.stars<2?9:15]}</button>
+  <div className="sr160-exp"><span>{t[14]}</span><strong>{training.required?training.xp+" / "+training.required+" EXP":t[15]}</strong></div>
+  <progress value={training.required?training.xp:1} max={training.required||1} aria-label={t[14]}/>
+  {training.ready?<button className="sr160-primary" type="button" data-follower-promote disabled={disabled}
+   onClick={()=>change(current=>{
+    const next=promoteTrainedFollower(current,unit.id,training.rank);
+    return next.followers.find(u=>u.id===unit.id)?.stars===training.rank+1?next:current;
+   })}>{locale==='ko'?(training.rank+1)+'승급':t[9]}</button>:
+   <button className="sr160-primary" type="button" data-follower-train disabled={disabled||!training.required} onClick={onTraining}>{training.required?translate('강화',locale):t[15]}</button>}
  </section>;
 }
 function Materials({unit,growth,locale,disabled,change,onDone}){
  const t=lex(locale),[picked,setPicked]=useState([]);
- const current=followerTraining(unit),capacity=FOLLOWER_MAX_LEVEL_XP-current.total;
+ const current=followerTraining(unit),capacity=current.xpCap-current.total;
  const inventory=followerTrainingMaterials(growth,unit.id).sort(strongestFollower);
  const live=new Set(inventory.map(u=>u.id)),active=picked.filter(id=>live.has(id)).slice(0,capacity);
  const selected=new Set(active),preview=followerTraining({...unit,levelXp:current.total+active.length});
@@ -81,11 +95,13 @@ function Materials({unit,growth,locale,disabled,change,onDone}){
   setPicked(desired.length===active.length&&desired.every(id=>selected.has(id))?[]:desired);
  };
  return <section className="sr160-training-dialog" data-follower-materials={unit.id}>
-  <header className="sr160-training-hero"><UnitText unit={unit} locale={locale}/><b data-preview-level>Lv. {current.level} → {preview.level}</b></header>
+  <div className="sr161-target">
+  <FollowerHero unit={unit} locale={locale} meta={locale==="ko"?"강화 대상":undefined}/>
   <div className="sr160-exp"><span>{t[14]}</span><strong>{preview.required?preview.xp+' / '+preview.required+' EXP':t[15]}</strong></div>
   <progress value={preview.required?preview.xp:1} max={preview.required||1} aria-label={t[14]}/>
-  <div className="sr160-exp"><span>{t[17]}</span><strong data-selected-exp>{preview.total} / {FOLLOWER_MAX_LEVEL_XP} EXP{active.length>0?' (+'+active.length+')':''}</strong></div>
+  <div className="sr160-exp"><span>{t[17]}</span><strong data-selected-exp>{preview.total} / {current.xpCap} EXP{active.length>0?' (+'+active.length+')':''}</strong></div>
   <div className="sr160-material-nudge">{t[18]}</div>
+  </div>
   <div className="sr160-material-select" role="group" aria-label={t[10]}>
    {[null,...BASIC.map(m=>m.id)].map(type=>{
     const ids=inventory.filter(u=>!type||u.type===type).slice(0,capacity).map(u=>u.id);
@@ -94,14 +110,15 @@ function Materials({unit,growth,locale,disabled,change,onDone}){
    })}
   </div>
   <div className="sr160-material-rows">
-   {inventory.length===0?<p>{t[19]}</p>:<ul>{inventory.map(material=><li key={material.id}>
-    <button type="button" data-follower-material={material.id} aria-pressed={selected.has(material.id)}
+   {inventory.length===0?<p>{t[19]}</p>:<ul className="sr161-tile-grid">{inventory.map(material=><li key={material.id}>
+    <button type="button" className="sr161-tile" data-follower-material={material.id} aria-pressed={selected.has(material.id)}
      disabled={disabled||(!selected.has(material.id)&&active.length>=capacity)}
      onClick={()=>setPicked(selected.has(material.id)?active.filter(id=>id!==material.id):[...active,material.id])}>
-     <UnitText unit={material} locale={locale}/><span className="sr160-check">{selected.has(material.id)?'✓':'+'}</span>
+     <FollowerTile unit={material} locale={locale} selected={selected.has(material.id)}/>
     </button>
    </li>)}</ul>}
   </div>
+  <div className="sr161-selection-summary"><span>{locale==="ko"?"선택 "+active.length+"기":t[13]+" "+active.length}</span><b data-preview-level>Lv. {current.level} → {preview.level}</b></div>
   <div className="sr160-material-actions">
    <button type="button" disabled={!active.length} onClick={()=>setPicked([])}>{t[12]}</button>
    <button type="button" className="sr160-primary" data-apply-training disabled={disabled||!active.length} onClick={()=>{
@@ -109,7 +126,7 @@ function Materials({unit,growth,locale,disabled,change,onDone}){
      const next=trainFollower(now,unit.id,active);
      return next.followers.length===now.followers.length-active.length?next:now;
     }))onDone();
-   }}>{translate('강화',locale)} · {t[13]} {active.length}</button>
+   }}>{locale==='ko'?'강화 적용':translate('강화',locale)}</button>
   </div>
  </section>;
 }
