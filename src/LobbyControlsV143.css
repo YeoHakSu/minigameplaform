@@ -182,3 +182,8 @@
 #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open]:has(.sr143-drawer-panel[data-open=true]) .sr123-rail-switch {
   top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size) + 34px - var(--sr154-settings-lift));
 }
+
+/* Don't relabel the close action as Menu until the wheel has finished folding. */
+#root [data-orbital-screen=lobby][data-lobby-menu-closing=true] .sr123-rail-switch {
+  visibility:hidden;pointer-events:none;
+}

@@ -9,7 +9,7 @@ import {drawBossEdges} from './bossEdgeV61.js';
 import {campaignPressure} from './balance.js';
 import {BATTLE_SKILLS,activeBattleSkill,activateBattleSkill,battleSkillStatus,battleSkillEffects,freshBattleSkills,tickBattleSkills,recordOrbitalImpact,drawBattleSkills,saveBattleSkills,restoreBattleSkills,pushOut} from './battleSkillsV88.js';
 import {labTechLevel} from './labV50.js';
-import {bossEntrySpawn} from './bossEntryV138.js';
+import {bossEntrySpawn,keepEnteredBossVisible} from './bossEntryV138.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
 import {campaignEnemyType,clusterEntry,milestoneWave} from './milestoneWaves.js';
 import {labStartingGold,labBattleUpgradeCap,labAttackResearch,labBattleStartingLevels} from './labV50.js';
@@ -267,7 +267,7 @@ export default class GameEngine {
     const dx=(this.width-s.width)/2,dy=(this.height-s.height)/2;
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
-    this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
+    this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){keepEnteredBossVisible(e,this.view);fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
     this.visualPackSequence=this.enemies.reduce((max,e)=>Math.max(max,Number(e.visualPack)||0),0);
     this.skillLoadout=this.campaignTrial?[]:getBattleSkillLoadout(Array.isArray(s.battleSkillLoadout)?{...this.campaign,battleSkillLoadout:s.battleSkillLoadout}:this.campaign);
     if(!this.skillLoadout.includes('gravity'))for(const e of this.enemies)e.statusEffects=e.statusEffects.filter(x=>x.id!=='gravityField');
@@ -321,7 +321,7 @@ export default class GameEngine {
     for(const enemy of this.enemies)if(enemy.isComet)enemy.arenaWidth=width;
     this.width=width;this.height=height;this.canvas.width=width;this.canvas.height=height;this.camera=battleCamera(width,height);this.view=battleView(width,height,this.camera);
     this.player.x=width/2;this.player.y=height/2;
-    for(const enemy of this.enemies)if(enemy.isBoss)fitBossOrbit(enemy,this.player,width,height);
+    for(const enemy of this.enemies)if(enemy.isBoss){keepEnteredBossVisible(enemy,this.view);fitBossOrbit(enemy,this.player,width,height);}
     this.weaponManager.weapons.laser.range=battleShotReach(this.view);
   }
 
@@ -647,7 +647,7 @@ export default class GameEngine {
 
     const nearestEnemy = this.autoAim&&!this.manualAim?this.findNearestEnemy():null;
     if(!nearestEnemy&&!this.manualAim)return;
-    const laserTarget = nearestEnemy?(nearestEnemy.isBoss?predictBossIntercept(nearestEnemy,this.player,weapon.projectileSpeed,this.relicEffects.slow):{x:nearestEnemy.x,y:nearestEnemy.y}):{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
+    const laserTarget = nearestEnemy?(nearestEnemy.isBoss?predictBossIntercept(nearestEnemy,this.player,weapon.projectileSpeed,this.relicEffects.slow,this.player,this.view):{x:nearestEnemy.x,y:nearestEnemy.y}):{x:this.player.x+Math.cos(this.aimAngle)*100,y:this.player.y+Math.sin(this.aimAngle)*100};
 
     if(weapon.cooldownRemaining>0||Math.hypot(laserTarget.x-this.player.x,laserTarget.y-this.player.y)===0)return;
     if(this.firstShotAt===null)this.firstShotAt=this.state.elapsedTime+.2;
@@ -690,7 +690,7 @@ export default class GameEngine {
   relicChain(target,damage){const ratio=this.relicEffects.chain;if(!ratio)return;const nearby=this.enemies.filter(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<=260).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y)).slice(0,2);for(const v of nearby){const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(damage*ratio);this.recordDamage(v,hp,armor,'보라 유물');this.fleet.pushEffect({kind:'chain',x:target.x,y:target.y,tx:v.x,ty:v.y,color:'#be83ff',duration:.22});if(!v.alive)this.awardEnemy(v);}}
   relicHitDamage(v,damage){const r=this.relicEffects;return damage*(1+(v.isBoss?r.boss:r.slayer))*(v.hp>=v.maxHp?1+r.first:1);}
   applyRelicHit(v,hpBefore){if(!v.alive||v.hp>=hpBefore)return;const r=this.relicEffects;if(!v.isBoss&&!v.capturable&&r.execute>0&&v.hp<=v.maxHp*Math.min(1,r.execute)){v.hp=0;v.alive=false;return;}if(r.freeze>0&&Math.random()<Math.min(1,r.freeze))v.addStatusEffect({id:'root',duration:v.isBoss?.3:1});}
-  predictOrbitalBossAim(enemy,origin,speed){return predictBossIntercept(enemy,origin,speed,this.relicEffects?.slow,this.player);}
+  predictOrbitalBossAim(enemy,origin,speed){return predictBossIntercept(enemy,origin,speed,this.relicEffects?.slow,this.player,this.view);}
   buffDamage(v,damage,key){if(!v.alive||v.isComet||v.recruitShield>0)return;const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(this.relicHitDamage(v,damage));this.applyRelicHit(v,hp);this.recordDamage(v,hp,armor,key);if(!v.alive)this.awardEnemy(v);}
   checkProjectileCollisions() {
     const projectiles = this.weaponManager.getProjectiles();

@@ -134,7 +134,7 @@ function applyModuleHit(e,t,p){
   if(!next)return;
   const speed=meta.speed||720;
   const point=next.isBoss&&e.player
-   ?predictBossIntercept(next,{...origin,radius:rad},speed,e.relicEffects?.slow,e.player)
+   ?predictBossIntercept(next,{...origin,radius:rad},speed,e.relicEffects?.slow,e.player,e.view)
    :leadTarget(origin,next,speed,.85);
   const q=shot(e,origin,point,d*ratio,rad,m.hex,{...meta,ricochetShot:true},visited);
   if(q?.homing)q.homingTarget=next;

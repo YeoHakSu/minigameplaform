@@ -54,13 +54,14 @@ const facilityIcon={followers:'fleet',guild:'fleet',relics:'lens',shop:'coin',tr
 function StageDifficultyDots({rank}){
  return rank==='normal'?null:<span className="sr126-stage-dots" data-rank={rank} aria-hidden="true"/>;
 }
-function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
+function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,lobbyMenuClosing=false,lobbyGuide,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
 useEffect(()=>()=>{clearTimeout(claimNotice.current);clearTimeout(gatherTimer.current);},[]);
 useAndroidBack(20,()=>{
  if(orderOpen){setOrderOpen(false);return true;}
  if(facility==='followers'&&hangarSection){setHangarSection(null);return true;}
  if(facility){setFacility(null);return true;}
  if(lobbyMenuOpen){onLobbyMenuToggle?.();return true;}
+ if(lobbyMenuClosing)return true;
  return false;
 });
 useEffect(()=>{
@@ -145,14 +146,14 @@ const stageRank=campaignStageDifficulty(stage),stageHard=stageRank!=='normal',st
  const chapter=picker?stageChapter(picker.start):null;
  const chapterLabel=chapter=>locale==='ko'?`챕터 ${chapter.id} · ${chapter.ko}`:`Chapter ${chapter.id} · ${chapter.en}`;
 return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} {...(!facility?{onClick:collectFromLobbyBackground,onPointerDownCapture:beginWheelDrag,onPointerMoveCapture:trackWheelDrag,
- onPointerUpCapture:endWheelDrag,onPointerCancelCapture:()=>{wheelDrag.current=null;},onClickCapture:consumeWheelDragClick}:{})} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
+ onPointerUpCapture:endWheelDrag,onPointerCancelCapture:()=>{wheelDrag.current=null;},onClickCapture:consumeWheelDragClick}:{})} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-lobby-menu-closing={lobbyMenuClosing||undefined} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
 <nav className="sr143-shortcuts" aria-label={locale==='ko'?'로비 바로가기':'Lobby shortcuts'}>
-  <button type="button" onClick={onSettings}><Settings size={16} aria-hidden="true"/>{translate('설정',locale)}</button>
+  <button type="button" data-lobby-tutorial-target="settings" onClick={onSettings}><Settings size={16} aria-hidden="true"/>{translate('설정',locale)}</button>
   {lobbyMenuOpen&&<>
-    <button type="button" aria-label={availableMissions.length?'임무 · 받을 보상 있음':undefined} onClick={()=>open('mission')}><ClipboardCheck size={16} aria-hidden="true"/>{translate('임무',locale)}{availableMissions.length>0&&<i aria-hidden="true"/>}</button>
-    <button type="button" onClick={()=>open('achievements')}><Award size={16} aria-hidden="true"/>{translate('업적',locale)}{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button>
-    {onRankings&&<button type="button" onClick={onRankings}><Trophy size={16} aria-hidden="true"/>{translate('랭킹',locale)}</button>}
-    <button type="button" onClick={onGuide}><BookOpen size={16} aria-hidden="true"/>{translate('가이드',locale)}</button>
+    <button type="button" data-lobby-tutorial-target="mission" aria-label={availableMissions.length?'임무 · 받을 보상 있음':undefined} onClick={()=>open('mission')}><ClipboardCheck size={16} aria-hidden="true"/>{translate('임무',locale)}{availableMissions.length>0&&<i aria-hidden="true"/>}</button>
+    <button type="button" data-lobby-tutorial-target="achievements" onClick={()=>open('achievements')}><Award size={16} aria-hidden="true"/>{translate('업적',locale)}{achievementPending>0&&<i aria-label="확인할 콘텐츠 있음"/>}</button>
+    {onRankings&&<button type="button" data-lobby-tutorial-target="rank" onClick={onRankings}><Trophy size={16} aria-hidden="true"/>{translate('랭킹',locale)}</button>}
+    <button type="button" data-lobby-tutorial-target="guide" onClick={onGuide}><BookOpen size={16} aria-hidden="true"/>{translate('가이드',locale)}</button>
   </>}
 </nav>
 <div className="sr142-utilities">
@@ -169,7 +170,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
   <div className="sr123-lobby-deck">
    <div className="sr124-dial">
    <aside className="sr123-facility-rail">
-    <button type="button" className="sr123-rail-switch" aria-expanded={lobbyMenuOpen} aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label={lobbyMenuOpen?'닫기':'메뉴'}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> <span className="sr144-menu-caption">{lobbyMenuOpen?'닫기':'메뉴'}</span></button>
+    <button type="button" className="sr123-rail-switch" disabled={lobbyMenuClosing} aria-expanded={lobbyMenuOpen} aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label={lobbyMenuOpen?'닫기':'메뉴'}><span aria-hidden="true">{lobbyMenuOpen?'×':'●'}</span> <span className="sr144-menu-caption">{lobbyMenuOpen?'닫기':'메뉴'}</span></button>
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
   <div className="sr61-launch-inner">
     <div className="sr32-stage-select sr33-stage-select">
@@ -194,6 +195,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
 </div>
 </div>
 </div>
+{!coreOpen&&!orderOpen&&lobbyGuide}
 <FacilityQuickDialog open={coreOpen} onClose={()=>setCoreOpen(false)} title="기체 정보" locale={locale}>
   <div className="sr120-lobby-core-info"><strong>계정 Lv.{lv}</strong><small>다음 레벨까지 {Math.max(0,goal-p.xp)} EXP</small><small>장착 부하 {p.growth.equipped.length}/{activeLayoutSlots(p.growth.ringLayouts).length} · 보유 {p.growth.followers.length} · 도감 {p.growth.discoveries.length}/{MODULES.length}</small><small>장비 열쇠 조각 {p.growth.relicTickets} · 계정 레벨은 전투력에 영향을 주지 않습니다.</small>{STATS.map(([id,n])=><small key={id}>{n} · 영구 강화 Lv.{p.permanent[id]}</small>)}</div>
 </FacilityQuickDialog>

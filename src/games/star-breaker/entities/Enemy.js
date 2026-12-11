@@ -1,4 +1,4 @@
-import {advanceBossEntry} from '../core/bossEntryV138.js';
+import {advanceBossEntry,keepEnteredBossVisible} from '../core/bossEntryV138.js';
 import {drawEnemyGlassHull,drawGlassShield} from './enemyGlassVisual.js';
 import {rushWeave} from '../core/milestoneWaves.js';
 import {inSlowZone,protectedStep} from '../core/recruitQueue.js';
@@ -114,7 +114,15 @@ export default class Enemy {
       if(distance>this.radius+target.radius){
         const motion=this.speed*.8*(rooted?0:1-slow)*deltaTime;
         advanceBossSpiral(this,target,advanceBossEntry(this,target,view,motion));
-      }
+        keepEnteredBossVisible(this,view);
+        // Releasing the edge constraint must not send the boss outward again.
+        if(!this.enteringView&&motion>0){
+          const x=this.x-target.x,y=this.y-target.y,r=Math.hypot(x,y);
+          const inner=this.radius+target.radius;
+          const maxRadius=distance-Math.min((distance-inner)*.001,motion*.005);
+          if(r>maxRadius){const k=maxRadius/r;this.x=target.x+x*k;this.y=target.y+y*k;}
+        }
+      }else keepEnteredBossVisible(this,view);
     }else if (distance > this.radius + target.radius && distance > 0) {
       const movement = this.speed * .8 * (rooted?0:1-slow) * inSlowZone(distance) * deltaTime;
 
@@ -261,12 +269,12 @@ export default class Enemy {
 }
 
 // Solve the actual curved boss trajectory at the projectile's arrival time, not a tangent extrapolation.
-export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0,orbitCenter=origin){
+export function predictBossIntercept(enemy,origin,projectileSpeed,relicSlow=0,orbitCenter=origin,view){
  const speed=Math.max(1,Number(projectileSpeed)||520),dist=Math.hypot(enemy.x-origin.x,enemy.y-origin.y);
  if(dist<=enemy.radius+origin.radius)return {x:enemy.x,y:enemy.y};
  const ghost=Object.assign(Object.create(Object.getPrototypeOf(enemy)),enemy,{statusEffects:(enemy.statusEffects||[]).map(v=>({...v}))});
  const dt=1/120,maxTime=Math.min(3,dist/speed+0.75);let elapsed=0,px=ghost.x,py=ghost.y,prevGap=dist;
- while(elapsed<maxTime){ghost.update(dt,orbitCenter,1,relicSlow);elapsed+=dt;const gap=Math.hypot(ghost.x-origin.x,ghost.y-origin.y)-speed*elapsed;if(gap<=0){const t=prevGap/Math.max(.00001,prevGap-gap);return {x:px+(ghost.x-px)*t,y:py+(ghost.y-py)*t};}px=ghost.x;py=ghost.y;prevGap=gap;}
+ while(elapsed<maxTime){ghost.update(dt,orbitCenter,1,relicSlow,view);elapsed+=dt;const gap=Math.hypot(ghost.x-origin.x,ghost.y-origin.y)-speed*elapsed;if(gap<=0){const t=prevGap/Math.max(.00001,prevGap-gap);return {x:px+(ghost.x-px)*t,y:py+(ghost.y-py)*t};}px=ghost.x;py=ghost.y;prevGap=gap;}
  return {x:enemy.x,y:enemy.y};
 }
 

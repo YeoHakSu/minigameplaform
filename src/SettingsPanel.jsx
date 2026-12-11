@@ -20,7 +20,12 @@ export function SettingsExitButton({locale,goBack=false,onClick}){
   </footer>;
 }
 
-function ProjectileSfxSetting({locale,id,effects,onChange}){
+const projectileSfxLabel=(id,t)=>{
+  const sound=PROJECTILE_SFX.find(candidate=>candidate.id===id);
+  return sound?id+'. '+t(sound.ko):t('기존 발사음');
+};
+
+function ProjectileSfxSetting({locale,id,effects,onOpen}){
   const key=normalizeProjectileSfx(id),t=label=>translate(label,locale),inputId=useId();
   const [failed,setFailed]=useState(false),ref=useRef({context:null,ticket:0});
   useEffect(()=>()=>{const state=ref.current;state.ticket++;state.context?.close()?.catch(()=>{});state.context=null;},[]);
@@ -39,11 +44,10 @@ function ProjectileSfxSetting({locale,id,effects,onChange}){
     }catch{if(state.ticket===ticket)setFailed(true);}
   };
   return <div className="sr-projectile-sfx-setting">
-   <label htmlFor={inputId}>{t('공격 발사음')}</label>
-   <div><select id={inputId} value={key} onChange={e=>{ref.current.ticket++;setFailed(false);onChange(Number(e.target.value));}}>
-    <option value="0">{t('기존 발사음')}</option>
-    {PROJECTILE_SFX.map(s=><option key={s.id} value={s.id}>{s.id}. {t(s.ko)}</option>)}
-   </select><button type="button" onClick={play} disabled={!key||effects<=0}>{t('미리 듣기')}</button></div>
+   <span id={inputId}>{t('공격 발사음')}</span>
+   <div><button type="button" className="sr-projectile-sfx-trigger" aria-describedby={inputId} onClick={onOpen}>
+    <span>{projectileSfxLabel(key,t)}</span><span aria-hidden="true">›</span>
+   </button><button type="button" onClick={play} disabled={!key||effects<=0}>{t('미리 듣기')}</button></div>
    {failed&&<small role="status">{t('소리를 재생하지 못했습니다.')}</small>}
   </div>;
 }
@@ -53,8 +57,8 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
   const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
   const b=locale==='ko';
-  const titles={main:'설정',volume:'음량 조절',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 조정':'Adjust resources'};
-  const back=()=>{if(page==='main')onClose();else setPage('main');};
+  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 조정':'Adjust resources'};
+  const back=()=>{if(page==='main')onClose();else setPage(page==='projectile'?'volume':'main');};
   useAndroidBack(115,()=>{if(page==='main')return false;back();return true;});
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
     onClick={()=>setPage(id)}><span>{titles[id]}</span><span aria-hidden="true">›</span></button>;
@@ -74,9 +78,18 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       </div>}
       {page==='volume'&&<>
         {[['music','배경음악'],['effects','효과음']].map(([id,label])=><div key={id}><label className="audio-volume">{label}<input type="range" min="0" max="1" step=".01" value={audio[id]} onChange={e=>onAudio(id,Number(e.target.value))}/><b>{Math.round(audio[id]*100)}%</b></label><button onClick={()=>onAudio(id,audio[id]>0?0:.65)}>{audio[id]>0?'음소거':'소리 켜기'}</button></div>)}
-        <ProjectileSfxSetting locale={locale} id={audio.projectileSfx} effects={audio.effects} onChange={id=>onAudio('projectileSfx',id)}/>
+        <ProjectileSfxSetting locale={locale} id={audio.projectileSfx} effects={audio.effects} onOpen={()=>setPage('projectile')}/>
         <label className="audio-volume"><span>게임창을 벗어나면 배경음악 끄기</span><input type="checkbox" checked={audio.pauseMusicInBackground!==false} onChange={e=>onAudio('pauseMusicInBackground',e.target.checked)}/></label>
       </>}
+      {page==='projectile'&&<div className="sr93-settings-list sr-projectile-sfx-list">
+        {[0,...PROJECTILE_SFX.map(s=>s.id)].map(id=>{
+          const selected=id===normalizeProjectileSfx(audio.projectileSfx);
+          return <button type="button" key={id} data-projectile-sfx-id={id} className="sr93-settings-row" aria-pressed={selected}
+            onClick={()=>{onAudio('projectileSfx',id);setPage('volume');}}>
+            <span>{projectileSfxLabel(id,label=>translate(label,locale))}</span>{selected&&<span aria-hidden="true">✓</span>}
+          </button>;
+        })}
+      </div>}
       {page==='notifications'&&researchNotifications&&<div className="sr102-notification-settings">
         <label className="sr102-research-notification">
           <span>{b?'연구 완료 알림':'Research completion alerts'}</span>

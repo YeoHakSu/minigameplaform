@@ -1,3 +1,4 @@
+import {keepEnteredBossVisible} from './bossEntryV138.js';
 import Projectile from '../entities/Projectile.js';
 import {leadTarget} from './projectileAim.js';
 import {campaignEnemyVisible} from './milestoneWaves.js';
@@ -64,11 +65,12 @@ export function pushOut(e,enemy,distance){
   const angle=length?Math.atan2(dy,dx):-(Math.PI/2);
   enemy.x+=Math.cos(angle)*distance;enemy.y+=Math.sin(angle)*distance;
   if(enemy.isBoss){
+    keepEnteredBossVisible(enemy,e.view);
     // Rebase at its new radius so the next real spiral tick never snaps it
     // back to the old trajectory, including bosses already touching the core.
     const arc=Math.max(Math.PI/3,(enemy.orbitArc??0)-(enemy.orbitTurn??0));
     const remaining=Math.max(100,(enemy.orbitDuration??0)-(enemy.orbitMotion??0))+distance;
-    Object.assign(enemy,{orbitSpiralVersion:1,orbitStartRadius:Math.hypot(enemy.x-e.player.x,enemy.y-e.player.y),orbitStartAngle:angle,
+    Object.assign(enemy,{orbitSpiralVersion:1,orbitStartRadius:Math.hypot(enemy.x-e.player.x,enemy.y-e.player.y),orbitStartAngle:Math.atan2(enemy.y-e.player.y,enemy.x-e.player.x),
       orbitArc:arc,orbitDuration:remaining,orbitMotion:0,orbitTurn:0,orbitPhase:'spiral'});
   }
 }

@@ -64,7 +64,7 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
         onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{copy.modeLabel}</span><b>{copy.status}</b></button>
     </div>
       </div>
-      <button ref={drawerButton} type="button" className="sr143-drawer-trigger" aria-expanded={showDrawer}
+      <button ref={drawerButton} type="button" className="sr143-drawer-trigger" data-lobby-tutorial-target="battle" aria-expanded={showDrawer}
         aria-controls={drawerId} disabled={disabled} onClick={()=>setDrawerOpen(v=>!v)}>
         <Settings2 size={16} aria-hidden="true"/>
         <strong>{locale==='ko'?'전투 설정':'Battle settings'}</strong>

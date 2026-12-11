@@ -1,0 +1,18 @@
+/* A non-modal guide: the real highlighted control remains tappable. */
+#root .sr155-lobby-guide {
+ position:fixed;z-index:21;inset-inline:0;top:var(--sr155-guide-y,40dvh);margin-inline:auto;
+ width:min(318px,calc(100vw - 28px));max-height:calc(100dvh - 20px);overflow:auto;
+ box-sizing:border-box;padding:12px 14px 10px;border:1px solid #84ccea;border-radius:12px;
+ background:linear-gradient(155deg,#1d3346f7,#080f19fc 67%);box-shadow:0 0 20px #44b9fa2c,0 8px 28px #0009;
+ color:#edf8ff;text-align:start;font-size:13px;line-height:1.45;touch-action:pan-y;
+}
+.sr155-lobby-guide-label,.sr155-lobby-guide-actions {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sr155-lobby-guide-label {color:#9ddffa;font-size:11px;font-weight:750}
+.sr155-lobby-guide strong {display:block;margin-top:4px;font-size:16px}
+.sr155-lobby-guide p {margin:3px 0 9px;color:#d4e5f2}
+#root .sr155-lobby-guide-actions button {
+ min-height:36px;padding:2px 9px;border:1px solid #54758d;border-radius:7px;background:#122435;color:#d8f1ff;font-size:12px;
+}
+#root .sr155-lobby-guide-actions button:last-child {border-color:#8bdef6;background:#1b4557;font-weight:800}
+#root button.sr155-lobby-guide-target {outline:2px solid #baf1ff!important;outline-offset:3px}
+#root .sr140-sector.sr155-lobby-guide-target .sr140-sector-face {stroke:#baf1ff;stroke-width:5;fill:#18344a}

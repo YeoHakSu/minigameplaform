@@ -41,3 +41,18 @@ function finishEntry(boss,origin,view){
   if((-ry*nx+rx*ny)*boss.spiralDirection>1e-6)boss.spiralDirection*=-1;
   boss.enteringView=false;
 }
+
+// After entry, keep part of the boss inside the camera even when spiraling,
+// knocked back, or reflowed. Fade in the visible margin at first contact
+// so the off-screen entrance doesn't jump.
+export function keepEnteredBossVisible(boss,view){
+  if(!boss?.isBoss||boss.enteringView||!view)return;
+  const qx=Math.max(view.left,Math.min(view.right,boss.x));
+  const qy=Math.max(view.top,Math.min(view.bottom,boss.y));
+  const dx=boss.x-qx,dy=boss.y-qy,d=Math.hypot(dx,dy);
+  const radius=Math.max(.01,boss.radius||1);
+  const progress=Math.max(0,Math.min(1,(boss.orbitMotion??40)/40));
+  const margin=.002+Math.min(radius*.22,12)*progress;
+  const reach=Math.max(0,radius-margin);
+  if(d>reach){const k=reach/d;boss.x=qx+dx*k;boss.y=qy+dy*k;}
+}

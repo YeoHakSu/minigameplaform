@@ -1,6 +1,9 @@
 /* Navigation, settings, and account milestones. Fields: ko,en,ja,zh-CN,es,fr,de,pt. */
 const parse = value => value.trim().split('\n').map(line => line.split('|'));
 const navigation = parse(`
+아레나|Arena|アリーナ|竞技场|Arena|Arène|Arena|Arena
+랭킹|Rankings|ランキング|排行榜|Clasificación|Classement|Rangliste|Ranking
+전투 설정|Battle settings|戦闘設定|战斗设置|Ajustes de combate|Réglages de combat|Kampfeinstellungen|Configurações de combate
 밀집 편대|Clustered formation|密集編隊|密集编队|Formación agrupada|Formation groupée|Enge Formation|Formação agrupada
 폭발로 뭉친 적을 함께 공격|Use Explosion to hit clustered enemies|爆発で密集した敵をまとめて攻撃|用爆炸弹同时攻击成群敌人|Usa Explosión contra enemigos agrupados|Utilisez Explosion contre les ennemis groupés|Nutze Explosion gegen dicht stehende Gegner|Use Explosão contra inimigos agrupados
 급습 편대|Rush formation|急襲編隊|突袭编队|Formación de asalto|Formation d’assaut|Sturmformation|Formação de ataque rápido

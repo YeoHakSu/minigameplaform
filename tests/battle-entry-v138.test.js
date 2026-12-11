@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {battleView,bodyInBattleView,battleShotReach} from '../src/games/star-breaker/core/battleCamera.js';
-import {bossEntrySpawn} from '../src/games/star-breaker/core/bossEntryV138.js';
+import {bossEntrySpawn,keepEnteredBossVisible} from '../src/games/star-breaker/core/bossEntryV138.js';
+import {pushOut} from '../src/games/star-breaker/core/battleSkillsV88.js';
 import Enemy from '../src/games/star-breaker/entities/Enemy.js';
 import Projectile from '../src/games/star-breaker/entities/Projectile.js';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
@@ -25,7 +26,8 @@ test('boss bodies and their sprite fringe start beyond every camera edge; first 
       assert.equal(b.orbitSpiralVersion,1);
       assert.ok(b.orbitTurn>0);
       assert.ok(bodyInBattleView(b,view));
-      for(let j=0;j<6;j++){b.update(1/60,origin,1,0,view);assert.ok(bodyInBattleView(b,view));}
+      for(let j=0;j<900&&b.orbitPhase!=='done';j++){b.update(.045,origin,1,0,view);assert.ok(bodyInBattleView(b,view));}
+      assert.equal(b.orbitPhase,'done');
     }
   }
 });
@@ -85,4 +87,19 @@ test('bottom HUD extension is visible, targetable and updates spawn and shot tra
   assert.ok(n.hp<hp);
   e.spawnEnemy({side:2,offset:480,type:'normal'});
   assert.ok(e.enemies.at(-1).y>e.view.bottom+e.enemies.at(-1).radius);
+});
+
+test('bosses already visible stay on camera through knockback and a narrower viewport',()=>{
+ const e=make(780,410);
+ const boss=Object.assign(new Enemy(e.player.x+150,e.player.y,'boss'),{isBoss:true,radius:52,enteringView:false,speed:65});
+ e.enemies=[boss];
+ pushOut(e,boss,1200);
+ assert.ok(bodyInBattleView(boss,e.view));
+ e.resize(360,510);
+ assert.ok(bodyInBattleView(boss,e.view));
+ boss.update(.2,e.player,1,0,e.view);
+ assert.ok(bodyInBattleView(boss,e.view));
+ const fresh=Object.assign(new Enemy(0,0,'boss'),bossEntrySpawn(e.view,52,.8,.5,0),{isBoss:true,radius:52});
+ keepEnteredBossVisible(fresh,e.view);
+ assert.equal(bodyInBattleView(fresh,e.view),false);
 });

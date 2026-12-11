@@ -77,8 +77,14 @@
 }
 
 #root .sr93-settings-shell .sr-projectile-sfx-setting {display:grid;gap:6px;text-align:start;width:100%;min-width:0}
-#root .sr-projectile-sfx-setting>label {font-weight:800;color:#eef4fb}
+#root .sr-projectile-sfx-setting>span {font-weight:800;color:#eef4fb}
 #root .sr-projectile-sfx-setting>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
-#root .sr-projectile-sfx-setting :is(select,button) {min-height:44px;margin:0;border:1px solid #839aab80;border-radius:8px;background:#18242f;color:#edf5fc;padding:5px 8px;font:inherit}
+#root .sr-projectile-sfx-setting button {min-height:44px;margin:0;border:1px solid #839aab80;border-radius:8px;background:#18242f;color:#edf5fc;padding:5px 8px;font:inherit}
 #root .sr-projectile-sfx-setting>div>button:disabled {opacity:.5}
-#root .sr-projectile-sfx-setting select:focus-visible {outline:2px solid #9adeff}
+#root .sr-projectile-sfx-setting button:focus-visible {outline:2px solid #9adeff}
+#root .sr-projectile-sfx-setting .sr-projectile-sfx-trigger {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;
+}
+#root .sr-projectile-sfx-list .sr93-settings-row[aria-pressed=true] {
+  border-color:#8de6ed;color:#dbfcff;
+}

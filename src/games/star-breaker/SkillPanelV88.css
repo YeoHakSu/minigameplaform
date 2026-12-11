@@ -1,7 +1,7 @@
 .sr88-skills{display:grid;grid-template-columns:repeat(3,44px);gap:3px;min-width:0}
 .sr88-skills>button,.sr109-empty-skill {position:relative;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:7px;color:var(--skill-ink);background:none;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .sr109-skill-face,.sr109-empty-skill i{position:relative;display:grid;place-items:center;box-sizing:border-box;width:90%;height:90%;border:1px solid var(--skill-ink);border-radius:7px;pointer-events:none;}
-.sr109-empty-skill i{border-style:dashed;border-color:#58719266;background:#1d2d4890;}
+.sr109-empty-skill i{border-radius:50%;border-style:dashed;border-color:#58719266;background:#1d2d4890;}
 .sr88-skills>button:disabled,.sr88-skills>button[data-ready=false]{opacity:.65}
 .sr88-skills button:focus-visible{outline:2px solid #e9efff;outline-offset:1px}
 .sr88-skills svg{width:24px;height:24px;pointer-events:none}
