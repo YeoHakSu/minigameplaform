@@ -57,6 +57,16 @@ export default function App() {
   const saveLobbyGuide=next=>{guideRef.current=next;setLobbyGuide(next);localWrite(LOBBY_GUIDE_KEY,next);};
   const guideStep=readLobbyGuideStep(lobbyGuide);
   const advanceLobbyGuide=at=>{if(guideRef.current===at)saveLobbyGuide(nextLobbyGuideStep(at));};
+  const activateFirstLobbyGuide=()=>{
+    if(guideRef.current!=='first-battle')return;
+    saveLobbyGuide(0);setLobbyMenuOpen(false);
+  };
+  const returnFromBattle=(dungeon=false)=>{
+    // The first lobby visit is the trigger even if the player leaves the
+    // tutorial fight without a result or skips the in-battle instructions.
+    activateFirstLobbyGuide();
+    setReturnToDungeons(dungeon);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);
+  };
   const [activeGame, setActiveGame] = useState(null);
   const [rankingsOpen,setRankingsOpen]=useState(null);
   const [loadingMarkDone,setLoadingMarkDone]=useState(false),[startupReady,setStartupReady]=useState(false),[battleBoost,setBattleBoost]=useState(null),[firstBattlePending,setFirstBattlePending]=useState(()=>localRead(LOBBY_GUIDE_KEY)==='first-battle');
@@ -234,8 +244,8 @@ export default function App() {
   if (activeGame === "star-breaker") {
     return <LocaleContext.Provider value={locale}><StarBreaker researchNotifications={researchNotifications} betaStartingGold={betaProfile&&!trialId?betaWallet(profile.campaign).startingGold:0} key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun||betaProfile?null:session?.user?.id||null} onSave={betaMode||betaProfile||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||betaProfile||freshTutorialRun||trialId?undefined:()=>{
       clearGame();
-      if(stage===1&&guideRef.current==='first-battle'){saveLobbyGuide(0);setLobbyMenuOpen(false);}
-    }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>{setReturnToDungeons(true);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} onExit={() => {setReturnToDungeons(false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);}} /></LocaleContext.Provider>;
+      if(stage===1)activateFirstLobbyGuide();
+    }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>returnFromBattle(true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
   if(rankingsOpen)return <ArenaV72 initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile)} session={betaProfile?null:session} campaign={profile.campaign} locale={locale}

@@ -187,3 +187,8 @@
 #root [data-orbital-screen=lobby][data-lobby-menu-closing=true] .sr123-rail-switch {
   visibility:hidden;pointer-events:none;
 }
+
+/* Hidden shortcuts keep the same column width so Settings cannot shift sideways. */
+#root [data-orbital-screen=lobby][data-lobby-menu=closed] .sr143-shortcuts>button:not(:first-child) {
+  visibility:hidden;pointer-events:none;
+}
