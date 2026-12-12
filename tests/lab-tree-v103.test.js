@@ -12,26 +12,27 @@ const completeLv1=(p,id,now)=>{
  return [settleLabResearch(scheduled,order.endsAt),order.endsAt];
 };
 
-test('all five tabs expose only their actual starter, and the representation covers 32 distinct caps',()=>{
+test('legacy tracks retain their starters while all seven independent combat bonuses can start',()=>{
  const combat=['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'];
  const equipment=['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra'];
  const skills=['skill:shockwave','skill:gravity','skill:orbital','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
  const followers=['followerDrawDiscount','followerDrawExtra','slotDrawDiscount','slotDrawExtra'];
  const support=['time','upgradeCap','storage'];
+ const boost=['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate'].map(id=>'boost:'+id);
  const caps=[
-  50,50,50,50,50,50,50,50,30,50,50,3,
+  50,50,50,50,50,50,50,50,50,50,50,3,
   10,15,10,50,30,30,
   30,30,30,30,30,30,30,
   30,30,30,30,
-  20,30,30
+  20,30,30,...boost.map(()=>50)
  ];
  const raw=normalizeCampaign({});
  const actual=LAB_TREE.flatMap(tab=>tab.rows.flat());
- assert.deepEqual(actual,[...combat,...equipment,...skills,...followers,...support]);
- assert.equal(new Set(actual).size,32);
+ assert.deepEqual(actual,[...combat,...equipment,...skills,...followers,...support,...boost]);
+ assert.equal(new Set(actual).size,39);
  assert.deepEqual(actual.map(id=>LAB_TECHS.find(x=>x.id===id).cap),caps);
  assert.deepEqual(LAB_TREE.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
-  ['stat:maxHp'],['relic:batch'],['skill:shockwave'],['followerDrawDiscount'],['time']
+  ['stat:maxHp'],['relic:batch'],['skill:shockwave'],['followerDrawDiscount'],['time'],boost
  ]);
  assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent))))));
 });

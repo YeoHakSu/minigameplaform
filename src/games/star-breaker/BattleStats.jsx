@@ -1,3 +1,4 @@
+import {compactAmount} from '../../walletAmountsV58.js';
 import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import {localized,translate} from '../../i18n.jsx';
@@ -9,6 +10,7 @@ import './BattleStatsV84.css';
 function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
  if(!s)return null;
  const num=(v,d=1)=>Number(v||0).toLocaleString(locale,{maximumFractionDigits:d});
+ const short=(v,d=1)=>compactAmount(v)??num(v,d);
  const time=Math.floor(s.time),units=s.units||[],entries=Object.entries(s.damageStats||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
  const total=entries.reduce((sum,[,v])=>sum+Number(v),0);
  const row=(name,value,key=name)=><div className="v52-stat-row" key={key}><dt>{name}</dt><dd>{value}</dd></div>;
@@ -27,14 +29,14 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
    <section>
     <h3>실제 적용 능력치 · 본체</h3>
     <dl>
-     {row('체력',num(s.hp)+' / '+num(s.maxHp))}
-     {row('공격력',num(s.damage))}
+     {row('체력',short(s.hp)+' / '+short(s.maxHp))}
+     {row('공격력',short(s.damage))}
      {row('공격속도',num(s.attackSpeed)+' 회/초')}
      {row('치명타 피해',num(s.critDamage*100)+'%')}
      {row('치명타 확률',num(s.crit*100)+'%')}
      {row('발사체',num(s.projectileCount,0)+'발')}
-     {row('초당 체력 회복',num(s.healRate)+' HP/s')}
-     {row('초당 골드 생산',num(s.goldRate)+' G/s')}
+     {row('초당 체력 회복',short(s.healRate)+' HP/s')}
+     {row('초당 골드 생산',short(s.goldRate)+' G/s')}
     </dl>
     <p className="v52-stat-note">장비 · 영구 강화 · 업적을 반영한 게임 내 1초 기준 수치입니다.</p>
    </section>
@@ -54,9 +56,9 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
    <section>
     <h3>경제 통계</h3>
     <dl>
-     {row('보유 골드',num(s.gold)+' G')}
-     {row('누적 골드 획득',num(s.totalGold)+' G')}
-     {row('보너스 골드 획득',num(s.bonusGold)+' G')}
+     {row('보유 골드',short(s.gold)+' G')}
+     {row('누적 골드 획득',short(s.totalGold)+' G')}
+     {row('보너스 골드 획득',short(s.bonusGold)+' G')}
     </dl>
     {s.partial&&<p className="v52-stat-note">이전 버전에서 자동 생산으로 얻은 보너스 골드는 일부 누락될 수 있습니다.</p>}
    </section>

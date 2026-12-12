@@ -1,7 +1,7 @@
 import {DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
 import React,{useState} from 'react';
 import {BETA_WALLET_LIMIT,betaWallet,betaSlotArea2,betaDrawPromotions} from './games/star-breaker/core/betaToolsV76.js';
-import {LAB_TECHS,LAB_TREE,OUTER_SLOT_RESEARCH,getLabTech,labTechLevel,readLabSchedule} from './games/star-breaker/core/labV50.js';
+import {LAB_TECHS,LAB_DISPLAY_TREES,OUTER_SLOT_RESEARCH,getLabTech,labTechLevel,readLabSchedule} from './games/star-breaker/core/labV50.js';
 import {researchTechName} from './ResearchV36.jsx';
 
 const labels={
@@ -21,7 +21,7 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxFunds,onArea
   if(Number.isSafeInteger(n)&&n!==values[id])onApply({[id]:n});
  };
  const names=labels[locale]||labels.en,ko=locale==='ko';
- const treeNames=ko?['전투','장비','스킬','부하','지원']:['Combat','Equipment','Skills','Followers','Support'];
+ const treeNames=ko?['전투','시작 강화','장비','스킬','부하','지원']:['Combat','Starting upgrades','Equipment','Skills','Followers','Support'];
  const tabNames=ko?['재화','연구','승급']:['Resources','Research','Promotion'];
  const researchMaxed=Boolean(onMaxResearch&&LAB_TECHS.every(t=>labTechLevel(campaign,t.id)>=t.cap)&&betaSlotArea2(campaign)&&!readLabSchedule(campaign).active);
  const walletMaxed=ids.every(id=>values[id]===limit(id));
@@ -57,7 +57,7 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxFunds,onArea
     {onMaxResearch&&<button type="button" onClick={onMaxResearch} disabled={researchMaxed}>{researchMaxed?(ko?'모든 연구 만렙 적용됨':'All research maxed'):(ko?'모든 연구 만렙으로 설정':'Max out all research')}</button>}
     {onResetResearch&&<button type="button" className="sr79-beta-research-reset" onClick={onResetResearch}>{ko?'모든 연구 초기화':'Reset all research'}</button>}
    </div>
-   {onStepResearch&&<div id="sr113-beta-research-list">{LAB_TREE.map((tree,index)=><section key={tree.id}>
+   {onStepResearch&&<div id="sr113-beta-research-list">{LAB_DISPLAY_TREES.map((tree,index)=><section key={tree.id}>
     <button type="button" className="sr160-beta-research-category" aria-expanded={opened===tree.id} onClick={()=>setOpened(v=>v===tree.id?'':tree.id)}>{treeNames[index]} <span aria-hidden="true">{opened===tree.id?'▾':'›'}</span></button>
     {opened===tree.id&&[...tree.rows.flat(),...(tree.id==='followers'?[OUTER_SLOT_RESEARCH]:[])].map(id=>{
      const tech=getLabTech(id),name=researchTechName(tech,locale),level=Math.min(tech.cap,id===OUTER_SLOT_RESEARCH?Number(outer):labTechLevel(campaign,id));

@@ -26,14 +26,10 @@ const navigation = parse(`
 창 모드로 시작하기|Play in a window|ウィンドウで開始|以窗口模式开始|Jugar en una ventana|Jouer en mode fenêtré|Im Fenster spielen|Jogar em uma janela
 저장된 기체를 불러오는 중…|Loading saved ship…|保存した機体を読み込み中…|正在载入已保存的战机…|Cargando la nave guardada…|Chargement du vaisseau sauvegardé…|Gespeichertes Schiff wird geladen…|Carregando a nave salva…
 수정 버전 {0}|Version {0}|バージョン {0}|版本 {0}|Versión {0}|Version {0}|Version {0}|Versão {0}
-계정 Lv.{0}|Account Lv. {0}|アカウント Lv.{0}|账号 Lv.{0}|Cuenta Nv. {0}|Compte niv. {0}|Konto St. {0}|Conta nv. {0}
-계정 Lv.{0} · 부하 {1}/6|Account Lv. {0} · Allies {1}/6|アカウント Lv.{0} · 味方 {1}/6|账号 Lv.{0} · 友军 {1}/6|Cuenta Nv. {0} · Aliados {1}/6|Compte niv. {0} · Alliés {1}/6|Konto St. {0} · Verbündete {1}/6|Conta nv. {0} · Aliados {1}/6
-계정 Lv.{0} · 장착 부하 {1}/6|Account Lv. {0} · Deployed allies {1}/6|アカウント Lv.{0} · 配備した味方 {1}/6|账号 Lv.{0} · 出战友军 {1}/6|Cuenta Nv. {0} · Aliados desplegados {1}/6|Compte niv. {0} · Alliés déployés {1}/6|Konto St. {0} · Eingesetzte Verbündete {1}/6|Conta nv. {0} · Aliados em campo {1}/6
 기체 정보|Ship info|機体情報|战机信息|Datos de la nave|Infos du vaisseau|Schiffsinfo|Dados da nave
 확인할 콘텐츠 있음|New content to check|確認できる新着項目あり|有新内容可查看|Hay contenido nuevo|Nouveau contenu disponible|Neue Inhalte verfügbar|Há conteúdo novo
-다음 레벨까지 {0} EXP|{0} EXP to next level|次のレベルまで {0} EXP|距下一级还需 {0} EXP|{0} EXP para el próximo nivel|{0} EXP avant le prochain niveau|{0} EP bis zur nächsten Stufe|{0} EXP para o próximo nível
 장착 부하 {0}/6 · 보유 {1} · 도감 {2}/{3}|Deployed {0}/6 · Owned {1} · Collection {2}/{3}|配備 {0}/6 · 所持 {1} · 図鑑 {2}/{3}|出战 {0}/6 · 拥有 {1} · 图鉴 {2}/{3}|Desplegados {0}/6 · En reserva {1} · Colección {2}/{3}|Déployés {0}/6 · Possédés {1} · Collection {2}/{3}|Einsatz {0}/6 · Besitz {1} · Sammlung {2}/{3}|Em campo {0}/6 · Total {1} · Coleção {2}/{3}
-장비 뽑기권 {0} · 계정 레벨은 전투력에 영향을 주지 않습니다.|Equipment Tickets: {0} · Account level does not affect combat power.|装備抽選券 {0} · アカウントレベルは戦闘力に影響しません。|装备抽取券 {0} · 账号等级不影响战力。|Boletos de equipo: {0} · El nivel de cuenta no influye en el poder de combate.|Tickets d’équipement : {0} · Le niveau du compte ne change pas la puissance de combat.|Ausrüstungstickets: {0} · Die Kontostufe ändert die Kampfkraft nicht.|Bilhetes de equipamento: {0} · O nível da conta não afeta o poder de combate.
+장착 부하 {0}/{4} · 보유 {1} · 도감 {2}/{3}|Deployed {0}/{4} · Owned {1} · Collection {2}/{3}|配備 {0}/{4} · 所持 {1} · 図鑑 {2}/{3}|出战 {0}/{4} · 拥有 {1} · 图鉴 {2}/{3}|Desplegados {0}/{4} · En reserva {1} · Colección {2}/{3}|Déployés {0}/{4} · Possédés {1} · Collection {2}/{3}|Einsatz {0}/{4} · Besitz {1} · Sammlung {2}/{3}|Em campo {0}/{4} · Total {1} · Coleção {2}/{3}
 장비 뽑기권|Equipment Tickets|装備抽選券|装备抽取券|Boletos de equipo|Tickets d’équipement|Ausrüstungstickets|Bilhetes de equipamento
 유물 뽑기권|Equipment Tickets|装備抽選券|装备抽取券|Boletos de equipo|Tickets d’équipement|Ausrüstungstickets|Bilhetes de equipamento
 기지 생산|Base production|基地生産|基地生产|Producción de la base|Production de la base|Basisproduktion|Produção da base
@@ -54,6 +50,11 @@ const navigation = parse(`
 이전 스테이지|Previous stage|前のステージ|上一关|Nivel anterior|Niveau précédent|Vorheriges Level|Fase anterior
 다음 스테이지|Next stage|次のステージ|下一关|Nivel siguiente|Niveau suivant|Nächstes Level|Próxima fase
 스테이지 선택 및 정보|Stage selection and info|ステージ選択と情報|关卡选择与信息|Selección y datos del nivel|Sélection et infos du niveau|Levelauswahl und Infos|Seleção e dados da fase
+챕터|Chapter|チャプター|章节|Capítulo|Chapitre|Kapitel|Capítulo
+챕터 선택|Select chapter|チャプター選択|选择章节|Elegir capítulo|Choisir chapitre|Kapitel wählen|Escolher capítulo
+챕터 번호|Chapter number|チャプター番号|章节编号|Número de capítulo|Numéro du chapitre|Kapitelnummer|Número do capítulo
+이전 챕터|Previous chapter|前のチャプター|上一章|Capítulo anterior|Chapitre précédent|Vorheriges Kapitel|Capítulo anterior
+다음 챕터|Next chapter|次のチャプター|下一章|Capítulo siguiente|Chapitre suivant|Nächstes Kapitel|Próximo capítulo
 스테이지 번호|Stage number|ステージ番号|关卡编号|Número de nivel|Numéro du niveau|Levelnummer|Número da fase
 스테이지|Stage|ステージ|关卡|Nivel|Niveau|Level|Fase
 STAGE {0} ▾|STAGE {0} ▾|ステージ {0} ▾|关卡 {0} ▾|NIVEL {0} ▾|NIVEAU {0} ▾|LEVEL {0} ▾|FASE {0} ▾

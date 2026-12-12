@@ -25,13 +25,22 @@ const defaultResearchSeconds = level => MINUTE*(defaultResearchMinutes[level-1]?
 const attackResearchIds=['pierceChance','outerIntercept'];
 const isAttackResearch = id => attackResearchIds.includes(id);
 const isSkillResearch = id => id.startsWith('skill:');
-const storesLevelInLab = id => id === 'time' || id === 'startGold' || id === 'upgradeCap' || DRAW_RESEARCH_TECHS.includes(id) || isAttackResearch(id) || isSkillResearch(id);
+const storesLevelInLab = id => id.startsWith('boost:') || id === 'time' || id === 'startGold' || id === 'upgradeCap' || DRAW_RESEARCH_TECHS.includes(id) || isAttackResearch(id) || isSkillResearch(id);
 const maxDurationMs = 10 * 24 * HOUR * SECOND;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 1;
 export const LAB_START_GOLD_CAP = 50;
 export const LAB_BATTLE_START_STAT_KEYS = Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
-const labStatCap = key => key === 'regen' ? LAB_RESEARCH_MAX_LEVEL : 50;
+const labStatCap = () => 50;
+export const BATTLE_CRIT_CHANCE_STEP=.01,BATTLE_CRIT_DAMAGE_STEP=.05;
+export const LAB_COMBAT_BOOST_IDS=Object.freeze(LAB_BATTLE_START_STAT_KEYS.map(key=>'boost:'+key));
+export function labCombatBoostValue(key,level){
+ const lv=integer(level,50);
+ if(key==='crit')return BATTLE_CRIT_CHANCE_STEP*lv;
+ if(key==='critDamage')return BATTLE_CRIT_DAMAGE_STEP*lv;
+ return (100+lv)/100;
+}
+export const labCombatBoosts=campaign=>Object.fromEntries(LAB_BATTLE_START_STAT_KEYS.map(key=>[key,labCombatBoostValue(key,labTechLevel(campaign,'boost:'+key))]));
 export function labStartingGoldAt(level) {
   const lv=integer(level,LAB_START_GOLD_CAP);
   return [25,50,75,100,125].reduce((gold,step,index)=>gold+Math.min(10,Math.max(0,lv-10*index))*step,0);
@@ -42,6 +51,7 @@ export const LAB_TECHS = [
   { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
   { id: 'storage', name: '보상 저장 시간', cap: LAB_RESEARCH_MAX_LEVEL },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: labStatCap(key), legacyCap: STAT_RESEARCH[key][0] })),
+  ...STATS.filter(([key])=>LAB_BATTLE_START_STAT_KEYS.includes(key)).map(([key,name])=>({id:'boost:'+key,key,name,cap:50})),
   { id: 'startGold', name: '전투 시작 골드', cap: LAB_START_GOLD_CAP },
   { id: 'battleSpeed', name: '전투 배속 해금', cap: LAB_BATTLE_SPEED_MAX },
   { id: 'pierceChance', name: '1회 관통 확률', cap: LAB_ATTACK_RESEARCH_MAX },
@@ -76,7 +86,17 @@ export const LAB_TREE = Object.freeze([
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
   linearTree('skills', BATTLE_SKILLS.map(skill=>skill.tech)),
   linearTree('followers', DRAW_RESEARCH_TECHS),
-  linearTree('lab', ['time','upgradeCap','storage'])
+  linearTree('lab', ['time','upgradeCap','storage']),
+  tree('combatBoosts', LAB_COMBAT_BOOST_IDS.map(id=>[id]), [])
+]);
+// Keep the existing prerequisite graph and saved job IDs, while presenting
+// starting levels and independent combat modifiers under different tabs.
+const oldBattle=LAB_TREE[0].rows;
+const startingRows=oldBattle.map(row=>row.filter(id=>id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(id.slice(5)))).filter(row=>row.length);
+const combatRows=oldBattle.map(row=>row.map(id=>id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(id.slice(5))?'boost:'+id.slice(5):id));
+export const LAB_DISPLAY_TREES=Object.freeze([
+ tree('combat',combatRows,[]),tree('starting',startingRows,[]),
+ ...LAB_TREE.filter(tab=>tab.id!=='combat'&&tab.id!=='combatBoosts')
 ]);
 const graph = new Map();
 for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;i++){
@@ -136,6 +156,7 @@ export function readLabSchedule(campaign) {
     upgradeCap: normalizeUpgradeCapResearch(raw?.upgradeCap),
     ...normalizeLabAttackResearch(raw),
     ...skillResearchLevels(raw),
+    ...Object.fromEntries(LAB_COMBAT_BOOST_IDS.map(id=>[id,integer(raw?.[id],50)])),
     ...Object.fromEntries(DRAW_RESEARCH_TECHS.map(id=>[id,followerDrawResearchLevel(raw?.[id])])),
     active,
     queued: active && queued && (
@@ -166,8 +187,8 @@ export function labBattleStartingStat(campaign, key, targetLevel) {
   switch (key) {
     case 'damage': return coreBaseDamage(level);
     case 'attackSpeed': return 1/upgradeCooldown(level);
-    case 'crit': return Math.min(1,level*.01);
-    case 'critDamage': return 1+level*.05;
+    case 'crit': return Math.min(1,level*BATTLE_CRIT_CHANCE_STEP);
+    case 'critDamage': return 1+level*BATTLE_CRIT_DAMAGE_STEP;
     case 'regen': return level*.3;
     case 'goldRate': return level/10;
     case 'maxHp': {

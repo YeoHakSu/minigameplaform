@@ -10,8 +10,9 @@ const speeds=campaign=>runSpeeds(new Set(),false,campaign);
 const T=1_000_000;
 test('V116 uses exact durations and preserves separate design caps',()=>{
  const exceptions={startGold:50,time:20,battleSpeed:3,'relic:batch':10,'relic:drawCooldown':15,'relic:capacity':10,'relic:sale':50,pierceChance:50,outerIntercept:50,
- ...Object.fromEntries(['damage','attackSpeed','maxHp','crit','critDamage','goldGain','goldRate'].map(id=>['stat:'+id,50]))};
- assert.equal(LAB_TECHS.length,32);
+ ...Object.fromEntries(['damage','attackSpeed','maxHp','crit','critDamage','goldGain','goldRate','regen'].map(id=>['stat:'+id,50])),
+ ...Object.fromEntries(['damage','attackSpeed','maxHp','crit','critDamage','goldRate','regen'].map(id=>['boost:'+id,50]))};
+ assert.equal(LAB_TECHS.length,39);
  assert.ok(LAB_TECHS.every(t=>t.cap===(exceptions[t.id]??30)));
  assert.equal(labDuration('stat:damage',50,20),276_480_000);
  assert.equal(labDuration('upgradeCap',30,20),138_240_000);
@@ -56,7 +57,7 @@ test('V73 speed work above old level three migrates without moving its deadlines
  assert.equal(speeds(next).at(-1),4);
  assert.equal(readLabSchedule(next).active.endsAt,T+75_000);
 });
-test('all 1088 steps complete through actual queues with the time discount track first',()=>{
+test('all 1458 steps complete through actual queues with the time discount track first',()=>{
  let p=base({growth:{clears:[1,1,1,0,0]}}), now=T, count=0;
  const sequence=[getLabTech('time'), ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time').map(getLabTech)];
  for(const tech of sequence){
@@ -70,8 +71,8 @@ test('all 1088 steps complete through actual queues with the time discount track
   }
   assert.equal(labQuote(p,tech.id),null);
  }
- assert.equal(count,1088);
- assert.equal(now-T,79_998_192_000);
+ assert.equal(count,1458);
+ assert.equal(now-T,120_279_744_000);
 });
 
 test('3× follows gold gain research without dungeon eligibility, timing milestones are retained',()=>{

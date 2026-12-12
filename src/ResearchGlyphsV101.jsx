@@ -46,11 +46,12 @@ const equipmentColor={
  'relic:batch':'#97c8ff','relic:drawCooldown':'#83e1ff','relic:capacity':'#92dfeb','relic:sale':'#ffcf82',
  'relic:quality':'#d6afff','relic:extra':'#a8f7cd',
 };
-export const researchInk=(id,skills)=>combatColor[id]??equipmentColor[id]??skills.find(skill=>skill.tech===id)?.ink??'#80dfff';
+const artId=id=>id.replace(/^boost:/,'stat:');
+export const researchInk=(id,skills)=>combatColor[artId(id)]??equipmentColor[id]??skills.find(skill=>skill.tech===id)?.ink??'#80dfff';
 export function ResearchGlyph({id,className}) {
  return <svg className={className} data-lab-glyph={id} viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor"
    strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-  <path d={icons[id]??'M12 3 21 12 12 21 3 12 12 3Z'}/>
+  <path d={icons[artId(id)]??'M12 3 21 12 12 21 3 12 12 3Z'}/>
  </svg>;
 }
 export function ResearchLock(){

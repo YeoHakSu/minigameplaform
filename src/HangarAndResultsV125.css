@@ -531,5 +531,5 @@
 #root [data-orbital-screen=followers] .sr115-hangar-tabs button[data-coming-soon] {
  display:grid;place-content:center;color:#9caeba;cursor:pointer;
 }
-.sr162-hangar-lock-notice{position:absolute;inset-inline-end:5px;inset-block-start:calc(100% + 5px);pointer-events:none;z-index:2;opacity:0}
+.sr162-hangar-lock-notice{position:absolute;grid-column:3 / 4;inset-inline:0;margin-inline:auto;width:max-content;max-width:100%;box-sizing:border-box;text-align:center;inset-block-start:calc(100% + 5px);pointer-events:none;z-index:2;opacity:0}
 .sr162-hangar-lock-notice[data-visible]{opacity:1;border:1px solid #8296a7;border-radius:8px;padding:6px 10px;color:#eff8ff;background:linear-gradient(#233644,#0a111a);box-shadow:0 4px 14px #0009;font-weight:650;font-size:12px;}

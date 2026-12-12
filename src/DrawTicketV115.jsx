@@ -1,3 +1,4 @@
+import {walletAmount} from './walletAmountsV58.js';
 import React from 'react';
 import follower from './art/ticket-follower-v115.webp';
 import slot from './art/ticket-slot-v115.webp';
@@ -22,10 +23,10 @@ export function DrawTicketIcon({kind,locale='ko',decorative=false}){
 }
 
 export function DrawTicketAmount({kind,locale='ko',amount,display,prefix=''}) {
- const exact=(Number(amount)||0).toLocaleString(locale);
+ const {exact,shown}=walletAmount(amount,locale);
  return <span className="sr115-draw-ticket-amount" title={ticketName(kind,locale)+' '+prefix+exact}>
   <DrawTicketIcon kind={kind} locale={locale}/>
-  <b aria-label={display==null?undefined:prefix+exact}>{prefix}{display??exact}</b>
+  <b aria-label={prefix+exact}>{prefix}{display??shown}</b>
  </span>;
 }
 
@@ -33,9 +34,9 @@ const pocketLabels={ko:['보유','비용'],en:['Held','Cost'],ja:['所持','消�
 
 export function DrawBalancePocket({locale='ko',balance,cost,icon}){
  const [held,price]=pocketLabels[locale]??pocketLabels.en;
- const number=value=>(Number(value)||0).toLocaleString(locale);
+ const currency=value=>{const {exact,shown}=walletAmount(value,locale);return <b title={exact} aria-label={exact}>{shown}</b>;};
  return <span className="sr-draw-pocket">
-  <span className="sr-draw-pocket-held"><i aria-hidden="true">{icon}</i><small>{held}</small><b>{number(balance)}</b></span>
-  <span className="sr-draw-pocket-cost"><small>{price}</small><b>{number(cost)}</b></span>
+  <span className="sr-draw-pocket-held"><i aria-hidden="true">{icon}</i><small>{held}</small>{currency(balance)}</span>
+  <span className="sr-draw-pocket-cost"><small>{price}</small>{currency(cost)}</span>
  </span>;
 }

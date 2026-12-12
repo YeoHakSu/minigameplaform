@@ -752,6 +752,7 @@ export function setFollowerTrainingLock(raw,id,locked,now=Date.now()){
  if(target){if(locked)target.locked=true;else delete target.locked;}
  return p;
 }
+export const followerHomingTurnRate=(rate,potency=1)=>Math.min(12,rate*potency)*.7;
 export const BRAKE_DURATION = 2;
 export function brakeSlow(stars=0){return Math.min(45,25+2*cap(stars,1000))/100;}
 export function abilityValues(u,power=1){const stars=cap(u.stars,1000),lv=Math.max(1,u.level||followerLevel(u.xp)),strength=Math.min(30,power*(1+stars*.85+(lv-1)*.008));return {strength,stars,brakeSlow:brakeSlow(stars),brakeDuration:BRAKE_DURATION,count:Math.min(12,2+stars),bounces:Math.min(12,1+stars),radius:Math.min(240,75*(1+.25*stars)*Math.sqrt(strength)),heavy:Math.min(12,(2+.5*stars)*strength),chance:1,homingTurnRate:Math.min(12,1.5+.025*(lv-1)+.75*stars),depth:Math.min(4,1+stars)};}

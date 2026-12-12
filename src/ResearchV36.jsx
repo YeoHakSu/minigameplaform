@@ -15,7 +15,7 @@ import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours } from './games/star-breaker/core/economyV36.js';
 import {
-  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, LAB_TREE, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -49,6 +49,7 @@ const strings = {
   outerIntercept: ['외곽 요격 강화','Outer interception','外周迎撃強化','外围拦截强化','Intercepción exterior','Interception extérieure','Äußeres Abfangen','Interceptação externa'],
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   premiumUnavailable: ['결제 연동 후 이용 가능','Available after billing is enabled','決済連携後に利用可能','支付启用后可用','Disponible al habilitar pagos','Disponible après activation des paiements','Nach Aktivierung der Zahlungen verfügbar','Disponível após ativar pagamentos'],
+  categoryStarting: ['시작 강화','Start boost','開始強化','初始强化','Mejora inicial','Bonus initial','Startbonus','Bônus inicial'],
   categoryAll: ['전체','All','すべて','全部','Todo','Tout','Alle','Todos'],
   categoryCombat: ['전투','Combat','戦闘','战斗','Combate','Combat','Kampf','Combate'],
   categoryGear: ['장비','Equipment','装備','装备','Equipo','Équipement','Ausrüstung','Equipamento'],
@@ -75,7 +76,7 @@ const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
   outerIntercept: ['가장 바깥쪽 부하 영역 밖에 있는 적에게 적중하면 피해가 증가합니다.','Basic shots deal more damage when they hit enemies outside the outermost follower area.','一番外側の部下エリアより外にいる敵に通常弾が当たると、ダメージが増加します。','基础弹命中最外层随从区域之外的敌人时，伤害提高。','Los disparos básicos infligen más daño a los enemigos fuera de la zona de seguidores más externa.','Les tirs de base infligent plus de dégâts aux ennemis hors de la zone d’alliés la plus éloignée.','Basisschüsse verursachen mehr Schaden an Gegnern außerhalb des äußersten Begleiterbereichs.','Tiros básicos causam mais dano a inimigos fora da área de seguidores mais externa.']
 };
-const categories = ['categoryCombat','categoryGear','categorySkills','categoryFollowers','categoryOperations'];
+const categories = ['categoryCombat','categoryStarting','categoryGear','categorySkills','categoryFollowers','categoryOperations'];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
 export const researchTechName = (tech, locale) => tech.id===OUTER_SLOT_RESEARCH?outerResearchCopy('name',locale):tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 const clock = (millis, locale) => {
@@ -100,6 +101,11 @@ const skillDescriptions={
  rapid:['지속시간 동안 공격속도가 빨라집니다.','Increases attack speed for the duration.'],
 };
 function effectLabel(campaign, tech, level, locale) {
+  if(tech.id.startsWith('boost:')){
+    const n=labCombatBoostValue(tech.key,level);
+    if(tech.key==='crit'||tech.key==='critDamage')return '+'+(n*100).toLocaleString(locale,{maximumFractionDigits:2})+'%p';
+    return '×'+n.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
   if(tech.id===OUTER_SLOT_RESEARCH)return outerResearchCopy(level?'effect':'locked',locale);
   if(tech.id.startsWith('skill:')){
     const id=tech.id.slice(6),timed=battleSkillEffectAt(id,level);
@@ -251,8 +257,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
-  const treeId={categoryCombat:'combat',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
-  const ordinaryRows=LAB_TREE.find(tree=>tree.id===treeId)?.rows??[];
+  const treeId={categoryCombat:'combat',categoryStarting:'starting',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
+  const ordinaryRows=LAB_DISPLAY_TREES.find(tree=>tree.id===treeId)?.rows??[];
   const treeRows=treeId==='followers'&&p.growth.outerResearchRequired?[...ordinaryRows,[OUTER_SLOT_RESEARCH]]:ordinaryRows;
   const isSkills=treeId==='skills';
   const pointX=(i,total)=>total===1?180:i===0?90:270;
@@ -266,7 +272,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
         vectorEffect="non-scaling-stroke" d={trace}/>];
     }));
-    return links.length>0&&<svg className="sr103-lab-edges" viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">{links}</svg>;
+    return links.length>0&&<svg className="sr103-lab-edges" data-branch-edge={preceding.length>1||undefined} viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">{links}</svg>;
   };
   const entry=selected?getLabTech(selected):null;
   const hasBattleStat=!!entry&&entry.id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(entry.key);
@@ -284,16 +290,16 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const renderNode=id=>{
     const node=getLabTech(id),st=status(node),name=researchTechName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
     const loadoutIndex=id.startsWith('skill:')?loadout.indexOf(id.slice(6)):-1;
-    const statusText=st==='locked'?(ko?'잠김':'Locked'):st==='max'?'MAX':null;
+    const statusText=st==='max'?'MAX':null;
     return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st}
-      style={{'--research-ink':ink}} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
+      style={{'--research-ink':ink}} aria-label={st==='locked'?name+' · '+(ko?'잠김':'Locked'):undefined} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
       <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={id}/>
         {loadoutIndex>=0&&<i className="sr109-skill-number">{loadoutIndex+1}</i>}
         {st==='locked'&&<i className="sr101-lock-badge"><ResearchLock/></i>}
         {['completed','max'].includes(st)&&<i className="sr101-check-badge">✓</i>}
       </span>
       <span className="sr101-node-text"><strong>{name}</strong><span className="sr103-node-level">
-        <small data-lab-level={labTechLevel(p,id)} data-lab-max-level={node.cap}>{capLabel(node)}</small>
+        <small data-lab-level={labTechLevel(p,id)} data-lab-max-level={node.cap}>{capLabel(node)}</small>{id.startsWith('boost:')&&<small className="sr103-node-state" data-lab-boost>{effectLabel(p,node,labTechLevel(p,id),locale)}</small>}
         {statusText&&<small className="sr103-node-state">{statusText}</small>}
       </span></span>
     </button>;

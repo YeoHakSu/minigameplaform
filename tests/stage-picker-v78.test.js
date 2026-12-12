@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign,stageLimit,STAGE_COUNT} from '../src/games/star-breaker/core/campaignV30.js';
-import {stagePickerPage,chapterPageForStage,chapterStageLabel,stageJumpId,stageChapter} from '../src/games/star-breaker/core/stagePickerV78.js';
+import {stagePickerPage,chapterPageForStage,chapterStageLabel,stageJumpId,stageChapter,chapterJumpPage} from '../src/games/star-breaker/core/stagePickerV78.js';
 
 test('a picker page shows one chapter of ten without changing saved stage IDs',()=>{
  const p=normalizeCampaign({cleared:[1,10,11,494,500],selectedStage:494});
@@ -46,4 +46,9 @@ test('the Earth ascent chapters use familiar names but keep their stage bounds a
  }
  assert.equal(stageChapter(100).ko,'지평선의 황혼');
  assert.equal(stageChapter(161).ko,'궤도 잔해');
+});
+
+test('chapter-only jump accepts pages 1–50 and rejects stage codes',()=>{
+ assert.equal(chapterJumpPage('1',49),0);assert.equal(chapterJumpPage('50',49),49);
+ for(const invalid of ['0','51','9-1','1.5','',999])assert.equal(chapterJumpPage(invalid,49),null);
 });

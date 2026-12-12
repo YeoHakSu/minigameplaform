@@ -1,13 +1,19 @@
-const units=[[1e15,'P'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+const suffixes=['','K','M','B','T','P','E','Z','Y','R','Q'];
+const finiteAmount=value=>Number.isFinite(Number(value))?Math.max(0,Number(value)):0;
+
+export function compactAmount(value){
+ const amount=finiteAmount(value);
+ if(amount<1000)return null;
+ for(let i=suffixes.length-1;i>=1;i--){
+  const scale=10**(i*3);
+  if(amount>=scale){
+   if(i===suffixes.length-1&&amount>=scale*1000)return amount.toExponential(1).replace('.0e','e').replace('e+','e');
+   return String(Math.floor(amount/scale*10+1e-9)/10)+suffixes[i];
+  }
+ }
+}
 
 export function walletAmount(value,locale='ko'){
- const parsed=Number(value), amount=Number.isFinite(parsed)?Math.max(0,parsed):0;
- const exact=amount.toLocaleString(locale,{maximumFractionDigits:20});
- if(amount<10_000)return {exact,shown:exact};
- if(amount>=1e18){
-  const exponent=Math.floor(Math.log10(amount));
-  return {exact,shown:Math.floor(amount/10**exponent)+'e'+exponent};
- }
- const [scale,suffix]=units.find(([threshold])=>amount>=threshold);
- return {exact,shown:Math.floor(amount/scale).toLocaleString(locale,{useGrouping:false})+suffix};
+ const amount=finiteAmount(value),exact=amount.toLocaleString(locale,{maximumFractionDigits:20});
+ return {exact,shown:compactAmount(amount)??exact};
 }

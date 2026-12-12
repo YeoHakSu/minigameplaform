@@ -156,6 +156,10 @@
  height:calc(19px + 2 * var(--sr-research-link-reach));
  margin-block:calc(-1 * var(--sr-research-link-reach));
 }
+/* Branch captions sit below the icons; don't extend links into their text rows. */
+#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges[data-branch-edge] {
+ height:calc(19px + var(--sr-research-link-reach));margin-block-start:0;
+}
 #root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges path[data-locked=true] {
  stroke:#a5bbc6;opacity:.76;filter:drop-shadow(0 0 3px #a3daee70);
 }

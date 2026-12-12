@@ -1,20 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {walletAmount} from '../src/walletAmountsV58.js';
+import {walletAmount,compactAmount} from '../src/walletAmountsV58.js';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import {START_GOLD} from '../src/games/star-breaker/core/Fleet.js';
 import {normalizeCampaign,upgradePrice} from '../src/games/star-breaker/core/campaignV30.js';
 import {labQuote,labStartingGold,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
 
-test('wallet keeps local exact amounts through 9,999 and floors compact amounts without rounding up',()=>{
- assert.deepEqual(walletAmount(9_999,'ko'),{exact:'9,999',shown:'9,999'});
- assert.deepEqual(walletAmount(9_999.5,'de'),{exact:'9.999,5',shown:'9.999,5'});
+test('wallet keeps exact amounts and shows one decimal plus single-letter denominations',()=>{
+ assert.deepEqual(walletAmount(9_999,'ko'),{exact:'9,999',shown:'9.9K'});
+ assert.deepEqual(walletAmount(9_999.5,'de'),{exact:'9.999,5',shown:'9.9K'});
  assert.deepEqual(walletAmount(10_000,'en'),{exact:'10,000',shown:'10K'});
- assert.deepEqual(walletAmount(19_988,'en'),{exact:'19,988',shown:'19K'});
- assert.deepEqual(walletAmount(999_999,'en'),{exact:'999,999',shown:'999K'});
- assert.deepEqual(walletAmount(12_988_201,'en'),{exact:'12,988,201',shown:'12M'});
+ assert.deepEqual(walletAmount(19_988,'en'),{exact:'19,988',shown:'19.9K'});
+ assert.deepEqual(walletAmount(999_999,'en'),{exact:'999,999',shown:'999.9K'});
+ assert.deepEqual(walletAmount(12_988_201,'en'),{exact:'12,988,201',shown:'12.9M'});
  assert.equal(walletAmount(2e9).shown,'2B');
- assert.equal(walletAmount(4.3e18).shown,'4e18');
+ assert.equal(walletAmount(2500).shown,'2.5K');
+ assert.deepEqual([3,6,9,12,15,18,21,24,27,30].map(n=>compactAmount(10**n)),['1K','1M','1B','1T','1P','1E','1Z','1Y','1R','1Q']);
+ assert.equal(compactAmount(999),null);
+ assert.equal(walletAmount(4.3e18).shown,'4.3E');
  assert.deepEqual(walletAmount(Infinity),{exact:'0',shown:'0'});
 });
 

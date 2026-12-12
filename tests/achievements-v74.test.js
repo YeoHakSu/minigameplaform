@@ -44,7 +44,7 @@ test('Recruitment, discovery, draw totals and dungeon checks use live persistent
 });
 
 test('Research milestones use attainable caps and the current draw cooldown research',()=>{
- assert.equal(row('account:research').goal,380);
+ assert.equal(row('account:research').goal,400);
  assert.equal(row('account:lab').goal,145);
  for(const id of ['researchDamage','researchSpeed','researchCrit','researchHp','labQuality','labExtra','labBatch','labDuration','labCapacity','labSale']){
   assert.equal(row('account:'+id).goal,({labBatch:10,labDuration:15,labCapacity:10,labQuality:30,labExtra:30,labSale:50})[id]??50,id);

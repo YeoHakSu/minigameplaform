@@ -1,5 +1,5 @@
 import { normalizeCampaign, STAT_RESEARCH, statResearchBonus } from './games/star-breaker/core/campaignV30.js';
-import { abilityValues, formationFollower, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
+import {followerHomingTurnRate, abilityValues, formationFollower, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
 import { layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
 export const ARENA_SECONDS = 30;
@@ -52,7 +52,7 @@ function useSector(fighter, angle) {
       const definition = FOLLOWER_BY_ID[follower.type];
       const abilities = abilityValues(follower);
       abilities.brakeSlow = Math.min(.65, .25 * potency);
-      abilities.homingTurnRate = Math.min(12, abilities.homingTurnRate * potency);
+      abilities.homingTurnRate = followerHomingTurnRate(abilities.homingTurnRate,potency);
       const components = definition.a ? [definition.a, definition.b] : [definition.id];
       modules.push({ id: follower.type, components, abilities, slot });
       multiplier *= Math.min(1.65, 1 + Math.log2(Math.max(1, abilities.strength)) * .23);

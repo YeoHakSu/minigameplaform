@@ -38,3 +38,9 @@ test('V67 duplicate homing chooses the greatest recorded turn rate rather than a
  const {p}=pass('homing','homing'),rates=p.sectorEffects.map(v=>v.moduleData.homingTurnRate);
  assert.equal(rates.length,2);assert.equal(p.homingTurnRate,Math.max(...rates));assert.notEqual(p.homingTurnRate,rates[0]+rates[1]);
 });
+
+test('basic homing still tracks but turns 30% less sharply',()=>{
+ const {p}=pass('homing','orange');
+ assert.ok(Math.abs(p.homingTurnRate-1.05)<1e-12);
+ assert.equal(p.homing,true);
+});

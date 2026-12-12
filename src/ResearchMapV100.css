@@ -19,7 +19,7 @@
 .sr100-lab-status progress{appearance:none;width:100%;height:4px;border:0;border-radius:5px;background:#2e4464;overflow:hidden}
 .sr100-lab-status progress::-webkit-progress-bar{background:#2e4464}
 .sr100-lab-status progress::-webkit-progress-value{background:linear-gradient(90deg,#4379ff,#50eeff)}
-.sr100-lab-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.sr100-lab-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .sr100-lab-tabs button{font-size:clamp(9px,2.8vw,11px);min-width:0;overflow-wrap:anywhere;min-height:36px;padding:3px;border-radius:8px;border:1px solid #394f78;background:linear-gradient(#202f4c,#101a30);color:#c7d7ec}
 .sr100-lab-tabs button[aria-pressed=true]{background:linear-gradient(#20567f,#122b4c);border-color:#5eefff;color:white;box-shadow:inset 0 1px #9eeaff66,0 0 8px #20b6ff55}
 .sr100-lab-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}

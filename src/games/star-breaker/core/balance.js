@@ -1,3 +1,4 @@
+import {compactAmount} from '../../../walletAmountsV58.js';
 // Shared balance rules. Keep guide, simulation and UI in sync.
 export const FIRST_BOSS_TIME=60, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
 export const CAPTURE_BASE=5, CAPTURE_STEP=4, GOLD_BONUS_CAP=2, HEAL_HP_CAP=.04;
@@ -21,7 +22,7 @@ export function threatTier(t){return Math.min(5,Math.max(0,Math.floor((t-60)/90)
 export function lateThreat(t){return 1+Math.max(0,t-150)/480;}
 export function coreVisualTier(upgrades){return Math.max(0,Math.floor(Object.values(upgrades||{}).reduce((a,b)=>a+Math.max(0,Number(b)||0),0)/100));}
 export function coreEvolutionHp(tier){return 100*Math.max(0,Math.floor(Number(tier)||0));}
-export function hpLabel(hp){const n=Math.max(0,Math.ceil(hp));if(n<1000)return String(n);for(const [v,s] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']])if(n>=v)return (n/v).toFixed(n/v<10?1:0).replace(/\.0$/,'')+s;return String(n);}
+export function hpLabel(hp){const n=Math.max(0,Math.ceil(Number(hp)||0));return compactAmount(n)??String(n);}
 
 export const COMBAT_SCALE_VERSION=1;
 export const CORE_BASE_DAMAGE=1,CORE_DAMAGE_STEP=1,FLEET_BASE_DAMAGE=1;

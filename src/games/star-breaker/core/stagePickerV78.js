@@ -12,6 +12,13 @@ export function stageJumpId(value,total){
  return Number.isSafeInteger(n)&&n>=1&&n<=total?n:null;
 }
 
+export function chapterJumpPage(value,maxPage){
+ const input=String(value).trim();
+ if(!/^\d{1,2}$/.test(input))return null;
+ const page=Number(input)-1;
+ return page>=0&&page<=maxPage?page:null;
+}
+
 export function stagePickerPage(firstPage, total, limit, savedClears, selected) {
  const maxPage = Math.max(0, Math.ceil(total / STAGES_PER_PAGE) - 1);
  const page = Math.min(maxPage, Math.max(0, firstPage));
