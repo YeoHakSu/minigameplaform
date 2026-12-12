@@ -537,7 +537,7 @@ export default class GameEngine {
     this.player.x = this.width / 2;
     this.player.y = this.height / 2;
 
-    if (!this.campaignTrial&&this.bossSpawnCount<7&&(this.state.elapsedTime>=this.nextBossTime||(this.bossSpawnCount>0&&this.autoBossSummon))&&this.canQuickBoss) {
+    if (!this.campaignTrial&&this.bossSpawnCount<7&&(this.state.elapsedTime>=this.nextBossTime||this.autoBossSummon)&&this.canQuickBoss) {
       this.spawnBoss();
       
     }

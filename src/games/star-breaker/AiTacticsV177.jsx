@@ -11,9 +11,10 @@ const copy={
  de:['Schwerpunkt','Angriff und Überleben','LP und Heilung','Goldeinnahmen','Schaden und Angriffstempo','Schaden und kritische Treffer'],
  pt:['Foco','Ataque e sobrevivência','Vida e cura','Produção de ouro','Dano e cadência','Dano e críticos'],
 };
-export default function AiTacticsV177({locale,profile}){
+export default function AiTacticsV177({locale,profile,description}){
  const c=copy[locale]??copy.en;
  return <div className="sr177-ai-tactics">
   <div className="sr177-ai-focus"><span>{c[0]}</span><b>{c[1+AI_PROFILES.indexOf(profile)]}</b></div>
+  <p className="sr180-ai-direction-copy" data-ai-direction-copy>{description}</p>
  </div>;
 }

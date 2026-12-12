@@ -1,3 +1,4 @@
+import {isFirstResearchStageClear} from '../../researchOnboarding.js';
 import {guideEnemyEntry} from './GuideEnemyList.jsx';
 import './HudOrbitLightV173.css';
 import HudOrbitLight from './HudOrbitLightV176.jsx';
@@ -709,7 +710,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
           const receipt=!engine.betaUsed&&(!trial||won)?onProfile?.(patch):null;
-          setResult({won,stage:engine.campaignStage,trialProgress:progress,
+          setResult({won,stage:engine.campaignStage,firstResearchClear:isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial),trialProgress:progress,
             trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
 
@@ -873,7 +874,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         </div>
       </div>}
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
-      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 configureOnly={!autoUpgradeOn} order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
+      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
       {settingsOpen&&<SettingsPanel onBattleMusicPreview={active=>engineRef.current?.setBattleMusicPreviewing(active)} researchNotifications={researchNotifications} locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats trial={Boolean(trialId)} stats={engineRef.current?.battleStats} onClose={toggleGuide} onTogglePlay={toggleGuidePlay} playing={!engineRef.current?.state.paused} locale={locale}/>}
       {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay" {...backdropDismiss(toggleGuide)}><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {t.hp.toLocaleString(locale)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}
@@ -891,7 +892,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       {started&&!gameOver&&guideReading.current&&!tutorialEndOpen&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
       {gameOver&&result&&trialInfo&&<div className="sr118-result-fade" aria-hidden="true"/>}
       {showStageResult&&<StageResultV125 stage={result.stage} won={result.won}
-       lobbyOnly={firstBattleResult&&result.won} onNext={result.won&&result.stage<STAGE_COUNT&&!firstBattleResult?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
+       lobbyOnly={result.won&&(firstBattleResult||result.firstResearchClear)} onNext={result.won&&result.stage<STAGE_COUNT&&!firstBattleResult&&!result.firstResearchClear?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
       {entrance&&<BattleEntranceV118 trial={trialInfo} open={entrance==='open'}/>}
     </main>,locale
   );

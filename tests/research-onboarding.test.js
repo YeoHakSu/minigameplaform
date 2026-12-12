@@ -29,3 +29,19 @@ test('guided research starts the exact ordinary job once and persists across sto
  assert.equal(readLabSchedule(stopped).active,null);
  assert.equal(shouldGuideFirstResearch(normalizeCampaign(JSON.parse(JSON.stringify(stopped)))),false);
 });
+
+test('the first 1-2 victory routes to the menu and announces the unlocked lab before visiting',async()=>{
+ const {isFirstResearchStageClear,researchLobbyGuideStep}=await import('../src/researchOnboarding.js');
+ const before=normalizeCampaign({clear:[1]});
+ assert.equal(isFirstResearchStageClear(before,2,true),true);
+ assert.equal(isFirstResearchStageClear(before,2,false),false);
+ assert.equal(isFirstResearchStageClear(before,2,true,true),false);
+ assert.equal(isFirstResearchStageClear(before,3,true),false);
+ assert.equal(researchLobbyGuideStep(before),null);
+ const after=normalizeCampaign({clear:[1,2]});
+ assert.equal(isFirstResearchStageClear(after,2,true),false);
+ assert.equal(researchLobbyGuideStep(after),'researchMenu');
+ assert.equal(researchLobbyGuideStep(after,{open:true}),'researchOpen');
+ assert.equal(researchLobbyGuideStep(after,{facility:'research'}),null);
+ assert.equal(researchLobbyGuideStep(startFirstGuidedResearch(after,10000)),null);
+});

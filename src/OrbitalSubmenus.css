@@ -150,3 +150,28 @@
  box-shadow:inset 0 1px #f3fbffb8,inset 0 -3px #bacfc640,0 3px 9px #9cd6ff35!important;
 }
 #root [data-facility=mission] .sr48-mission-row > div {min-width:0;padding-inline-start:12px}
+
+/* 01 Silver Silk: the existing mission screen with achievement-style edging. */
+#root [data-facility=mission] .sr180-mission-heading{display:grid;gap:2px;padding-inline:4px;color:#f0f4f9}
+#root [data-facility=mission] .sr180-mission-heading small{font-size:.57rem;font-weight:700;letter-spacing:.27em;color:#afbdcb}
+#root [data-facility=mission] .sr180-mission-heading strong{font-size:clamp(23px,6.5vw,30px);letter-spacing:-.045em;line-height:1.1}
+#root [data-facility=mission] .sr48-box{background:linear-gradient(151deg,#233443f2,#0c151eea 36%,#080e17e8 88%);border-color:#4c6478;border-radius:12px;box-shadow:inset 0 1px #d1eaff38,0 8px 30px #0006;padding:12px 10px 10px;gap:6px}
+#root [data-facility=mission] .sr48-box>.sr-mission-period{padding:2px 4px 10px;margin:0;border-bottom:1px solid #89a5bc45}
+#root [data-facility=mission] .sr-mission-period>button{min-height:43px;border-color:#506678!important;background:linear-gradient(#354553,#151e28 65%,#101820)!important}
+#root [data-facility=mission] .sr-mission-period>button[aria-pressed=true]{color:#fff!important;border-color:#afc9e1!important;background:linear-gradient(#516a7c,#263b4a 70%,#1b2c36)!important;box-shadow:inset 0 1px #fff7,0 0 8px #a8c7ed25!important}
+#root [data-facility=mission] .sr48-box>small{padding:7px 4px;color:#c2d2e1}
+#root [data-facility=mission] .sr48-mission-row{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:23px minmax(0,1fr) minmax(47px,max-content);align-items:center;gap:8px;min-height:63px;padding:7px 8px;border:1px solid #46576a;border-inline-color:transparent;border-radius:3px;background:linear-gradient(118deg,#253341ad,#101922bb 55%,#141b26e0);box-shadow:inset 0 1px #d2e9ff14}
+#root [data-facility=mission] .sr48-mission-row::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('./games/star-breaker/achievement-silk-v146.svg') center/100% 100% no-repeat;mix-blend-mode:screen;opacity:.32}
+#root [data-facility=mission] .sr48-mission-row[data-claim-ready=true]{border-block-color:#85a7c1}
+#root [data-facility=mission] .sr48-mission-row[data-claim-ready=true]::after{opacity:.7}
+#root [data-facility=mission] .sr180-mission-icon{display:grid;place-items:center;align-self:start;margin-top:5px;color:#afc9e1}
+#root [data-facility=mission] .sr48-mission-row>div{min-width:0;padding:0;overflow-wrap:anywhere}
+#root [data-facility=mission] .sr48-mission-row>div>strong{font-size:clamp(13px,3.9vw,17px);color:#eaf2fa}
+#root [data-facility=mission] .sr48-mission-row progress{display:block;width:100%;height:3px;margin-top:5px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:#384554}
+#root [data-facility=mission] .sr48-mission-row progress::-webkit-progress-bar{background:#384554}
+#root [data-facility=mission] .sr48-mission-row progress::-webkit-progress-value{background:linear-gradient(90deg,#677c96,#afc9e1);border-radius:5px}
+#root [data-facility=mission] .sr48-mission-row progress::-moz-progress-bar{background:#afc9e1;border-radius:5px}
+#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled{background:linear-gradient(#658ca7,#355871 65%,#2a455b)!important;border-color:#a4c7e0!important;color:#f1f8ff!important}
+#root [data-facility=mission] .sr48-mission-row>button:disabled{background:linear-gradient(#202c39,#151e2b)!important;border-color:#425365!important;color:#8294a7!important}
+#root .sr36-facility-page[data-facility=mission]>.sr36-facility-content{overflow:auto}
+@media (max-width:360px){#root [data-facility=mission] .sr48-mission-row{grid-template-columns:19px minmax(0,1fr) minmax(44px,max-content);gap:5px;padding-inline:5px}}

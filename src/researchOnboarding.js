@@ -12,3 +12,10 @@ export function startFirstGuidedResearch(campaign,now=Date.now()){
  const next=scheduleLabResearch(campaign,FIRST_LAB_TECH,now);
  return readLabSchedule(next).active?.id===FIRST_LAB_TECH?{...next,firstResearchGuideDone:true}:campaign;
 }
+
+export const isFirstResearchStageClear=(campaign,stage,won,trial=false)=>
+ !trial&&won===true&&stage===2&&researchLabLocked(campaign?.clear);
+export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false}={}){
+ if(blocked||facility||closing||!shouldGuideFirstResearch(campaign))return null;
+ return open?'researchOpen':'researchMenu';
+}

@@ -77,7 +77,7 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
         <ChevronUp className="sr143-drawer-caret" size={16} aria-hidden="true"/>
       </button>
     </div>
-    {orderOpen&&<UpgradeOrderV62 configureOnly={upgradeSettings.mode==='manual'} order={order} onChange={saveOrder} onClose={()=>setOrderOpen(false)} maxLevel={maxLevel} locale={locale}/>}
+    {orderOpen&&<UpgradeOrderV62 order={order} onChange={saveOrder} onClose={()=>setOrderOpen(false)} maxLevel={maxLevel} locale={locale}/>}
   </div>;
 }
 export default localized(HomeBattlePreferences);

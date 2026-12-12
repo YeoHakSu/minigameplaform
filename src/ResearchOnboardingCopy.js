@@ -9,3 +9,15 @@ const copy={
  pt:['Guia do laboratório','Toque na pesquisa de vida máxima. Os bônus continuam nas próximas batalhas.','Veja o efeito e a duração do próximo nível e inicie a pesquisa.','A pesquisa começou. Veja o tempo restante acima. Ela continua em batalha e com o aplicativo fechado.'],
 };
 export const researchGuideCopy=locale=>copy[locale]??copy.en;
+
+const lobbyCopy={
+ ko:['연구소가 열렸습니다. 메뉴를 열어 보세요.','연구소를 눌러 첫 연구를 시작해 보세요.'],
+ en:['The Research Lab is unlocked. Open the menu.','Open the Research Lab to start your first project.'],
+ ja:['研究所が解放されました。メニューを開いてください。','研究所を開いて最初の研究を始めましょう。'],
+ 'zh-CN':['研究所已解锁。请打开菜单。','进入研究所，开始第一项研究。'],
+ es:['El laboratorio está disponible. Abre el menú.','Entra en el laboratorio para iniciar tu primera investigación.'],
+ fr:['Le laboratoire est débloqué. Ouvrez le menu.','Ouvrez le laboratoire pour lancer votre première recherche.'],
+ de:['Das Labor ist freigeschaltet. Öffne das Menü.','Öffne das Labor, um deine erste Forschung zu starten.'],
+ pt:['O laboratório foi liberado. Abra o menu.','Entre no laboratório para iniciar a primeira pesquisa.'],
+};
+export const researchLobbyGuideCopy=(locale,action)=>(lobbyCopy[locale]??lobbyCopy.en)[action==='researchOpen'?1:0];

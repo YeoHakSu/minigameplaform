@@ -18,7 +18,7 @@ function StageResultV125({stage,won,onNext,onRetry,onExit,lobbyOnly=false}){
    <h2 id="sr125-result-title">{won?'클리어':'실패'}</h2>
   </div>
   <div className="sr125-end-actions">
-   {lobbyOnly?<button type="button" ref={primary} className="sr125-end-primary" onClick={onExit}>메인 메뉴</button>:<>
+   {lobbyOnly?<button type="button" ref={primary} className="sr125-end-primary" onClick={onExit}>메인 메뉴 가기</button>:<>
    <button type="button" ref={primary} className="sr125-end-primary" onClick={onNext||onRetry}>{onNext?'다음 스테이지':'다시 도전'}</button>
    <button type="button" onClick={onExit}>메인 메뉴</button>
    {onNext&&<button type="button" className="sr125-end-retry" onClick={onRetry}>다시 도전</button>}</>}

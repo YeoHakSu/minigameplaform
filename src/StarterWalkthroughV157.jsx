@@ -1,9 +1,11 @@
+import {researchLobbyGuideCopy} from './ResearchOnboardingCopy.js';
 import React,{useLayoutEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import useAndroidBack from './useAndroidBack.js';
 import './StarterWalkthroughV157.css';
 
 const STEPS={
+ researchMenu:'.sr164-menu-open:not(:disabled)',researchOpen:'[data-route="research"]',
  menu:'.sr164-menu-open:not(:disabled)',hangar:'[data-route="followers"]',
  followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
  slots:'[data-starter-tab="slots"]',slotDraw:'[data-slot-draw]',slotBack:'.sr-hangar-shared-back .sr106-lobby-return',
@@ -138,7 +140,7 @@ export default function StarterWalkthrough({locale,action}){
  const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
- const copy=step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const copy=step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:step==='researchMenu'||step==='researchOpen'?researchLobbyGuideCopy(locale,step):(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).filter(id=>id!=='researchMenu'&&id!=='researchOpen').indexOf(step)];
  const above=y>=innerHeight*.49;
  const pad=9;
  const left=Math.max(3,x-pad),top=Math.max(3,y-pad);

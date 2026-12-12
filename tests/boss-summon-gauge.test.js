@@ -34,9 +34,9 @@ test('defeating the last boss does not reset the final-threat clock',()=>{
  assert.ok(g.campaignWon);
  assert.equal(g.nextBossTime,scheduled);assert.equal(finalThreatLevel({elapsedTime:g.state.elapsedTime,nextBossTime:g.nextBossTime,bossSpawnCount:g.bossSpawnCount}),level);
 });
-test('first red boss waits for a full gauge automatically, even with auto enabled',()=>{
- for(const stage of [1,2,100])for(const auto of [false,true]){
-  const g=make();g.campaignStage=stage;g.autoBossSummon=auto;
+test('first red boss waits for a full gauge only while auto summon is OFF',()=>{
+ for(const stage of [1,2,100]){
+  const g=make();g.campaignStage=stage;
   const readyAt=g.nextBossTime;
   for(const time of [0,readyAt/2,readyAt-.05]){
    g.state.elapsedTime=time;g.update(.01);
@@ -45,6 +45,18 @@ test('first red boss waits for a full gauge automatically, even with auto enable
   }
   g.state.elapsedTime=readyAt;g.update(.01);
   assert.equal(g.bossSpawnCount,1);assert.equal(g.enemies.find(e=>e.alive&&e.isBoss).colorId,'red');
+ }
+});
+test('auto summon calls red immediately at start or when enabled halfway through the gauge',()=>{
+ for(const time of [0,14]){
+  const g=make();g.state.elapsedTime=time;
+  g.autoBossSummon=true;
+  g.update(.01);
+  const living=()=>g.enemies.filter(e=>e.alive&&e.isBoss);
+  assert.equal(g.bossSpawnCount,1);
+  assert.deepEqual(living().map(b=>b.colorId),['red']);
+  g.update(.01);
+  assert.equal(g.bossSpawnCount,1);
  }
 });
 
