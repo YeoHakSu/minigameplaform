@@ -1,3 +1,4 @@
+import {campaignBossHealth} from './campaignBossHealth.js';
 import {autoTargetsCovered,rememberAutoShot} from './autoShotBudget.js';
 import {normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from '../../../projectileSfxV149.js';
 import {drawGlassFormationLinks} from '../entities/enemyGlassVisual.js';
@@ -26,7 +27,7 @@ import {afterAudioFade} from './audioFadeV99.js';
 import BattleVoyageMusic from "./BattleVoyageMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, openingBossHealth, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 // The first training stage keeps the normal per-hit damage, but lets a
@@ -573,8 +574,8 @@ export default class GameEngine {
     const start=bossEntrySpawn(this.view,52),boss=Object.assign(new Enemy(start.x,start.y,'boss'),start);
     const stage = Math.max(1,this.bossSpawnCount+1);
         boss.stage=stage;
-    boss.maxHp = openingBossHealth(stage,this.recruitUnlockedAt,this.state.elapsedTime);
-    boss.hp = boss.maxHp;
+    boss.maxHp=campaignBossHealth(this.campaignStage,stage,this.recruitUnlockedAt,this.state.elapsedTime);
+    boss.hp=boss.maxHp;
     boss.speed = Math.min(95,(38 + stage * 4) * .8)*(.60+.40*openingProgress(this.state.elapsedTime,this.recruitUnlockedAt));
     boss.radius = 52;fitBossOrbit(boss,this.player,this.width,this.height);
     boss.score = 2500;
@@ -584,8 +585,7 @@ export default class GameEngine {
     boss.damage=campaignBossContactDamage(this.campaignStage,boss.colorId);
     this.bossSpawnCount += 1;this.nextBossTime=this.state.elapsedTime+BOSS_INTERVAL;this.manualBossCooldown=false;
     boss.isBoss = true;
-    if(boss.colorId==='indigo'){boss.maxHp=Math.round(boss.maxHp*1.25);boss.hp=boss.maxHp;}if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);if(boss.colorId==='yellow'){boss.maxHp=Math.round(boss.maxHp*1.5);boss.hp=boss.maxHp;}
-    const scale=stageScale(this.campaignStage),pressure=campaignPressure(this.campaignStage);boss.maxHp=Math.max(1,Math.round(boss.maxHp*scale.hp*pressure.bossHp));boss.hp=boss.maxHp;
+    if(boss.colorId==='orange')boss.speed=Math.min(120,boss.speed*1.45);
     this.enemies.push(boss);
   }
 

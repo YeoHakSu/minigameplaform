@@ -19,12 +19,20 @@ export function productionInfo(raw,now=Date.now()){
  // Preserve the old five-minute accrual (including time already banked) as gold.
  return {amount:{gold:ticks.gold+ticks.bonusGold,relic:ticks.relic},elapsed,marks,ticks,limit,full:elapsed.gold>=limit||elapsed.bonusGold>=limit||elapsed.relic>=24*HOUR,used:Math.max(elapsed.gold,elapsed.bonusGold),relicLimit:24*HOUR,nextRelic:PERIOD.relic-elapsed.relic%PERIOD.relic};
 }
+// Display newly banked minutes only; the animation and payout use their own clocks.
+export function productionDisplayMinutes(p,elapsed,now=Date.now()){
+ const since=Number.isFinite(p?.productionClaimedAtV168)?Math.max(0,now-p.productionClaimedAtV168):Infinity;
+ return Math.floor(Math.max(0,Math.min(elapsed,since))/MINUTE);
+}
 export function claimProduction(raw,now=Date.now()){
  const p=normalizeCampaign(raw),v=productionInfo(p,now);
  p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic*GACHA_COST;
  p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,v.marks[key]+v.ticks[key]*period]));
  // Gold, bonus gold and relics accumulate in parallel; credit the paid time once.
- if(v.amount.gold||v.amount.relic)p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold,v.ticks.bonusGold*5,v.ticks.relic));
+ if(v.amount.gold||v.amount.relic){
+  p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold,v.ticks.bonusGold*5,v.ticks.relic));
+  p.productionClaimedAtV168=now;
+ }
  p.growth.timeMark=now;return p;
 }
 // Retained only for old callers; UI storage upgrades use the timed lab.

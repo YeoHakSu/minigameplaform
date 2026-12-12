@@ -42,7 +42,7 @@ import {localized,translate} from './i18n.jsx';
 import ResearchV36 from './ResearchV36.jsx';
 import {labCompletionUnread,markLabCompletionSeen} from './games/star-breaker/core/labInboxV112.js';
 import {labBattleUpgradeCap,readLabSchedule} from './games/star-breaker/core/labV50.js';
-import {productionInfo} from './games/star-breaker/core/economyV36.js';
+import {productionInfo,productionDisplayMinutes} from './games/star-breaker/core/economyV36.js';
 import {FACILITIES} from './SpaceHubV32.jsx';
 import {GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import GrowthV31Panel,{StageRecruitReward} from './GrowthV31Panel.jsx';
@@ -188,7 +188,7 @@ const collectFromLobbyBackground=event=>{
  collectAll();
 };
 const rewardElapsed=rewardReady?Math.max(prod.used,prod.elapsed.relic):0;
-const rewardMinutes=Math.floor((starClaim?.elapsed??rewardElapsed)/60000);
+const rewardMinutes=starClaim?0:productionDisplayMinutes(p,rewardElapsed,now);
 const rewardHours=Math.floor(rewardMinutes/60);
 const availableMissions=availableMissionRewards(p,now);
 const labUnread=labCompletionUnread(p);
@@ -213,10 +213,10 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
 </nav>
 <div className="sr142-utilities">
  <div className="sr142-production" data-reward-form={rewardAppearance.kind} data-reward-days={rewardAppearance.count} data-reward-growth={rewardAppearance.growthStage} style={rewardStyle}>
-  <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||(!rewardReady&&!replay)||Boolean(starClaim||rewardReveal)} onClick={()=>{if(replay)setRewardReplayOpen(v=>!v);if(rewardReady)collectAll();}} aria-describedby={lastProduction||rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
+  <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||(!rewardReady&&!replay)||Boolean(starClaim||rewardReveal)} onClick={()=>{if(replay)setRewardReplayOpen(v=>!v);if(rewardReady)collectAll();}} aria-describedby={rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
    <span className="sr142-claim-anchor" ref={rewardAnchor} aria-hidden="true"/>
   </button>
-  {(lastProduction||rewardMinutes>0)&&<small className="sr142-claim-status" id="sr-lobby-reward-status">{lastProduction?translate('수령 완료',locale):locale==='ko'?(rewardHours?rewardHours+'시간 '+(rewardMinutes%60?rewardMinutes%60+'분 ':'')+'누적':rewardMinutes+'분 누적'):(rewardHours?rewardHours+'h ':'')+(rewardMinutes%60)+'m'}</small>}
+  {rewardMinutes>0&&<small className="sr142-claim-status" id="sr-lobby-reward-status">{locale==='ko'?(rewardHours?rewardHours+'시간 '+(rewardMinutes%60?rewardMinutes%60+'분 ':'')+'누적':rewardMinutes+'분 누적'):(rewardHours?rewardHours+'h ':'')+(rewardMinutes%60)+'m'}</small>}
   {rewardReplayOpen&&replay&&<div className="sr164-replay-choice">
    <button type="button" disabled={!replay.ready||disabled||Boolean(starClaim)} aria-describedby={!replay.ready?'sr164-replay-wait':undefined} onClick={startNextRewardStar}>{replay.ready?<span aria-hidden="true">✦</span>:<LockKeyhole aria-hidden="true"/>}{replayCopy[0]}</button>
    {!replay.ready&&<small id="sr164-replay-wait">{replayCopy[1](replay.daysLeft)}</small>}
