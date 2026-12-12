@@ -263,3 +263,7 @@ dialog.sr173-ai-help>button{display:block;margin-inline-start:auto;padding:6px 1
 .sr177-ai-options strong span {margin-inline-end:6px;color:#8ce1ff}
 .sr177-ai-options small,.sr177-ai-note {color:#b4c5d6;font-size:.68rem}
 .sr177-ai-options small {display:block;margin-top:3px}
+
+.sr178-ai-emergency{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 9px;color:#c4d5e7;font-size:.82rem;cursor:pointer}
+.sr178-ai-emergency input{width:18px;height:18px;flex:none;accent-color:#b99bea}
+.sr178-ai-emergency span{min-width:0;overflow-wrap:anywhere}

@@ -100,7 +100,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   useLayoutEffect(()=>{if(profileHelp&&!helpDialog.current.open)helpDialog.current.showModal();},[profileHelp]);
   const discardFocus=useRef(null),returnFromConfirm=useRef(null),backdropDown=useRef(false);
   const orderChanged=JSON.stringify(normalizeUpgradePlan(order))!==initial.current.order;
-  const modeChanged=(!configureOnly&&settings.mode!==initial.current.settings.mode)||settings.profile!==initial.current.settings.profile||JSON.stringify(settings.tacticsByProfile??{})!==JSON.stringify(initial.current.settings.tacticsByProfile??{});
+  const modeChanged=(!configureOnly&&settings.mode!==initial.current.settings.mode)||settings.profile!==initial.current.settings.profile||(settings.sharedEmergency!==false)!==(initial.current.settings.sharedEmergency!==false);
   const dirty=orderChanged||modeChanged;
   const [applyLabel,cancelLabel,discardTitle,discardBody,keepLabel,discardLabel]=EDIT_COPY[locale]??EDIT_COPY.en;
   const cancel=()=>{
@@ -396,10 +396,11 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
           <button type="button" className="sr173-ai-info" aria-label={copy.profiles[i]+' · '+help.more} aria-haspopup="dialog" onClick={e=>{helpTrigger.current=e.currentTarget;setProfileHelp(profile);}}>ⓘ</button>
         </div>;
       })}
-        <details className="sr175-ai-shared">
-          <summary>{help.sharedRiskLabel}</summary>
-          <p>{help.risk}</p>
-        </details>
+        <label className="sr178-ai-emergency">
+          <input type="checkbox" checked={settings.sharedEmergency!==false}
+            onChange={event=>{const sharedEmergency=event.currentTarget.checked;setDraftSettings(current=>({...current,sharedEmergency}));}}/>
+          <span>{help.sharedRiskLabel}</span>
+        </label>
       </div>}
       {custom&&<>
       <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
@@ -448,9 +449,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       onCancel={event=>{event.preventDefault();event.stopPropagation();closeProfileHelp();}}
       onClick={event=>{if(onBackdrop(event))closeProfileHelp();}}>
       <h3 id={helpTitle}>{copy.profiles[AI_PROFILES.indexOf(profileHelp)]}</h3>
-      <AiTacticsV177 key={profileHelp} locale={locale} profile={profileHelp} profileName={copy.profiles[AI_PROFILES.indexOf(profileHelp)]} description={help.normal}
-        value={settings.tacticsByProfile?.[profileHelp]}
-        onChange={value=>setDraftSettings(current=>({...current,tacticsByProfile:{...current.tacticsByProfile,[profileHelp]:value}}))}/>
+      <AiTacticsV177 locale={locale} profile={profileHelp}/>
       <button type="button" autoFocus onClick={closeProfileHelp}>{help.close}</button>
     </dialog>}
     {discardOpen&&<div className="sr88-order-confirm-backdrop">

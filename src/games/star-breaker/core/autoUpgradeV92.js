@@ -20,11 +20,11 @@ export function readUpgradeSettings(storage){
  try{
   const s=storage??globalThis.localStorage;
   const raw=JSON.parse(s?.getItem(AI_SETTINGS_KEY)??'null');
-  return {mode:isMember(AI_MODES,raw?.mode,readAutoUpgradePreference(s)?'plan':'manual'),profile:isMember(AI_PROFILES,raw?.profile,'balanced'),...profilesTactics(raw?.tacticsByProfile)};
+  return {mode:isMember(AI_MODES,raw?.mode,readAutoUpgradePreference(s)?'plan':'manual'),profile:isMember(AI_PROFILES,raw?.profile,'balanced'),...profilesTactics(raw?.tacticsByProfile),...(raw?.sharedEmergency===false?{sharedEmergency:false}:{})};
  }catch{return {mode:readAutoUpgradePreference(storage)?'plan':'manual',profile:'balanced'};}
 }
 export function writeUpgradeSettings(next,storage){
- const settings={mode:isMember(AI_MODES,next?.mode,'manual'),profile:isMember(AI_PROFILES,next?.profile,'balanced'),...profilesTactics(next?.tacticsByProfile)};
+ const settings={mode:isMember(AI_MODES,next?.mode,'manual'),profile:isMember(AI_PROFILES,next?.profile,'balanced'),...profilesTactics(next?.tacticsByProfile),...(next?.sharedEmergency===false?{sharedEmergency:false}:{})};
  try{
   const s=storage??globalThis.localStorage;
   s?.setItem(AI_SETTINGS_KEY,JSON.stringify(settings));
@@ -105,7 +105,7 @@ const focusFor={
 export const MANUAL_UPGRADE_GRACE_MS=600;
 export const isManualUpgradeActive=(pointer,until,now)=>pointer!=null||now<until;
 
-export function decideAiUpgrade({shop,gold,profile='balanced',signal={},tactics:rawTactics}){
+export function decideAiUpgrade({shop,gold,profile='balanced',signal={},tactics:rawTactics,sharedEmergency=true}){
  const all=shop.filter(i=>!i.capped&&!i.locked&&Number.isFinite(i.cost)&&i.cost>0);
  const mode=isMember(AI_PROFILES,profile,'balanced');
  const selected=focusFor[mode], time=Number(signal.time)||0;
@@ -137,14 +137,14 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={},tactics:
  };
  const opening=level('damage')+level('attackSpeed')<2;
  // A new battle needs enough firepower to establish an income before saving.
- if(signal.risk==='survival'){
+ if(sharedEmergency&&signal.risk==='survival'){
   if(maxHp&&maxHp.cost<=gold)return buy([maxHp],'survival');
   const immediate=buy(strongest,'pressure');
   if(immediate.item)return immediate;
   const emergency=buy(defense,'survival');
   return emergency.target?emergency:immediate;
  }
- if(signal.risk==='pressure'){
+ if(sharedEmergency&&signal.risk==='pressure'){
   const lead=signal.normalPressure&&tactics.crowd!=='profile'?strongest.find(i=>i.id===tactics.crowd):null;
   const attack=buy([...(lead?[lead]:[]),...strongest,...offense],'pressure');
   if(attack.item)return attack;

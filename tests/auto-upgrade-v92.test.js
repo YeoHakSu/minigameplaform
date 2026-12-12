@@ -116,3 +116,15 @@ test('situational preferences affect their own contexts without overriding survi
  writeUpgradeSettings({mode:'manual',profile:'attack',tacticsByProfile:{attack:{unaffordable:'same',boss:'crit',crowd:'attackSpeed'},boss:{boss:'invalid'},extra:{boss:'crit'}}},storage);
  assert.deepEqual(readUpgradeSettings(storage),{mode:'manual',profile:'attack',tacticsByProfile:{attack:{unaffordable:'same',boss:'crit',crowd:'attackSpeed'}}});
 });
+
+test('shared emergency checkbox defaults on and can disable only the emergency override',()=>{
+ const pick=(sharedEmergency,risk)=>decideAiUpgrade({shop,gold:50,profile:'attack',sharedEmergency,signal:{...calm,risk,hpRatio:.28}});
+ assert.equal(pick(undefined,'survival').item.id,'maxHp');
+ assert.equal(pick(false,'survival').item.id,pick(false,'quiet').item.id);
+ assert.equal(pick(false,'pressure').reason,pick(false,'quiet').reason);
+ const entries=new Map(), storage={getItem:k=>entries.get(k),setItem:(k,v)=>entries.set(k,v)};
+ writeUpgradeSettings({mode:'manual',profile:'attack',sharedEmergency:false},storage);
+ assert.equal(readUpgradeSettings(storage).sharedEmergency,false);
+ writeUpgradeSettings({mode:'manual',profile:'attack',sharedEmergency:true},storage);
+ assert.notEqual(readUpgradeSettings(storage).sharedEmergency,false);
+});

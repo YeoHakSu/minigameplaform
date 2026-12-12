@@ -621,7 +621,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         aiObservation.current={engine,profile:upgradeSettings.profile,data:freshAiUpgradeObservation()};
       }
       const signal=observeAiUpgradeBattle(engine,aiObservation.current.data,upgradeSettings.profile);
-      const decide=()=>decideAiUpgrade({shop:engine.getShop(),gold:engine.gold,profile:upgradeSettings.profile,signal,tactics:upgradeSettings.tacticsByProfile?.[upgradeSettings.profile]});
+      const decide=()=>decideAiUpgrade({shop:engine.getShop(),gold:engine.gold,profile:upgradeSettings.profile,signal,sharedEmergency:upgradeSettings.sharedEmergency});
       let decision=decide();
       if(!isManualUpgradeActive(manualUpgradePointer.current,manualUpgradeUntil.current,performance.now())&&
          decision.item&&engine.buyUpgrade(decision.item.id)){
