@@ -13,7 +13,7 @@ const completeLv1=(p,id,now)=>{
 };
 
 test('legacy tracks retain their starters while all seven independent combat bonuses can start',()=>{
- const combat=['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'];
+ const combat=['startGold','stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'];
  const equipment=['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra'];
  const skills=['skill:shockwave','skill:gravity','skill:orbital','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
  const followers=['followerDrawDiscount','followerDrawExtra','slotDrawDiscount','slotDrawExtra'];
@@ -32,15 +32,15 @@ test('legacy tracks retain their starters while all seven independent combat bon
  assert.equal(new Set(actual).size,39);
  assert.deepEqual(actual.map(id=>LAB_TECHS.find(x=>x.id===id).cap),caps);
  assert.deepEqual(LAB_TREE.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
-  ['stat:maxHp'],['relic:batch'],['skill:shockwave'],['followerDrawDiscount'],['time'],boost
+  ['startGold','stat:maxHp'],['relic:batch'],['skill:shockwave'],['followerDrawDiscount'],['time'],boost
  ]);
- assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent))))));
+ assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent)||(id==='stat:damage'&&parent==='startGold'&&tab.rows[index-2]?.includes(parent)))))));
 });
 
 test('combat advances one completed level at a time, both branch ends before recovery, then opens speed after gold gain, without a dungeon gate',()=>{
  let now=START,p=normalizeCampaign({});
  for(const id of ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage']){
-  if(id!=='stat:maxHp')assert.ok(labPrerequisites(id).length>0);
+  if(!['stat:maxHp','startGold'].includes(id))assert.ok(labPrerequisites(id).length>0);
   [p,now]=completeLv1(p,id,now);
  }
  assert.equal(labQuote(p,'stat:regen'),null);

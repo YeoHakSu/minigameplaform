@@ -1,12 +1,12 @@
 const copy={
- ko:['연구소 안내','최대 체력 연구를 눌러 보십시오. 연구로 얻은 효과는 다음 전투에도 유지됩니다.','다음 레벨의 효과와 소요 시간을 확인하고 ‘연구 시작’을 누르십시오.','연구를 시작했습니다. 위에서 남은 시간을 확인할 수 있으며, 전투 중이거나 앱을 닫아도 연구는 계속됩니다.'],
- en:['Research lab guide','Tap Max HP research. Research bonuses carry over to future battles.','Check the next level’s bonus and time, then tap Start Research.','Research is underway. Check the time remaining above. Research continues in battle and while the app is closed.'],
- ja:['研究所ガイド','最大HPの研究を選んでください。研究効果は次の戦闘にも引き継がれます。','次のレベルの効果と所要時間を確認し、研究を開始してください。','研究が始まりました。残り時間は上に表示されます。戦闘中やアプリを閉じている間も進みます。'],
- 'zh-CN':['研究所引导','点击生命上限研究。研究加成会保留到后续战斗。','查看下一级效果和耗时，再点击开始研究。','研究已开始。上方显示剩余时间。战斗中或关闭应用后，研究仍会继续。'],
- es:['Guía del laboratorio','Toca la investigación de vida máxima. Sus mejoras se conservan en futuras batallas.','Consulta el efecto y el tiempo del siguiente nivel, e inicia la investigación.','La investigación está en marcha. Comprueba arriba el tiempo restante. Sigue durante las batallas y con la aplicación cerrada.'],
- fr:['Guide du laboratoire','Touchez la recherche de PV max. Les bonus sont conservés lors des combats suivants.','Vérifiez le bonus et la durée du niveau suivant, puis lancez la recherche.','La recherche est en cours. Le temps restant est affiché plus haut. Elle continue en combat ou si vous fermez l’application.'],
- de:['Labor-Einführung','Tippe auf die Forschung für maximale LP. Forschungsboni gelten auch in späteren Kämpfen.','Prüfe Bonus und Dauer der nächsten Stufe und starte die Forschung.','Die Forschung läuft. Oben steht die Restzeit. Sie läuft auch im Kampf und bei geschlossener App weiter.'],
- pt:['Guia do laboratório','Toque na pesquisa de vida máxima. Os bônus continuam nas próximas batalhas.','Veja o efeito e a duração do próximo nível e inicie a pesquisa.','A pesquisa começou. Veja o tempo restante acima. Ela continua em batalha e com o aplicativo fechado.'],
+ ko:['연구소 안내','전투 시작 골드 연구를 눌러 보십시오. 연구로 얻은 효과는 다음 전투에도 유지됩니다.','다음 레벨의 효과와 소요 시간을 확인하고 ‘연구 시작’을 누르십시오.','연구를 시작했습니다. 위에서 남은 시간을 확인할 수 있으며, 전투 중이거나 앱을 닫아도 연구는 계속됩니다.'],
+ en:['Research lab guide','Tap Starting Gold research. Research bonuses carry over to future battles.','Check the next level’s bonus and time, then tap Start Research.','Research is underway. Check the time remaining above. Research continues in battle and while the app is closed.'],
+ ja:['研究所ガイド','戦闘開始ゴールドの研究を選んでください。研究効果は次の戦闘にも引き継がれます。','次のレベルの効果と所要時間を確認し、研究を開始してください。','研究が始まりました。残り時間は上に表示されます。戦闘中やアプリを閉じている間も進みます。'],
+ 'zh-CN':['研究所引导','点击战斗初始金币研究。研究加成会保留到后续战斗。','查看下一级效果和耗时，再点击开始研究。','研究已开始。上方显示剩余时间。战斗中或关闭应用后，研究仍会继续。'],
+ es:['Guía del laboratorio','Toca la investigación de oro inicial. Sus mejoras se conservan en futuras batallas.','Consulta el efecto y el tiempo del siguiente nivel, e inicia la investigación.','La investigación está en marcha. Comprueba arriba el tiempo restante. Sigue durante las batallas y con la aplicación cerrada.'],
+ fr:['Guide du laboratoire','Touchez la recherche d’or de départ. Les bonus sont conservés lors des combats suivants.','Vérifiez le bonus et la durée du niveau suivant, puis lancez la recherche.','La recherche est en cours. Le temps restant est affiché plus haut. Elle continue en combat ou si vous fermez l’application.'],
+ de:['Labor-Einführung','Tippe auf die Forschung für Startgold. Forschungsboni gelten auch in späteren Kämpfen.','Prüfe Bonus und Dauer der nächsten Stufe und starte die Forschung.','Die Forschung läuft. Oben steht die Restzeit. Sie läuft auch im Kampf und bei geschlossener App weiter.'],
+ pt:['Guia do laboratório','Toque na pesquisa de ouro inicial. Os bônus continuam nas próximas batalhas.','Veja o efeito e a duração do próximo nível e inicie a pesquisa.','A pesquisa começou. Veja o tempo restante acima. Ela continua em batalha e com o aplicativo fechado.'],
 };
 export const researchGuideCopy=locale=>copy[locale]??copy.en;
 
@@ -21,3 +21,16 @@ const lobbyCopy={
  pt:['O laboratório foi liberado. Abra o menu.','Entre no laboratório para iniciar a primeira pesquisa.'],
 };
 export const researchLobbyGuideCopy=(locale,action)=>(lobbyCopy[locale]??lobbyCopy.en)[action==='researchOpen'?1:0];
+
+
+const freeCopy={
+ ko:['무료 즉시 완료','첫 연구는 무료로 즉시 완료할 수 있습니다. ‘무료 즉시 완료’를 눌러 보세요.','연구가 완료됐습니다. 메인 메뉴로 돌아가세요.','이제 더 많은 골드로 다음 전투를 시작해 보세요.'],
+ en:['Finish free','You can finish your first research instantly for free. Tap Finish free.','Research complete. Return to the main menu.','Start the next battle with extra gold.'],
+ ja:['無料で即時完了','最初の研究は無料で即時完了できます。ボタンを押してください。','研究が完了しました。メインメニューへ戻りましょう。','追加ゴールドで次の戦闘を始めましょう。'],
+ 'zh-CN':['免费立即完成','第一项研究可免费立即完成。请点击此按钮。','研究已完成。请返回主菜单。','现在带着额外金币开始下一场战斗。'],
+ es:['Completar gratis','Puedes completar la primera investigación al instante y gratis. Pulsa Completar gratis.','Investigación completada. Vuelve al menú principal.','Empieza el siguiente combate con oro adicional.'],
+ fr:['Terminer gratuitement','Vous pouvez terminer la première recherche immédiatement et gratuitement. Touchez le bouton.','Recherche terminée. Retournez au menu principal.','Lancez le prochain combat avec plus d’or.'],
+ de:['Gratis abschließen','Du kannst die erste Forschung sofort kostenlos abschließen. Tippe auf Gratis abschließen.','Forschung abgeschlossen. Kehre zum Hauptmenü zurück.','Starte den nächsten Kampf mit mehr Gold.'],
+ pt:['Concluir grátis','Você pode concluir a primeira pesquisa na hora e de graça. Toque em Concluir grátis.','Pesquisa concluída. Volte ao menu principal.','Comece a próxima batalha com ouro extra.'],
+};
+export const freeResearchCopy=locale=>freeCopy[locale]??freeCopy.en;

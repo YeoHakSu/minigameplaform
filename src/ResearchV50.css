@@ -120,3 +120,4 @@
 #root .sr100-lab-sheet .sr-lab-first-guide{margin:8px 0}
 #root :is(.sr100-lab,.sr100-lab-detail) [data-lab-guide-target=true]{outline:2px solid #eef5ff;outline-offset:-2px;box-shadow:inset 0 0 12px #cfdef23b!important}
 #root .sr100-lab:has([data-lab-guide-step=project]) :is(.sr100-lab-node,.sr100-lab-tabs button):disabled{opacity:.57}
+#root .sr100-lab [data-lab-free-finish]{min-height:34px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}

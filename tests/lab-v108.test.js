@@ -11,10 +11,10 @@ test('V108 applies the specified laboratory bonus increments and gold level brea
  assert.equal(labStartingGold(p),300);
 });
 test('V108 draws the first combat and last support research in their actual unlock order',()=>{
- assert.deepEqual(LAB_TREE.find(tab=>tab.id==='combat').rows.slice(0,3),[['stat:maxHp'],['startGold'],['stat:damage']]);
- assert.deepEqual(labPrerequisites('startGold'),['stat:maxHp']);
- assert.deepEqual(labPrerequisites('stat:damage'),['startGold']);
- const fresh=normalizeCampaign({permanent:{maxHp:1}});
+ assert.deepEqual(LAB_TREE.find(tab=>tab.id==='combat').rows.slice(0,3),[['startGold'],['stat:maxHp'],['stat:damage']]);
+ assert.deepEqual(labPrerequisites('startGold'),[]);
+ assert.deepEqual(labPrerequisites('stat:damage'),['stat:maxHp','startGold']);
+ const fresh=normalizeCampaign();
  assert.equal(labQuote(fresh,'startGold').level,1);
  assert.equal(labQuote(fresh,'stat:damage'),null);
  assert.deepEqual(LAB_TREE.find(tab=>tab.id==='lab').rows.at(-1),['storage']);

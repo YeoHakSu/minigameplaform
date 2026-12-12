@@ -410,3 +410,17 @@
  white-space:nowrap;overflow-wrap:normal;word-break:keep-all;letter-spacing:-.01em;
  padding-inline:5px;font-size:clamp(10px,3.15vw,15px);
 }
+
+/* The first-research frame follows the icon and labels, not the row's empty
+   alignment column. The full-size button remains the touch target. */
+#root [data-orbital-screen=research] .sr103-lab-row:not([data-branch]) .sr100-lab-node[data-lab-guide-target=true] {
+ position:relative;
+ outline:none!important;
+ box-shadow:none!important;
+}
+#root [data-orbital-screen=research] .sr103-lab-row:not([data-branch]) .sr100-lab-node[data-lab-guide-target=true]::after {
+ content:"";position:absolute;pointer-events:none;box-sizing:border-box;
+ grid-column:2/4;grid-row:1/2;inset-inline:-8px 1px;top:50%;transform:translateY(-50%);
+ height:clamp(52px,calc(12vw + 16px),91px);
+ border:2px solid #eef5ff;border-radius:2px;box-shadow:inset 0 0 10px #cfdef238;
+}

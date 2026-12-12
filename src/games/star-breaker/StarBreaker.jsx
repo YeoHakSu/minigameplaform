@@ -845,21 +845,28 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         </div>}
       </div>
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>{trialInfo?dungeonCombatText('unpaused',locale):'화면 아무 곳이나 터치하여 계속하기'}</small></button>}
-      {((menuOpen&&!restartOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&started)||exitOpen)&&<div className="v20-overlay" {...backdropDismiss(exitOpen?closeExit:closeMenu)}>
-        <div className="v20-modal sr93-battle-menu" data-exit-confirm={exitOpen||undefined} role="dialog" aria-modal="true" aria-label={exitOpen?(trialId?"던전 나가기":"메인 메뉴로 이동"):"메뉴"}>
-          <h2>{exitOpen?(trialId?"던전을 나가시겠습니까?":"메인 메뉴로 이동하시겠습니까?"):"메뉴"}</h2>
-          {trialInfo&&<p className="sr93-battle-menu-slot">{dungeonCombatText('unpaused',locale)}</p>}
-          <button className="sr93-battle-menu-slot" type="button" onClick={closeMenu}>▶ 게임 계속하기</button>
-          {!!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button>}
-          <button className="sr93-battle-menu-slot" type="button" onClick={openMenuGuide}>게임 가이드</button>
-          {!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>{setRestartError('');setRestartOpen(true);}}>스테이지 재시작</button>}
-          {betaMode&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}
-          <button className="sr93-battle-menu-slot" type="button" onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>
-          {exitOpen&&<p className="sr93-exit-message">{trialId?"던전 도전을 종료합니다. 보상 횟수는 유지됩니다.":"전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다."}{screenHint&&<span role="status">{screenHint}</span>}</p>}
-          <button type="button" className="sr77-main-menu-return" disabled={savingExit} onClick={exitOpen?confirmExit:requestExit}>{savingExit?'저장 중…':exitOpen?(trialId?'던전 나가기':'메인 메뉴 가기'):'메인 메뉴'}</button>
-          <button type="button" className="sr93-exit-cancel" disabled={savingExit} onClick={requestExit} hidden={!exitOpen}>취소</button>
+      {exitOpen?<div key="battle-exit-confirmation" className="v20-overlay" {...backdropDismiss(closeExit)}>
+        <div className="v20-modal sr93-battle-menu" data-exit-confirm="true" role="dialog" aria-modal="true"
+          aria-label={trialId?"던전 나가기":"메인 메뉴로 이동"}>
+          <h2>{trialId?"던전을 나가시겠습니까?":"메인 메뉴로 이동하시겠습니까?"}</h2>
+          <p className="sr93-exit-message">{trialId?"던전 도전을 종료합니다. 보상 횟수는 유지됩니다.":"전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다."}{screenHint&&<span role="status">{screenHint}</span>}</p>
+          <button type="button" className="sr77-main-menu-return" disabled={savingExit} onClick={confirmExit}>{savingExit?'저장 중…':trialId?'던전 나가기':'메인 메뉴 가기'}</button>
+          <button type="button" className="sr93-exit-cancel" disabled={savingExit} onClick={closeExit}>취소</button>
         </div>
-      </div>}
+      </div>:menuOpen&&!restartOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&started&&
+        <div key="battle-options-menu" className="v20-overlay" {...backdropDismiss(closeMenu)}>
+          <div className="v20-modal sr93-battle-menu" role="dialog" aria-modal="true" aria-label="메뉴">
+            <h2>메뉴</h2>
+            {trialInfo&&<p className="sr93-battle-menu-slot">{dungeonCombatText('unpaused',locale)}</p>}
+            <button className="sr93-battle-menu-slot" type="button" onClick={closeMenu}>▶ 게임 계속하기</button>
+            {!!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button>}
+            <button className="sr93-battle-menu-slot" type="button" onClick={openMenuGuide}>게임 가이드</button>
+            {!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>{setRestartError('');setRestartOpen(true);}}>스테이지 재시작</button>}
+            {betaMode&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {betaProfile.starShards.toLocaleString(locale)}</button>}
+            <button className="sr93-battle-menu-slot" type="button" onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>
+            <button type="button" className="sr77-main-menu-return" onClick={requestExit}>메인 메뉴</button>
+          </div>
+        </div>}
 
       {restartOpen&&menuOpen&&started&&!trialId&&!exitOpen&&<div className="v20-overlay" {...backdropDismiss(()=>{if(!restartLock.current)setRestartOpen(false);})}>
         <div className="v20-modal sr-battle-restart-dialog" role="dialog" aria-modal="true" aria-labelledby="sr-battle-restart-title" aria-describedby="sr-battle-restart-note">

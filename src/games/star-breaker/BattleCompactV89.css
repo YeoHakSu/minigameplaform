@@ -96,3 +96,6 @@
 .sr-opening-enemy-notice strong{color:#f3f7ff;font-size:.79rem;font-weight:660}
 .sr-opening-enemy-notice span{font-size:.72rem;line-height:1.38;overflow-wrap:anywhere}
 @media (orientation:landscape) and (max-height:480px){#root .tower-arena>.sr-opening-enemy-notice{top:9px;max-width:min(335px,calc(100% - 220px))}}
+
+/* The opening tap belongs to the battle menu, not to the confirmation buttons. */
+#root .tower-screen .v20-modal.sr93-battle-menu[data-exit-confirm=true]>button{transition:none!important;-webkit-tap-highlight-color:transparent}

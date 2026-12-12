@@ -82,11 +82,12 @@ const tree = (id, rows, paths) => Object.freeze({
 const linearTree = (id, sequence) => tree(id,sequence.map(tech=>[tech]),[sequence]);
 export const LAB_TREE = Object.freeze([
   tree('combat', [
-    ['stat:maxHp'], ['startGold'], ['stat:damage'], ['stat:attackSpeed'],
+    ['startGold'], ['stat:maxHp'], ['stat:damage'], ['stat:attackSpeed'],
     ['stat:crit','pierceChance'], ['stat:critDamage','outerIntercept'],
     ['stat:regen'], ['stat:goldRate'], ['stat:goldGain'], ['battleSpeed'],
   ], [
-    ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'],
+    ['stat:maxHp','stat:damage'],
+    ['startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'],
     ['stat:attackSpeed','pierceChance','outerIntercept','stat:regen'],
   ]),
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),

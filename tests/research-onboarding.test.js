@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
-import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch} from '../src/researchOnboarding.js';
+import {labStartingGold,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,finishFirstGuidedResearch,finishResearchWalkthrough,trainingResearchJob,hasCompletedResearchTraining} from '../src/researchOnboarding.js';
 
 test('first research requires an actual 1-2 clear and no previous research',()=>{
  const locked=normalizeCampaign({clear:[1,3]});
@@ -43,5 +43,27 @@ test('the first 1-2 victory routes to the menu and announces the unlocked lab be
  assert.equal(researchLobbyGuideStep(after),'researchMenu');
  assert.equal(researchLobbyGuideStep(after,{open:true}),'researchOpen');
  assert.equal(researchLobbyGuideStep(after,{facility:'research'}),null);
- assert.equal(researchLobbyGuideStep(startFirstGuidedResearch(after,10000)),null);
+ const running=startFirstGuidedResearch(after,10000);
+ assert.equal(researchLobbyGuideStep(running),'researchMenu');
+ assert.equal(researchLobbyGuideStep(running,{facility:'research'}),null);
+ const finished=finishFirstGuidedResearch(running,10001);
+ assert.equal(hasCompletedResearchTraining(finished),true);
+ assert.equal(researchLobbyGuideStep(finished,{facility:'research'}),'researchBack');
+ assert.equal(researchLobbyGuideStep(finished),'researchBattle');
+ assert.equal(researchLobbyGuideStep(finishResearchWalkthrough(finished)),null);
+});
+
+test('first guided Starting Gold finishes once for free without spending saved time credit',()=>{
+ const p=normalizeCampaign({clear:[1,2],growth:{dungeonResearchMs:90000}});
+ const active=startFirstGuidedResearch(p,10000);
+ assert.equal(trainingResearchJob(active).id,'startGold');
+ assert.equal(active.growth.dungeonResearchMs,90000);
+ const finished=finishFirstGuidedResearch(active,10001);
+ assert.equal(readLabSchedule(finished).active,null);
+ assert.equal(labStartingGold(finished),25);
+ assert.equal(finished.growth.dungeonResearchMs,90000);
+ assert.equal(finishFirstGuidedResearch(finished,10002),finished);
+ assert.equal(trainingResearchJob(scheduleLabResearch(finished,'startGold',10002)),null);
+ const normal=scheduleLabResearch(normalizeCampaign({clear:[1,2]}),'startGold',10000);
+ assert.equal(finishFirstGuidedResearch(normal,10001),normal);
 });
