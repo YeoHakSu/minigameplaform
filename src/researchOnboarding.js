@@ -32,13 +32,13 @@ export function finishFirstGuidedResearch(campaign,now=Date.now()){
 }
 export const hasCompletedResearchTraining=campaign=>Number.isSafeInteger(campaign?.firstResearchTrainingEndsAt)&&
  campaign.firstResearchGuideBattleDone!==true&&labTechLevel(campaign,FIRST_LAB_TECH)>=1;
-const CONTROL_STEPS=['researchBossPriority','researchBossAuto','researchUpgradeInspect'];
-const controlProgress=campaign=>Math.max(0,Math.min(3,Math.floor(Number(campaign?.researchBattleGuideStep)||0)));
+const CONTROL_STEPS=['researchBossPriority','researchBossAuto','researchUpgradeInspect','researchSpeed'];
+const controlProgress=campaign=>Math.max(0,Math.min(CONTROL_STEPS.length,Math.floor(Number(campaign?.researchBattleGuideStep)||0)));
 export function advanceResearchBattleGuide(campaign,step){
  if(!hasCompletedResearchTraining(campaign)||CONTROL_STEPS[controlProgress(campaign)]!==step||!step)return campaign;
  return {...campaign,researchBattleGuideStep:controlProgress(campaign)+1};
 }
-export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)&&controlProgress(campaign)===3?
+export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)&&controlProgress(campaign)===CONTROL_STEPS.length?
  {...campaign,firstResearchGuideBattleDone:true}:campaign;
 
 export const isFirstResearchStageClear=(campaign,stage,won,trial=false)=>
@@ -48,7 +48,7 @@ export function researchLobbyGuideStep(campaign,{open=false,closing=false,facili
  if(hasCompletedResearchTraining(campaign)){
   if(facility)return facility==='research'?'researchBack':null;
   const index=controlProgress(campaign);
-  if(index===3)return 'researchBattle';
+  if(index===CONTROL_STEPS.length)return 'researchBattle';
   if(closing)return null;
   if(!open)return 'researchControlsMenu';
   if(!drawer)return 'researchDrawer';

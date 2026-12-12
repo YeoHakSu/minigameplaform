@@ -192,3 +192,10 @@
 #root [data-orbital-screen=lobby][data-lobby-menu=closed] .sr143-shortcuts>button:not(:first-child) {
   visibility:hidden;pointer-events:none;
 }
+#root .sr33-home [data-orbital-screen=lobby] .sr143-drawer-panel .sr183-home-start-speed{
+ grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:34px;min-width:0;
+ padding:4px 9px;gap:8px;border:1px solid #7895ac8c;border-radius:7px;color:#e6eff9;
+ background:linear-gradient(170deg,#34495b,#121d28 72%);font-size:clamp(10px,2.8vw,13px);text-align:start;
+}
+.sr183-home-start-speed span{min-width:0;overflow-wrap:anywhere}
+.sr183-home-start-speed b{flex:none;color:#bde7ff;font-variant-numeric:tabular-nums}

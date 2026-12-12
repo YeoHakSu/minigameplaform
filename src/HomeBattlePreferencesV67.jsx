@@ -1,3 +1,4 @@
+import {startingSpeedCopy} from './ResearchOnboardingCopy.js';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {localized,translate} from './i18n.jsx';
 import {Settings2,ChevronUp} from 'lucide-react';
@@ -16,7 +17,7 @@ const targetingCopy={
   es:'Priorizar jefes',fr:'Cibler les boss',de:'Bosse zuerst',pt:'Priorizar chefes',
 };
 
-function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,children,researchGuide,onResearchGuideDone,onDrawerChange,onOrderChange}){
+function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,children,researchGuide,onResearchGuideDone,onDrawerChange,onOrderChange,initialSpeed=1,onStartingSpeed}){
   const [bossAuto,setBossAuto]=useState(()=>readBossAutoPreference());
   const [bossPriority,setBossPriority]=useState(()=>readBossPriorityPreference()??false);
   const [order,saveOrder]=useUpgradeOrder();
@@ -30,7 +31,7 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
   useEffect(()=>{onOrderChange?.(orderOpen);},[orderOpen,onOrderChange]);
   const closeOrder=()=>{
     setOrderOpen(false);
-    if(researchGuide==='researchUpgradeInspect'){setDrawerOpen(false);onResearchGuideDone?.(researchGuide);}
+    if(researchGuide==='researchUpgradeInspect')onResearchGuideDone?.(researchGuide);
   };
   const closeDrawer=()=>{setDrawerOpen(false);drawerButton.current?.focus();};
   useAndroidBack(24,()=>{
@@ -69,6 +70,10 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
       <button type="button" className="sr84-home-auto-upgrade" aria-label={copy.modeLabel+' · '+copy.status} aria-pressed={upgradeSettings.mode!=='manual'} data-upgrade-mode={upgradeSettings.mode} disabled={disabled}
         onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}><span>{copy.modeLabel}</span><b>{copy.status}</b></button>
     </div>
+    <button type="button" className="sr183-home-start-speed" data-starting-speed={initialSpeed} disabled={disabled}
+      onClick={()=>{const guided=researchGuide==='researchSpeed';onStartingSpeed?.(guided);if(guided)setDrawerOpen(false);}}>
+      <span>{startingSpeedCopy(locale)[0]}</span><b>×{initialSpeed.toLocaleString(locale)}</b>
+    </button>
       </div>
       <button ref={drawerButton} type="button" className="sr143-drawer-trigger" data-lobby-tutorial-target="battle" aria-expanded={showDrawer}
         aria-controls={drawerId} disabled={disabled} onClick={()=>setDrawerOpen(v=>!v)}>

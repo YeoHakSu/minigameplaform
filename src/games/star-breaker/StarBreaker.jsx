@@ -1,3 +1,4 @@
+import {battleOpeningSpeed} from './core/startingBattleSpeed.js';
 import {isFirstResearchStageClear} from '../../researchOnboarding.js';
 import {guideEnemyEntry} from './GuideEnemyList.jsx';
 import './HudOrbitLightV173.css';
@@ -453,6 +454,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     let guidedSeen=false;try{guidedSeen=localStorage.getItem('super-rush-v59-tutorial-seen')==='1';}catch{}
     const firstGuide=guided&&stageNumber===1&&!trialId&&!guideRunStarted.current&&!resumeRef.current&&!guidedSeen;
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
+    if(!continuing)engine.setSpeed(battleOpeningSpeed(runProfile.campaign,{guided:firstGuide,trial:Boolean(trialId)}));
     // A new fight (including Retry) never inherits an enabled upgrade mode.
     // Leave the chosen AI profile/plan alone and preserve mode on a true resume.
     if(!continuing&&upgradeSettings.mode!=='manual'){

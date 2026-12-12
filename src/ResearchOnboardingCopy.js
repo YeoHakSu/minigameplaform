@@ -47,3 +47,16 @@ const battleControlsCopy={
 };
 export const researchControlsGuideCopy=(locale,action)=>(battleControlsCopy[locale]??battleControlsCopy.en)[
  ['researchControlsMenu','researchDrawer','researchBossPriority','researchBossAuto','researchUpgradeOpen','researchUpgradeInspect'].indexOf(action)];
+
+
+const speedCopy={
+ ko:['시작 배속','‘시작 배속’을 눌러 해금된 배속을 선택하세요. 다음 전투는 표시된 배속으로 시작합니다.'],
+ en:['Starting speed','Tap Starting speed to cycle through unlocked speeds. Your next battle starts at the displayed speed.'],
+ ja:['開始速度','開始速度を押すと、解放済みの倍率が切り替わります。次の戦闘は表示中の速度で始まります。'],
+ 'zh-CN':['起始倍速','点击起始倍速可在已解锁的倍速间切换。下一场战斗会以当前显示的倍速开始。'],
+ es:['Velocidad inicial','Pulsa para recorrer las velocidades disponibles. El siguiente combate empieza con la velocidad indicada.'],
+ fr:['Vitesse de départ','Touchez pour faire défiler les vitesses débloquées. Le prochain combat commence à la vitesse affichée.'],
+ de:['Starttempo','Tippe, um die freigeschalteten Tempi zu wechseln. Der nächste Kampf startet mit dem angezeigten Tempo.'],
+ pt:['Velocidade inicial','Toque para alternar entre as velocidades liberadas. A próxima batalha começa na velocidade exibida.'],
+};
+export const startingSpeedCopy=locale=>speedCopy[locale]??speedCopy.en;

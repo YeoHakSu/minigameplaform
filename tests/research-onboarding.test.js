@@ -60,8 +60,11 @@ test('the first 1-2 victory routes to the menu and announces the unlocked lab be
  assert.equal(researchLobbyGuideStep(afterAuto,open),'researchUpgradeOpen');
  assert.equal(researchLobbyGuideStep(afterAuto,{...open,upgradeDialog:true}),'researchUpgradeInspect');
  const afterSettings=advanceResearchBattleGuide(afterAuto,'researchUpgradeInspect');
- assert.equal(researchLobbyGuideStep(afterSettings,open),'researchBattle');
- assert.equal(researchLobbyGuideStep(finishResearchWalkthrough(afterSettings)),null);
+ assert.equal(researchLobbyGuideStep(afterSettings,open),'researchSpeed');
+ assert.equal(finishResearchWalkthrough(afterSettings),afterSettings);
+ const afterSpeed=advanceResearchBattleGuide(afterSettings,'researchSpeed');
+ assert.equal(researchLobbyGuideStep(afterSpeed,open),'researchBattle');
+ assert.equal(researchLobbyGuideStep(finishResearchWalkthrough(afterSpeed)),null);
 });
 
 test('first guided Starting Gold finishes once for free without spending saved time credit',()=>{

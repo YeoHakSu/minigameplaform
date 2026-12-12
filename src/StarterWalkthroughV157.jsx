@@ -1,4 +1,4 @@
-import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy} from './ResearchOnboardingCopy.js';
+import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy} from './ResearchOnboardingCopy.js';
 import React,{useLayoutEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import useAndroidBack from './useAndroidBack.js';
@@ -7,7 +7,7 @@ import './StarterWalkthroughV157.css';
 const STEPS={
  researchControlsMenu:'.sr164-menu-open:not(:disabled)',researchDrawer:'.sr143-drawer-trigger:not(:disabled)',
  researchBossPriority:'.sr74-home-boss-priority:not(:disabled)',researchBossAuto:'.sr67-home-boss-auto:not(:disabled)',
- researchUpgradeOpen:'.sr67-home-upgrade-order:not(:disabled)',researchUpgradeInspect:'.sr62-order-actions button[data-upgrade-guide-return]',
+ researchSpeed:'.sr183-home-start-speed:not(:disabled)',researchUpgradeOpen:'.sr67-home-upgrade-order:not(:disabled)',researchUpgradeInspect:'.sr62-order-actions button[data-upgrade-guide-return]',
  researchBack:'[data-facility="research"] .sr106-lobby-return',researchBattle:'.sr61-start',researchMenu:'.sr164-menu-open:not(:disabled)',researchOpen:'[data-route="research"]',
  menu:'.sr164-menu-open:not(:disabled)',hangar:'[data-route="followers"]',
  followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
@@ -143,7 +143,7 @@ export default function StarterWalkthrough({locale,action}){
  const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
- const copy=researchControlsGuideCopy(locale,step)??(step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:step==='researchBack'||step==='researchBattle'?freeResearchCopy(locale)[step==='researchBack'?2:3]:step==='researchMenu'||step==='researchOpen'?researchLobbyGuideCopy(locale,step):(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).filter(id=>!id.startsWith('research')).indexOf(step)]);
+ const copy=(step==='researchSpeed'?startingSpeedCopy(locale)[1]:researchControlsGuideCopy(locale,step))??(step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:step==='researchBack'||step==='researchBattle'?freeResearchCopy(locale)[step==='researchBack'?2:3]:step==='researchMenu'||step==='researchOpen'?researchLobbyGuideCopy(locale,step):(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).filter(id=>!id.startsWith('research')).indexOf(step)]);
  const above=y>=innerHeight*.49;
  const pad=9;
  const left=Math.max(3,x-pad),top=Math.max(3,y-pad);

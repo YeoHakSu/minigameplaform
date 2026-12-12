@@ -1,3 +1,4 @@
+import {startingBattleSpeed,nextStartingBattleSpeed} from './games/star-breaker/core/startingBattleSpeed.js';
 import {researchLobbyGuideStep,advanceResearchBattleGuide} from './researchOnboarding.js';
 import ChapterPagerArrow from './ChapterPagerArrow.jsx';
 import {walletAmount} from './walletAmountsV58.js';
@@ -126,6 +127,10 @@ const walkthrough=starterAction({open:lobbyMenuOpen,facility,section:hangarSecti
 const labWalkthrough=researchLobbyGuideStep(p,{open:lobbyMenuOpen,closing:lobbyMenuClosing,facility,drawer:researchGuideDrawer,upgradeDialog:researchGuideOrder,
  blocked:disabled||achievementsOpen||coreOpen||orderOpen||starterProgress==='hangar'});
 const onResearchControlDone=step=>(onResearchUpdate??change)(campaign=>advanceResearchBattleGuide(campaign,step));
+const onStartingSpeed=training=>(onResearchUpdate??change)(campaign=>{
+ const next={...campaign,startingBattleSpeed:nextStartingBattleSpeed(campaign)};
+ return training?advanceResearchBattleGuide(next,'researchSpeed'):next;
+});
 const setStageValue=n=>{
  const value=Math.max(1,Math.min(limit,n));
  setSelectedStage(value);
@@ -245,7 +250,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     <div className="sr32-stage-select sr33-stage-select">
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
-    <HomeBattlePreferencesV67 menuOpen={lobbyMenuOpen} researchGuide={labWalkthrough} onResearchGuideDone={onResearchControlDone} onDrawerChange={setResearchGuideDrawer} onOrderChange={setResearchGuideOrder} maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
+    <HomeBattlePreferencesV67 menuOpen={lobbyMenuOpen} researchGuide={labWalkthrough} onResearchGuideDone={onResearchControlDone} onDrawerChange={setResearchGuideDrawer} onOrderChange={setResearchGuideOrder} initialSpeed={startingBattleSpeed(p)} onStartingSpeed={onStartingSpeed} maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
       <nav id="sr140-facilities" className="sr140-wheel-dock" aria-hidden={!lobbyMenuOpen||undefined} aria-label={translate('시설 메뉴',locale)}>
         <LobbyWheelV140 expanded={lobbyMenuOpen} items={lobbyOrder.map(id=>{
           const item=FACILITIES.find(f=>f.id===id);
