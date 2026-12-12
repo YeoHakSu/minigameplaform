@@ -191,3 +191,11 @@ test('supply depot boss uses exactly 80% of total research base boss HP for ever
   assert.equal(depot.bossHp,research.bossHp*research.bosses.length*.8);
  }
 });
+
+test('Follower Supply Base requires exactly 31 kills at all 100 tiers',()=>{
+ for(let tier=1;tier<=100;tier++){
+  const id=(tier-1)*5+4,mission=combatDungeonMission(dungeonInfo(id));
+  assert.equal(mission.mode,'kills');
+  assert.equal(mission.goal,31);
+ }
+});

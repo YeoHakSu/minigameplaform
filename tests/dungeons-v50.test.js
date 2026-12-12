@@ -38,12 +38,12 @@ test('four active rewards use their existing inventories without inflating other
  assert.deepEqual(growth.clears,[1,1,1,1,0]);
  assert.equal(growth.relicTickets,10);
  assert.equal(growth.ascensionStones,0);
- assert.equal(growth.coins,0);assert.equal(growth.followerEggShards,10);
+ assert.equal(growth.coins,0);assert.equal(growth.followerEggShards,100);
  assert.equal(growth.dungeonResearchMs,20_000);
  assert.deepEqual(growth.dungeonStartGoldQueue,[]);
  assert.equal(growth.fusionCores,0);
  assert.equal(growth.xpTickets.xp1000,0);
- assert.equal(growth.slotShards,10);
+ assert.equal(growth.slotShards,50);
  assert.deepEqual(growth.areaInventory,{expand:2,double:3,triple:4});
  assert.deepEqual(growth.areaSlots,['expand','double',null,null,null,null]);
  for(const level of [1,4,5,8,10]){
@@ -52,7 +52,7 @@ test('four active rewards use their existing inventories without inflating other
   assert.equal(workshop.amount,25+5*level);
  }
  assert.equal(dungeonInfo(forKind(2)).reward,'부하 슬롯 조각');
- assert.equal(dungeonInfo(forKind(2,10)).amount,19);
+ assert.equal(dungeonInfo(forKind(2,10)).amount,59);
 });
 
 test('daily limits and idempotency include the two newly active dungeons',()=>{

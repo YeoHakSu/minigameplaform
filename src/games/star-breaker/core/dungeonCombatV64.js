@@ -34,7 +34,7 @@ export function combatDungeonMission(info){
    {color:'yellow',at:2.55,side:0,turn:1}
   ],bossHp:bossBudget/4};
   case 2:return {...stage,mode:'survive',limit:25,goal:25,normal:{initial:3,interval:.74/spawnPressure,hp:normalHp,speed:124,damage:contact.normal,radius:19}};
-  case 3:return {...stage,mode:'kills',limit:30,goal:Math.round(18*spawnPressure),normal:{initial:5,interval:.34/spawnPressure,hp:normalHp,speed:145,damage:Math.max(1,Math.round(contact.normal*.27)),radius:17}};
+  case 3:return {...stage,mode:'kills',limit:30,goal:31,normal:{initial:5,interval:.34/spawnPressure,hp:normalHp,speed:145,damage:Math.max(1,Math.round(contact.normal*.27)),radius:17}};
   case 4:return {...stage,mode:'armor',limit:30,goal:1,bosses:[{color:'yellow',at:0}],bossHp:Math.round(bossBudget*.85),armor:5+Math.min(6,Math.floor((referenceStage-1)/100))};
   default:return null;
  }

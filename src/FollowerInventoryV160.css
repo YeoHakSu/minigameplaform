@@ -78,3 +78,7 @@
 .sr169-material-pages{display:flex;align-items:center;justify-content:center;gap:14px;color:#cfdfeb;font-size:12px;font-variant-numeric:tabular-nums}
 .sr169-material-pages button{width:34px;min-height:28px;border-radius:7px;border:1px solid #506e85;background:linear-gradient(#25394a,#111b26);color:#f3f8fc;font-size:19px;line-height:1}
 .sr169-material-pages button:disabled{opacity:.35}
+
+#root :is(.sr161-follower-detail-modal,.sr161-follower-material-modal) .sr72-quick-shell>header>button[data-centered-close] {
+ display:grid;place-items:center;padding:0;align-self:center;
+}

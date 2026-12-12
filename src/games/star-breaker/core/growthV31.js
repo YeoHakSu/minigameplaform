@@ -647,10 +647,11 @@ export function dungeonInfo(id){
  if(!d)return null;
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
  const fragments=9+difficulty,bonusCoins=0;
- const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:fragments;
+ const followerDrawTickets=100+2*(difficulty-1);
+ const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:kind===2?49+difficulty:kind===3?followerDrawTickets:fragments;
  const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;
- const slotTotal=kind===2?fragments*(split?2:1):0;
- // Keep early rewards unchanged; preserve some inner fragments even at the highest tiers.
+ const slotTotal=kind===2?amount:0;
+ // The slot wallet is shared; retain the existing internal A/B proportions.
  const slot2Amount=split?Math.round(slotTotal*(Math.min(95,40+5*(difficulty-SLOT2_DUNGEON_TIER)))/100):0;
  const slot1Amount=slotTotal-slot2Amount;
  return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount};

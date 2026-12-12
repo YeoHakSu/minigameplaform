@@ -11,7 +11,7 @@ test('V65 normal stage clears do not offer followers; egg dungeon and shop are d
  assert.equal(first.growth.fusionCores,8);
  assert.equal(finishCampaign(first,run,now).growth.coins,12);
  const trial=finishCampaign(first,{...run,id:'trial',trialId:4},now);
- assert.equal(trial.growth.followerEggShards,60);
+ assert.equal(trial.growth.followerEggShards,150);
  assert.equal(trial.growth.followers.length,0);
 });
 test('100 then 200 same-type material followers, no gold or core, with guarded deterministic trade',()=>{
@@ -34,10 +34,10 @@ test('100 then 200 same-type material followers, no gold or core, with guarded d
 test('Training clear and sweep each grant slot fragments; only two per KST day',()=>{
  let p=normalizeGrowth({slotTickets:7,ascensionStones:8,followerDismantleProgress:2},now);
  let result=rewardDungeon(p,3,'clear',now);
- assert.equal(result.reward.slot1Amount,10);p=result.growth;assert.equal(p.slotShards,360);
+ assert.equal(result.reward.slot1Amount,50);p=result.growth;assert.equal(p.slotShards,400);
  assert.equal(rewardDungeon(p,3,'clear',now,true).awarded,false);
- result=rewardDungeon(p,3,'sweep',now,true);assert.equal(result.reward.slot1Amount,10);p=result.growth;
- assert.equal(p.slotShards,370);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
+ result=rewardDungeon(p,3,'sweep',now,true);assert.equal(result.reward.slot1Amount,50);p=result.growth;
+ assert.equal(p.slotShards,450);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
  assert.equal(rewardDungeon(p,3,'third',now,true).awarded,false);
- assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slotShards,380);
+ assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slotShards,500);
 });

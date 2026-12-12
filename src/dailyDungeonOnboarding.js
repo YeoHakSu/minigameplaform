@@ -14,7 +14,7 @@ export function finishDailyDungeonGuide(campaign){
  return campaign?.dailyDungeonGuide==='pending'?{...campaign,dailyDungeonGuide:'done'}:campaign;
 }
 const COPY={
- ko:['일일 던전이 열렸습니다. 메뉴를 열어 보세요.','일일 던전을 눌러 들어가세요.','던전마다 목표와 보상이 다릅니다. 클리어에 실패하면 도전 티켓이 차감되지 않습니다. 화면을 터치하면 안내가 닫힙니다.'],
+ ko:['일일 던전이 열렸습니다. 메뉴를 열어 보세요.','일일 던전을 눌러 들어가세요.','던전마다 목표와 보상이 다릅니다.\n실패해도 도전 티켓은 차감되지 않습니다.\n화면을 터치해 닫기'],
  en:['Daily Dungeons are unlocked. Open the menu.','Tap Daily Dungeons to enter.','Each dungeon has different objectives and rewards. Failed attempts don’t use a ticket. Tap anywhere to close.'],
  ja:['デイリーダンジョンが解放されました。メニューを開いてください。','デイリーダンジョンをタップしてください。','ダンジョンごとに目標と報酬が異なります。失敗しても挑戦券は消費されません。画面をタップして閉じます。'],
  'zh-CN':['每日副本已解锁。请打开菜单。','点击每日副本进入。','每个副本的目标和奖励不同。挑战失败不会扣除入场券。轻触屏幕关闭提示。'],

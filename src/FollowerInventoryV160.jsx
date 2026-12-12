@@ -53,7 +53,7 @@ export default memo(function FollowerInventory({growth,locale,onInspect}){
 
 export function FollowerTrainingDialog({id,growth,locale,disabled,training,onTraining,onClose,change}){
  const unit=growth.followers.find(u=>u.id===id),t=lex(locale);
- return <FacilityQuickDialog className={training?"sr161-follower-material-modal":"sr161-follower-detail-modal"} open={Boolean(unit)} title={t[training?3:2]} locale={locale} onClose={onClose}>
+ return <FacilityQuickDialog centeredClose className={training?"sr161-follower-material-modal":"sr161-follower-detail-modal"} open={Boolean(unit)} title={t[training?3:2]} locale={locale} onClose={onClose}>
   {unit&&(training?<Materials key={id} {...{unit,growth,locale,disabled,change}} onDone={()=>onTraining(false)}/>:
    <Details {...{unit,growth,locale,disabled,change}} onTraining={()=>onTraining(true)}/>)}
  </FacilityQuickDialog>;

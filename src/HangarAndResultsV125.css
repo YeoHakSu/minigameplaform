@@ -199,13 +199,13 @@
  border-radius:50%;border:1px solid #b6ffde;background:#112921;color:#b6ffde;box-shadow:0 0 6px #9efcdc65;font-size:12px;
 }
 #root .sr125-follower-matrix button[data-equipped=true] b {translate:0 7px}
-#root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=followers] {padding-block:6px max(14px,env(safe-area-inset-bottom,0px))}
+#root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=followers] {padding:6px 0 var(--sr-draw-footer-bottom)}
 
 /* Slot layouts: pinned rings, inline filter and batch controls, and a separate draw console. */
 #root [data-orbital-screen=followers] .sr96-slot-window {
  width:100%;height:100%;min-height:0;min-width:0;box-sizing:border-box;
  display:grid;grid-template-rows:auto auto minmax(82px,1fr) auto;
- gap:7px;padding:clamp(8px,3dvh,27px) 0 6px;background:none;border:0;overflow:auto;
+ gap:7px;padding:clamp(8px,3dvh,27px) 0 0;background:none;border:0;overflow:auto;
 }
 #root [data-orbital-screen=followers] .sr94-slot-equipped {gap:clamp(5px,2vw,12px)}
 #root [data-orbital-screen=followers] .sr94-slot-equipped>button {
@@ -247,7 +247,7 @@
 #root [data-orbital-screen=followers] .sr99-slot-catalog .sr99-slot-meta {color:#f2f6f9;font-size:clamp(9px,3vw,14px)}
 #root [data-orbital-screen=followers] .sr99-slot-catalog progress {width:86%;height:3px}
 #root [data-orbital-screen=followers] .sr101-hangar-draw[data-hangar-draw=slots] {
- display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:4px 0 max(4px,env(safe-area-inset-bottom,0px));
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;margin:0;padding:4px 0 var(--sr-draw-footer-bottom);
  background:none;border:0;border-radius:0;box-shadow:none;
 }
 #root [data-orbital-screen=followers] .sr101-slot-progress,
@@ -567,3 +567,10 @@
 .sr125-stage-end[data-dungeon-result] .sr125-end-actions{margin-top:clamp(20px,5dvh,48px)}
 .sr125-stage-end [data-compact].sr51-dungeon-outcome{margin:16px auto 0;padding:0 8px;border:0;background:none;box-shadow:none;max-width:100%;width:auto}
 .sr125-stage-end [data-compact] .sr51-dungeon-outcome-reward{justify-content:center;flex-wrap:wrap;background:none;padding:6px 0}
+
+/* Both hangar tabs share the same bottom baseline, including inset-safe phones. */
+#root [data-orbital-screen=followers] {--sr-draw-footer-bottom:max(14px,env(safe-area-inset-bottom,0px));}
+
+/* A currency shortfall must not raise the primary draw row in either tab. */
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls.sr-hangar-draw-row>.sr85-draw-shortfall {grid-row:1}
+#root [data-orbital-screen=followers] .sr101-hangar-draw-controls.sr-hangar-draw-row>:is(.sr106-lobby-return,[data-draw-count],.sr101-hangar-draw-primary) {grid-row:2}
