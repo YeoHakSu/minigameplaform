@@ -559,3 +559,11 @@
 }
 .sr162-hangar-lock-notice{position:absolute;grid-column:3 / 4;inset-inline:0;margin-inline:auto;width:max-content;max-width:100%;box-sizing:border-box;text-align:center;inset-block-start:calc(100% + 5px);pointer-events:none;z-index:2;opacity:0}
 .sr162-hangar-lock-notice[data-visible]{opacity:1;border:1px solid #8296a7;border-radius:8px;padding:6px 10px;color:#eff8ff;background:linear-gradient(#233644,#0a111a);box-shadow:0 4px 14px #0009;font-weight:650;font-size:12px;}
+
+.sr125-clear-rewards{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin-top:12px;color:#e4edf6}
+
+.sr125-stage-end[data-dungeon-result]{padding-top:clamp(27px,15dvh,180px)}
+.sr125-stage-end[data-dungeon-result] .sr125-end-caption{position:relative;width:min(92vw,420px)}
+.sr125-stage-end[data-dungeon-result] .sr125-end-actions{margin-top:clamp(20px,5dvh,48px)}
+.sr125-stage-end [data-compact].sr51-dungeon-outcome{margin:16px auto 0;padding:0 8px;border:0;background:none;box-shadow:none;max-width:100%;width:auto}
+.sr125-stage-end [data-compact] .sr51-dungeon-outcome-reward{justify-content:center;flex-wrap:wrap;background:none;padding:6px 0}

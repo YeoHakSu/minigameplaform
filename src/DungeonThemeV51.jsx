@@ -1,5 +1,5 @@
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
-import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
+import {DrawTicketAmount,ticketKindForDungeon,ticketName} from './DrawTicketV115.jsx';
 import React from 'react';
 import FacilityIconV51 from './FacilityIconV51.jsx';
 import {localized} from './i18n.jsx';
@@ -22,11 +22,11 @@ function DungeonIdentity({info,size=32}){
   </span>;
 }
 export const DungeonIdentityV51=localized(DungeonIdentity);
-function RewardList({info,count,actual,className,locale}){
+function RewardList({info,count,actual,className,locale,showTicketLabels=false}){
   const parts=dungeonRewardParts(info,count,actual), ticket=ticketKindForDungeon(info?.kind);
   return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
     {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
-      {ticket&&label!=='골드'?<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/>:<><span>{info.kind===0&&<CurrencyIcon kind="relic"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
+      {ticket&&label!=='골드'?<>{showTicketLabels&&<span>{ticketName(ticket,locale)}</span>}<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/></>:<><span>{info.kind===0&&<CurrencyIcon kind="relic"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
     </li>)}
   </ul>;
 }
@@ -50,16 +50,17 @@ const failureMessages={
   destroyed:'기체가 파괴되었습니다.',
   incomplete:'던전 목표를 완료하지 못했습니다.',
 };
-function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress,locale}){
+function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress,locale,compact=false}){
   return <section className="sr51-dungeon-outcome" data-dungeon-kind={info.kind}
-    data-dungeon-outcome={won?'clear':'fail'} aria-labelledby="sr51-dungeon-outcome-heading">
-    <DungeonIdentityV51 info={info} size={38}/>
-    <h2 id="sr51-dungeon-outcome-heading">{won?'일일 던전 클리어':'일일 던전 실패'}</h2>
+    data-dungeon-outcome={won?'clear':'fail'} data-compact={compact||undefined}
+    aria-labelledby={compact?'sr125-result-title':'sr51-dungeon-outcome-heading'}>
+    {!compact&&<><DungeonIdentityV51 info={info} size={38}/>
+    <h2 id="sr51-dungeon-outcome-heading">{won?'일일 던전 클리어':'일일 던전 실패'}</h2></>}
     {progress&&<small>{dungeonCombatText(progress.mode,locale,{goal:progress.goal})} · {Math.min(progress.goal,Math.floor(progress.value??0))}/{progress.goal}{progress.mode==='survive'?'s':''}</small>}
     {won&&(rewarded?
       <div className="sr51-dungeon-outcome-reward">
         {!ticketKindForDungeon(info.kind)&&<DungeonEmblem kind={info.kind} reward size={28}/>}
-        <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward}/></div>
+        <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward} showTicketLabels={compact}/></div>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
     {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역 기본 슬롯 획득</strong>}
     {!won&&<>

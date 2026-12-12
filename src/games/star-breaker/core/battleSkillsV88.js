@@ -40,7 +40,7 @@ const orbitalTarget=enemy=>allowedEnemy(enemy)&&!(enemy.recruitShield>0);
 const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=28;
 export const orbitalLaunchSeconds=count=>5*(.5+count/100);
 const ORBITAL_MAX_SPREAD=orbitalLaunchSeconds(340);
-export const canUseBattleSkills=e=>!!(e.running&&!e.campaignTrial&&!e.state.gameOver&&!e.state.paused&&!e.planning&&!e.rewardOptions);
+export const canUseBattleSkills=e=>!!(e.running&&!e.state.gameOver&&!e.state.paused&&!e.planning&&!e.rewardOptions);
 export const freshBattleSkills=()=>({readyAt:{},pending:null,visuals:[],active:{}});
 export const activeBattleSkill=(e,id)=>{
   const active=e.skills?.active?.[id];

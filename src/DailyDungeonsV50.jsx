@@ -25,8 +25,8 @@ const ui=(locale,index)=>(dungeonUi[locale]||dungeonUi.en)[index];
 const namesOfTiers={ko:'{n}단계',en:'Stage {n}',ja:'ステージ {n}','zh-CN':'第 {n} 阶段',es:'Nivel {n}',fr:'Palier {n}',de:'Stufe {n}',pt:'Nível {n}'};
 const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Math.random();
 
-function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale,askConfirm,onBetaDungeonReset}){
-  const [selectedStage,setSelectedStage]=useState(null);
+function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale,askConfirm,onBetaDungeonReset,initialTier}){
+  const [selectedStage,setSelectedStage]=useState(initialTier??null);
   const [notice,setNotice]=useState(null);
   const dungeon=DUNGEONS[index];
   const {highest,max,remain}=dungeonPickerV97(value,index,now);
@@ -78,7 +78,9 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
 }
 const DailyDungeonDetail=localized(DungeonDetail);
 function DailyDungeons(props){
- const [chosen,setChosen]=useState(0);
+ const prior=dungeonInfo(props.initialDungeonId);
+ const restoredIndex=prior&&!prior.retired?DUNGEONS.findIndex(d=>d.legacyKind===prior.kind):-1;
+ const [chosen,setChosen]=useState(()=>Math.max(0,restoredIndex));
  return <section className="sr50-dungeons sr56-dungeons" aria-label="일일 던전">
   <div className="sr50-dungeons-intro">
    <small>실패 횟수 미차감 · 던전별 2회 · 클리어한 난이도 소탕</small>
@@ -102,7 +104,7 @@ function DailyDungeons(props){
     })}
   </div>
   <section className="sr66-dungeon-detail-region">
-    <DailyDungeonDetail key={chosen} {...props} index={chosen}/>
+    <DailyDungeonDetail key={chosen} {...props} index={chosen} initialTier={chosen===restoredIndex?prior.difficulty:undefined}/>
   </section>
  </section>;
 }

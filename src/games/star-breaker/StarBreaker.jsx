@@ -1,4 +1,5 @@
 import {firstSkillBattleCopy} from '../../ResearchOnboardingCopy.js';
+import {isFirstDailyDungeonClear} from '../../dailyDungeonOnboarding.js';
 import {battleOpeningSpeed} from './core/startingBattleSpeed.js';
 import {isFirstResearchStageClear,isFirstSkillResearchStageClear,battleSkillPracticeId} from '../../researchOnboarding.js';
 import {guideEnemyEntry} from './GuideEnemyList.jsx';
@@ -10,7 +11,7 @@ import {BattleUpgradeArch,UpgradeArchFace,upgradeArchStyle} from './BattleUpgrad
 import {canvasToBattle} from './core/battleCamera.js';
 import StageResultV125 from './StageResultV125.jsx';
 import {CurrencyIcon} from '../../CurrencyIconV121.jsx';
-import {BattleEntranceV118,BattleOutcomeArtV118,SHUTTER_OPEN_MS,SHUTTER_END_MS,STAGE_REVEAL_DELAY_MS,STAGE_REVEAL_MS} from './BattleTransitionV118.jsx';
+import {BattleEntranceV118,SHUTTER_OPEN_MS,SHUTTER_END_MS,STAGE_REVEAL_DELAY_MS,STAGE_REVEAL_MS} from './BattleTransitionV118.jsx';
 import {finalThreatWarning} from './core/finalThreatV90.js';
 import SkillPanelV88 from './SkillPanelV88.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
@@ -29,7 +30,7 @@ import {upgradePlanDecision} from './core/upgradeOrderV61.js';
 import {startAutoUpgradeClock} from './core/autoUpgradeClockV80.js';
 import {AI_PROFILES,decideAiUpgrade,freshAiUpgradeObservation,isManualUpgradeActive,MANUAL_UPGRADE_GRACE_MS,nextUpgradeMode,observeAiUpgradeBattle} from './core/autoUpgradeV92.js';
 import {aiUpgradeCopy} from './aiUpgradeCopyV92.js';
-import {DungeonIdentityV51,DungeonCombatHudV64,DungeonOutcomeV51} from '../../DungeonThemeV51.jsx';
+import {DungeonIdentityV51,DungeonCombatHudV64} from '../../DungeonThemeV51.jsx';
 import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import { regularBossLabel, trialBossLabel } from '../../localeTextV49.js';
 import {dungeonInfo} from './core/growthV31.js';
@@ -241,6 +242,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   useEffect(() => watchAppBackground({doc:document,win:window,app:nativeAndroidApp}, hidden=>{
     appBackground.current=hidden;
     engineRef.current?.setMusicInBackground(pauseMusicInBackground && hidden);
+    if(!hidden&&engineRef.current?.campaignTrial)engineRef.current.updateTrials();
   }), [pauseMusicInBackground]);
   const [autoMerge, setAutoMerge] = useState(false);
   const [mergeMode, setMergeMode] = useState(false);
@@ -460,12 +462,12 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     if(!continuing)engine.setSpeed(battleOpeningSpeed(runProfile.campaign,{guided:firstGuide,trial:Boolean(trialId)}));
     // A new fight (including Retry) never inherits an enabled upgrade mode.
     // Leave the chosen AI profile/plan alone and preserve mode on a true resume.
-    if(!continuing&&upgradeSettings.mode!=='manual'){
+    if(!continuing&&!trialId&&upgradeSettings.mode!=='manual'){
       autoTick.current=null;
       saveUpgradeSettings({...upgradeSettings,mode:'manual'});
     }
     engine.autoBossSummon=false;
-    if(!trialId&&!firstGuide){engine.autoBossSummon=readBossAutoPreference();engine.bossPriority=(readBossPriorityPreference()??engine.bossPriority); }
+    if(!firstGuide){engine.autoBossSummon=readBossAutoPreference();engine.bossPriority=(readBossPriorityPreference()??engine.bossPriority); }
     if(!continuing&&!trialId&&battleBoost&&(restart||!supplyUsed.current)){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
     engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setRewardOptions(engine.rewardOptions);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
@@ -718,8 +720,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
           const receipt=!engine.betaUsed&&(!trial||won)?onProfile?.(patch):null;
-          setResult({won,stage:engine.campaignStage,firstResearchClear:isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
-            trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
+          setResult({won,stage:engine.campaignStage,firstResearchClear:Boolean(onProfile&&!engine.campaign.betaV76&&isFirstDailyDungeonClear(engine.campaign,patch.campaignRun))||isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
+            stageDrawRewards:receipt?.stageDrawRewards,trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
 
         }
@@ -747,7 +749,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const hideGoldFraction = goldParts.at(-1)?.value === '0';
 
   const trialInfo=dungeonInfo(trialId);
-  const showStageResult=!trialInfo&&gameOver&&result;
+  const showStageResult=gameOver&&result;
+  const canAutoSummonHere=!trialId||Boolean(engineRef.current?.dungeonMission?.bosses);
   const trialProgress=trialInfo&&engineRef.current?.trialProgress;
   const trialArmor=trialInfo?engineRef.current?.enemies.find(enemy=>enemy.alive&&enemy.trialId===trialId&&enemy.trialArmor>0)?.trialArmor:0;
   const upgradeCap=Math.max(10,...shop.map(item=>item.battleMax??item.max));
@@ -765,7 +768,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
             </button>
           </div>
-          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${!trialId?'minmax(0,1fr) ':''}minmax(0,1.5fr) minmax(0,.83fr)`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(!trialId&&guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}>{engineRef.current?.bossPriority&&<HudOrbitLight ink="#ff575e"/>}<span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{!trialId&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}>{engineRef.current?.autoBossSummon&&<HudOrbitLight ink="#43aaff"/>}<span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-onboarding-focus={tutorial===AUTO_UPGRADE_INTRO||undefined} data-auto-on={autoUpgradeOn} data-upgrade-mode={upgradeSettings.mode} role="group" aria-label={upgradeCopy.settings}>
+          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${canAutoSummonHere?'minmax(0,1fr) ':''}minmax(0,1.5fr) minmax(0,.83fr)`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}>{engineRef.current?.bossPriority&&<HudOrbitLight ink="#ff575e"/>}<span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{canAutoSummonHere&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}>{engineRef.current?.autoBossSummon&&<HudOrbitLight ink="#43aaff"/>}<span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-onboarding-focus={tutorial===AUTO_UPGRADE_INTRO||undefined} data-auto-on={autoUpgradeOn} data-upgrade-mode={upgradeSettings.mode} role="group" aria-label={upgradeCopy.settings}>
   <button type="button" className="sr72-auto-upgrade-toggle" aria-label={upgradeCopy.modeLabel+' · '+upgradeCopy.status} aria-pressed={autoUpgradeOn} disabled={upgradeControlsUnavailable}
     onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}>
     <span className="sr-upgrade-dial-copy"><span>{locale==='ko'&& !autoUpgradeOn?'자동 강화':upgradeCopy.modeLabel} <b>{upgradeCopy.status}</b></span>
@@ -801,17 +804,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               alignItems: "center",
               background: "rgba(8,11,24,0.82)"
             }}>
-              {gameOver&&result&&<div className="sr118-orbit-reveal" aria-hidden="true"/>}
-              {gameOver&&result?<div className="sr118-iris-result">
-              {trialInfo&&<>
-                <BattleOutcomeArtV118 trial={trialInfo} won={result.won}/>
-                <DungeonOutcomeV51 info={trialInfo} won={result.won} failure={result.trialFailure} failureDetail={result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined} rewarded={result.dungeonRewarded} reward={result.dungeonReward} progress={result.trialProgress} locale={locale}/>
-                <div className="sr64-dungeon-result-actions">
-                  <button type="button" onClick={onDungeonExit||onExit}>{dungeonCombatText('list',locale)}</button>
-                  <button type="button" className="sr77-main-menu-return" onClick={onExit}>메인 메뉴</button>
-                </div>
-              </>}
-              </div>:!entrance&&<>
+              {!entrance&&<>
                 <h2 style={{color:"#8cecff",letterSpacing:"3px"}}>READY TO FIGHT?</h2>
                 <button type="button" onClick={startGame} style={{marginTop:15,background:'#8cecff',color:'#080b18',border:'none',borderRadius:10,padding:'14px 32px',fontSize:16,fontWeight:'bold',cursor:'pointer'}}>START GAME</button>
               </>}
@@ -821,7 +814,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         {!gameOver&&<div ref={battleDockRef} className={`fleet-controls ${controlsCollapsed?"fleet-controls-collapsed":""} ${controlMode===1?"v54-mid":controlMode===2?"v54-mini":""}`}>
 
           <div className="sr122-fan-deck">
-          <div className="sr89-battle-dock" data-skills={started&&!trialId&&!gameOver||undefined}>
+          <div className="sr89-battle-dock" data-skills={started&&!gameOver||undefined}>
             <div className="sr122-funds">
             <div className="sr89-cap" aria-label={translate('강화 상한 Lv.{0}',locale).replace('{0}',upgradeCap)}>
               <span>{capLabel}</span><strong>Lv.{upgradeCap}</strong>
@@ -849,7 +842,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
           })()}
           {started&&!trialId&&skillPractice&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&!rewardOptions&&
             <aside className="sr185-skill-training" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice,skillPracticeTarget.current)}</aside>}
-          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} practice={skillPractice} practiceSkill={skillPracticeTarget.current}
+          {started&&<SkillPanelV88 engine={engineRef.current} locale={locale} practice={skillPractice} practiceSkill={skillPracticeTarget.current}
             onActivate={id=>{if(skillPractice==='cast'&&id===skillPracticeTarget.current)setSkillPractice('auto');}}
             onAutoToggle={on=>{if(skillPractice==='auto'&&on){skillPracticeUsed.current=true;setSkillPractice(null);onProfile?.({completedSkillPractice:true});}}} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
@@ -925,8 +918,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         </div>
       </FacilityQuickDialog>
       {started&&!gameOver&&guideReading.current&&!tutorialEndOpen&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
-      {gameOver&&result&&trialInfo&&<div className="sr118-result-fade" aria-hidden="true"/>}
-      {showStageResult&&<StageResultV125 stage={result.stage} won={result.won}
+      {showStageResult&&<StageResultV125 stage={result.stage} won={result.won} drawRewards={result.stageDrawRewards}
+       dungeon={trialInfo?{info:trialInfo,failure:result.trialFailure,failureDetail:result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined,rewarded:result.dungeonRewarded,reward:result.dungeonReward,progress:result.trialProgress}:null}
+       onDungeonExit={onDungeonExit||onExit}
        lobbyOnly={result.won&&(firstBattleResult||result.firstResearchClear)} onNext={result.won&&result.stage<STAGE_COUNT&&!firstBattleResult&&!result.firstResearchClear?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
       {entrance&&<BattleEntranceV118 trial={trialInfo} open={entrance==='open'}/>}
     </main>,locale

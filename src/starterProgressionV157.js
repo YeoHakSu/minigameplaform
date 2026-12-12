@@ -1,10 +1,19 @@
 import {GACHA_COST} from './games/star-breaker/core/slotLayouts.js';
 
 export const STARTER_FIELD='starterProgressionV157';
-export const STARTER_MILESTONES=Object.freeze({research:2,trial:5,relics:7,shop:7,arena:15,rank:15,guild:20});
+export const STARTER_MILESTONES=Object.freeze({followers:1,research:2,trial:5,relics:7,arena:15,rank:15,guild:20});
 
 export function researchLabLocked(clear=[]) {
  return !clear.includes(STARTER_MILESTONES.research);
+}
+
+// Gate lobby facilities independently of the stage-picker test flag.
+export function lobbyFacilityLocked(clear=[],id,beta=false){
+ if(beta)return false;
+ const target=id==='rank'?'arena':id;
+ const chain=['followers','research','trial','arena','guild'];
+ const index=chain.indexOf(target);
+ return index>=0&&chain.slice(0,index+1).some(key=>!clear?.includes(STARTER_MILESTONES[key]));
 }
 
 export function consecutiveClears(clear=[]){

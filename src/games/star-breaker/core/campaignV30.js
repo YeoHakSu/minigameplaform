@@ -1,3 +1,4 @@
+import {isHardCampaignStage} from './balance.js';
 import {rewardCampaignDungeon} from './betaDungeonV97.js';
 import {FOLLOWERS,FUSIONS,normalizeGrowth,applyBattleProgress,collectTime,dungeonInfo,RELIC_LAB,normalizeRelicLab} from './growthV31.js';
 import {skillResearchLevels} from './battleSkillsV88.js';
@@ -48,12 +49,19 @@ export const upgradePrice=level=>15+15*nat(level);
 export const modulePower=(u,p={})=>1;
 export const activeCombos=ids=>FUSIONS.filter(m=>ids.includes(m.id)).map(m=>m.name);
 export const dayKey=now=>new Date(now+9*3600000).toISOString().slice(0,10),weekKey=now=>String(Math.floor((now+9*3600000+3*86400000)/604800000));
+export function stageClearDrawRewards(run,growth={}){
+ if(!run?.id||!run.won||run.trialId)return null;
+ const room=key=>Math.max(0,Number.MAX_SAFE_INTEGER-nat(growth?.[key]));
+ return {follower:Math.min(50,room('followerEggShards')),slot:isHardCampaignStage(stageNumber(run.stage))?Math.min(50,room('slotShards')):0};
+}
 export function finishCampaign(raw,run,now=Date.now(),random=Math.random){
  const p=normalizeCampaign(raw);if(!run?.id||p.rewarded.includes(run.id)||run.trialId&&!run.won)return p;p.growth=applyBattleProgress(p.growth,run.growthRun,now);
  const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=stageLimit(p);
  const clearGold=won&&!trial?(newClear?12:5):0,tickets=0;
  if(won&&trial){const d=rewardCampaignDungeon(p,run.trialId,run.id,now);p.growth=d.growth;if(d.awarded){p.lastDungeonReward=d.reward;if(d.betaV76)p.betaV76=d.betaV76;}}
  if(!trial)p.growth.coins+=clearGold;
+ const draws=stageClearDrawRewards(run,p.growth);
+ if(draws){p.growth.followerEggShards+=draws.follower;p.growth.slotShards+=draws.slot;}
  const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0),bosses:nat(o.bosses)+bosses,seconds:nat(o.seconds)+seconds});
  return {...p,selectedStage:trial?p.selectedStage:stageNumber(stage+(won?1:0)),clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,tickets:p.tickets+tickets,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),bestHitDamage:!trial&&!p.betaV76&&Number.isFinite(run.bestHitDamage)?Math.max(p.bestHitDamage,nat(run.bestHitDamage)):p.bestHitDamage,runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)};
 }

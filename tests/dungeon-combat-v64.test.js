@@ -65,22 +65,37 @@ test('kill quota requires plentiful weak ordinary enemies and stops immediately 
  assert.equal(game.campaignWon,true);
 });
 
-test('survival only clears after 25 wall seconds, with no free pause/background clear',()=>{
+test('survival counts down at current speed, without retroactively applying between speed changes',()=>{
  const [game,clock]=begin(3);
- game.setSpeed(5);game.state.elapsedTime=250;
- clock(24_999);game.updateTrials();assert.equal(game.campaignWon,false);
- clock(25_000);game.updateTrials();assert.equal(game.trialProgress.status,'won');
+ clock(2_000);assert.equal(game.trialProgress.remaining,23);
+ assert.equal(game.setSpeed(2),2);
+ clock(5_000);assert.equal(game.trialProgress.remaining,17);
+ clock(13_499);game.updateTrials();assert.equal(game.campaignWon,false);
+ clock(13_500);game.updateTrials();assert.equal(game.trialProgress.status,'won');
  assert.equal(game.trialProgress.value,25);
- const [paused,advance]=begin(3);
- advance(500);paused.pause();
- advance(25_001);paused.updateTrials();
- assert.equal(paused.trialProgress.failure,'interrupted');assert.equal(paused.campaignWon,false);
+});
+
+test('manual pause freezes countdown, including while backgrounded; resume keeps the exact remainder',()=>{
+ const [game,clock]=begin(3);game.setSpeed(2);
+ clock(2_000);game.pause();assert.equal(game.trialProgress.value,4);
+ clock(42_000);game.onTrialVisibility();assert.equal(game.trialProgress.remaining,21);
+ game.setSpeed(1);game.resume();
+ clock(62_999);game.updateTrials();assert.equal(game.trialProgress.status,'active');
+ clock(63_000);game.updateTrials();assert.equal(game.trialProgress.status,'won');
+});
+
+test('app switching without manual pause counts at the current speed for survival and boss timeouts',()=>{
  const before=globalThis.document;
  try{
   globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};
-  const [hidden,tick]=begin(3);tick(250);globalThis.document.visibilityState='hidden';hidden.onTrialVisibility();
-  tick(25_000);globalThis.document.visibilityState='visible';hidden.onTrialVisibility();
-  assert.equal(hidden.trialProgress.failure,'interrupted');
+  const [survival,tick]=begin(3);survival.setSpeed(2);tick(2_000);
+  globalThis.document.visibilityState='hidden';survival.onTrialVisibility();
+  tick(7_000);globalThis.document.visibilityState='visible';survival.onTrialVisibility();
+  assert.equal(survival.trialProgress.remaining,11);
+  tick(12_500);survival.updateTrials();assert.equal(survival.trialProgress.status,'won');
+  const [boss,clock]=begin(1);boss.setSpeed(2);globalThis.document.visibilityState='hidden';
+  clock(15_000);globalThis.document.visibilityState='visible';boss.onTrialVisibility();
+  assert.equal(boss.trialProgress.failure,'timeout');
  }finally{if(before===undefined)delete globalThis.document;else globalThis.document=before;}
 });
 
@@ -91,7 +106,7 @@ test('shield boss shields actually absorb hits and boss timeout wins over a late
  assert.equal(boss.trialArmor,0);assert.ok(boss.takeDamage(999));game.awardEnemy(boss);
  assert.equal(game.trialProgress.status,'won');
  const [late,clock]=begin(5);
- late.pause();clock(30_001);late.defeatEnemy(late.enemies[0]);
+ clock(30_001);late.defeatEnemy(late.enemies[0]);
  assert.equal(late.trialProgress.failure,'timeout');
  assert.equal(late.trialProgress.value,0);
  assert.equal(late.finishTrial(true),false);
@@ -134,7 +149,7 @@ test('V86 references tier × 10 + 1 without truncating late dungeon scaling at c
  for(const tier of [1,10,49,50,100]){
   const [one,four,survive,kills,armor]=ids.map(id=>combatDungeonMission(dungeonInfo((tier-1)*5+id)));
   assert.ok([one,four,survive,kills,armor].every(x=>x.referenceStage===tier*10+1&&x.limit<=30));
-  assert.equal(four.bossHp*4,one.bossHp);
+  assert.equal(one.bossHp,four.bossHp*4*.8);
   assert.ok(kills.goal < kills.normal.initial+Math.floor((kills.limit-5)/kills.normal.interval));
  }
  const one=(tier)=>combatDungeonMission(dungeonInfo((tier-1)*5+1));
@@ -142,4 +157,37 @@ test('V86 references tier × 10 + 1 without truncating late dungeon scaling at c
  assert.ok(one(100).bossDamage>one(50).bossDamage);
  const [game]=begin(496);
  assert.equal(game.enemies[0].maxHp,one(100).bossHp);
+});
+
+test('research base pays rising in-battle gold per boss without changing the separate clear reward',()=>{
+ for(const [tier,base] of [[1,50],[2,51],[50,99],[100,149]]){
+  const id=(tier-1)*5+2,[game]=begin(id);
+  const original=game.gold;
+  const boss=game.enemies[0];
+  game.defeatEnemy(boss);
+  assert.equal(game.gold-original,base);
+  assert.equal(dungeonInfo(id).amount,20*tier);
+ }
+ const [other]=begin(496),before=other.gold;
+ other.defeatEnemy(other.enemies[0]);assert.equal(other.gold-before,50);
+});
+
+test('dungeon auto summon may advance the next scheduled boss, not add any extra bosses',()=>{
+ const [game]=begin(2);game.autoBossSummon=true;
+ for(let i=0;i<4;i++){
+  game.spawnTrialCombat(0);
+  const alive=game.enemies.filter(e=>e.isBoss&&e.alive);
+  assert.equal(alive.length,1);
+  game.defeatEnemy(alive[0]);
+ }
+ assert.equal(game.trialBossesSpawned,4);
+ assert.equal(game.campaignWon,true);
+});
+test('supply depot boss uses exactly 80% of total research base boss HP for every matching tier',()=>{
+ for(let tier=1;tier<=100;tier++){
+  const base=(tier-1)*5;
+  const depot=combatDungeonMission(dungeonInfo(base+1)),research=combatDungeonMission(dungeonInfo(base+2));
+  assert.equal(research.bosses.length,4);
+  assert.equal(depot.bossHp,research.bossHp*research.bosses.length*.8);
+ }
 });

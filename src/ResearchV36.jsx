@@ -376,8 +376,9 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       {categories.map(key=><button type="button" key={key} data-research-category={key} disabled={labDemo&&key!==category} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
         {get(key,locale)}
       </button>)}
-      <button type="button" data-research-category="categoryGear" data-lab-coming-soon disabled>
-        <span><ResearchLock/>{get('categoryGear',locale)}</span><small>{hangarComingSoon(locale)}</small>
+      <button type="button" data-research-category="categoryGear" data-lab-coming-soon disabled
+        aria-label={get('categoryGear',locale)+' · '+hangarComingSoon(locale)}>
+        <ResearchLock/>
       </button>
     </nav>
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>

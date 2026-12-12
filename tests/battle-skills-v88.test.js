@@ -120,10 +120,12 @@ test('when the same frame crosses a ring and intercepts an enemy first, no effec
  assert.equal(e.weaponManager.projectiles.length,1);assert.equal(target.hp,90);
 });
 
-test('skills cannot consume cooldowns with no target, while paused, or inside daily dungeons',()=>{
+test('skills cannot consume cooldowns with no target, while paused; equipped skills work in daily dungeons',()=>{
  const e=make();assert.equal(e.activateSkill('shockwave'),false);assert.equal(e.skillStatus[0].remaining,0);
  e.enemies=[enemy(e,130)];e.pause();assert.equal(e.activateSkill('shockwave'),false);
  const dungeon=make({campaignTrial:1});dungeon.enemies=[enemy(dungeon,130)];
+ assert.ok(dungeon.skillLoadout.includes('shockwave'));
+ assert.equal(dungeon.activateSkill('shockwave'),true);
  assert.equal(dungeon.activateSkill('shockwave'),false);
 });
 

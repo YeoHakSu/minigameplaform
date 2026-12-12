@@ -140,14 +140,14 @@ test('starter clears with the kill floor and continuous passive production',()=>
   assert.ok(clears>=2,`expected at least two stage 1 clears with ${sequence.join(', ')}; got ${clears}`);
  }
 });
-test('quarter HP four-boss setup stays an independent 30s dungeon and preserves color roles',()=>{
+test('four-boss setup stays an independent 30s dungeon and preserves color roles',()=>{
  for(let difficulty=1;difficulty<=10;difficulty++){
   const one=combatDungeonMission({kind:0,difficulty}),four=combatDungeonMission({kind:1,difficulty});
   assert.equal(one.limit,30);
   assert.equal(four.limit,30);
-  assert.equal(four.bossHp,one.bossHp/4);
+  assert.equal(one.bossHp,four.bossHp*4*.8);
   const stats=four.bosses.map(({color})=>trialBossStats(four,color,difficulty));
-  assert.ok(stats.every(s=>s.maxHp===one.bossHp/4));
+  assert.ok(stats.every(s=>s.maxHp===four.bossHp));
   assert.ok(stats[1].speed>stats[0].speed);
  }
 });

@@ -119,7 +119,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
     if(start.held||event.type!=='pointerup')suppress.current=true;
     dismiss();
   };
-  if(!engine||engine.campaignTrial||engine.state.gameOver)return null;
+  if(!engine||engine.state.gameOver)return null;
   const statuses=engine.skillStatus;
   const equipped=engine.skillLoadout.map(id=>statuses.find(skill=>skill.id===id));
   const selected=equipped.find(skill=>skill?.id===opened?.id);

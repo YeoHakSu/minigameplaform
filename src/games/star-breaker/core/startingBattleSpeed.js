@@ -8,5 +8,5 @@ export function nextStartingBattleSpeed(campaign){
  const choices=speeds(campaign),current=startingBattleSpeed(campaign);
  return choices[(choices.indexOf(current)+1)%choices.length];
 }
-export const battleOpeningSpeed=(campaign,{continuing,guided,trial}={})=>
- continuing||guided||trial?1:startingBattleSpeed(campaign);
+export const battleOpeningSpeed=(campaign,{continuing,guided}={})=>
+ continuing||guided?1:startingBattleSpeed(campaign);

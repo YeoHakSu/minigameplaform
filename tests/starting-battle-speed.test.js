@@ -11,8 +11,9 @@ test('starting speed uses only speeds unlocked for this campaign',()=>{
  assert.equal(startingBattleSpeed(researched),4);
  assert.equal(nextStartingBattleSpeed(researched),.5);
 });
-test('only a fresh normal battle uses the lobby preference',()=>{
+test('a fresh normal or dungeon battle uses the lobby preference',()=>{
  const campaign={startingBattleSpeed:2};
  assert.equal(battleOpeningSpeed(campaign),2);
- for(const mode of ['continuing','guided','trial'])assert.equal(battleOpeningSpeed(campaign,{[mode]:true}),1);
+ assert.equal(battleOpeningSpeed(campaign,{trial:true}),2);
+ for(const mode of ['continuing','guided'])assert.equal(battleOpeningSpeed(campaign,{[mode]:true}),1);
 });

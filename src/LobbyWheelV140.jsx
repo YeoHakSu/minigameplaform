@@ -27,18 +27,22 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
     <image id={uid+'-art'} href={wheelArt} x="102" y="930" width="646" height="646"/>
     {positions.map(({id,box:[x,y,w,h]})=><mask key={id} id={uid+'-'+id} maskUnits="userSpaceOnUse" x={x-2} y={y-2} width={w+4} height={h+4}><rect x={x} y={y} width={w} height={h} rx="8" fill={url('fade')}/></mask>)}
    </defs>
-   <g className="sr142-outer-facets sr143-facets" data-expanded={expanded} aria-hidden={!expanded||undefined}>{positions.map(({id,a,x,y})=>{
+   <g className="sr142-outer-facets sr143-facets" data-expanded={expanded} aria-hidden={!expanded||undefined}>{positions.map(({id,a,x,y,box:[bx,by,bw,bh]})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
     const select=()=>{if(!item.locked)onSelect(item);};
     const d=wedge(a);
     return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={item.locked||undefined} aria-disabled={expanded&&item.locked||undefined} role={expanded?"button":undefined} tabIndex={expanded&&!item.locked?0:undefined} aria-label={expanded?item.label:undefined} onClick={expanded?select:undefined}
        onKeyDown={expanded?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}:undefined}>
+      {id==='trial'&&<rect data-daily-guide-bounds x={bx-8} y={by-6} width={bw+16} height={y-by+25} fill="none" pointerEvents="none" aria-hidden="true"/>}
       <path className="sr140-sector-face" fill={url('panel')} d={d}/>
       <path className="sr140-wheel-art" d={d} fill={url('weave')} opacity=".35"/>
-      <use className="sr140-wheel-art sr140-sector-icon" href={ref('art')} mask={url(id)}/>
+      {item.locked?<g data-facility-padlock aria-hidden="true" transform={`translate(${x-22} ${y-74})`}
+        fill="none" stroke="#f0f4fb" strokeWidth="3.4" strokeLinecap="round">
+        <path d="M12 21V13a10 10 0 0 1 20 0v8"/><rect x="6" y="21" width="32" height="24" rx="5"/><path d="M22 30v6"/>
+      </g>:<use className="sr140-wheel-art sr140-sector-icon" href={ref('art')} mask={url(id)}/>}
       <text className="sr140-sector-label" x={x} y={y}>{item.label}</text>
-      {(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
+      {!item.locked&&(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
     </g>;
    })}
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/></g>

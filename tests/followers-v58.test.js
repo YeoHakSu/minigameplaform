@@ -11,7 +11,7 @@ test('V65 normal stage clears do not offer followers; egg dungeon and shop are d
  assert.equal(first.growth.fusionCores,8);
  assert.equal(finishCampaign(first,run,now).growth.coins,12);
  const trial=finishCampaign(first,{...run,id:'trial',trialId:4},now);
- assert.equal(trial.growth.followerEggShards,10);
+ assert.equal(trial.growth.followerEggShards,60);
  assert.equal(trial.growth.followers.length,0);
 });
 test('100 then 200 same-type material followers, no gold or core, with guarded deterministic trade',()=>{

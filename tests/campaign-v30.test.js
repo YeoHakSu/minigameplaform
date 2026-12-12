@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {normalizeCampaign,finishCampaign,stageScale,unlockedStage,stageLimit,STAGE_COUNT,upgrade,drawGear,mergeGear,MODULES,activeCombos,beginResearch,settleResearch} from '../src/games/star-breaker/core/campaignV30.js';
 test('500 stages, 15 physical followers',()=>{assert.equal(MODULES.length,15);assert.equal(new Set(MODULES.map(m=>m.id)).size,15);assert.ok(stageScale(50).hp<7);assert.ok(stageScale(50).hp>1);assert.equal(activeCombos(['chainblast']).length,1);});
-test('V65 standard clears grant small gold only, with no duplicate settlement',()=>{let p=finishCampaign(normalizeCampaign(),{id:'a',stage:1,won:true,kills:100,bosses:7,seconds:240,modules:['yellow']});assert.equal(unlockedStage(p),2);assert.equal(p.currency,0);assert.equal(p.growth.coins,12);assert.equal(p.xp,undefined);assert.deepEqual(finishCampaign(p,{id:'a',stage:1,won:true}),p);const q=finishCampaign(p,{id:'b',stage:2,won:false,kills:10});assert.equal(q.currency,0);assert.equal(q.growth.coins,p.growth.coins);assert.equal(q.xp,undefined);});
+test('standard clears retain gold, with no duplicate settlement',()=>{let p=finishCampaign(normalizeCampaign(),{id:'a',stage:1,won:true,kills:100,bosses:7,seconds:240,modules:['yellow']});assert.equal(unlockedStage(p),2);assert.equal(p.currency,0);assert.equal(p.growth.coins,12);assert.equal(p.xp,undefined);assert.deepEqual(finishCampaign(p,{id:'a',stage:1,won:true}),p);const q=finishCampaign(p,{id:'b',stage:2,won:false,kills:10});assert.equal(q.currency,0);assert.equal(q.growth.coins,p.growth.coins);assert.equal(q.xp,undefined);});
 test('V61 research dungeon banks research time instead of gold',()=>{const p=finishCampaign({}, {id:'t',stage:1,trialId:2,won:true,kills:100,bosses:1});assert.equal(p.tickets,0);assert.equal(p.currency,0);assert.equal(p.growth.coins,0);assert.equal(p.growth.dungeonResearchMs,20_000);});
 
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
@@ -90,4 +90,24 @@ test('V107 equipped slot promotion increases actual sector damage from the first
   return p.damage;
  };
  assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,14,15,20]);
+});
+test('normal, hard and very hard clears award draw tickets on each distinct win',()=>{
+ const start=normalizeCampaign({growth:{slotPoolV96:true,slotShards:30,followerEggShards:12}});
+ const run={id:'normal',stage:4,won:true};
+ const normal=finishCampaign(start,run);
+ assert.equal(normal.growth.followerEggShards,62);
+ assert.equal(normal.growth.slotShards,30);
+ const replay=finishCampaign(normal,{...run,id:'replay'});
+ assert.equal(replay.growth.followerEggShards,112);
+ assert.deepEqual(finishCampaign(replay,{...run,id:'replay'}),replay);
+ const hard=finishCampaign(replay,{id:'hard',stage:5,won:true});
+ const veryHard=finishCampaign(hard,{id:'very-hard',stage:10,won:true});
+ assert.equal(veryHard.growth.followerEggShards,212);
+ assert.equal(veryHard.growth.slotShards,130);
+ const lost=finishCampaign(veryHard,{id:'lost',stage:10,won:false});
+ assert.equal(lost.growth.followerEggShards,212);
+ assert.equal(lost.growth.slotShards,130);
+ const dungeon=finishCampaign(lost,{id:'dungeon',stage:5,trialId:1,won:true});
+ assert.equal(dungeon.growth.followerEggShards,212);
+ assert.equal(dungeon.growth.slotShards,130);
 });

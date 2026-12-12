@@ -428,11 +428,9 @@
  font-size:clamp(11px,2.95vw,14px);
 }
 #root [data-orbital-screen=research] .sr100-lab-tabs>button[data-lab-coming-soon] {
- display:grid;gap:2px;align-content:center;opacity:.52;cursor:default;
+ display:grid;place-items:center;opacity:.52;cursor:default;
 }
-.sr100-lab-tabs [data-lab-coming-soon]>span {display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere}
-.sr100-lab-tabs [data-lab-coming-soon] svg {width:11px;height:11px;flex:none;color:currentColor}
-.sr100-lab-tabs [data-lab-coming-soon] small {font-size:clamp(8px,2.4vw,10px);font-weight:550;overflow-wrap:anywhere}
+.sr100-lab-tabs [data-lab-coming-soon] svg {width:18px;height:18px;color:currentColor}
 #root [data-orbital-screen=research] .sr103-lab-row[data-branch] .sr100-lab-node {
  --sr-lab-branch-icon:clamp(29px,10vw,57px);
  width:100%;grid-template-columns:var(--sr-lab-branch-icon) minmax(0,1fr);

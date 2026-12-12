@@ -98,7 +98,7 @@ function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,reserveBa
   <HangarDrawControls locale={locale} balance={balance} price={GACHA_COST} discountLevel={discountLevel} batch={batch} onCount={setBatch} disabled={disabled} onDraw={onDraw} reserveBack={reserveBack} follower/>
  </div>;
 }
-function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,onStarterPicker,starterActive=false,disabled=false}){
+function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,initialDungeonId,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,onStarterPicker,starterActive=false,disabled=false}){
  const p=useMemo(()=>normalizeGrowth(value.growth,now),[value.growth,Math.floor((now+9*3600000)/86400000)]),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[training,setTraining]=useState(false);
  const inspectFollower=useCallback(id=>{setInspection(id);setTraining(false);},[]);
  const [followerResults,setFollowerResults]=useState(null);
@@ -264,7 +264,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  </div>}
  {tab==='shop'&&<ShopV36 p={value} now={now} onChange={onChange} askConfirm={askConfirm}/>} 
  {tab==='relics'&&<PartsV47 reserveBack={reserveHangarBack} equipmentDraw={equipmentDraw} value={value} onChange={onChange} now={now}/>}
- {tab==='trial'&&<DailyDungeonsV50 askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
+ {tab==='trial'&&<DailyDungeonsV50 initialDungeonId={initialDungeonId} askConfirm={askConfirm} onBetaDungeonReset={onBetaDungeonReset} value={value} onChange={onChange} onTrial={onTrial} now={now} btn={btn} disabled={disabled}/>}
 
 
  </>;
