@@ -23,7 +23,7 @@ test('beginner funds two draws once, follows actual collection/placement, and re
  const first=profile.campaign.growth;
  assert.ok(first.followerEggShards>=GACHA_COST&&first.slotShards>=GACHA_COST);
  assert.equal(enrollStarter(profile,profile.campaign),profile);
- const action=(growth,facility,section,open=true,selected=false)=>starterAction({growth,facility,section,active:true,open,selected});
+ const action=(growth,facility,section,open=true,selected=false,lobbyVisits)=>starterAction({growth,facility,section,active:true,open,selected,lobbyVisits});
  assert.equal(action(first,null,null,false),'menu');
  assert.equal(action(first,null,null),'hangar');
  assert.equal(action(first,'followers',null),'followers');
@@ -41,7 +41,11 @@ test('beginner funds two draws once, follows actual collection/placement, and re
  assert.equal(action(slot.growth,'followers',null,true,true),'chooseFollower');
  const placed=setFollowerSlot(slot.growth,follower.items[0].id,activeLayoutSlots(slot.growth.ringLayouts)[0]);
  assert.equal(action(placed,'followers',null),'lobbyBack');
- assert.equal(action(placed,null,null,false),'start');
+ assert.equal(action(placed,null,null,false),'menu');
+ assert.equal(action(placed,null,null),'achievements');
+ assert.equal(action(placed,null,null,true,false,{achievements:true}),'mission');
+ assert.equal(action(placed,'mission',null,true,false,{achievements:true,mission:true}),null);
+ assert.equal(action(placed,null,null,true,false,{achievements:true,mission:true}),'start');
 });
 
 test('first tutorial draw guarantees exactly one ricochet and require fitting the fixed twin layout before the next fight',()=>{
@@ -62,7 +66,7 @@ test('first tutorial draw guarantees exactly one ricochet and require fitting th
   assert.equal(guide(fitted),'slotBack');
   assert.equal(guide(fitted,'followers',null),'chooseSector');
   const equipped=setFollowerSlot(fitted,follower.items[0].id,activeLayoutSlots(fitted.ringLayouts)[0],at);
-  assert.equal(guide(equipped,null,null),'start');
+  assert.equal(guide(equipped,null,null),'achievements');
  }
  const alreadyDrew={...first,starterFollowerV157:'first-follower'};
  assert.equal(drawFollowerEggs(alreadyDrew,1,()=>0,at,{starterDraw:true}).items[0].received,'red');

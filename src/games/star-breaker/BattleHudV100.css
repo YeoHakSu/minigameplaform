@@ -48,8 +48,8 @@
 .tower-screen.sr100-battle .sr72-auto-upgrade-group[data-upgrade-mode=ai]>button.sr72-auto-upgrade-settings {
   background:linear-gradient(161deg,#a757dc65,#291447 82%);
 }
-.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg {filter:drop-shadow(0 2px 0 #030613) drop-shadow(0 0 5px currentColor);}
-.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg>circle:first-child {fill:#253152;stroke-opacity:.82;}
+.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg :is(polygon,path) {filter:drop-shadow(0 2px 0 #030613) drop-shadow(0 0 3px currentColor);}
+.tower-screen.sr100-battle .sr32-boss-ring[data-ready=true]:not(:disabled) svg>circle:first-child {fill:#253152;}
 .tower-screen.sr100-battle :is(.sr100-speed-cycle,.sr72-auto-upgrade-group>button,.sr32-boss-ring),
 .tower-screen.sr100-battle .sr72-battle-controls.v56-status-grid>button.v43-toggle {
   transition:transform 110ms ease,box-shadow 110ms ease,filter 110ms ease;

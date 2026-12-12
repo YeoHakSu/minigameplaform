@@ -764,7 +764,14 @@ export default class GameEngine {
     if(this.campaignTrial&&this.trialStatus[this.campaignTrial]==='active'){
       if(enemy.trialId===this.campaignTrial&&enemy.isBoss)this.trialBossKills++;
       if(enemy.dungeonNormal)this.trialKills++;
-    }else if(enemy.isBoss&&!enemy.trialId){this.bossKills++;this.firstBossDefeated=true;if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;}
+    }else if(enemy.isBoss&&!enemy.trialId){
+      this.bossKills++;
+      this.firstBossDefeated=true;
+      if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;
+      // Time spent fighting must not pre-fill the next boss's gauge.
+      // Manual/auto-summon still use their existing readiness rules.
+      if(this.bossSpawnCount<7)this.nextBossTime=this.state.elapsedTime+BOSS_INTERVAL;
+    }
     this.rewardOptions=null;this.bossReward=null;awardRelics(this);
     const profile=stageGoldProfile(this.campaignStage);
     const baseGold=this.campaignTrial

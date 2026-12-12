@@ -33,10 +33,15 @@ export function enrollStarter(profile,campaign){
 
 export const starterFollowerPlaced=growth=>Boolean(growth.starterFollowerV157&&growth.equipped.includes(growth.starterFollowerV157));
 export const starterSlotPlaced=growth=>Boolean(growth.starterSlotDrawV157&&(!growth.starterSlotLayoutV159||growth.ringLayouts[0]===growth.starterSlotLayoutV159));
-export function starterAction({open,facility,section,growth,active,selected}){
+export const starterLobbyReady=campaign=>campaign?.starterLobbyVisitsV167?.achievements===true&&campaign?.starterLobbyVisitsV167?.mission===true;
+export function starterAction({open,facility,section,growth,active,selected,lobbyVisits}){
  if(!active)return null;
  if(!facility){
-  if(starterFollowerPlaced(growth) && starterSlotPlaced(growth))return 'start';
+  if(starterFollowerPlaced(growth) && starterSlotPlaced(growth)){
+   if(lobbyVisits?.achievements!==true)return open?'achievements':'menu';
+   if(lobbyVisits?.mission!==true)return open?'mission':'menu';
+   return 'start';
+  }
   return open?'hangar':'menu';
  }
  if(facility!=='followers')return null;

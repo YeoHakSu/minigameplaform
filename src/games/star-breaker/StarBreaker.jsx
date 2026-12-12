@@ -41,7 +41,7 @@ import {RECRUIT_TIME,relicMergeColor} from './core/runProgress.js';
 import {portPosition} from './core/StationaryBase.js';
 import {localizeTree,translate} from "../../i18n.jsx";
 import GameGuide from "./GameGuide.jsx";
-import { SYNERGY_LEVEL, chapterNumber, chapterProgress, chapterLabel } from "./core/balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, SYNERGY_LEVEL, chapterNumber, chapterProgress, chapterLabel } from "./core/balance.js";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import GameEngine, { BOSS_COLOR_ORDER, BOSS_COLORS } from "./core/GameEngine.js";
@@ -75,7 +75,7 @@ const ONBOARDING=[
  '일시정지 버튼 오른쪽의 배속 버튼을 눌러 전투 속도를 바꿀 수 있습니다.',
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
-export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
+export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, returnToLobbyOnClear=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const entranceRunning=useRef(false), entranceTimers=useRef([]);
   const [entrance,setEntrance]=useState(()=>autoStart&&!resumeData?'title':null);
@@ -384,7 +384,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       if (guidedSummon) engine.pause();
       return;
     }
-    setBossCountdown(engine.bossSpawnCount<7?30:null);
+    setBossCountdown(engine.bossSpawnCount<7?BOSS_INTERVAL:null);
     setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
     if (guidedSummon) {
       finishGuide();
@@ -435,6 +435,12 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     let guidedSeen=false;try{guidedSeen=localStorage.getItem('super-rush-v59-tutorial-seen')==='1';}catch{}
     const firstGuide=guided&&stageNumber===1&&!trialId&&!guideRunStarted.current&&!resumeRef.current&&!guidedSeen;
     const continuing=Boolean(resumeRef.current);if(resumeRef.current){try{engine.restore(resumeRef.current);}catch(err){engine.destroy();engineRef.current=null;startLockRef.current=false;setScreenHint(err.message);return;}resumeRef.current=null;}
+    // A new fight (including Retry) never inherits an enabled upgrade mode.
+    // Leave the chosen AI profile/plan alone and preserve mode on a true resume.
+    if(!continuing&&upgradeSettings.mode!=='manual'){
+      autoTick.current=null;
+      saveUpgradeSettings({...upgradeSettings,mode:'manual'});
+    }
     engine.autoBossSummon=false;
     if(!trialId&&!firstGuide){engine.autoBossSummon=readBossAutoPreference();engine.bossPriority=(readBossPriorityPreference()??engine.bossPriority); }
     if(!continuing&&!trialId&&battleBoost&&(restart||!supplyUsed.current)){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
@@ -680,6 +686,12 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
           setResult({won,stage:engine.campaignStage,trialProgress:progress,
             trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
+          // Finishing the first battle hands off to the hangar walkthrough even
+          // if the player already dismissed the in-battle tutorial.
+          if(returnToLobbyOnClear&&won&&!trial){
+            onExit?.();
+            return;
+          }
         }
             setStatus(engine.campaignWon?"CLEAR":"GAME OVER");
         setGameOver(true);
@@ -786,7 +798,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               hideGoldFraction&&(type==='decimal'||type==='fraction')?null:<span key={index}>{value}</span>
             )}</strong><small>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:1})}/s</small></div>
             </div>
-          {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex,ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?30:60)));return <button type="button" className="sr32-boss-ring" data-next-boss={bossColor} data-ready={Boolean(e?.canQuickBoss)} data-onboarding-focus={tutorial===ONBOARDING[2]||tutorial===ONBOARDING[3]||introStage.current===4||undefined} style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'} aria-label={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'} disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen)||(!e?.canQuickBoss&&guideAction.current!=='summon')} data-summon-guide={guideAction.current==='summon'||undefined} onClick={quickBoss}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".45" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" strokeDasharray={(131.947*ratio)+' 131.947'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg></button>;})()}
+          {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex,ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?BOSS_INTERVAL:FIRST_BOSS_TIME)));return <button type="button" className="sr32-boss-ring" data-next-boss={bossColor} data-ready={Boolean(e?.canQuickBoss)} data-onboarding-focus={tutorial===ONBOARDING[2]||tutorial===ONBOARDING[3]||introStage.current===4||undefined} style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'} aria-label={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'} disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen)||(!e?.canQuickBoss&&guideAction.current!=='summon')} data-summon-guide={guideAction.current==='summon'||undefined} onClick={quickBoss}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".28" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" pathLength="100" strokeDasharray={(100*ratio)+' 100'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg></button>;})()}
           {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
           {controlsCollapsed&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(tutorial===ONBOARDING[1]||tutorial===BUY_WAIT)||undefined} role="group" aria-label={started?"빠른 강화":undefined}><span className="sr144-upgrade-edge" aria-hidden="true" style={upgradeArchStyle('attackSpeed')}/>{started&&<><BattleUpgradeArch/><style>{`

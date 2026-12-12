@@ -238,3 +238,8 @@
 .sr156-tutorial-confirm>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #root .sr156-tutorial-confirm button{min-height:44px;border:1px solid #6a8da5;border-radius:8px;background:#1c3146;color:#f2f8fb;font-weight:750}
 #root .sr156-tutorial-confirm button[data-tutorial-end-confirm]{border-color:#c28292;background:#4a2936}
+
+/* Dim only the painted semicircle of Boss Priority and Auto Summon when OFF. */
+#root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls > .v43-toggle[aria-pressed=false]::before {
+  filter:saturate(.75) brightness(.74);
+}

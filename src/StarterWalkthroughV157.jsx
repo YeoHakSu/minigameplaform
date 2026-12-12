@@ -9,6 +9,7 @@ const STEPS={
  slots:'[data-starter-tab="slots"]',slotDraw:'[data-slot-draw]',slotBack:'.sr-hangar-shared-back .sr106-lobby-return',
  chooseSector:'[data-starter-sector]',chooseFollower:'[data-follower-choice]:not(:disabled)',
  lobbyBack:'.sr-hangar-shared-back .sr106-lobby-return',start:'.sr61-start',
+ achievements:'[data-lobby-tutorial-target="achievements"]',mission:'[data-lobby-tutorial-target="mission"]',
 };
 const COPY={
  ko:['메뉴를 열어 보세요.','격납고로 들어가세요. 부하를 뽑고 장착할 수 있습니다.','‘부하’ 탭을 누르세요.','‘뽑기’를 눌러 첫 부하를 얻어 보세요.','뒤로가기를 눌러 격납고로 돌아가세요.','‘부하 슬롯’ 탭을 누르세요.','‘뽑기’를 눌러 부하 슬롯을 얻어 보세요.','뒤로가기를 눌러 기체 화면으로 돌아가세요.','기체 주변에서 밝게 표시된 칸을 누르세요.','뽑은 부하를 눌러 장착하세요. 탄이 이 칸을 지나면 부하 효과가 적용됩니다.','장착했습니다! 뒤로가기를 눌러 메인 메뉴로 돌아가세요.','보상은 상단, 임무와 업적은 메뉴에 있습니다. 이제 부하와 함께 다음 전투를 시작해 보세요.','뽑기 결과를 확인했으면 ‘닫기’를 누르세요.'],
@@ -21,6 +22,16 @@ const COPY={
  pt:['Abra o menu.','Entre no hangar para recrutar e equipar um aliado.','Toque na aba de aliados.','Faça um sorteio para recrutar seu primeiro aliado.','Toque em Voltar para retornar ao hangar.','Toque na aba de espaços de aliados.','Faça um sorteio para obter um espaço.','Toque em Voltar para retornar à nave.','Toque no setor vazio destacado ao redor da nave.','Toque no aliado para equipá-lo. Disparos que passam por esse setor ganham seu efeito.','Equipado! Toque em Voltar para retornar ao menu principal.','As recompensas ficam no topo; missões e conquistas ficam no menu. Inicie a próxima batalha com seu aliado.','Confira o resultado e toque em Fechar.'],
 };
 
+const LOBBY_COPY={
+ ko:['누적 보상은 화면 위쪽에서 받을 수 있습니다. 먼저 오른쪽 위의 ‘업적’을 열어 보세요.','이번에는 ‘임무’를 열어 일일·주간 임무를 확인해 보세요.','이제 부하와 함께 두 번째 전투를 시작해 보세요.'],
+ en:['Collect accumulated rewards at the top. First, open Achievements in the upper right.','Now open Missions to see your daily and weekly tasks.','Start your second battle with your follower.'],
+ ja:['画面上部で累積報酬を受け取れます。まず右上の「実績」を開いてください。','次に「任務」を開き、デイリーとウィークリーの任務を確認しましょう。','僚機と一緒に2回目の戦闘を始めましょう。'],
+ 'zh-CN':['在屏幕上方可领取累积奖励。先打开右上角的“成就”。','接下来打开“任务”，查看每日和每周任务。','现在带着僚机开始第二场战斗。'],
+ es:['Recoge las recompensas acumuladas en la parte superior. Abre Logros arriba a la derecha.','Abre Misiones para ver las tareas diarias y semanales.','Inicia tu segundo combate con tu aliado.'],
+ fr:['Récupérez les récompenses accumulées en haut. Ouvrez d’abord les Succès, en haut à droite.','Ouvrez ensuite les Missions pour voir les tâches quotidiennes et hebdomadaires.','Lancez votre deuxième combat avec votre allié.'],
+ de:['Sammelbelohnungen holst du oben ab. Öffne zuerst oben rechts die Erfolge.','Öffne jetzt die Missionen und sieh dir die täglichen und wöchentlichen Aufgaben an.','Starte mit deinem Begleiter in den zweiten Kampf.'],
+ pt:['Resgate as recompensas acumuladas no topo. Primeiro, abra Conquistas no canto superior direito.','Abra Missões para ver as tarefas diárias e semanais.','Inicie sua segunda batalha com seu aliado.'],
+};
 const SLOT_COPY={
  ko:['방금 뽑은 좌우 대칭형 슬롯을 누르세요.','1번 영역에 장착하세요. 좌우에 부하를 한 기씩 장착할 수 있습니다.','교체를 눌러 좌우 대칭형 슬롯을 장착하세요.'],
  en:['Tap the left–right slot you just drew.','Equip the slot in Zone 1. It can hold a follower on each side.','Confirm the swap to equip the left–right slot.'],
@@ -79,7 +90,8 @@ export default function StarterWalkthrough({locale,action}){
  if(!action||!frame)return null;
  const {host,step,rect:[x,y,w,h]}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
- const copy=slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
+ const copy=lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
  const above=y>=innerHeight*.49;
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
   <div aria-hidden="true" className="sr157-spotlight" style={{left:x,top:y,width:w,height:h}}/>
