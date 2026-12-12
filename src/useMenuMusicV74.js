@@ -98,6 +98,7 @@ export function menuOrbitalButtonKind(button){
 
 function playOrbitalButton(ctx,volume,kind){
  const notes=kind==='launch'?[196,370,554]:kind==='switch'?[587,880]:[520];
+ let finishAt=ctx.currentTime;
  notes.forEach((frequency,index)=>{
   const at=ctx.currentTime+index*.044;
   const duration=kind==='launch'?.19:.105;
@@ -111,7 +112,9 @@ function playOrbitalButton(ctx,volume,kind){
   oscillator.connect(envelope).connect(ctx.destination);
   oscillator.onended=()=>{oscillator.disconnect();envelope.disconnect();};
   oscillator.start(at);oscillator.stop(at+duration);
+  finishAt=Math.max(finishAt,at+duration);
  });
+ return finishAt;
 }
 
 export function createMenuMusicController({createContext,createScore,readPreferences,schedule=setTimeout,cancel=clearTimeout}){
@@ -132,8 +135,11 @@ export function createMenuMusicController({createContext,createScore,readPrefere
    state.silenceTimer=null;
    if(disposed||current!==state||allowed()||ctx.state!=='running')return;
    const {enabled,pause}=readPreferences();
-   const remaining=(state.deckUntil??0)-ctx.currentTime;
-   if(enabled&&!(pause&&background)&&remaining>.01){
+   // The launch cue is sent directly to the output, not the music fader.
+   // Its last note must finish even when entering battle disables the menu score.
+   const tail=Math.max(enabled?(state.deckUntil??0):0,state.launchUntil??0);
+   const remaining=tail-ctx.currentTime;
+   if(!(pause&&background)&&remaining>.005){
     state.silenceTimer=schedule(finishSilence,Math.ceil(remaining*1000)+12);
     return;
    }
@@ -185,17 +191,25 @@ export function createMenuMusicController({createContext,createScore,readPrefere
    sync(true);
    const ctx=current?.ctx;
    if(!ctx||ctx.state==='closed')return;
+   const requestedAt=Date.now();
    const play=()=>{
     const prefs=readPreferences();
     const state=current;
-    if(disposed||state?.ctx!==ctx||ctx.state!=='running'||!prefs.enabled||!(prefs.effects>0)||(prefs.pause&&background))return;
+    const eligible=prefs.enabled||(kind==='launch'&&Date.now()-requestedAt<=140);
+    if(disposed||state?.ctx!==ctx||ctx.state!=='running'||!eligible||!(prefs.effects>0)||(prefs.pause&&background))return;
     try{
      if(kind==='deck-open'||kind==='deck-close'){
       const at=ctx.currentTime;
       if(at<(state.nextDeckAt??0))return;
       state.deckUntil=playDeckEffect(ctx,prefs.effects,kind==='deck-close',at);
       state.nextDeckAt=at+.16;
-     }else playOrbitalButton(ctx,prefs.effects,kind);
+     }else{
+      const finishAt=playOrbitalButton(ctx,prefs.effects,kind);
+      if(kind==='launch'){
+       state.launchUntil=Math.max(state.launchUntil??0,finishAt);
+       if(!allowed())silence(state);
+      }
+     }
     }catch{/* Audio is optional. */}
    };
    if(ctx.state==='running')play();

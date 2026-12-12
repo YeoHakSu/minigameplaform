@@ -78,7 +78,7 @@
 @media(prefers-reduced-motion:reduce){.sr93-skill-tooltip{transition:none;}}
 
 .sr185-skill-training {
- position:absolute;z-index:15;left:50%;top:61%;transform:translate(-50%,-50%);
+ position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);
  width:min(82%,340px);box-sizing:border-box;padding:9px 13px;border-radius:9px;
  background:#101e2bed;border:1px solid #bacbd989;color:#eef5fb;pointer-events:none;
  text-align:center;line-height:1.42;font-size:clamp(12px,3.5vw,15px);overflow-wrap:anywhere;

@@ -50,3 +50,24 @@ test('mechanical effect respects the live effect volume, cache, overlap limit an
  tick();assert.equal(suspends,0);
  tick();assert.equal(suspends,1);
 });
+
+test('launch cue finishes after the menu is hidden before its audio context suspends',()=>{
+ const prefs={enabled:true,volume:.65,effects:.5,pause:true};
+ const timers=new Map(), stops=[];
+ let nextId=0, suspendedAt=null;
+ const param=()=>({value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+ const ctx={state:'running',currentTime:1,destination:{},
+  createOscillator(){return {frequency:param(),connect(){return {connect(){}}},start(){},stop(at){stops.push(at)}};},
+  createGain(){return {gain:param(),connect(){},disconnect(){}};},
+  suspend(){suspendedAt=this.currentTime;this.state='suspended';return Promise.resolve();},
+ };
+ const score={master:{gain:param()},pause(){},start(){},setVolume(){}};
+ const music=createMenuMusicController({createContext:()=>ctx,createScore:()=>score,readPreferences:()=>prefs,
+  schedule(f,delay){timers.set(++nextId,{f,delay});return nextId},cancel:id=>timers.delete(id)});
+ const tick=()=>{const [id,{f,delay}]=timers.entries().next().value;timers.delete(id);ctx.currentTime+=delay/1000;f();};
+ music.effect('launch');
+ assert.equal(stops.length,3);
+ prefs.enabled=false;music.sync();
+ tick();assert.equal(suspendedAt,null);
+ tick();assert.ok(suspendedAt>=Math.max(...stops));
+});
