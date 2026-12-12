@@ -272,6 +272,8 @@
  opacity:.59;box-shadow:none!important;
 }
 
+.tower-shell[data-stage-result=true] {visibility:hidden}
+
 /* Stage results replace the combat HUD with the result ring and two main actions. */
 .sr125-stage-end {
  position:fixed;inset:0;z-index:1200;isolation:isolate;box-sizing:border-box;
@@ -301,9 +303,33 @@
 .sr125-stage-end[data-outcome=failed] .sr125-end-emblem::before {
  background:conic-gradient(from 30deg,#e0e8ed,#46545d 48deg,#242a30 69deg,#ff947e 84deg,transparent 85deg 98deg,#ffab95 99deg,#4f5b62 115deg,#dde4e8 198deg,#1a2024 269deg,#77858c 329deg,#e0e8ed);
 }
+/* A white grazing highlight sweeps a quarter turn; the silver rim stays put. */
+.sr125-stage-end[data-outcome=cleared] .sr125-end-emblem::after {display:none}
+.sr125-stage-end[data-outcome=cleared] .sr125-end-emblem svg {position:relative;z-index:2}
+.sr125-end-sunlight {
+ position:absolute;inset:0;z-index:1;border-radius:50%;pointer-events:none;
+ animation:sr125-sun-orbit 1.9s cubic-bezier(.2,.65,.38,1) both;
+}
+.sr125-end-sunlight::before {
+ content:"";position:absolute;inset:0;border-radius:50%;
+ mask:radial-gradient(circle,transparent 59%,#000 61% 68%,#0009 70%,transparent 72%);
+ background:conic-gradient(from -74deg,transparent,#98caff22 22deg,#c9e5ff70 47deg,
+   #eff7ffbe 61deg,#fff 74deg,#eaf5ffc4 87deg,#b5d9ff6a 102deg,#88beff20 128deg,transparent 148deg);
+}
+.sr125-end-sunlight::after {
+ content:"";position:absolute;inset:-24%;
+ mask:radial-gradient(circle closest-side,transparent 48%,#000 62%);
+ background:
+   radial-gradient(ellipse 13% 5.5% at 50% 20%,#fff 0%,#fbfdffb0 39%,#e4f1ff50 67%,transparent 100%),
+   radial-gradient(ellipse 29% 19% at 50% 19%,#d5ecff72 0%,#a0d4ff38 34%,#6da9ff17 62%,transparent 100%);
+}
+
+@keyframes sr125-sun-orbit {from{transform:rotate(0turn)}to{transform:rotate(.25turn)}}
+@media(prefers-reduced-motion:reduce){.sr125-end-sunlight {animation:none}}
 .sr125-end-caption {margin-top:clamp(16px,3.2dvh,42px)}
 .sr125-end-caption>span {color:#c4cbd2;font-size:clamp(14px,4vw,24px);font-weight:650;letter-spacing:.05em}
 .sr125-end-caption h2 {margin:5px 0 0;line-height:1.12;font-size:clamp(34px,10.2vw,66px);font-weight:850}
+.sr125-stage-end[data-outcome=cleared] .sr125-end-caption h2 {font-size:clamp(29px,8.67vw,56px)}
 .sr125-end-actions {
  display:grid;justify-items:center;gap:6px;width:min(73vw,430px);margin-top:clamp(35px,10.3dvh,128px);
 }

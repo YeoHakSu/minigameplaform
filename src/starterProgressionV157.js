@@ -1,7 +1,11 @@
 import {GACHA_COST} from './games/star-breaker/core/slotLayouts.js';
 
 export const STARTER_FIELD='starterProgressionV157';
-export const STARTER_MILESTONES=Object.freeze({research:3,trial:5,relics:7,shop:7,arena:15,rank:15,guild:20});
+export const STARTER_MILESTONES=Object.freeze({research:2,trial:5,relics:7,shop:7,arena:15,rank:15,guild:20});
+
+export function researchLabLocked(clear=[]) {
+ return !clear.includes(STARTER_MILESTONES.research);
+}
 
 export function consecutiveClears(clear=[]){
  const completed=new Set(clear);

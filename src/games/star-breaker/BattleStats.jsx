@@ -7,7 +7,7 @@ import {COLORS,SHAPES} from './core/Fleet.js';
 import {chapterStageLabel} from './core/stagePickerV78.js';
 import './BattleStatsV84.css';
 
-function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
+function BattleStats({stats:s,trial=false,onClose,onTogglePlay,playing=false,locale='ko'}){
  if(!s)return null;
  const num=(v,d=1)=>Number(v||0).toLocaleString(locale,{maximumFractionDigits:d});
  const short=(v,d=1)=>compactAmount(v)??num(v,d);
@@ -15,7 +15,10 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
  const total=entries.reduce((sum,[,v])=>sum+Number(v),0);
  const row=(name,value,key=name)=><div className="v52-stat-row" key={key}><dt>{name}</dt><dd>{value}</dd></div>;
  return <div className="v20-overlay" {...backdropDismiss(onClose)}><div className="v20-modal v52-stat-modal sr84-stat-modal" role="dialog" aria-modal="true" aria-label="전투 통계">
-  <h2>전투 통계</h2>
+  <header className="sr84-stat-heading">
+   <h2>전투 통계</h2>
+   {onTogglePlay&&<button type="button" className="sr84-stat-battle-toggle" data-playing={playing} onClick={onTogglePlay}>{playing?'전투 정지':'전투 재개'}</button>}
+  </header>
   <div className="v52-stat-scroll">
    <section>
     <h3>전투 진행</h3>
@@ -63,7 +66,7 @@ function BattleStats({stats:s,trial=false,onClose,onResume,locale='ko'}){
     {s.partial&&<p className="v52-stat-note">이전 버전에서 자동 생산으로 얻은 보너스 골드는 일부 누락될 수 있습니다.</p>}
    </section>
   </div>
-  <div className="v52-stat-actions sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} label={onResume?'전투 재개':'닫기'} onClick={()=>{onResume?.();onClose();}}/><span aria-hidden="true">{onResume?'전투 재개':'닫기'}</span></div>
+  <div className="v52-stat-actions sr106-lobby-return-row sr126-dialog-back"><LobbyReturnButton locale={locale} label="닫기" onClick={onClose}/><span aria-hidden="true">닫기</span></div>
  </div></div>;
 }
 

@@ -10,6 +10,7 @@ function StageResultV125({stage,won,onNext,onRetry,onExit,lobbyOnly=false}){
   aria-modal="true" aria-labelledby="sr125-result-title">
   <StarfieldV124/>
   <div className="sr125-end-emblem" aria-hidden="true">
+   {won&&<span className="sr125-end-sunlight"/>}
    {won?<svg viewBox="0 0 72 72"><path d="m16 36 14 14 27-29" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="square"/></svg>:<span>!</span>}
   </div>
   <div className="sr125-end-caption">

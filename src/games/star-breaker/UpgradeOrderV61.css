@@ -242,3 +242,24 @@ dialog.sr173-ai-help>button{display:block;margin-inline-start:auto;padding:6px 1
 .sr175-ai-shared{margin-top:4px;color:#c1cfdf;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}
 .sr175-ai-shared>summary{padding:7px 4px;cursor:pointer;color:#c9d8e9}
 .sr175-ai-shared>p{margin:2px 4px 7px}
+.sr177-ai-tactics {display:grid;gap:8px;margin:9px 0 12px}
+.sr177-ai-focus,.sr177-ai-basic header,.sr177-ai-situation>button {display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sr177-ai-focus,.sr177-ai-basic {background:#192737;border-radius:6px;padding:8px 9px}
+.sr177-ai-focus {color:#b5cde5;font-size:.74rem}
+.sr177-ai-focus b {text-align:end;color:#f2f7fc}
+.sr177-ai-basic {border:1px solid #364b62;background:none}
+.sr177-ai-basic b {color:#c4def5;font-size:.8rem}
+.sr177-ai-basic small {color:#aebdca;text-align:end}
+.sr177-ai-basic p {margin:4px 0 0;font-size:.76rem;line-height:1.48}
+.sr177-ai-situation {border:1px solid #4c6178;border-radius:7px;overflow:hidden}
+#root .sr177-ai-situation button {width:100%;min-height:44px;margin:0;padding:7px 9px;border:0;border-radius:0;font:inherit;line-height:1.25;background:none;color:inherit;text-align:start;cursor:pointer}
+#root .sr177-ai-situation>button {background:#203246;font-size:.76rem}
+.sr177-ai-situation>button span {color:#b5d9f3;text-align:end}
+.sr177-ai-situation>button i {font-style:normal;margin-inline-start:4px}
+.sr177-ai-options {padding:4px 5px}
+#root .sr177-ai-options button[aria-pressed=true] {border-radius:5px;background:#234353}
+.sr177-ai-options button+button {border-top:1px solid #334b62!important}
+.sr177-ai-options strong {display:block;font-size:.76rem}
+.sr177-ai-options strong span {margin-inline-end:6px;color:#8ce1ff}
+.sr177-ai-options small,.sr177-ai-note {color:#b4c5d6;font-size:.68rem}
+.sr177-ai-options small {display:block;margin-top:3px}

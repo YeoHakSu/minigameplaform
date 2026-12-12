@@ -1,9 +1,10 @@
 import {useEffect, useRef} from 'react';
 
 const PERIOD_MS = 3350;
-const TRAIL_FRACTION = .17;
-const HEAD_RADIUS = 3.25;
-const HEAD_OFFSET = 2.25;
+const TRAIL_FRACTION = .34;
+const HEAD_HALF_LENGTH = 5.8;
+const HEAD_HALF_HEIGHT = 1.70;
+const HEAD_OFFSET = 1.9;
 const PAD = 6;
 
 // A clockwise perimeter at the true screen dimensions, keeping the light round on wide controls.
@@ -58,21 +59,26 @@ export default function HudOrbitLight({ink}) {
       last = now;
       const {width,height,length,at} = track;
       const lead = now%PERIOD_MS/PERIOD_MS*length;
-      const head = lead - HEAD_RADIUS;
+      const head = lead - HEAD_HALF_LENGTH;
       const end = lead - TRAIL_FRACTION*length;
       ctx.clearRect(0,0,width,height);
       ctx.fillStyle = ink;
       // A narrow luminous tail broadens smoothly into the rounded head.
-      const n = Math.ceil((head-end)/1.4);
+      const n = Math.max(1, Math.ceil((head-end)/1.45));
       for (let i=0;i<=n;i++) {
         const u=i/n, [x,y]=at(end+(head-end)*u, HEAD_OFFSET*u**1.3);
-        ctx.globalAlpha = .025+.16*u**1.7;
-        dot(x,y,.13+3.12*u**2.05);
+        ctx.globalAlpha = .064+.28*u**1.25;
+        dot(x,y,.17+1.38*u**1.6);
       }
       const [x,y]=at(head,HEAD_OFFSET);
-      [HEAD_RADIUS,2.5,1.6,.74].forEach((r,i)=>{
-        ctx.globalAlpha = i === 0 ? .91 : .96;
-        ctx.fillStyle = headColors[i]; dot(x,y,r);
+      const [px,py]=at(head-.5,HEAD_OFFSET), [nx,ny]=at(head+.5,HEAD_OFFSET);
+      const angle = Math.atan2(ny-py,nx-px);
+      [1,.76,.47,.23].forEach((scale,i)=>{
+        ctx.globalAlpha = i === 0 ? .93 : .96;
+        ctx.fillStyle = headColors[i];
+        ctx.beginPath();
+        ctx.ellipse(x,y,HEAD_HALF_LENGTH*scale,HEAD_HALF_HEIGHT*scale,angle,0,2*Math.PI);
+        ctx.fill();
       });
       ctx.globalAlpha = 1;
     }

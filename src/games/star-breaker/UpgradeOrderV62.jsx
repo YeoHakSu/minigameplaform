@@ -6,6 +6,7 @@ import {UPGRADE_MAX} from './core/betaConfig.js';
 import {AI_PROFILES, nextUpgradeMode, readUpgradeSettings, writeUpgradeSettings, upgradeSettingsStorageEvent} from './core/autoUpgradeV92.js';
 import {aiUpgradeCopy,aiProfileDetails} from './aiUpgradeCopyV92.js';
 import './UpgradeOrderV61.css';
+import AiTacticsV177 from './AiTacticsV177.jsx';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
 
@@ -74,16 +75,17 @@ const EDIT_COPY={
   de:['Anwenden','Abbrechen','Änderungen verwerfen?','Nicht angewendete Änderungen werden nicht gespeichert.','Weiter bearbeiten','Verwerfen'],
   pt:['Aplicar','Cancelar','Descartar alterações?','Alterações não aplicadas não serão salvas.','Continuar editando','Descartar'],
 };
-function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=10,locale='ko'}){
+function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=10,locale='ko',configureOnly=false}){
   const confirmTitle=useId(),title=useId(),warning=useId(),choiceId=useId(),panel=useRef(null),returnFocus=useRef(null),closeRef=useRef(onClose);
   const scroller=useRef(null),choices=useRef(null),trigger=useRef(null),actions=useRef(null),pendingAppend=useRef(false),pendingMove=useRef(null),focusedPicker=useRef(null);
   const dragRef=useRef(null),dropMotion=useRef(null),suppressClick=useRef(0),[drag,setDrag]=useState(null);
   const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
   const [savedSettings,saveSettings]=useUpgradeSettings();
   const [order,onChange]=useState(()=>normalizeUpgradePlan(savedOrder));
-  const [settings,setDraftSettings]=useState(savedSettings);
+  const [settings,setDraftSettings]=useState(()=>configureOnly?{...savedSettings,mode:'plan'}:savedSettings);
   const initial=useRef({order:JSON.stringify(order),settings:savedSettings});
   const copy=aiUpgradeCopy(locale,settings.mode);
+  const statusCopy=configureOnly?aiUpgradeCopy(locale,'manual').status:copy.status;
   const custom=settings.mode==='plan';
   const adaptive=settings.mode==='ai';
   const [discardOpen,setDiscardOpen]=useState(false);
@@ -98,7 +100,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   useLayoutEffect(()=>{if(profileHelp&&!helpDialog.current.open)helpDialog.current.showModal();},[profileHelp]);
   const discardFocus=useRef(null),returnFromConfirm=useRef(null),backdropDown=useRef(false);
   const orderChanged=JSON.stringify(normalizeUpgradePlan(order))!==initial.current.order;
-  const modeChanged=settings.mode!==initial.current.settings.mode||settings.profile!==initial.current.settings.profile;
+  const modeChanged=(!configureOnly&&settings.mode!==initial.current.settings.mode)||settings.profile!==initial.current.settings.profile||JSON.stringify(settings.tacticsByProfile??{})!==JSON.stringify(initial.current.settings.tacticsByProfile??{});
   const dirty=orderChanged||modeChanged;
   const [applyLabel,cancelLabel,discardTitle,discardBody,keepLabel,discardLabel]=EDIT_COPY[locale]??EDIT_COPY.en;
   const cancel=()=>{
@@ -110,7 +112,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   };
   const apply=()=>{
     if(orderChanged)saveOrder(order);
-    if(modeChanged)saveSettings(settings);
+    if(modeChanged)saveSettings(configureOnly?{...settings,mode:'manual'}:settings);
     closeRef.current();
   };
   useLayoutEffect(()=>{
@@ -384,8 +386,8 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       }}
       onCancel={event=>{event.preventDefault();if(dragRef.current)dragRef.current.finish(false);else if(picker)closePicker();else cancel();}}>
     <h2 id={title} inert={discardOpen||undefined}>{copy.settings}</h2>
-    <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+copy.status} data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
-      onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}><span>{copy.modeLabel}</span> <strong>{settings.mode!=='manual'&&<span aria-hidden="true">✓</span>}{copy.status}</strong></button>
+    <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+statusCopy} data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
+      onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:configureOnly?(current.mode==='plan'?'ai':'plan'):nextUpgradeMode(current.mode)}));}}><span>{copy.modeLabel}</span> <strong>{!configureOnly&&settings.mode!=='manual'&&<span aria-hidden="true">✓</span>}{statusCopy}</strong></button>
     <div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined} aria-hidden={!custom&&!adaptive||undefined}>
       {adaptive&&<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{['attack','boss','balanced','safe','economy'].map(profile=>{
         const i=AI_PROFILES.indexOf(profile);
@@ -446,7 +448,9 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       onCancel={event=>{event.preventDefault();event.stopPropagation();closeProfileHelp();}}
       onClick={event=>{if(onBackdrop(event))closeProfileHelp();}}>
       <h3 id={helpTitle}>{copy.profiles[AI_PROFILES.indexOf(profileHelp)]}</h3>
-      <dl><dt>{help.normalLabel}</dt><dd>{help.normal}</dd></dl>
+      <AiTacticsV177 key={profileHelp} locale={locale} profile={profileHelp} profileName={copy.profiles[AI_PROFILES.indexOf(profileHelp)]} description={help.normal}
+        value={settings.tacticsByProfile?.[profileHelp]}
+        onChange={value=>setDraftSettings(current=>({...current,tacticsByProfile:{...current.tacticsByProfile,[profileHelp]:value}}))}/>
       <button type="button" autoFocus onClick={closeProfileHelp}>{help.close}</button>
     </dialog>}
     {discardOpen&&<div className="sr88-order-confirm-backdrop">

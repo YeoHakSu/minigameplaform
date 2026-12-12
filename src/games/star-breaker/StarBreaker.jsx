@@ -621,7 +621,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         aiObservation.current={engine,profile:upgradeSettings.profile,data:freshAiUpgradeObservation()};
       }
       const signal=observeAiUpgradeBattle(engine,aiObservation.current.data,upgradeSettings.profile);
-      const decide=()=>decideAiUpgrade({shop:engine.getShop(),gold:engine.gold,profile:upgradeSettings.profile,signal});
+      const decide=()=>decideAiUpgrade({shop:engine.getShop(),gold:engine.gold,profile:upgradeSettings.profile,signal,tactics:upgradeSettings.tacticsByProfile?.[upgradeSettings.profile]});
       let decision=decide();
       if(!isManualUpgradeActive(manualUpgradePointer.current,manualUpgradeUntil.current,performance.now())&&
          decision.item&&engine.buyUpgrade(decision.item.id)){
@@ -735,7 +735,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   return localizeTree(
     <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle sr122-thumb-fan sr139-metallic-hud ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
-      <div className="tower-shell" inert={entrance||showStageResult?true:undefined}>
+      <div className="tower-shell" data-stage-result={showStageResult?true:undefined} inert={entrance||showStageResult?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined} lang={locale}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
@@ -750,7 +750,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     <span className="sr-upgrade-dial-copy"><span>{locale==='ko'&& !autoUpgradeOn?'자동 강화':upgradeCopy.modeLabel} <b>{upgradeCopy.status}</b></span>
     {autoUpgradeOn&&<small>{aiMode?upgradeCopy.profiles[AI_PROFILES.indexOf(upgradeSettings.profile)]:(locale==='ko'?'강화 순서':upgradeCopy.order)}</small>}</span>
   </button>
-  {autoUpgradeOn&&<button type="button" className="sr72-auto-upgrade-settings" aria-label={aiMode?upgradeCopy.styles:(locale==='ko'?'순서 설정':upgradeCopy.order)} disabled={upgradeControlsUnavailable} onClick={openBattleUpgradeOrder}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3.5h6l.8 2.8 2 .9 2.7-1 2 3.5-2 2.1v2.4l2 2-2 3.4-2.8-1-2 .9L15 22H9l-.7-2.5-2-.9-2.8 1-2-3.4 2-2v-2.4l-2-2.1 2-3.5 2.7 1 2-.9z"/><circle cx="12" cy="12.5" r="3"/></svg></button>}
+  <button type="button" className="sr72-auto-upgrade-settings" aria-haspopup="dialog" aria-expanded={upgradeOrderOpen} aria-label={!autoUpgradeOn?upgradeCopy.settings:aiMode?upgradeCopy.styles:(locale==='ko'?'순서 설정':upgradeCopy.order)} disabled={upgradeControlsUnavailable} onClick={openBattleUpgradeOrder}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3.5h6l.8 2.8 2 .9 2.7-1 2 3.5-2 2.1v2.4l2 2-2 3.4-2.8-1-2 .9L15 22H9l-.7-2.5-2-.9-2.8 1-2-3.4 2-2v-2.4l-2-2.1 2-3.5 2.7 1 2-.9z"/><circle cx="12" cy="12.5" r="3"/></svg></button>
   {autoUpgradeOn&&<HudOrbitLight ink={aiMode?"#d6a1fe":"#45dd97"}/>}
 </div><div className="sr121-speed-block"><button type="button" className="sr100-speed-cycle" aria-label={translate('게임 배속',locale)+' ×'+speed} disabled={!started||gameOver||manualPause||fleetGuide||menuOpen||life.speeds.length<2||Boolean(rewardOptions||exitOpen||detailOpen)} onClick={changeSpeed}><span>×{speed.toLocaleString(locale)}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6a4.7 4.7 0 0 1 8.2-1L13 6.5m0 0V3m0 3.5H9.5M12.5 10a4.7 4.7 0 0 1-8.2 1L3 9.5m0 0V13m0-3.5h3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.2"/></svg></button></div></div>}
 
@@ -857,9 +857,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
         </div>
       </div>}
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
-      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
+      {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 configureOnly={!autoUpgradeOn} order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
       {settingsOpen&&<SettingsPanel onBattleMusicPreview={active=>engineRef.current?.setBattleMusicPreviewing(active)} researchNotifications={researchNotifications} locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}/>}
-      {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats trial={Boolean(trialId)} stats={engineRef.current?.battleStats} onClose={toggleGuide} onResume={engineRef.current?.state.paused?toggleGuidePlay:undefined} locale={locale}/>}
+      {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats trial={Boolean(trialId)} stats={engineRef.current?.battleStats} onClose={toggleGuide} onTogglePlay={toggleGuidePlay} playing={!engineRef.current?.state.paused} locale={locale}/>}
       {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay" {...backdropDismiss(toggleGuide)}><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {t.hp.toLocaleString(locale)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}
       {fleetGuide&&fleetGuide!=='buffs'&&fleetGuide!=='stats'&&fleetGuide!=='trialHelp'&&started&&<GameGuide onClose={toggleGuide} growth={guideGrowth??profile.campaign?.growth} initialTab={fleetGuide==="collection"?"collection":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} locale={locale}/>}
 

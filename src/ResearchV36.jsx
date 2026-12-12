@@ -49,7 +49,7 @@ const strings = {
   outerIntercept: ['외곽 요격 강화','Outer interception','外周迎撃強化','外围拦截强化','Intercepción exterior','Interception extérieure','Äußeres Abfangen','Interceptação externa'],
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   premiumUnavailable: ['결제 연동 후 이용 가능','Available after billing is enabled','決済連携後に利用可能','支付启用后可用','Disponible al habilitar pagos','Disponible après activation des paiements','Nach Aktivierung der Zahlungen verfügbar','Disponível após ativar pagamentos'],
-  categoryStarting: ['시작 강화','Start boost','開始強化','初始强化','Mejora inicial','Bonus initial','Startbonus','Bônus inicial'],
+  categoryStarting: ['기본 레벨','Base Lv.','基礎Lv','基础等级','Nivel base','Niv. base','Basis-Lv.','Nív. base'],
   categoryAll: ['전체','All','すべて','全部','Todo','Tout','Alle','Todos'],
   categoryCombat: ['전투','Combat','戦闘','战斗','Combate','Combat','Kampf','Combate'],
   categoryGear: ['장비','Equipment','装備','装备','Equipo','Équipement','Ausrüstung','Equipamento'],
@@ -113,6 +113,7 @@ function effectLabel(campaign, tech, level, locale) {
     if(timed){
       if(!level)return locale==='ko'?'미해금':'Not unlocked';
       const duration=secondsLabel(timed.duration,locale);
+      if(id==='amplify')return '×'+timed.multiplier.toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1})+' · '+duration;
       if(id==='repair')return number(timed.rate*100)+(locale==='ko'?'%/초':'%/s')+' · '+duration;
       return timed.rate===undefined?duration:'+'+number(timed.rate*100)+'% · '+duration;
     }
@@ -330,7 +331,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       </section>
     </div>
     <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
-        <button type="button" key={key} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
+        <button type="button" key={key} data-research-category={key} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
           {get(key,locale)}
         </button>)}</nav>
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>

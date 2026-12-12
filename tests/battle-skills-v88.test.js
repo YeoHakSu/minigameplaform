@@ -149,7 +149,7 @@ test('new skills have exact cap, duration brackets, and rates',()=>{
  assert.deepEqual(battleSkillEffectAt('repair',30),{duration:10,rate:.20});
  assert.deepEqual(battleSkillEffectAt('repair',999),{duration:10,rate:.20});
  for(const [level,duration] of [[0,0],[1,5],[10,5],[11,8],[20,8],[21,12],[30,12]]){
-  assert.deepEqual(battleSkillEffectAt('amplify',level),{duration,rate:level/100});
+  assert.deepEqual(battleSkillEffectAt('amplify',level),{duration,multiplier:level===0?1:(19+level)/10});
   assert.deepEqual(battleSkillEffectAt('rapid',level),{duration,rate:level/200});
  }
  const e=make({campaign:{labV50:{'skill:repair':31}}});
@@ -183,13 +183,16 @@ test('repair heals each fraction of the actual ten second window and only while 
  assert.equal(e.healRate,0);
  assert.equal(e.skillStatus.find(skill=>skill.id==='repair').activeRemaining,0);
 });
-test('firepower and rapid fire are distinct temporary additions and restore with the battle clock',()=>{
+test('firepower multiplies damage and rapid fire adds speed, both restoring with the battle clock',()=>{
  const config={campaign:{battleSkillLoadout:['amplify','rapid'],labV50:{'skill:amplify':30,'skill:rapid':21}}};
- const e=make(config),old=e.coreCombatStats;
+ const e=make(config);e.permanent.damage=.4;const old=e.coreCombatStats;
  assert.ok(e.activateSkill('amplify'));
  assert.ok(e.activateSkill('rapid'));
  const next=e.coreCombatStats;
- approx(next.damage,old.damage*1.3);
+ approx(next.damage,old.damage*4.9);
+ assert.equal(battleSkillEffectAt('amplify',1).multiplier,2);
+ assert.equal(battleSkillEffectAt('amplify',2).multiplier,2.1);
+ assert.equal(battleSkillEffectAt('amplify',3).multiplier,2.2);
  approx(next.attackSpeed,old.attackSpeed*1.105);
  e.state.elapsedTime=4;
  const restored=make(config);restored.restore(JSON.parse(JSON.stringify(e.snapshot())));

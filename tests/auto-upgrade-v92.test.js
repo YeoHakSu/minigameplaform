@@ -94,3 +94,25 @@ test('manual pointer suppresses AI spending through a full hold and a short grac
  assert.equal(isManualUpgradeActive(null,from+MANUAL_UPGRADE_GRACE_MS,from+599),true);
  assert.equal(isManualUpgradeActive(null,from+MANUAL_UPGRADE_GRACE_MS,from+600),false);
 });
+
+test('unaffordable setting waits, buys in the same group, or keeps 70 percent of goal cost',()=>{
+ const items=[plain('damage',0,10),plain('attackSpeed',6,2),plain('maxHp',0,1),plain('goldRate',0,1)];
+ const pick=(gold,unaffordable)=>decideAiUpgrade({shop:items,gold,profile:'attack',signal:{risk:'quiet',time:10},tactics:{unaffordable}});
+ assert.equal(pick(8,'save').target.id,'damage');assert.equal(pick(8,'save').item,null);
+ assert.equal(pick(8,'same').item.id,'attackSpeed');
+ assert.equal(pick(8,'reserve').item,null);assert.equal(pick(8,'reserve').reserve,7);
+ assert.equal(pick(9,'reserve').item.id,'attackSpeed');
+ assert.equal(pick(10,'reserve').item.id,'damage');
+});
+test('situational preferences affect their own contexts without overriding survival and persist by profile',()=>{
+ const items=[plain('damage',2,5),plain('attackSpeed',2,6),plain('crit',0,8),plain('critDamage',0,8),plain('maxHp',0,5)];
+ const pick=(signal,tactics)=>decideAiUpgrade({shop:items,gold:50,profile:'attack',signal,tactics});
+ assert.equal(pick({risk:'quiet',time:12},{boss:'crit',crowd:'attackSpeed'}).item.id,'damage');
+ assert.equal(pick({risk:'quiet',time:12,bossCount:1},{boss:'crit'}).item.id,'crit');
+ assert.equal(pick({risk:'pressure',normalPressure:true},{crowd:'attackSpeed'}).item.id,'attackSpeed');
+ assert.equal(pick({risk:'pressure',normalPressure:false},{crowd:'attackSpeed'}).item.id,'damage');
+ assert.equal(pick({risk:'survival',normalPressure:true,bossCount:1},{crowd:'attackSpeed',boss:'crit'}).item.id,'maxHp');
+ const m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ writeUpgradeSettings({mode:'manual',profile:'attack',tacticsByProfile:{attack:{unaffordable:'same',boss:'crit',crowd:'attackSpeed'},boss:{boss:'invalid'},extra:{boss:'crit'}}},storage);
+ assert.deepEqual(readUpgradeSettings(storage),{mode:'manual',profile:'attack',tacticsByProfile:{attack:{unaffordable:'same',boss:'crit',crowd:'attackSpeed'}}});
+});

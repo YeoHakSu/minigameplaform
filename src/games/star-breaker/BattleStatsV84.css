@@ -11,3 +11,15 @@
 .sr84-stat-modal .v52-stat-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;text-align:start;padding-inline-end:4px}
 .sr84-stat-modal .v52-stat-actions{flex:none;width:100%;padding-top:8px;border-top:1px solid #385572}
 .sr84-stat-modal .v52-stat-actions .sr86-stat-return{width:100%;min-height:46px;margin:0;border:1px solid #7dd2ee;border-radius:8px;background:linear-gradient(#255675,#1b3a56);color:#eefbff;font-weight:800}
+/* Only the list scrolls. Battle controls and title remain in the header. */
+.sr84-stat-heading {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48%);align-items:center;gap:8px;flex:none;
+}
+.sr84-stat-heading h2 {min-width:0;overflow-wrap:anywhere;text-align:start}
+#root .sr84-stat-battle-toggle {
+ min-height:44px;justify-self:end;max-width:100%;padding:4px 8px;border-radius:5px;
+ border:1px solid #9fb7cd;background:linear-gradient(#29394a,#131d28);color:#edf5ff;
+ font-size:clamp(10px,3.15vw,14px);font-weight:750;line-height:1.18;text-align:center;overflow-wrap:anywhere;
+}
+#root .sr84-stat-battle-toggle[data-playing=true] {border-color:#c1a088;color:#ffe8d8}
+#root .sr84-stat-battle-toggle:focus-visible {outline:2px solid #d9f1ff;outline-offset:2px}

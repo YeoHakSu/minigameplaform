@@ -6,15 +6,25 @@ export const AI_PROFILES=['balanced','safe','economy','attack','boss'];
 export const AI_SETTINGS_KEY='super-rush-v92-upgrade-settings';
 const isMember=(options,value,fallback)=>options.includes(value)?value:fallback;
 export const nextUpgradeMode=mode=>AI_MODES[(AI_MODES.indexOf(mode)+1)%AI_MODES.length];
+export const AI_TACTIC_OPTIONS=Object.freeze({unaffordable:['save','same','reserve'],boss:['profile','crit'],crowd:['profile','damage','attackSpeed']});
+export function normalizeAiTactics(raw){
+ return Object.fromEntries(Object.entries(AI_TACTIC_OPTIONS).map(([key,values])=>[key,isMember(values,raw?.[key],values[0])]));
+}
+function profilesTactics(raw){
+ const pairs=AI_PROFILES.filter(key=>raw?.[key]&&typeof raw[key]==='object')
+  .map(key=>[key,normalizeAiTactics(raw[key])])
+  .filter(([,v])=>v.unaffordable!=='save'||v.boss!=='profile'||v.crowd!=='profile');
+ return pairs.length?{tacticsByProfile:Object.fromEntries(pairs)}:{};
+}
 export function readUpgradeSettings(storage){
  try{
   const s=storage??globalThis.localStorage;
   const raw=JSON.parse(s?.getItem(AI_SETTINGS_KEY)??'null');
-  return {mode:isMember(AI_MODES,raw?.mode,readAutoUpgradePreference(s)?'plan':'manual'),profile:isMember(AI_PROFILES,raw?.profile,'balanced')};
+  return {mode:isMember(AI_MODES,raw?.mode,readAutoUpgradePreference(s)?'plan':'manual'),profile:isMember(AI_PROFILES,raw?.profile,'balanced'),...profilesTactics(raw?.tacticsByProfile)};
  }catch{return {mode:readAutoUpgradePreference(storage)?'plan':'manual',profile:'balanced'};}
 }
 export function writeUpgradeSettings(next,storage){
- const settings={mode:isMember(AI_MODES,next?.mode,'manual'),profile:isMember(AI_PROFILES,next?.profile,'balanced')};
+ const settings={mode:isMember(AI_MODES,next?.mode,'manual'),profile:isMember(AI_PROFILES,next?.profile,'balanced'),...profilesTactics(next?.tacticsByProfile)};
  try{
   const s=storage??globalThis.localStorage;
   s?.setItem(AI_SETTINGS_KEY,JSON.stringify(settings));
@@ -78,7 +88,7 @@ export function observeAiUpgradeBattle(e,m,profile){
  const risk=critical?'survival':leakRisk||queuedTwice||bossDanger?'pressure':'quiet';
  m.samples.push({time:now,hpRatio});
  m.risk=risk;
- return m.sample={time:now,queued,risk,bossCount,bossSlow,hpRatio,normalKills:Math.max(0,e.state.kills-e.bossKills)};
+ return m.sample={time:now,queued,risk,normalPressure:Boolean(leakRisk||queuedTwice),bossCount,bossSlow,hpRatio,normalKills:Math.max(0,e.state.kills-e.bossKills)};
 }
 
 const OFFENSE=['damage','attackSpeed','crit','critDamage'];
@@ -95,10 +105,11 @@ const focusFor={
 export const MANUAL_UPGRADE_GRACE_MS=600;
 export const isManualUpgradeActive=(pointer,until,now)=>pointer!=null||now<until;
 
-export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
+export function decideAiUpgrade({shop,gold,profile='balanced',signal={},tactics:rawTactics}){
  const all=shop.filter(i=>!i.capped&&!i.locked&&Number.isFinite(i.cost)&&i.cost>0);
  const mode=isMember(AI_PROFILES,profile,'balanced');
  const selected=focusFor[mode], time=Number(signal.time)||0;
+ const tactics=normalizeAiTactics(rawTactics);
  const level=id=>shop.find(i=>i.id===id)?.level??0;
  const score=i=>{
   let w=selected[i.id]??0;
@@ -113,10 +124,16 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
  const strongest=fire.length?fire:offense;
  const find=id=>all.find(i=>i.id===id);
  const maxHp=find('maxHp'),regen=find('regen');
- const buy=(items,reason,reserve=0)=>{
+ const buy=(items,reason,reserve=0,tactical=false)=>{
   const target=items[0]??null;
-  const item=items.find(i=>i.cost<=gold-reserve);
-  return item?{item,target:item,reason,reserve}:{item:null,target,reason:'saving',reserve};
+  const result=(item,budget=reserve)=>item?{item,target:item,reason,reserve:budget}:{item:null,target,reason:'saving',reserve:budget};
+  if(!tactical||!target)return result(items.find(i=>i.cost<=gold-reserve));
+  if(target.cost<=gold-reserve)return result(target);
+  if(tactics.unaffordable==='save')return result(null);
+  const group=['damage','attackSpeed'].includes(target.id)?['damage','attackSpeed']:
+   ['crit','critDamage'].includes(target.id)?['crit','critDamage']:DEFENSE.includes(target.id)?DEFENSE:[target.id];
+  const budget=tactics.unaffordable==='reserve'?Math.max(reserve,Math.ceil(target.cost*.7)):reserve;
+  return result(ordered(group).find(i=>i.id!==target.id&&i.cost<=gold-budget),budget);
  };
  const opening=level('damage')+level('attackSpeed')<2;
  // A new battle needs enough firepower to establish an income before saving.
@@ -128,12 +145,13 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
   return emergency.target?emergency:immediate;
  }
  if(signal.risk==='pressure'){
-  const attack=buy([...strongest,...offense],'pressure');
+  const lead=signal.normalPressure&&tactics.crowd!=='profile'?strongest.find(i=>i.id===tactics.crowd):null;
+  const attack=buy([...(lead?[lead]:[]),...strongest,...offense],'pressure');
   if(attack.item)return attack;
   const emergency=buy(defense,'survival');
   return emergency.item||!attack.target?emergency:attack;
  }
- if(opening&&strongest.length)return buy(strongest,'opening');
+ if(opening&&strongest.length)return buy(strongest,'opening',0,true);
 
  // Before a boss, boss style collects gold rather than distributing it.
  // Once engaged it concentrates on damage with a paired crit path.
@@ -143,8 +161,14 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
   ...(level('crit')>=2&&level('critDamage')<2&&find('critDamage')?[find('critDamage')]:[]),
   ...offense
  ];
+ if(signal.bossCount&&tactics.boss==='crit'&&offense.length){
+  const key=level('crit')<2?'crit':'critDamage';
+  const other=key==='crit'?'critDamage':'crit';
+  const first=find(key)??find(other);
+  if(first)return buy([first,...offense.filter(i=>i!==first)],'boss',0,true);
+ }
  if(signal.bossCount&&(mode==='boss'||signal.bossSlow)&&offense.length)
-  return buy(mode==='boss'?bossPriority:offense,'boss');
+  return buy(mode==='boss'?bossPriority:offense,'boss',0,true);
  if(mode==='boss'&&time<30&&!signal.bossCount&&bossPriority.length)
   return {item:null,target:bossPriority[0],reason:'saving',reserve:bossPriority[0].cost};
 
@@ -156,15 +180,15 @@ export function decideAiUpgrade({shop,gold,profile='balanced',signal={}}){
  if(time<30){
   const economy=find('goldRate');
   if(mode==='economy'&&!signal.bossCount&&economy&&level('goldRate')<2)
-   return buy([economy],'economy',reserve);
+   return buy([economy],'economy',reserve,true);
   if(mode==='safe'){
    const safety=level('maxHp')<2?maxHp:level('regen')<1?regen:null;
-   if(safety)return buy([safety],'routine',reserve);
+   if(safety)return buy([safety],'routine',reserve,true);
   }
   if(mode==='attack'&&strongest.length)
-   return buy(strongest,'routine',reserve);
+   return buy(strongest,'routine',reserve,true);
   if(mode==='balanced'&&level('damage')+level('attackSpeed')>=4&&maxHp&&level('maxHp')<1)
-   return buy([maxHp],'routine',reserve);
+   return buy([maxHp],'routine',reserve,true);
  }
- return buy(regular,mode==='economy'?'economy':'routine',reserve);
+ return buy(regular,mode==='economy'?'economy':'routine',reserve,true);
 }

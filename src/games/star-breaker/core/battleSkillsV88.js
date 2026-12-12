@@ -20,7 +20,7 @@ export function battleSkillEffectAt(id,rawLevel){
   const tierDuration=level===0?0:level<=10?5:level<=20?8:12;
   if(id==='barrier')return {duration:level===0?0:(30+2*(level-1))/10};
   if(id==='repair')return {duration:level===0?0:10,rate:level===0?0:(10+level)/200};
-  if(id==='amplify')return {duration:tierDuration,rate:level/100};
+  if(id==='amplify')return {duration:tierDuration,multiplier:level===0?1:(19+level)/10};
   if(id==='rapid')return {duration:tierDuration,rate:level/200};
   return null;
 }

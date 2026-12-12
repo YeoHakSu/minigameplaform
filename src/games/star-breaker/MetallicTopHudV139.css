@@ -196,7 +196,7 @@
  gap:0;border:1px solid #c2c6c5b0!important;border-radius:11px 9px 9px 11px;
  background:var(--sr139-metal)!important;box-shadow:var(--sr139-edge)!important;overflow:visible;
 }
-#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on=true] {
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls .sr72-auto-upgrade-group[data-auto-on] {
  grid-template-columns:minmax(0,1fr) clamp(27px,8vw,36px);
 }
 #root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group>button {

@@ -21,7 +21,7 @@ export default function BetaWalletV76({campaign,locale,onApply,onMaxFunds,onArea
   if(Number.isSafeInteger(n)&&n!==values[id])onApply({[id]:n});
  };
  const names=labels[locale]||labels.en,ko=locale==='ko';
- const treeNames=ko?['전투','시작 강화','장비','스킬','부하','지원']:['Combat','Starting upgrades','Equipment','Skills','Followers','Support'];
+ const treeNames=ko?['전투','기본 레벨','장비','스킬','부하','지원']:['Combat','Base levels','Equipment','Skills','Followers','Support'];
  const tabNames=ko?['재화','연구','승급']:['Resources','Research','Promotion'];
  const researchMaxed=Boolean(onMaxResearch&&LAB_TECHS.every(t=>labTechLevel(campaign,t.id)>=t.cap)&&betaSlotArea2(campaign)&&!readLabSchedule(campaign).active);
  const walletMaxed=ids.every(id=>values[id]===limit(id));

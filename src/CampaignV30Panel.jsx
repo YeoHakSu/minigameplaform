@@ -4,7 +4,7 @@ import './LobbyMenuCoverV164.css';
 import {rewardStarAppearance,rewardStarReplay,restartRewardStar} from './games/star-breaker/core/rewardStarGrowth.js';
 import './RewardStarGrowth.css';
 import StarterWalkthrough from './StarterWalkthroughV157.jsx';
-import {starterAction,starterLocked} from './starterProgressionV157.js';
+import {researchLabLocked,starterAction,starterLocked} from './starterProgressionV157.js';
 import RewardStarsV142 from './RewardStarsV142.jsx';
 import {REWARD_GATHER_MS} from './rewardStarsV142.js';
 import LobbyWheelV140 from './LobbyWheelV140.jsx';
@@ -118,7 +118,7 @@ const collectAll=()=>{
  }else done();
 };const p=useMemo(()=>normalizeCampaign(value),[value,Math.floor((now+9*3600000)/86400000)]);useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);const change=f=>onChange(f(p));const btn=(name,fn,disabled=false)=><button type="button" disabled={disabled} onClick={fn} style={{padding:'8px 10px',borderRadius:7,border:'1px solid #647d9c',background:disabled?'#253042':'#20496c',color:disabled?'#8b9bb1':'#e4f5ff'}}>{name}</button>;
 const limit=stageLimit(p),stage=Math.min(limit,selectedStage||p.selectedStage||unlockedStage(p));
-const locked=id=>!TEST_ALL_STAGES&&starterLocked(starterProgress,p.clear,id);
+const locked=id=>id==='research'?researchLabLocked(p.clear):!TEST_ALL_STAGES&&starterLocked(starterProgress,p.clear,id);
 const walkthrough=starterAction({open:lobbyMenuOpen,facility,section:hangarSection,growth:p.growth,active:starterProgress==='hangar'&&!disabled&&!achievementsOpen,selected:starterPicker,lobbyVisits:p.starterLobbyVisitsV167});
 const setStageValue=n=>{
  const value=Math.max(1,Math.min(limit,n));

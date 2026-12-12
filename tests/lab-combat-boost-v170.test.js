@@ -27,13 +27,15 @@ test('five stats multiply by 1.5, and crit bonuses add separately at max',()=>{
  const base=make(),boost=make(all(ids,50));
  const a=base.coreCombatStats,b=boost.coreCombatStats;
  near(b.damage,a.damage*1.5);near(b.attackSpeed,a.attackSpeed*1.5);
- near(b.crit,a.crit+.50);near(b.critDamage,a.critDamage+2.50);
+ near(b.crit,a.crit+.20);near(b.critDamage,a.critDamage+2.50);
  near(boost.player.maxHp,base.player.maxHp*1.5);
  near(boost.hpUpgradeGain,base.hpUpgradeGain*1.5);
  near(boost.healRate,base.healRate*1.5);near(boost.goldRate,base.goldRate*1.5);
  assert.deepEqual(boost.shopLevels,base.shopLevels);
  assert.equal(boost.getShop()[0].cost,base.getShop()[0].cost);
- near(make(all(ids,50),all(keys,150)).coreCombatStats.crit,1);
+ const max=make(all(ids,50),all(keys,50));near(max.coreCombatStats.crit,.40);
+ max.shopLevels.crit+=1;near(max.coreCombatStats.crit,.41);
+ max.shopLevels.crit+=200;near(max.coreCombatStats.crit,1);
 });
 test('saved battle keeps its HP fraction and does not stack the multiplier on reload',()=>{
  const old=make();old.player.hp=old.player.maxHp*.4;
@@ -42,4 +44,12 @@ test('saved battle keeps its HP fraction and does not stack the multiplier on re
  near(boost.player.maxHp,old.player.maxHp*1.5);near(boost.player.hp/boost.player.maxHp,.4);
  const again=make({'boost:maxHp':50});again.restore(JSON.parse(JSON.stringify(boost.snapshot())));
  near(again.player.maxHp,boost.player.maxHp);near(again.player.hp,boost.player.hp);
+});
+
+test('both researched crit chance tracks add 0.4 percentage points; paid battle levels keep 1 point',()=>{
+ const e=make({'boost:crit':1},{crit:1});
+ near(e.coreCombatStats.crit,.008);
+ const crit=e.getShop().find(i=>i.id==='crit');
+ assert.equal(crit.value,'+0.8%');
+ assert.equal(crit.next,'+1.8%');
 });

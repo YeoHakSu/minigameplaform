@@ -137,7 +137,8 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false}){
     }[selected.id]||[]),
     ...(timed?[['duration',sec(timed.duration)],
       ...(selected.id==='barrier'?[['immunity',nameFor('immune')]]:selected.id==='repair'?[['heal',percent(timed.rate)]]
-        :[[selected.id==='rapid'?'fireRate':'attack',points(timed.rate)]])]:[]),
+        :selected.id==='amplify'?[['attack','×'+timed.multiplier.toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1})]]
+        :[['fireRate',points(timed.rate)]])]:[]),
     ['cooldown',sec(selected.cooldown)],
     ...(selected.activeRemaining>0?[['active',sec(Math.ceil(selected.activeRemaining))]]:[]),
     ...(selected.remaining>0?[['left',sec(Math.ceil(selected.remaining))]]:[])

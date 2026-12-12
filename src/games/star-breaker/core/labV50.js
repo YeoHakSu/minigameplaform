@@ -32,11 +32,17 @@ export const LAB_DISCOUNT_STEP = 1;
 export const LAB_START_GOLD_CAP = 50;
 export const LAB_BATTLE_START_STAT_KEYS = Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
 const labStatCap = () => 50;
-export const BATTLE_CRIT_CHANCE_STEP=.01,BATTLE_CRIT_DAMAGE_STEP=.05;
+export const RESEARCH_CRIT_CHANCE_STEP=.004,BATTLE_CRIT_DAMAGE_STEP=.05;
+const FIELD_CRIT_CHANCE_STEP=.01;
+export function battleCritChanceFromLevels(level,startingLevel){
+ const total=Math.max(0,Number(level)||0);
+ const starting=Math.max(0,Math.min(total,Number(startingLevel)||0));
+ return starting*RESEARCH_CRIT_CHANCE_STEP+(total-starting)*FIELD_CRIT_CHANCE_STEP;
+}
 export const LAB_COMBAT_BOOST_IDS=Object.freeze(LAB_BATTLE_START_STAT_KEYS.map(key=>'boost:'+key));
 export function labCombatBoostValue(key,level){
  const lv=integer(level,50);
- if(key==='crit')return BATTLE_CRIT_CHANCE_STEP*lv;
+ if(key==='crit')return RESEARCH_CRIT_CHANCE_STEP*lv;
  if(key==='critDamage')return BATTLE_CRIT_DAMAGE_STEP*lv;
  return (100+lv)/100;
 }
@@ -187,7 +193,7 @@ export function labBattleStartingStat(campaign, key, targetLevel) {
   switch (key) {
     case 'damage': return coreBaseDamage(level);
     case 'attackSpeed': return 1/upgradeCooldown(level);
-    case 'crit': return Math.min(1,level*BATTLE_CRIT_CHANCE_STEP);
+    case 'crit': return Math.min(1,level*RESEARCH_CRIT_CHANCE_STEP);
     case 'critDamage': return 1+level*BATTLE_CRIT_DAMAGE_STEP;
     case 'regen': return level*.3;
     case 'goldRate': return level/10;

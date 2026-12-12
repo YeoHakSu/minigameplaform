@@ -34,7 +34,7 @@ test('research is independent of 40 paid levels and all seven resulting stats ar
   assert.equal(e.totalUpgradeLevel,610);
   near(e.coreCombatStats.damage,91);
   near(e.coreCombatStats.attackSpeed,11.125);
-  near(e.coreCombatStats.crit,.9);
+  near(e.coreCombatStats.crit,.6); // 50 researched levels at 0.4 pp and 40 paid levels at 1 pp.
   near(e.coreCombatStats.critDamage,5.5);
   near(e.player.maxHp,2500);
   near(e.healRate,21);

@@ -32,7 +32,7 @@ test('skill lab registers seven distinct nodes and canonical actual effects, usi
  assert.equal(labDuration('skill:repair',31,20),0);
  assert.deepEqual(battleSkillEffectAt('repair',1),{rate:.055,duration:10});
  assert.deepEqual(battleSkillEffectAt('repair',30),{rate:.20,duration:10});
- assert.deepEqual(battleSkillEffectAt('amplify',11),{rate:.11,duration:8});
+ assert.deepEqual(battleSkillEffectAt('amplify',11),{multiplier:3,duration:8});
  assert.deepEqual(battleSkillEffectAt('rapid',21),{rate:.105,duration:12});
 });
 

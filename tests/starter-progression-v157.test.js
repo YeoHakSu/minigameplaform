@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {drawFollowerEggs,drawRingLayouts,setFollowerSlot,equipSlotLayout} from '../src/games/star-breaker/core/growthV31.js';
 import {activeLayoutSlots,GACHA_COST,getSlotLayout} from '../src/games/star-breaker/core/slotLayouts.js';
-import {STARTER_FIELD,STARTER_MILESTONES,starterAction,starterLocked,enrollStarter} from '../src/starterProgressionV157.js';
+import {STARTER_FIELD,STARTER_MILESTONES,starterAction,starterLocked,enrollStarter,researchLabLocked} from '../src/starterProgressionV157.js';
 
 test('starter unlocks persist by sequential campaign clears; established accounts stay open',()=>{
  for(const [id,last] of Object.entries(STARTER_MILESTONES)){
@@ -72,4 +72,11 @@ test('first tutorial draw guarantees exactly one ricochet and require fitting th
  assert.equal(drawFollowerEggs(alreadyDrew,1,()=>0,at,{starterDraw:true}).items[0].received,'red');
  assert.equal(drawFollowerEggs(first,1,()=>0,at).items[0].received,'red');
  assert.equal(drawFollowerEggs(first,1,()=>.999,at).items[0].received,'homing');
+});
+
+test('research opens on a real Stage 1-2 clear, regardless of test stage selection',()=>{
+ assert.equal(researchLabLocked([]),true);
+ assert.equal(researchLabLocked([1,3]),true);
+ assert.equal(researchLabLocked([1,2]),false);
+ assert.equal(researchLabLocked([2]),false);
 });
