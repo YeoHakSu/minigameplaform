@@ -74,3 +74,7 @@
 .sr160-training-dialog progress{appearance:none;border:1px solid #779bab45;border-radius:10px;background:#0b1219;overflow:hidden}
 .sr160-training-dialog progress::-webkit-progress-bar{background:#0b1219}
 .sr160-training-dialog progress::-webkit-progress-value{background:linear-gradient(90deg,#3a6b7c,#8adace)}
+.sr161-follower-material-modal .sr160-training-dialog:has(.sr169-material-pages){grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+.sr169-material-pages{display:flex;align-items:center;justify-content:center;gap:14px;color:#cfdfeb;font-size:12px;font-variant-numeric:tabular-nums}
+.sr169-material-pages button{width:34px;min-height:28px;border-radius:7px;border:1px solid #506e85;background:linear-gradient(#25394a,#111b26);color:#f3f8fc;font-size:19px;line-height:1}
+.sr169-material-pages button:disabled{opacity:.35}

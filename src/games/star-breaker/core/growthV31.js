@@ -220,7 +220,7 @@ const nat=n=>Math.max(0,Math.floor(Number(n)||0)),cap=(n,m)=>Math.min(m,nat(n));
 export const SHOP_PRICE=300,TIME_INTERVAL=1800000,TIME_REWARD=10,TIME_CAP=48,SHARD_COST=10;
 export const MAX_FOLLOWER_RANK=3;
 const LEGACY_MAX_FOLLOWER_RANK=2;
-// Previous promotions remain stored and retain their original combat effect.
+// Read at most two physical follower promotions; legacy area ranks are separate.
 export const followerRank=stars=>cap(stars,LEGACY_MAX_FOLLOWER_RANK);
 export const ascensionCost=stars=>100*(cap(stars,1000)+1);
 export const AREA_FOLLOWER_UPGRADE_COSTS=Object.freeze([500,1000,2000]);
@@ -670,7 +670,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(d.kind===3)p.followerEggShards=sum(p.followerEggShards,d.amount);
  return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
 }
-export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=formationFollower(p,id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
+export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=formationFollower(p,id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),trainingRank:followerRank(u.stars),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
 export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGrowth(raw,now);if(!run?.id)return p;const old=p.ledger[run.id]||{shards:{},xp:{}},next={shards:{...old.shards},xp:{...old.xp},captures:Math.max(0,nat(old.captures))};
 
  for(const m of BASIC){const n=nat(run.shards?.[m.id]),delta=Math.max(0,n-nat(old.shards?.[m.id]));p.shards[m.id]+=delta;next.shards[m.id]=Math.max(n,nat(old.shards?.[m.id]));}
@@ -678,36 +678,60 @@ export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGro
  p.ledger[run.id]=next;return p;
 }
 // New physical follower training has separate XP; legacy battle XP and area ranks stay intact.
-export const FOLLOWER_LEVEL_CAPS=Object.freeze([30,50,70]);
+export const FOLLOWER_LEVEL_CAPS=Object.freeze([10,20,30]);
 export const FOLLOWER_INDIVIDUAL_MAX_LEVEL=FOLLOWER_LEVEL_CAPS.at(-1);
-export function followerLevelRequiredXp(level){
- if(!Number.isInteger(level)||level<2||level>FOLLOWER_INDIVIDUAL_MAX_LEVEL)return 0;
- if(level<=30)return level+(level>=24?2:1);
- if(level<=50)return level+9+(level>=41?1:0);
- return level+39+(level>=61?1:0);
+export const FOLLOWER_TRAINING_COSTS=Object.freeze([500,1000,2000]);
+// Preserve the persisted cumulative counter so already-spent materials and rank survive this change.
+const FOLLOWER_TRAINING_OFFSETS=Object.freeze([0,500,1500]);
+const FOLLOWER_DAMAGE_OFFSETS=Object.freeze([0,10,30]);
+const FOLLOWER_XP_BY_RANK=FOLLOWER_LEVEL_CAPS.map((maxLevel,rank)=>{
+ const steps=maxLevel-1,mean=FOLLOWER_TRAINING_COSTS[rank]/steps;
+ const costs=Array.from({length:steps},(_,i)=>Math.floor(mean*(.5+i/(steps-1))));
+ const extra=FOLLOWER_TRAINING_COSTS[rank]-costs.reduce((sum,n)=>sum+n,0);
+ for(let i=steps-extra;i<steps;i++)costs[i]++;
+ return costs.reduce((rows,cost)=>(rows.push(rows.at(-1)+cost),rows),[0,0]);
+});
+export function followerLevelRequiredXp(level,rank=0){
+ const rows=FOLLOWER_XP_BY_RANK[followerRank(rank)];
+ return Number.isInteger(level)&&level>=2&&level<rows.length?rows[level]-rows[level-1]:0;
 }
-const FOLLOWER_XP_BY_LEVEL=Object.freeze(Array.from({length:FOLLOWER_INDIVIDUAL_MAX_LEVEL+1}).reduce((a,_,i)=>(a.push((a.at(-1)??0)+followerLevelRequiredXp(i)),a),[]));
-export const FOLLOWER_MAX_LEVEL_XP=FOLLOWER_XP_BY_LEVEL.at(-1);
+export const FOLLOWER_MAX_LEVEL_XP=3500;
 export function followerTraining(unit){
- const rank=followerRank(unit?.stars),maxLevel=FOLLOWER_LEVEL_CAPS[rank],xpCap=FOLLOWER_XP_BY_LEVEL[maxLevel];
- const total=cap(unit?.levelXp,xpCap);let level=1,xp=total;
- while(level<maxLevel&&xp>=followerLevelRequiredXp(level+1))xp-=followerLevelRequiredXp(++level);
- return {total,level,xp,required:level<maxLevel?followerLevelRequiredXp(level+1):0,rank,maxLevel,xpCap,ready:level===maxLevel&&rank<FOLLOWER_LEVEL_CAPS.length-1};
+ const rank=followerRank(unit?.trainingRank??unit?.stars),maxLevel=FOLLOWER_LEVEL_CAPS[rank],xpCap=FOLLOWER_TRAINING_COSTS[rank];
+ const total=cap(nat(unit?.levelXp)-FOLLOWER_TRAINING_OFFSETS[rank],xpCap);
+ const rows=FOLLOWER_XP_BY_RANK[rank];
+ let lo=1,hi=maxLevel;
+ while(lo<hi){
+  const middle=Math.ceil((lo+hi)/2);
+  if(rows[middle]<=total)lo=middle;else hi=middle-1;
+ }
+ const level=lo,xp=total-rows[level];
+ return {total,level,xp,required:followerLevelRequiredXp(level+1,rank),rank,maxLevel,xpCap,ready:level===maxLevel&&rank<FOLLOWER_LEVEL_CAPS.length-1};
+}
+export function followerStoredTrainingXp(rank,total){
+ rank=followerRank(rank);
+ return FOLLOWER_TRAINING_OFFSETS[rank]+cap(total,FOLLOWER_TRAINING_COSTS[rank]);
 }
 export function promoteTrainedFollower(raw,id,expectedRank,now=Date.now()){
  const p=normalizeGrowth(raw,now),unit=p.followers.find(u=>u.id===id);
  if(!unit)return p;
  const current=followerTraining(unit);
  if(!current.ready||current.rank!==expectedRank)return p;
- unit.stars=current.rank+1;p.ascensionsDone++;
+ unit.stars=current.rank+1;unit.levelXp=followerStoredTrainingXp(unit.stars,0);p.ascensionsDone++;
  return p;
 }
-export const followerTrainingDamage=unit=>1+(followerTraining(unit).level-1)*.008;
+export function followerTrainingDamage(unit){
+ const {level,rank}=followerTraining(unit);
+ return (100+FOLLOWER_DAMAGE_OFFSETS[rank]+level)/100;
+}
 export function followerSectorStats(unit,growth,area=null){
  const potency=area==null?1:ringSlotMultiplier(growth,area);
- const bonus=followerTrainingDamage(unit);
+ const id=unit.followerId??unit.id;
+ const bonus=id&&!basicFollowerInfo(id)?followerTrainingDamage(unit):1;
  const v=abilityValues(unit,potency);
- return {potency,v:{...v,strength:Math.min(30,v.strength*bonus)},multiplier:(unit.type??unit.colorId)==='homing'?potency*bonus:Math.min(30,v.strength*bonus)};
+ const areaRank=area==null?0:areaFollowerUpgrade(growth,unit.type??unit.colorId,area).rank;
+ const strength=abilityValues({...unit,stars:areaRank},potency).strength*bonus;
+ return {potency,v:{...v,strength},multiplier:(unit.type??unit.colorId)==='homing'?potency*bonus:strength};
 }
 export function followerTrainingMaterials(p,id){
  const assigned=new Set([...p.equipped,...p.formation]);
@@ -719,7 +743,7 @@ export function trainFollower(raw,id,ids,now=Date.now()){
  if(!target||!materials.size||materials.size!==ids.length||materials.size>remaining)return p;
  const eligible=new Set(followerTrainingMaterials(p,id).map(u=>u.id));
  if(![...materials].every(key=>eligible.has(key)))return p;
- target.levelXp=current.total+materials.size;
+ target.levelXp=followerStoredTrainingXp(current.rank,current.total+materials.size);
  p.followers=p.followers.filter(u=>!materials.has(u.id));
  return p;
 }

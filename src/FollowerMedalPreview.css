@@ -8,3 +8,16 @@
 #root .sr60-guide-codex li {grid-template-columns:40px minmax(0,1fr)}
 #root .sr68-codex-list .sr-medal-preview {width:38px}
 #root .sr67-combinations .sr-medal-preview {width:23px;display:inline-grid;vertical-align:middle}
+.sr-medal-preview[data-promotion-rim] {position:relative;isolation:isolate}
+.sr-medal-preview[data-promotion-rim]::after {
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:conic-gradient(from 0deg,var(--rim-shade) 0%,var(--rim-light) 14%,var(--rim-dark) 36%,var(--rim-light) 49%,var(--rim-shade) 63%,var(--rim-dark) 76%,var(--rim-shine) 88%,var(--rim-shade) 100%);
+ mask-image:radial-gradient(circle closest-side,transparent 81%,#000 84%,#000 93%,transparent 97%);
+ opacity:.91;
+}
+.sr-medal-preview[data-promotion-rim="1"] {
+ --rim-shade:#a18c61;--rim-dark:#3a3226;--rim-light:#c4b18a;--rim-shine:#fff2d1;
+}
+.sr-medal-preview[data-promotion-rim="2"] {
+ --rim-shade:#6c87a4;--rim-dark:#324456;--rim-light:#a9c7e2;--rim-shine:#eff9ff;
+}

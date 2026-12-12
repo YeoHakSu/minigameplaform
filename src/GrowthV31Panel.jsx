@@ -26,7 +26,7 @@ import {followerText} from './FollowerStringsV54.js';
 import {localized,translate} from './i18n.jsx';
 import PartsV47 from './PartsV47.jsx';
 import ShopV36 from './ShopV36.jsx';
-import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useId,useMemo,useRef,useCallback,useState} from 'react';
 import {followerGlyphPath,followerVisualInk} from './games/star-breaker/core/followerGlyphs.js';
 import {BASIC,FOLLOWER_BY_ID,followerRank,normalizeGrowth,equipSlotLayout,canEquipSlotLayout,unequipSlotLayout,GACHA_COST,drawRingLayouts,drawFollowerEggs,promoteSlotDraw,duplicateSlotQuote,duplicateSlotBatchQuote,reinforceSlotDuplicates,batchReinforceSlotDuplicates,setRingLayoutLock,equipFollower,canSetFollowerSlot,setFollowerSlot} from './games/star-breaker/core/growthV31.js';
 const box={padding:9,border:'1px solid #405570',borderRadius:8,background:'#132239',display:'grid',gap:6,textAlign:'left'};
@@ -99,7 +99,8 @@ function FollowerEggDraw({locale,balance,disabled,onDraw,discountLevel,reserveBa
  </div>;
 }
 function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfirm,onBetaDungeonReset,snapshot,equipmentDraw,reserveHangarBack,hangarSection,onHangarSection,onStarterPicker,starterActive=false,disabled=false}){
- const p=normalizeGrowth(value.growth,now),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[training,setTraining]=useState(false);
+ const p=useMemo(()=>normalizeGrowth(value.growth,now),[value.growth,Math.floor((now+9*3600000)/86400000)]),[pickedSlot,setPickedSlot]=useState(null),[inspection,setInspection]=useState(null),[focusArea,setFocusArea]=useState(null),[training,setTraining]=useState(false);
+ const inspectFollower=useCallback(id=>{setInspection(id);setTraining(false);},[]);
  const [followerResults,setFollowerResults]=useState(null);
  const [codexOpen,setCodexOpen]=useState(false),[codexTab,setCodexTab]=useState(0),[innerHangarView,setInnerHangarView]=useState(null),panelId=useId(),codexDialog=useRef(null);
  const hangarView=onHangarSection?hangarSection:innerHangarView;
@@ -196,7 +197,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
     </div>
    </dialog>}
  {hangarView==='followers'&&<div className="sr94-follower-window sr95-follower-inline" aria-label={translate('부하',locale)}>
-  <FollowerInventory growth={p} locale={locale} onInspect={id=>{setInspection(id);setTraining(false);}}/>
+  <FollowerInventory growth={p} locale={locale} onInspect={inspectFollower}/>
    <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} reserveBack={reserveHangarBack}/>
   </div>}
  {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}

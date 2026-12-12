@@ -1,6 +1,7 @@
 import {basicFollowerId,formationFollower,BASIC,FOLLOWER_BY_ID,MAX_FOLLOWER_RANK,areaFollowerUpgradeCost,areaFollowerMaterialStock,areaFollowerUpgrade,canSetFollowerSlot,followerTraining} from './games/star-breaker/core/growthV31.js';
 
-export const strongestFollower=(a,b)=>b.stars-a.stars||followerTraining(b).total-followerTraining(a).total||b.xp-a.xp||a.id.localeCompare(b.id,'en',{numeric:true});
+const followerIdCollator=new Intl.Collator('en',{numeric:true});
+export const strongestFollower=(a,b)=>b.stars-a.stars||((a.levelXp||b.levelXp)?followerTraining(b).total-followerTraining(a).total:0)||b.xp-a.xp||followerIdCollator.compare(a.id,b.id);
 const strongest=strongestFollower;
 
 // Render one row per known type, without replacing any saved individual unit.

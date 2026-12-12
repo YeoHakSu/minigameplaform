@@ -46,7 +46,7 @@ import {productionInfo,productionDisplayMinutes} from './games/star-breaker/core
 import {FACILITIES} from './SpaceHubV32.jsx';
 import {GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import GrowthV31Panel,{StageRecruitReward} from './GrowthV31Panel.jsx';
-import React,{useEffect,useState,useRef} from 'react';
+import React,{useMemo,useEffect,useState,useRef} from 'react';
 import {STAGE_COUNT,TEST_ALL_STAGES,STATS,MODULES,GRADES,RESEARCH,SYNERGIES,MISSION_GOALS,normalizeCampaign,unlockedStage,stageLimit,masteryLevel,upgradePrice,upgrade,drawGear,mergeGear,settleResearch,beginResearch,claimMission,claimAllMissions,availableMissionRewards,missionRewardAvailable,dayKey,weekKey} from './games/star-breaker/core/campaignV30.js';
 const tabs=[['stage','스테이지'],['followers','부하 관리'],['acquire','부하 획득'],['shop','부하 상점'],['relics','유물'],['trial','일일 던전'],['gear','장비'],['upgrade','영구 강화'],['slots','부하 슬롯'],['research','연구소'],['collection','도감'],['mission','임무']];
 const stageSelectionCopy={
@@ -114,7 +114,7 @@ const collectAll=()=>{
  if(rewardElapsed>0&&!reducedMotion){
   claimGuard.current=true;setLastProduction(null);setStarClaim({at:performance.now(),elapsed:rewardElapsed,rewardAppearance});gatherTimer.current=setTimeout(done,REWARD_GATHER_MS);
  }else done();
-};const p=normalizeCampaign(value),lv=masteryLevel(p.xp),goal=40*lv*lv,prev=40*(lv-1)**2;useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);const change=f=>onChange(f(p));const btn=(name,fn,disabled=false)=><button type="button" disabled={disabled} onClick={fn} style={{padding:'8px 10px',borderRadius:7,border:'1px solid #647d9c',background:disabled?'#253042':'#20496c',color:disabled?'#8b9bb1':'#e4f5ff'}}>{name}</button>;
+};const p=useMemo(()=>normalizeCampaign(value),[value,Math.floor((now+9*3600000)/86400000)]),lv=masteryLevel(p.xp),goal=40*lv*lv,prev=40*(lv-1)**2;useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);const change=f=>onChange(f(p));const btn=(name,fn,disabled=false)=><button type="button" disabled={disabled} onClick={fn} style={{padding:'8px 10px',borderRadius:7,border:'1px solid #647d9c',background:disabled?'#253042':'#20496c',color:disabled?'#8b9bb1':'#e4f5ff'}}>{name}</button>;
 const limit=stageLimit(p),stage=Math.min(limit,selectedStage||p.selectedStage||unlockedStage(p));
 const locked=id=>!TEST_ALL_STAGES&&starterLocked(starterProgress,p.clear,id);
 const walkthrough=starterAction({open:lobbyMenuOpen,facility,section:hangarSection,growth:p.growth,active:starterProgress==='hangar'&&!disabled&&!achievementsOpen,selected:starterPicker,lobbyVisits:p.starterLobbyVisitsV167});

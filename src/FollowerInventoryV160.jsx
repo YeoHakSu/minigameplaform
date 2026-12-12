@@ -1,10 +1,10 @@
-import React,{useState} from 'react';
+import React,{memo,useMemo,useRef,useState} from 'react';
 import FacilityQuickDialog from './FacilityQuickDialog.jsx';
 import FollowerMedalPreview from './FollowerMedalPreview.jsx';
 import {translate} from './i18n.jsx';
 import {followerText} from './FollowerStringsV54.js';
 import {strongestFollower} from './followerHangarV93.js';
-import {BASIC,FOLLOWER_BY_ID,promoteTrainedFollower,areaFollowerUpgrade,followerRank,followerSectorStats,followerTraining,followerTrainingDamage,followerTrainingMaterials,setFollowerTrainingLock,trainFollower} from './games/star-breaker/core/growthV31.js';
+import {BASIC,FOLLOWER_BY_ID,promoteTrainedFollower,areaFollowerUpgrade,followerRank,followerSectorStats,followerTraining,followerTrainingDamage,followerTrainingMaterials,followerStoredTrainingXp,setFollowerTrainingLock,trainFollower} from './games/star-breaker/core/growthV31.js';
 import './FollowerInventoryV160.css';
 
 const words={
@@ -24,7 +24,7 @@ const name=(type,locale)=>translate(FOLLOWER_BY_ID[type]?.name,locale);
 function FollowerTile({unit,locale,placed=false,selected=false}){
  const rank=followerRank(unit.stars);
  return <>
-  <span className="sr161-portrait"><FollowerMedalPreview type={unit.type}/>
+  <span className="sr161-portrait"><FollowerMedalPreview type={unit.type} rank={rank}/>
    {rank>0&&<b className="sr161-rank">{rank}</b>}
    {unit.locked&&<span className="sr161-lock" aria-label={lex(locale)[7]}>▣</span>}
    {(placed||selected)&&<b className="sr161-mark" aria-label={placed?translate('장착 중',locale):undefined}>✓</b>}
@@ -34,14 +34,14 @@ function FollowerTile({unit,locale,placed=false,selected=false}){
 }
 function FollowerHero({unit,locale,meta,children}){
  const rank=followerRank(unit.stars);
- return <header className="sr160-training-hero"><FollowerMedalPreview type={unit.type}/>
+ return <header className="sr160-training-hero"><FollowerMedalPreview type={unit.type} rank={rank}/>
   <span className="sr161-hero-copy"><strong>{name(unit.type,locale)} {rank>0&&<em>{locale==='ko'?rank+'승급':['','Ⅰ','Ⅱ'][rank]}</em>}</strong>
    <small>Lv.{followerTraining(unit).level}{meta?' · '+meta:''}</small></span>{children}
  </header>;
 }
-export default function FollowerInventory({growth,locale,onInspect}){
- const t=lex(locale),units=[...growth.followers].sort(strongestFollower);
- const placed=new Set(growth.formation.filter(Boolean));
+export default memo(function FollowerInventory({growth,locale,onInspect}){
+ const t=lex(locale),units=useMemo(()=>[...growth.followers].sort(strongestFollower),[growth.followers]);
+ const placed=useMemo(()=>new Set(growth.formation.filter(Boolean)),[growth.formation]);
  return <section className="sr95-follower-scroll sr160-follower-inventory" aria-label={t[0]}>
   {units.length===0?<p className="sr99-slot-empty">{t[1]}</p>:<ul className="sr161-tile-grid">{units.map(unit=><li key={unit.id}>
    <button type="button" className="sr161-tile" data-follower-instance={unit.id} aria-haspopup="dialog" onClick={()=>onInspect(unit.id)}>
@@ -49,7 +49,7 @@ export default function FollowerInventory({growth,locale,onInspect}){
    </button>
   </li>)}</ul>}
  </section>;
-}
+});
 
 export function FollowerTrainingDialog({id,growth,locale,disabled,training,onTraining,onClose,change}){
  const unit=growth.followers.find(u=>u.id===id),t=lex(locale);
@@ -60,9 +60,9 @@ export function FollowerTrainingDialog({id,growth,locale,disabled,training,onTra
 }
 function Details({unit,growth,locale,disabled,onTraining,change}){
  const t=lex(locale),training=followerTraining(unit),slot=growth.formation.indexOf(unit.id),area=slot<0?null:Math.floor(slot/3);
- const fitted=area===null?unit:{...unit,stars:Math.max(unit.stars,areaFollowerUpgrade(growth,unit.type,area).rank)};
+ const fitted=area===null?unit:{...unit,trainingRank:training.rank,stars:Math.max(unit.stars,areaFollowerUpgrade(growth,unit.type,area).rank)};
  const multiplier=followerSectorStats(fitted,growth,area).multiplier;
- const nextXp=training.total+training.required-training.xp;
+ const nextXp=followerStoredTrainingXp(training.rank,training.total+training.required-training.xp);
  const next=training.required?followerSectorStats({...fitted,levelXp:nextXp},growth,area).multiplier:null;
  return <section className="sr160-training-dialog" data-follower-detail={unit.id}>
   <FollowerHero unit={unit} locale={locale} meta={area===null?'':locale==='ko'?(area+1)+'번 영역 장착 중':translate('장착 중',locale)}>
@@ -85,15 +85,25 @@ function Details({unit,growth,locale,disabled,onTraining,change}){
  </section>;
 }
 function Materials({unit,growth,locale,disabled,change,onDone}){
- const t=lex(locale),[picked,setPicked]=useState([]);
+ const t=lex(locale),[picked,setPicked]=useState([]),[page,setPage]=useState(0),scrollRef=useRef(null);
  const current=followerTraining(unit),capacity=current.xpCap-current.total;
- const inventory=followerTrainingMaterials(growth,unit.id).sort(strongestFollower);
- const live=new Set(inventory.map(u=>u.id)),active=picked.filter(id=>live.has(id)).slice(0,capacity);
- const selected=new Set(active),preview=followerTraining({...unit,levelXp:current.total+active.length});
- const setKind=kind=>{
-  const desired=inventory.filter(u=>!kind||u.type===kind).slice(0,capacity).map(u=>u.id);
-  setPicked(desired.length===active.length&&desired.every(id=>selected.has(id))?[]:desired);
- };
+ const {inventory,live,byKind}=useMemo(()=>{
+  const inventory=followerTrainingMaterials(growth,unit.id).sort(strongestFollower);
+  const live=new Set(),byKind=new Map([[null,[]]]);
+  for(const item of inventory){
+   live.add(item.id);
+   if(byKind.get(null).length<capacity)byKind.get(null).push(item.id);
+   if(!byKind.has(item.type))byKind.set(item.type,[]);
+   if(byKind.get(item.type).length<capacity)byKind.get(item.type).push(item.id);
+  }
+  return {inventory,live,byKind};
+ },[growth,unit.id,capacity]);
+ const active=picked.filter(id=>live.has(id)).slice(0,capacity);
+ const selected=new Set(active),preview=followerTraining({...unit,levelXp:followerStoredTrainingXp(current.rank,current.total+active.length)});
+ const pageSize=40,pageCount=Math.max(1,Math.ceil(inventory.length/pageSize)),pageNumber=Math.min(page,pageCount-1);
+ const visible=inventory.slice(pageNumber*pageSize,(pageNumber+1)*pageSize);
+ const go=delta=>{setPage(pageNumber+delta);if(scrollRef.current)scrollRef.current.scrollTop=0;};
+ const setKind=ids=>setPicked(ids.length===active.length&&ids.every(id=>selected.has(id))?[]:ids);
  return <section className="sr160-training-dialog" data-follower-materials={unit.id}>
   <div className="sr161-target">
   <FollowerHero unit={unit} locale={locale} meta={locale==="ko"?"강화 대상":undefined}/>
@@ -104,13 +114,13 @@ function Materials({unit,growth,locale,disabled,change,onDone}){
   </div>
   <div className="sr160-material-select" role="group" aria-label={t[10]}>
    {[null,...BASIC.map(m=>m.id)].map(type=>{
-    const ids=inventory.filter(u=>!type||u.type===type).slice(0,capacity).map(u=>u.id);
+    const ids=byKind.get(type)??[];
     return <button key={type??'all'} data-select-material-type={type??'all'} type="button" disabled={disabled||!ids.length}
-     aria-pressed={!!ids.length&&ids.length===active.length&&ids.every(id=>selected.has(id))} onClick={()=>setKind(type)}>{type?name(type,locale):t[11]}</button>;
+     aria-pressed={!!ids.length&&ids.length===active.length&&ids.every(id=>selected.has(id))} onClick={()=>setKind(ids)}>{type?name(type,locale):t[11]}</button>;
    })}
   </div>
-  <div className="sr160-material-rows">
-   {inventory.length===0?<p>{t[19]}</p>:<ul className="sr161-tile-grid">{inventory.map(material=><li key={material.id}>
+  <div className="sr160-material-rows" ref={scrollRef}>
+   {inventory.length===0?<p>{t[19]}</p>:<ul className="sr161-tile-grid">{visible.map(material=><li key={material.id}>
     <button type="button" className="sr161-tile" data-follower-material={material.id} aria-pressed={selected.has(material.id)}
      disabled={disabled||(!selected.has(material.id)&&active.length>=capacity)}
      onClick={()=>setPicked(selected.has(material.id)?active.filter(id=>id!==material.id):[...active,material.id])}>
@@ -118,6 +128,11 @@ function Materials({unit,growth,locale,disabled,change,onDone}){
     </button>
    </li>)}</ul>}
   </div>
+  {pageCount>1&&<div className="sr169-material-pages" role="group" aria-label={t[10]}>
+   <button type="button" data-material-page="prev" disabled={pageNumber<=0} onClick={()=>go(-1)}>‹</button>
+   <span aria-live="polite">{pageNumber+1} / {pageCount}</span>
+   <button type="button" data-material-page="next" disabled={pageNumber>=pageCount-1} onClick={()=>go(1)}>›</button>
+  </div>}
   <div className="sr161-selection-summary"><span>{locale==="ko"?"선택 "+active.length+"기":t[13]+" "+active.length}</span><b data-preview-level>Lv. {current.level} → {preview.level}</b></div>
   <div className="sr160-material-actions">
    <button type="button" disabled={!active.length} onClick={()=>setPicked([])}>{t[12]}</button>
