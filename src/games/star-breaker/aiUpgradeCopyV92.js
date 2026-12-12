@@ -47,7 +47,11 @@ const details={
  de:['Normalbetrieb','Unter Druck','Schließen','Details','Steigert zuerst Schaden und Feuerrate, dann maximale LP.','Steigert nach dem Grundangriff früher LP und Heilung. Erkennt Durchbrüche früher.','Kauft bei sicherem Start zwei Goldertragsstufen. Später oder bei einem Boss sinkt ihre Priorität.','Steigert Schaden und Feuerrate gegen normale Gegner schon vor dem Boss.','Spart nach dem Grundangriff Gold. Beim Boss zählen Schaden und Kritchance, nach zwei Kritchance-Stufen vor allem Kritschaden.','Bei anrückenden Gegnern zählen Schaden und Feuerrate, sonst LP und Heilung, wenn das Gold nicht reicht. Bei starkem LP-Verlust haben maximale LP Vorrang.'],
  pt:['Em situação normal','Sob pressão','Fechar','Detalhes','Aumenta dano e cadência primeiro, depois a vida máxima.','Após o ataque básico, investe mais cedo em vida e cura. Detecta invasões mais cedo.','Se o início for seguro, compra dois níveis de renda. A prioridade cai mais tarde ou quando surge um chefe.','Aumenta dano e cadência desde o início para limpar inimigos comuns, sem esperar o chefe.','Poupa ouro após garantir o ataque básico. Contra o chefe, prioriza dano e chance crítica; após dois níveis, dano crítico.','Quando inimigos se aproximam, prefere dano e cadência. Sem ouro suficiente, considera vida e cura. Se a vida cair muito rápido, prioriza vida máxima.'],
 };
+const sharedRiskLabel={
+ ko:'공통 위기 대응',en:'Shared emergency response',ja:'共通の緊急対応','zh-CN':'通用应急策略',
+ es:'Respuesta de emergencia común',fr:'Réponse d’urgence commune',de:'Gemeinsame Notfallreaktion',pt:'Resposta de emergência comum',
+};
 export function aiProfileDetails(locale,index){
  const [normalLabel,riskLabel,close,more,...lines]=details[locale]??details.en;
- return {normalLabel,riskLabel,close,more,normal:lines[index],risk:lines[5]};
+ return {normalLabel,riskLabel,sharedRiskLabel:sharedRiskLabel[locale]??sharedRiskLabel.en,close,more,normal:lines[index],risk:lines[5]};
 }

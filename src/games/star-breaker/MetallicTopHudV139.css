@@ -243,3 +243,17 @@
 #root .sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-battle-controls > .v43-toggle[aria-pressed=false]::before {
   filter:saturate(.75) brightness(.74);
 }
+
+/* Anchor the secondary HUD immediately beneath the controls, not beneath
+   the arena's compensated top inset. The arena and canvas stay put. */
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top {position:relative}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top > .sr175-ability-anchor {
+ top:calc(100% + 3px)!important;left:clamp(5px,1.45vw,8px);
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top[data-tutorial-reading=true] .sr175-ability-anchor,
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top[data-tutorial-reading=true] .sr175-ability-anchor * {
+ pointer-events:none!important;
+}
+#root .tower-screen.sr139-metallic-hud.sr122-thumb-fan .tower-top .sr72-auto-upgrade-group[data-onboarding-focus=true] {
+ outline:2px solid #e1e7ef;outline-offset:3px;
+}

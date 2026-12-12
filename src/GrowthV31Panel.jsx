@@ -200,7 +200,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   <FollowerInventory growth={p} locale={locale} onInspect={inspectFollower}/>
    <FollowerEggDraw locale={locale} balance={p.followerEggShards||0} discountLevel={drawResearch(value).discountLevel} disabled={disabled} onDraw={drawEgg} reserveBack={reserveHangarBack}/>
   </div>}
- {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} close={()=>setFollowerResults(null)}
+ {followerResults&&hangarView==='followers'&&<DrawRevealV102 title={locale==='ko'?'부하 뽑기 결과':'Follower draw results'} locale={locale} starterFollowerGuide={Boolean(starterActive&&followerResults.length===1&&followerResults[0].id===p.starterFollowerV157)} close={()=>setFollowerResults(null)}
   describe={index=>{const type=followerResults[index]?.received,item=FOLLOWER_BY_ID[type];if(!item)return null;
    return {title:translate(item.name,locale),body:<section className="sr144-draw-explanation" data-follower-draw-info={type}>
     <FollowerMedalPreview type={type}/><strong>{translate(item.role,locale)}</strong><p>{followerText('effect_'+type,locale)}</p>

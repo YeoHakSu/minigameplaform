@@ -54,6 +54,17 @@ const SLOT_REVEAL_COPY={
  pt:'Este espaço comporta dois aliados, um de cada lado. Toque na tela para continuar.',
 };
 
+const FOLLOWER_REVEAL_COPY={
+ ko:'방금 뽑은 부하입니다. 부하를 슬롯에 장착하면, 탄이 그 슬롯을 통과할 때 부하의 효과가 적용됩니다. 화면을 터치해 계속하세요.',
+ en:'This is the follower you drew. Once equipped, it affects shots that pass through its slot. Tap the screen to continue.',
+ ja:'引いた僚機です。スロットに装備すると、弾がその枠を通るときに効果が発動します。画面をタップして続けてください。',
+ 'zh-CN':'这是刚抽到的僚机。装备后，子弹穿过槽位时会触发僚机效果。轻触屏幕继续。',
+ es:'Este es tu nuevo aliado. Al equiparlo, aplica su efecto a los disparos que cruzan su ranura. Toca la pantalla para seguir.',
+ fr:'Voici l’allié obtenu. Une fois équipé, il affecte les tirs qui traversent son emplacement. Touchez l’écran pour continuer.',
+ de:'Das ist dein neuer Begleiter. Ausgerüstet wirkt er auf Schüsse durch seinen Platz. Tippe auf den Bildschirm, um fortzufahren.',
+ pt:'Este é o aliado que você obteve. Equipado, ele afeta os disparos que passam pelo espaço. Toque na tela para continuar.',
+};
+
 // Shortcut buttons have an intentionally tall, invisible touch area.
  // Fit the visual halo to the glyph, label and status dot; leave the hit area alone.
 function visualTargetRect(target){
@@ -79,13 +90,14 @@ export default function StarterWalkthrough({locale,action}){
   const resolve=()=>{
    const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
    const reveal=dialog?.querySelector('[data-draw-reveal]');
-   const explaining=Boolean(reveal?.hasAttribute('data-starter-slot-guide')&&reveal!==explainedReveal);
+   const revealInfo=reveal?.hasAttribute('data-starter-slot-guide')?'slotResultInfo':reveal?.hasAttribute('data-starter-follower-guide')?'followerResultInfo':null;
+   const explaining=Boolean(revealInfo&&reveal!==explainedReveal);
    const confirming=dialog?.querySelector('[data-slot-equip-confirm]');
    const stage=action==='slotEquip'?(confirming?'slotConfirm':dialog?'slotFit':'slotPick'):action;
    const selector=explaining?'[data-draw-result-index="0"]':reveal?'[data-starter-draw-close]':({slotPick:'[data-starter-slot-choice]',slotFit:'[data-slot-equip="1"]',slotConfirm:'[data-slot-equip-confirm]'}[stage]??STEPS[stage]);
    const find=selector=>(dialog??document).querySelector(selector);
    const target=(selector??'').split('||').filter(Boolean).map(find).find(Boolean);
-   return {target,host:dialog??document.body,step:explaining?'slotResultInfo':reveal?'result':stage,explaining,reveal};
+   return {target,host:dialog??document.body,step:explaining?revealInfo:reveal?'result':stage,explaining,reveal};
   };
   const tick=()=>{
    const {target,host,step}=resolve();
@@ -126,7 +138,7 @@ export default function StarterWalkthrough({locale,action}){
  const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
- const copy=step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const copy=step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
  const above=y>=innerHeight*.49;
  const pad=9;
  const left=Math.max(3,x-pad),top=Math.max(3,y-pad);

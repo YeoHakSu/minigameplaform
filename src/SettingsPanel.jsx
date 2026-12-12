@@ -1,3 +1,5 @@
+import {BATTLE_MUSIC_IDS,normalizeBattleMusic,battleMusicName,battleMusicLabels,LoopedBattleTrack} from './battleMusicTracksV175.js';
+import BattleVoyageMusic from './games/star-breaker/core/BattleVoyageMusic.js';
 import {PROJECTILE_SFX,normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from './projectileSfxV149.js';
 import {backdropDismiss} from './backdropDismissV101.js';
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from "react";
@@ -52,13 +54,63 @@ function ProjectileSfxSetting({locale,id,effects,onOpen}){
   </div>;
 }
 
-export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main'}){
+function BattleMusicPicker({locale,selected,volume,onPick,onPreview}){
+ const labels=battleMusicLabels(locale),[title,playLabel,stopLabel,failedLabel]=labels;
+ const [playing,setPlaying]=useState(null),[failed,setFailed]=useState(false);
+ const audio=useRef({context:null,track:null,timer:null,serial:0});
+ const report=useRef(onPreview);report.current=onPreview;
+ const stop=(stateUpdate=true)=>{
+  const a=audio.current;
+  a.serial++;
+  if(a.timer!==null){clearTimeout(a.timer);a.timer=null;}
+  a.track?.stop();a.track=null;
+  if(stateUpdate)setPlaying(null);
+  report.current?.(false);
+ };
+ useEffect(()=>{
+  const dismiss=()=>{if(document.hidden&&audio.current.track)stop();};
+  document.addEventListener('visibilitychange',dismiss);
+  return ()=>{document.removeEventListener('visibilitychange',dismiss);stop(false);audio.current.context?.close()?.catch(()=>{});};
+ },[]);
+ const listen=async id=>{
+  if(playing===id){stop();return;}
+  stop();setFailed(false);
+  const a=audio.current,ticket=++a.serial;
+  try{
+   const AudioCtx=window.AudioContext??window.webkitAudioContext;
+   if(!AudioCtx)throw Error('unavailable');
+   const ctx=a.context??(a.context=new AudioCtx());
+   report.current?.(true);setPlaying(id);
+   await ctx.resume();
+   if(a.serial!==ticket)return;
+   const failedPreview=()=>{if(a.serial===ticket){stop();setFailed(true);}};
+   const level=volume==null ? .65 : Math.min(1,Math.max(0,Number(volume)||0));
+   a.track=id?new LoopedBattleTrack(ctx,id,level,ctx.destination,failedPreview):new BattleVoyageMusic(ctx,()=>({boss:false}),level,ctx.destination);
+   void a.track.start();
+   a.timer=setTimeout(()=>{if(a.serial===ticket)stop();},10000);
+  }catch{if(a.serial===ticket){stop();setFailed(true);}}
+ };
+ return <div className="sr93-settings-list sr175-battle-music-picker" role="group" aria-label={title}>
+  {BATTLE_MUSIC_IDS.map(id=><div className="sr175-battle-music-row" key={id}>
+   <button type="button" data-battle-music-id={id} className="sr93-settings-row" aria-pressed={selected===id} onClick={()=>{stop();onPick(id);}}>
+    <span>{id? id+'. ':''}{battleMusicName(id,locale)}</span>{selected===id&&<span aria-hidden="true">✓</span>}
+   </button>
+   <button type="button" data-preview-music-id={id} className="sr175-battle-music-preview" aria-label={(playing===id?stopLabel:playLabel)+' '+battleMusicName(id,locale)} aria-pressed={playing===id} disabled={Number(volume)===0} onClick={()=>listen(id)}>
+    <span aria-hidden="true">{playing===id?'■':'▶'}</span>
+   </button>
+  </div>)}
+  {failed&&<small role="status">{failedLabel}</small>}
+ </div>;
+}
+
+export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main',onBattleMusicPreview}){
   const [page,setPage]=useState(initialPage);
   const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
   const b=locale==='ko';
-  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 설정':'Resource settings'};
-  const back=()=>{if(page==='main')onClose();else setPage(page==='projectile'?'volume':'main');};
+  const musicTitle=battleMusicLabels(locale)[0],selectedBattleMusic=normalizeBattleMusic(audio.battleMusic);
+  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',battleMusic:musicTitle,language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 설정':'Resource settings'};
+  const back=()=>{if(page==='main')onClose();else setPage(['projectile','battleMusic'].includes(page)?'volume':'main');};
   useAndroidBack(115,()=>{if(page==='main')return false;back();return true;});
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
     onClick={()=>setPage(id)}><span>{titles[id]}</span><span aria-hidden="true">›</span></button>;
@@ -78,9 +130,11 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       </div>}
       {page==='volume'&&<>
         {[['music','배경음악'],['effects','효과음']].map(([id,label])=><div key={id}><label className="audio-volume">{label}<input type="range" min="0" max="1" step=".01" value={audio[id]} onChange={e=>onAudio(id,Number(e.target.value))}/><b>{Math.round(audio[id]*100)}%</b></label><button onClick={()=>onAudio(id,audio[id]>0?0:.65)}>{audio[id]>0?'음소거':'소리 켜기'}</button></div>)}
+        <button type="button" className="sr93-settings-row sr175-music-open" data-settings-menu="battleMusic" onClick={()=>setPage('battleMusic')}><span>{musicTitle}</span><span>{battleMusicName(selectedBattleMusic,locale)} ›</span></button>
         <ProjectileSfxSetting locale={locale} id={audio.projectileSfx} effects={audio.effects} onOpen={()=>setPage('projectile')}/>
         <label className="audio-volume"><span>게임창을 벗어나면 배경음악 끄기</span><input type="checkbox" checked={audio.pauseMusicInBackground!==false} onChange={e=>onAudio('pauseMusicInBackground',e.target.checked)}/></label>
       </>}
+      {page==='battleMusic'&&<BattleMusicPicker locale={locale} volume={audio.music} selected={selectedBattleMusic} onPick={id=>onAudio('battleMusic',id)} onPreview={onBattleMusicPreview}/>}
       {page==='projectile'&&<div className="sr93-settings-list sr-projectile-sfx-list">
         {[0,...PROJECTILE_SFX.map(s=>s.id)].map(id=>{
           const selected=id===normalizeProjectileSfx(audio.projectileSfx);

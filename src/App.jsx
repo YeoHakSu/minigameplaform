@@ -1,3 +1,4 @@
+import {normalizeBattleMusic} from './battleMusicTracksV175.js';
 import {GUEST_FLEET_KEY} from './guestFleet.js';
 import {STARTER_FIELD,enrollStarter,starterLocked,starterFollowerPlaced,starterSlotPlaced,starterLobbyReady,withStarterAreaResearch} from './starterProgressionV157.js';
 import {LOBBY_GUIDE_KEY,LOBBY_MENU_CLOSE_MS} from './lobbyOnboardingV155.js';
@@ -77,8 +78,9 @@ export default function App() {
   const [languageOpen,setLanguageOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
-  useMenuMusicV74(menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
-  const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='projectileSfx'?normalizeProjectileSfx(value):kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
+  const [battleMusicPreviewing,setBattleMusicPreviewing]=useState(false);
+  useMenuMusicV74(!battleMusicPreviewing&&menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
+  const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='projectileSfx'?normalizeProjectileSfx(value):kind==='battleMusic'?normalizeBattleMusic(value):kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
   const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);if(!locale){saveLobbyGuide('first-battle');setFirstBattlePending(true);}setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
   const [showGuide,setShowGuide]=useState(false),[showAchievements,setShowAchievements]=useState(false);
@@ -259,7 +261,7 @@ export default function App() {
 
       {appExitOpen&&<div className="sr35-confirm-overlay" {...backdropDismiss(()=>setAppExitOpen(false))} role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" {...backdropDismiss(()=>setGameConfirm(null))} role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm" data-confirm-variant={gameConfirm.variant}><h2>{gameConfirm.title}</h2><p>{gameConfirm.message}</p><div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&!loginOpen&&<SettingsPanel researchNotifications={researchNotifications} initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}
+      {settingsOpen&&!loginOpen&&<SettingsPanel onBattleMusicPreview={setBattleMusicPreviewing} researchNotifications={researchNotifications} initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}
         beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,start:()=>changeTestCampaign(campaign=>campaign),
           maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',campaign=>setBetaSlotArea2(maxBetaLabResearch(campaign),true)),
           resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',campaign=>setBetaSlotArea2(resetBetaLabResearch(campaign),false)),

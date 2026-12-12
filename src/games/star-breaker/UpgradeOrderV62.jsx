@@ -393,7 +393,12 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
           <button type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings(current=>({...current,profile}))}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small>{settings.profile===profile&&<span className="sr97-ai-selected" aria-hidden="true">✓</span>}</button>
           <button type="button" className="sr173-ai-info" aria-label={copy.profiles[i]+' · '+help.more} aria-haspopup="dialog" onClick={e=>{helpTrigger.current=e.currentTarget;setProfileHelp(profile);}}>ⓘ</button>
         </div>;
-      })}</div>}
+      })}
+        <details className="sr175-ai-shared">
+          <summary>{help.sharedRiskLabel}</summary>
+          <p>{help.risk}</p>
+        </details>
+      </div>}
       {custom&&<>
       <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
       <ol role="list">{order.map((step,index)=>{
@@ -441,7 +446,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       onCancel={event=>{event.preventDefault();event.stopPropagation();closeProfileHelp();}}
       onClick={event=>{if(onBackdrop(event))closeProfileHelp();}}>
       <h3 id={helpTitle}>{copy.profiles[AI_PROFILES.indexOf(profileHelp)]}</h3>
-      <dl><dt>{help.normalLabel}</dt><dd>{help.normal}</dd><dt>{help.riskLabel}</dt><dd>{help.risk}</dd></dl>
+      <dl><dt>{help.normalLabel}</dt><dd>{help.normal}</dd></dl>
       <button type="button" autoFocus onClick={closeProfileHelp}>{help.close}</button>
     </dialog>}
     {discardOpen&&<div className="sr88-order-confirm-backdrop">

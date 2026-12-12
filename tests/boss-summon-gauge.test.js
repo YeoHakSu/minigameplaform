@@ -34,16 +34,26 @@ test('defeating the last boss does not reset the final-threat clock',()=>{
  assert.ok(g.campaignWon);
  assert.equal(g.nextBossTime,scheduled);assert.equal(finalThreatLevel({elapsedTime:g.state.elapsedTime,nextBossTime:g.nextBossTime,bossSpawnCount:g.bossSpawnCount}),level);
 });
-test('first red boss requires a full gauge even with auto summon enabled or a manual press',()=>{
+test('first red boss waits for a full gauge automatically, even with auto enabled',()=>{
  for(const stage of [1,2,100])for(const auto of [false,true]){
   const g=make();g.campaignStage=stage;g.autoBossSummon=auto;
   const readyAt=g.nextBossTime;
   for(const time of [0,readyAt/2,readyAt-.05]){
    g.state.elapsedTime=time;g.update(.01);
-   assert.ok(g.bossSummonGaugeSeconds>0);assert.equal(g.canQuickBoss,false);
-   assert.equal(g.quickBoss(),false);assert.equal(g.bossSpawnCount,0);
+   assert.ok(g.bossSummonGaugeSeconds>0);assert.equal(g.canQuickBoss,true);
+   assert.equal(g.bossSpawnCount,0);
   }
   g.state.elapsedTime=readyAt;g.update(.01);
   assert.equal(g.bossSpawnCount,1);assert.equal(g.enemies.find(e=>e.alive&&e.isBoss).colorId,'red');
+ }
+});
+
+test('an explicit instant summon may call the first red boss before the gauge fills',()=>{
+ for(const auto of [false,true]){
+  const g=make();g.autoBossSummon=auto;
+  g.state.elapsedTime=40;assert.ok(g.bossSummonGaugeSeconds>0);
+  assert.equal(g.quickBoss(),true);
+  assert.equal(g.enemies.find(e=>e.alive&&e.isBoss).colorId,'red');
+  assert.equal(g.quickBoss(),false);
  }
 });

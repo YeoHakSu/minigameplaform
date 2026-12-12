@@ -1,17 +1,15 @@
 import {openingBossHealth,campaignPressure,BOSS_ORDER} from './balance.js';
 import {stageScale,stageNumber} from './campaignV30.js';
 
-function hpForColor(order,unlockAt,time){
- const index=Math.min(BOSS_ORDER.length,Math.max(1,Math.floor(Number(order)||1)));
- const hp=openingBossHealth(index,unlockAt,time);
- const color=BOSS_ORDER[index-1];
- return color==='indigo'?Math.round(hp*1.25):color==='yellow'?Math.round(hp*1.5):hp;
-}
+export const CAMPAIGN_PURPLE_HP_MULTIPLIER=4;
+export const CAMPAIGN_BOSS_HP_MULTIPLIERS=Object.freeze(BOSS_ORDER.map((_,index)=>
+ CAMPAIGN_PURPLE_HP_MULTIPLIER**(index/(BOSS_ORDER.length-1))
+));
 
-export function campaignBossHealth(rawStage,order,unlockAt,time,{tuneEarly=true}={}){
- const stage=stageNumber(rawStage),hp=hpForColor(order,unlockAt,time);
+export function campaignBossHealth(rawStage,order,unlockAt,time,{redMaxHp}={}){
+ const stage=stageNumber(rawStage);
  const scale=stageScale(stage).hp*campaignPressure(stage).bossHp;
- if(!tuneEarly||stage>10||order<=1)return Math.max(1,Math.round(hp*scale));
- const red=hpForColor(1,unlockAt,time);
- return Math.max(1,Math.round((red+(hp-red)*.5)*scale));
+ const index=Math.min(BOSS_ORDER.length-1,Math.max(0,(Math.floor(Number(order))||1)-1));
+ const red=Number.isFinite(redMaxHp)&&redMaxHp>0?Math.round(redMaxHp):Math.max(1,Math.round(openingBossHealth(1,unlockAt,time)*scale));
+ return Math.round(red*CAMPAIGN_BOSS_HP_MULTIPLIERS[index]);
 }

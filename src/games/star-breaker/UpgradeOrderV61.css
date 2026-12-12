@@ -239,3 +239,6 @@ dialog.sr173-ai-help dl{margin:12px 0;line-height:1.48;font-size:.86rem}
 dialog.sr173-ai-help dt{margin-top:10px;color:#a9caec;font-weight:700}
 dialog.sr173-ai-help dd{margin:3px 0 0}
 dialog.sr173-ai-help>button{display:block;margin-inline-start:auto;padding:6px 15px;min-height:40px;color:inherit;background:#223244;border:1px solid #647487;border-radius:8px;cursor:pointer}
+.sr175-ai-shared{margin-top:4px;color:#c1cfdf;font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}
+.sr175-ai-shared>summary{padding:7px 4px;cursor:pointer;color:#c9d8e9}
+.sr175-ai-shared>p{margin:2px 4px 7px}

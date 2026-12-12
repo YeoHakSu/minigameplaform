@@ -99,3 +99,11 @@
 #root .sr57-ring-options button[data-area-locked]{opacity:.66;cursor:not-allowed}
 #root .sr57-ring-options button[data-area-locked] small{display:inline-flex;align-items:center;gap:4px;font-size:11px}
 #root .sr57-ring-options button[data-area-locked] small svg{width:13px;height:13px}
+
+.sr175-music-open{width:100%;gap:8px}
+.sr175-music-open>span{min-width:0;overflow-wrap:anywhere}
+.sr175-music-open>span:last-child{font-size:.82rem;text-align:end}
+.sr175-battle-music-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.sr175-battle-music-row>.sr93-settings-row{min-width:0;overflow-wrap:anywhere;text-align:start}
+.sr175-battle-music-preview{min-height:44px;color:#d8eeff;background:#132536;border:1px solid #58758e;border-radius:8px}
+.sr175-battle-music-preview[aria-pressed=true]{color:#fff;background:#23415a}
