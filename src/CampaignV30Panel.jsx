@@ -209,7 +209,6 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
  <div className="sr142-production" data-reward-form={rewardAppearance.kind} data-reward-days={rewardAppearance.count} style={rewardStyle}>
   <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||(!rewardReady&&!replay)||Boolean(starClaim||rewardReveal)} onClick={()=>{if(replay)setRewardReplayOpen(v=>!v);if(rewardReady)collectAll();}} aria-describedby={lastProduction||rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
    <span className="sr142-claim-anchor" ref={rewardAnchor} aria-hidden="true"/>
-   <span className="sr142-claim-copy"><strong>{translate('보상 받기',locale)}</strong></span>
   </button>
   {(lastProduction||rewardMinutes>0)&&<small className="sr142-claim-status" id="sr-lobby-reward-status">{lastProduction?translate('수령 완료',locale):locale==='ko'?(rewardHours?rewardHours+'시간 '+(rewardMinutes%60?rewardMinutes%60+'분 ':'')+'누적':rewardMinutes+'분 누적'):(rewardHours?rewardHours+'h ':'')+(rewardMinutes%60)+'m'}</small>}
   {rewardReplayOpen&&replay&&<div className="sr164-replay-choice">
