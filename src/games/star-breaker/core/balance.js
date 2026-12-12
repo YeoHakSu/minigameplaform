@@ -90,14 +90,32 @@ export function campaignReferencePressure(stage,capDensity=false){
 }
 
 
-// Boost the opening chapter only, easing back to the original cadence in chapter two.
-// Boss/dungeon schedules and the existing Stage 100 density ceiling are unchanged.
+// Two independent geometric progressions. Keep the existing first-red
+// and Stage 100 density anchors, and the first-stage red/purple endpoints.
 export const CAMPAIGN_REGULAR_SPAWN_RATE=1.5;
-export function campaignRegularSpawnMultiplier(stage){
- return 1+(CAMPAIGN_REGULAR_SPAWN_RATE-1)*Math.max(0,Math.min(1,(20-stage)/10));
+const CAMPAIGN_RATE_CAP_STAGE=100;
+const RED_INTERVAL=tunedEnemyInterval(FIRST_BOSS_TIME,0,.4,true);
+const PURPLE_INTERVAL=tunedEnemyInterval(FIRST_BOSS_TIME+6*BOSS_INTERVAL,0,.4,true);
+const FIRST_RED_RATE=CAMPAIGN_REGULAR_SPAWN_RATE/7;
+const CAP_RED_RATE=campaignBaseRegularDensity(CAMPAIGN_RATE_CAP_STAGE)/RED_INTERVAL;
+export const CAMPAIGN_RATE_STEP=(CAP_RED_RATE/FIRST_RED_RATE)**(1/(CAMPAIGN_RATE_CAP_STAGE-1));
+export const CAMPAIGN_BOSS_WINDOW_RATE_STEP=(RED_INTERVAL/PURPLE_INTERVAL)**(1/6);
+
+export function campaignBaseRegularSpawnRate(stage,bossKills=0){
+ const n=Math.max(1,Math.min(CAMPAIGN_RATE_CAP_STAGE,Math.floor(Number(stage)||1)));
+ const phase=Math.max(0,Math.min(6,Math.floor(Number(bossKills)||0)));
+ return FIRST_RED_RATE*CAMPAIGN_RATE_STEP**(n-1)*CAMPAIGN_BOSS_WINDOW_RATE_STEP**phase;
 }
-export function campaignRegularSpawnInterval(stage,interval,bossAlive=false,batch=1){
- const base=stage===1?Math.max(interval,bossAlive?7:2.4):batch*interval/campaignPressure(stage).density;
- return base/campaignRegularSpawnMultiplier(stage);
+export function campaignEffectiveRegularDensity(stage){
+ return campaignBaseRegularSpawnRate(stage)*RED_INTERVAL;
+}
+export function campaignBaseRegularSpawnInterval(stage,openingInterval,bossAlive=false,batch=1,bossKills=0){
+ // Keep the introductory pre-boss tutorial wave and its existing cap;
+ // all seven boss windows use the named phase's constant rate.
+ if(stage===1&&!bossAlive&&bossKills===0)return Math.max(openingInterval,2.4)/CAMPAIGN_REGULAR_SPAWN_RATE;
+ return batch*(bossAlive?1:.5)/campaignBaseRegularSpawnRate(stage,bossKills);
+}
+export function campaignRegularSpawnInterval(stage,openingInterval,bossAlive=false,batch=1,bossKills=0){
+ return campaignBaseRegularSpawnInterval(stage,openingInterval,bossAlive,batch,bossKills)/campaignDifficultySpawnFactor(stage);
 }
 export const stageOneRegularEnemyCap=bossAlive=>Math.floor((bossAlive?3:8)*CAMPAIGN_REGULAR_SPAWN_RATE);

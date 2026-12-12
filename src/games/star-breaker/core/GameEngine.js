@@ -524,7 +524,7 @@ export default class GameEngine {
       const interval=tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,bossAlive);
       // Stage 1 teaches upgrades on a 22-gold budget. Leave a clear shot at the
       // first boss rather than letting a dense tutorial wave consume the budget.
-      const spawnInterval=campaignRegularSpawnInterval(this.campaignStage,interval,bossAlive,wave?.batch||1);
+      const spawnInterval=campaignRegularSpawnInterval(this.campaignStage,interval,bossAlive,wave?.batch||1,this.bossKills);
       if(this.spawnTimer>=spawnInterval){
         this.spawnTimer-=spawnInterval;
         if(this.campaignStage!==1||this.enemies.filter(v=>v.alive&&!v.isBoss).length<stageOneRegularEnemyCap(bossAlive))this.spawnCampaignWave(wave);
@@ -605,7 +605,9 @@ export default class GameEngine {
     const visualPack=(this.visualPackSequence??=0)+1;this.visualPackSequence=visualPack;
     for(let index=0;index<wave.batch;index++){
       const [offset,depth]=clusterEntry(position,index,0,extent);
-      this.spawnEnemy({side,offset,depth,variant:wave.id,type:wave.primary,visualPack});
+      // Keep the center ship basic; wing ships can be from the stage's
+      // unlocked enemy pool without changing the size or spacing of the pack.
+      this.spawnEnemy({side,offset,depth,variant:wave.id,type:index===1?wave.primary:undefined,visualPack});
     }
   }
 

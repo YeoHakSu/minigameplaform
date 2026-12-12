@@ -19,7 +19,7 @@ test('Every 1-1 basic enemy pays positive gold even after its budget',()=>{
 test('First three chapters unlock basic/fast/tank only, with 5 and 10 hard ranks',()=>{
  assert.deepEqual([1,5,9,10,15,20].map(campaignStageDifficulty),['normal','hard','normal','very-hard','hard','very-hard']);
  for(const roll of [0,.17,.3,.99])assert.equal(campaignEnemyType(10,roll,1),'normal');
- assert.equal(campaignEnemyType(11,0,1),'fast');assert.equal(campaignEnemyType(21,0,1),'tank');
+ assert.equal(campaignEnemyType(11,0,1),'normal');assert.equal(campaignEnemyType(20,0,1),'fast');assert.equal(campaignEnemyType(21,0,1),'normal');assert.equal(campaignEnemyType(30,0,1),'tank');
  const e=game(60);e.state.elapsedTime=240;e.spawnEnemy({type:'tank'});assert.equal(e.enemies[0].trialArmor,undefined);
 });
 test('Normal and boss acquisitions wait for a visible body; a projectile decides what to do with existing targets',()=>{

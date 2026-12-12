@@ -1,4 +1,4 @@
-import {isHardCampaignStage} from './balance.js';
+import {isHardCampaignStage,campaignStageDifficulty} from './balance.js';
 
 // Keep the V60 encounter budget; milestones change how that budget attacks.
 const WAVES=Object.freeze([
@@ -15,11 +15,16 @@ export function milestoneWave(stage,elapsed=0){
  const newest=Math.min(WAVES.length-1,chapter-4),phase=Math.floor(Math.max(0,elapsed)/20)%(newest+1);
  return WAVES[newest-phase];
 }
+export function campaignEnemyPool(stage){
+ const chapter=campaignEnemyChapter(stage),difficulty=campaignStageDifficulty(stage);
+ const rank=difficulty==='very-hard'?2:difficulty==='hard'?1:0;
+ return {normal:true,fast:chapter>=4||chapter>=2&&rank>=4-chapter,
+  tank:chapter>=5||chapter>=3&&rank>=5-chapter};
+}
 export function campaignEnemyType(stage,roll,progress){
- const chapter=campaignEnemyChapter(stage);
- if(chapter===1)return 'normal';
- if(chapter>=3&&roll<.15+.13*progress)return 'tank';
- if(roll<.20+.34*progress)return 'fast';
+ const pool=campaignEnemyPool(stage);
+ if(pool.tank&&roll<.15+.13*progress)return 'tank';
+ if(pool.fast&&roll<.20+.34*progress)return 'fast';
  return 'normal';
 }
 export function campaignEnemyVisible(enemy,width,height){
