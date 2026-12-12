@@ -1,3 +1,4 @@
+import {DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
 import {startingBattleSpeed,nextStartingBattleSpeed} from './games/star-breaker/core/startingBattleSpeed.js';
 import {researchLobbyGuideStep,advanceResearchBattleGuide} from './researchOnboarding.js';
 import ChapterPagerArrow from './ChapterPagerArrow.jsx';
@@ -49,7 +50,6 @@ import {labCompletionUnread,markLabCompletionSeen} from './games/star-breaker/co
 import {labBattleUpgradeCap,readLabSchedule} from './games/star-breaker/core/labV50.js';
 import {productionInfo,productionDisplayMinutes} from './games/star-breaker/core/economyV36.js';
 import {FACILITIES} from './SpaceHubV32.jsx';
-import {GACHA_COST} from './games/star-breaker/core/growthV31.js';
 import GrowthV31Panel,{StageRecruitReward} from './GrowthV31Panel.jsx';
 import React,{useMemo,useEffect,useState,useRef} from 'react';
 import {STAGE_COUNT,TEST_ALL_STAGES,STATS,MODULES,GRADES,RESEARCH,SYNERGIES,MISSION_GOALS,normalizeCampaign,unlockedStage,stageLimit,upgradePrice,upgrade,drawGear,mergeGear,settleResearch,beginResearch,claimMission,claimAllMissions,availableMissionRewards,missionRewardAvailable,dayKey,weekKey} from './games/star-breaker/core/campaignV30.js';
@@ -75,7 +75,7 @@ const missionProgressText=(id,progress,goal,locale)=>{
  const unit=(value,key)=>new Intl.NumberFormat(locale,{style:'unit',unit:key,unitDisplay:'narrow'}).format(value);
  return (progress>=60?unit(Math.floor(progress/60),'minute')+(progress%60?' '+unit(progress%60,'second'):''):unit(progress,'second'))+' / '+unit(goal/60,'minute');
 };
-function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,achievementsOpen=false,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,lobbyMenuClosing=false,starterProgress,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardRevealTimer=useRef(0),[rewardReveal,setRewardReveal]=useState(null),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
+function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,achievementsOpen=false,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,lobbyMenuClosing=false,starterProgress,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),finishGather=useRef(null),rewardRevealTimer=useRef(0),[rewardReveal,setRewardReveal]=useState(null),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
 const [starterPicker,setStarterPicker]=useState(false);
 const [researchGuideDrawer,setResearchGuideDrawer]=useState(false);
 const [rewardReplayOpen,setRewardReplayOpen]=useState(false);
@@ -107,19 +107,20 @@ useEffect(()=>{
 const collectAll=()=>{
  if(claimGuard.current)return;
  const received=onProductionClaim?.();
- if(!received||(!received.gold&&!received.relic))return;
+ if(!received||(!received.gold&&!received.follower))return;
  clearTimeout(claimNotice.current);
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const done=()=>{
+  clearTimeout(gatherTimer.current);finishGather.current=null;
   const finalLook=rewardStarAppearance(received.rewardStar,received.claimedAt);
   if(!reducedMotion&&rewardAppearance.kind==='star'&&finalLook.kind!=='star'){
    setRewardReveal(rewardStarAppearance(received.rewardStar,received.claimedAt,{beforeEnding:true}));
    rewardRevealTimer.current=setTimeout(()=>{setRewardReveal(null);claimGuard.current=false;},850);
   }else{claimGuard.current=false;}
-  setStarClaim(null);setLastProduction(received);claimNotice.current=setTimeout(()=>setLastProduction(null),2800);
+  setStarClaim(null);setLastProduction(received);claimNotice.current=setTimeout(()=>setLastProduction(null),4200);
  };
  if(rewardElapsed>0&&!reducedMotion){
-  claimGuard.current=true;setLastProduction(null);setStarClaim({at:performance.now(),elapsed:rewardElapsed,rewardAppearance});gatherTimer.current=setTimeout(done,REWARD_GATHER_MS);
+  claimGuard.current=true;finishGather.current=done;setLastProduction(null);setStarClaim({at:performance.now(),elapsed:rewardElapsed,rewardAppearance});gatherTimer.current=setTimeout(done,REWARD_GATHER_MS);
  }else done();
 };const p=useMemo(()=>normalizeCampaign(value),[value,Math.floor((now+9*3600000)/86400000)]);useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);const change=f=>onChange(f(p));const btn=(name,fn,disabled=false)=><button type="button" disabled={disabled} onClick={fn} style={{padding:'8px 10px',borderRadius:7,border:'1px solid #647d9c',background:disabled?'#253042':'#20496c',color:disabled?'#8b9bb1':'#e4f5ff'}}>{name}</button>;
 const limit=stageLimit(p),stage=Math.min(limit,selectedStage||p.selectedStage||unlockedStage(p));
@@ -170,7 +171,7 @@ const hangarSwipe=useSwipeTabsV108(direction=>{
  chooseHangarSection(current=>hangarSwipeV116(current,direction));
 },facility==='followers'&&!walkthrough);
 const [,clearedLabel,lockedLabel]=stageSelectionCopy[locale]||stageSelectionCopy.en;
-const rewardReady=Boolean(prod.amount.gold||prod.amount.relic);
+const rewardReady=Boolean(prod.amount.gold||prod.amount.follower);
 const beginWheelDrag=event=>{
  if(!event.isPrimary)return;
  skipWheelClick.current=false;wheelDrag.current=null;
@@ -222,7 +223,7 @@ const stageRank=campaignStageDifficulty(stage),stageHard=stageRank!=='normal',st
  const stepChapter=direction=>setStagePage(page=>Math.max(0,Math.min(picker.maxPage,page+direction)));
  const chapterLabel=chapter=>locale==='ko'?`챕터 ${chapter.id} · ${chapter.ko}`:`Chapter ${chapter.id} · ${chapter.en}`;
 return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-active':'')} {...(!facility?{onClick:collectFromLobbyBackground,onPointerDownCapture:beginWheelDrag,onPointerMoveCapture:trackWheelDrag,
- onPointerUpCapture:endWheelDrag,onPointerCancelCapture:()=>{wheelDrag.current=null;},onClickCapture:consumeWheelDragClick}:{})} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-lobby-menu-closing={lobbyMenuClosing||undefined} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
+ onPointerUpCapture:endWheelDrag,onPointerCancelCapture:()=>{wheelDrag.current=null;},onClickCapture:consumeWheelDragClick}:{})} data-lobby-menu={lobbyMenuOpen?'open':'closed'} data-lobby-menu-closing={lobbyMenuClosing||undefined} data-orbital-screen={orbital?(facility||'lobby'):undefined}>{!facility?<><div className="sr-lobby-night-sky" aria-hidden="true"/><RewardStarsV142 anchor={rewardAnchor} elapsed={rewardElapsed} claim={starClaim} active={!disabled} onGathered={finishGather}/></>:orbital&&<StarfieldV124/>}{!facility&&<><header><div className="sr32-heading sr33-heading"><div className="sr33-brand"><strong>SUPER RUSH</strong><small>{RELEASE_VERSION}{p.betaV76&&<span className="sr76-beta-marker"> · BETA</span>}</small><button type="button" className="sr123-core-info" onClick={()=>open('core')}>기체 정보</button></div></div></header>
 <nav className="sr143-shortcuts" aria-label={locale==='ko'?'로비 바로가기':'Lobby shortcuts'}>
   <button type="button" data-lobby-tutorial-target="settings" onClick={onSettings}><Settings size={16} aria-hidden="true"/>{translate('설정',locale)}</button>
     <button type="button" data-lobby-tutorial-target="guide" disabled={!lobbyMenuOpen} onClick={onGuide}><BookOpen size={16} aria-hidden="true"/>{translate('가이드',locale)}</button>
@@ -240,7 +241,11 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
    <button type="button" disabled={!replay.ready||disabled||Boolean(starClaim)} aria-describedby={!replay.ready?'sr164-replay-wait':undefined} onClick={startNextRewardStar}>{replay.ready?<span aria-hidden="true">✦</span>:<LockKeyhole aria-hidden="true"/>}{replayCopy[0]}</button>
    {!replay.ready&&<small id="sr164-replay-wait">{replayCopy[1](replay.daysLeft)}</small>}
   </div>}
-  {lastProduction&&<span className="sr142-receipt" role="status">{translate('받음',locale)}: <span aria-label="골드"><CurrencyIcon kind="gold"/> +{walletAmount(lastProduction.gold,locale).shown}</span> <span aria-label="장비 열쇠 조각"><CurrencyIcon kind="relic"/> +{(lastProduction.relic*GACHA_COST).toLocaleString(locale)}</span></span>}
+  {lastProduction&&<div className="sr142-receipt" role="status" aria-atomic="true">
+   <strong>{translate('받음',locale)}</strong>
+   <span><CurrencyIcon kind="gold"/>{translate('골드',locale)} <b>+{lastProduction.gold.toLocaleString(locale)}</b></span>
+   <span><DrawTicketIcon kind="follower" locale={locale} decorative/>{ticketName('follower',locale)} <b>+{lastProduction.follower.toLocaleString(locale)}</b></span>
+  </div>}
  </div>
 
 </div>

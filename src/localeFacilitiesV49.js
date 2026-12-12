@@ -99,7 +99,7 @@ export const facilityRows = [["장비 뽑기권","Equipment Tickets","装備抽�
 ["회로","Circuit","回路","电路","Circuito","Circuit","Schaltung","Circuito"],
 ["축전기","Capacitor","コンデンサー","电容器","Condensador","Condensateur","Kondensator","Capacitor"],
 ["제어 모듈","Control module","制御モジュール","控制模块","Módulo de control","Module de contrôle","Steuermodul","Módulo de controle"],
-["장비 보급고","Equipment depot","装備補給庫","装备补给库","Depósito de equipo","Dépôt d’équipement","Ausrüstungslager","Depósito de equipamentos"],
+["골드 보급고","Gold depot","ゴールド補給庫","金币补给库","Depósito de oro","Dépôt d’or","Golddepot","Depósito de ouro"],
 ["연구 기지","Research base","研究基地","研究基地","Base de investigación","Base de recherche","Forschungsbasis","Base de pesquisa"],
 ["보급 기지","Supply base","補給基地","补给基地","Base de suministros","Base de ravitaillement","Versorgungsbasis","Base de suprimentos"],
 ["제한시간 내 보스 처치","Defeat the boss within the time limit","制限時間内にボスを倒す","在时限内击败首领","Derrota al jefe dentro del límite de tiempo","Battez le boss avant la fin du temps imparti","Besiege den Boss innerhalb des Zeitlimits","Derrote o chefe dentro do limite de tempo"],

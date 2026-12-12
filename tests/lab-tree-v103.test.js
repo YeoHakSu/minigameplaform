@@ -17,19 +17,19 @@ test('Orbital Support leads the skill tree; the other research starters are unch
  const equipment=['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra'];
  const skills=['skill:orbital','skill:shockwave','skill:gravity','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
  const followers=['followerDrawDiscount','followerDrawExtra','slotDrawDiscount','slotDrawExtra'];
- const support=['time','upgradeCap','storage'];
+ const support=['time','upgradeCap','storage','dailyRewardGold','dailyRewardFollower'];
  const boost=['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate'].map(id=>'boost:'+id);
  const caps=[
   50,50,50,50,50,50,50,50,50,50,50,3,
   10,15,10,50,30,30,
   30,30,30,30,30,30,30,
   30,30,30,30,
-  20,30,30,...boost.map(()=>50)
+  20,30,30,50,20,...boost.map(()=>50)
  ];
  const raw=normalizeCampaign({});
  const actual=LAB_TREE.flatMap(tab=>tab.rows.flat());
  assert.deepEqual(actual,[...combat,...equipment,...skills,...followers,...support,...boost]);
- assert.equal(new Set(actual).size,39);
+ assert.equal(new Set(actual).size,41);
  assert.deepEqual(actual.map(id=>LAB_TECHS.find(x=>x.id===id).cap),caps);
  assert.deepEqual(LAB_TREE.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
   ['startGold','stat:maxHp'],['relic:batch'],['skill:orbital'],['followerDrawDiscount'],['time'],boost

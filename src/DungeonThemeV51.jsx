@@ -9,7 +9,7 @@ import './DailyDungeonsV50.css';
 
 const dungeonIcons=['crate','radar','fleet','fleetPick','chip'];
 const dungeonColors=['#bcabde','#92bec0','#a3c6ab','#dec183','#d7a38b'];
-const rewardIcons=['ticket','radar','chip','fleetPick','coin'];
+const rewardIcons=['coin','radar','chip','fleetPick','coin'];
 
 export function DungeonEmblem({kind,size=40,reward=false}){
   return <FacilityIconV51 size={size} kind={(reward?rewardIcons:dungeonIcons)[kind]} color={dungeonColors[kind]}/>;
@@ -26,7 +26,7 @@ function RewardList({info,count,actual,className,locale,showTicketLabels=false})
   const parts=dungeonRewardParts(info,count,actual), ticket=ticketKindForDungeon(info?.kind);
   return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
     {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
-      {ticket&&label!=='골드'?<>{showTicketLabels&&<span>{ticketName(ticket,locale)}</span>}<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/></>:<><span>{info.kind===0&&<CurrencyIcon kind="relic"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
+      {ticket&&label!=='골드'?<>{showTicketLabels&&<span>{ticketName(ticket,locale)}</span>}<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/></>:<><span>{label==='골드'&&<CurrencyIcon kind="gold"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
     </li>)}
   </ul>;
 }

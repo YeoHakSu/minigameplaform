@@ -11,6 +11,6 @@ test('claimed time disappears immediately; display starts at just the newly elap
  assert.equal(time(JSON.parse(JSON.stringify(next)),now+59999),0);
  assert.equal(time(next,now+60000),1);
  assert.equal(time(next,now+120000),2);
- assert.equal(productionInfo(p,now).amount.gold,14);
- assert.equal(productionInfo(p,now).amount.relic,12);
+ assert.equal(productionInfo(p,now).amount.gold,720);
+ assert.equal(productionInfo(p,now).amount.follower,0);
 });

@@ -90,8 +90,39 @@ function playDeckEffect(ctx,volume,closing,at){
  source.start(at);return at+buffer.duration;
 }
 
+const dungeonLaunchSounds=new WeakMap();
+// A single quiet sample, with silence at both edges, avoids overlapping voices
+// and gives Android's audio output a clean tail before the battle handoff.
+export function dungeonLaunchPcm(sampleRate){
+ const length=Math.ceil(sampleRate*.23),out=new Float32Array(length);
+ for(let i=0;i<length;i++){
+  const t=i/sampleRate,x=i/(length-1);
+  const env=Math.sin(Math.PI*x)**2*Math.exp(-1.35*x);
+  const phase=2*Math.PI*(290*t-115*t*t);
+  out[i]=env*(.62*Math.sin(phase)+.075*Math.sin(2*phase));
+ }
+ return out;
+}
+function playDungeonLaunch(ctx,volume){
+ let buffer=dungeonLaunchSounds.get(ctx);
+ if(!buffer){
+  const data=dungeonLaunchPcm(ctx.sampleRate);
+  buffer=ctx.createBuffer(1,data.length,ctx.sampleRate);
+  buffer.getChannelData(0).set(data);
+  dungeonLaunchSounds.set(ctx,buffer);
+ }
+ const source=ctx.createBufferSource(),gain=ctx.createGain(),at=ctx.currentTime;
+ source.buffer=buffer;gain.gain.value=.16*volume;
+ source.connect(gain).connect(ctx.destination);
+ source.onended=()=>{source.disconnect();gain.disconnect();};
+ source.start(at);
+ const latency=Math.min(.20,Math.max(0,ctx.baseLatency||0)+Math.max(0,ctx.outputLatency||0));
+ return at+buffer.duration+latency+.032;
+}
+
 export function menuOrbitalButtonKind(button){
- if(button.matches('.sr61-start,.sr77-dungeon-start'))return 'launch';
+ if(button.matches('.sr77-dungeon-start'))return 'dungeon-launch';
+ if(button.matches('.sr61-start'))return 'launch';
  if(button.matches('.sr123-rail-switch'))return button.getAttribute('aria-expanded')==='true'?'deck-close':'deck-open';
  return button.matches('[data-facility-tile],.sr124-facility-back,[aria-pressed]')?'switch':'tap';
 }
@@ -192,10 +223,11 @@ export function createMenuMusicController({createContext,createScore,readPrefere
    const ctx=current?.ctx;
    if(!ctx||ctx.state==='closed')return;
    const requestedAt=Date.now();
+   const launch=kind==='launch'||kind==='dungeon-launch';
    const play=()=>{
     const prefs=readPreferences();
     const state=current;
-    const eligible=prefs.enabled||(kind==='launch'&&Date.now()-requestedAt<=140);
+    const eligible=prefs.enabled||(launch&&Date.now()-requestedAt<=140);
     if(disposed||state?.ctx!==ctx||ctx.state!=='running'||!eligible||!(prefs.effects>0)||(prefs.pause&&background))return;
     try{
      if(kind==='deck-open'||kind==='deck-close'){
@@ -204,8 +236,9 @@ export function createMenuMusicController({createContext,createScore,readPrefere
       state.deckUntil=playDeckEffect(ctx,prefs.effects,kind==='deck-close',at);
       state.nextDeckAt=at+.16;
      }else{
-      const finishAt=playOrbitalButton(ctx,prefs.effects,kind);
-      if(kind==='launch'){
+      if(kind==='dungeon-launch'&&ctx.currentTime<(state.launchUntil??0))return;
+      const finishAt=kind==='dungeon-launch'?playDungeonLaunch(ctx,prefs.effects):playOrbitalButton(ctx,prefs.effects,kind);
+      if(launch){
        state.launchUntil=Math.max(state.launchUntil??0,finishAt);
        if(!allowed())silence(state);
       }

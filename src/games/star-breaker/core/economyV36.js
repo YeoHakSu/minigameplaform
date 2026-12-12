@@ -1,3 +1,4 @@
+import {dailyRewardPayout} from './dailyRewardResearch.js';
 import {creditRewardStar} from './rewardStarGrowth.js';
 import {normalizeCampaign} from './campaignV30.js';
 import {GACHA_COST,BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
@@ -16,8 +17,9 @@ export function productionInfo(raw,now=Date.now()){
   marks[key]=Math.max(now-(key==='relic'?24*HOUR:limit),mark(p,key,now));
   elapsed[key]=Math.max(0,now-marks[key]);ticks[key]=Math.floor(elapsed[key]/period);
  }
- // Preserve the old five-minute accrual (including time already banked) as gold.
- return {amount:{gold:ticks.gold+ticks.bonusGold,relic:ticks.relic},elapsed,marks,ticks,limit,full:elapsed.gold>=limit||elapsed.bonusGold>=limit||elapsed.relic>=24*HOUR,used:Math.max(elapsed.gold,elapsed.bonusGold),relicLimit:24*HOUR,nextRelic:PERIOD.relic-elapsed.relic%PERIOD.relic};
+ // Keep the old five-minute clock for existing star progression, but gold now has one per-minute payout.
+ const payout=dailyRewardPayout(p,marks,ticks,PERIOD,now);
+ return {amount:payout.amount,ticketProgress:payout.ticketProgress,elapsed,marks,ticks,limit,full:elapsed.gold>=limit||elapsed.bonusGold>=limit||elapsed.relic>=24*HOUR,used:Math.max(elapsed.gold,elapsed.bonusGold),relicLimit:24*HOUR,nextRelic:payout.nextTicketMs};
 }
 // Display newly banked minutes only; the animation and payout use their own clocks.
 export function productionDisplayMinutes(p,elapsed,now=Date.now()){
@@ -26,10 +28,11 @@ export function productionDisplayMinutes(p,elapsed,now=Date.now()){
 }
 export function claimProduction(raw,now=Date.now()){
  const p=normalizeCampaign(raw),v=productionInfo(p,now);
- p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic*GACHA_COST;
- p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,v.marks[key]+v.ticks[key]*period]));
+ p.dailyFollowerProgressV190=v.ticketProgress;
+ p.growth.coins+=v.amount.gold;p.growth.followerEggShards=Math.min(Number.MAX_SAFE_INTEGER,p.growth.followerEggShards+v.amount.follower);
+ p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,key==='relic'?now:v.marks[key]+v.ticks[key]*period]));
  // Gold, bonus gold and relics accumulate in parallel; credit the paid time once.
- if(v.amount.gold||v.amount.relic){
+ if(v.amount.gold||v.amount.follower){
   p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold,v.ticks.bonusGold*5,v.ticks.relic));
   p.productionClaimedAtV168=now;
  }

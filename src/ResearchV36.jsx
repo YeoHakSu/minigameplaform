@@ -1,3 +1,5 @@
+import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
+import {DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,dailyRewardDisplayedRate} from './games/star-breaker/core/dailyRewardResearch.js';
 import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,firstSkillResearchJob,finishFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
 import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
@@ -16,7 +18,7 @@ import {battleSkillEffects,battleSkillEffectAt,BATTLE_SKILLS} from './games/star
 import {skillCopyV88,getSkillCopy} from './games/star-breaker/SkillPanelV88.jsx';
 import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
-import { storageHours } from './games/star-breaker/core/economyV36.js';
+import { storageHours,productionInfo } from './games/star-breaker/core/economyV36.js';
 import {
   OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
@@ -26,6 +28,16 @@ import { instantResearchCrystalCost, researchRemainingSeconds, starCrystalBalanc
 import './ResearchV50.css';
 
 const strings = {
+  [DAILY_REWARD_GOLD_TECH]: ['일일 보상 골드 증가','Daily reward gold','毎日の報酬ゴールド','每日奖励金币','Oro de recompensa diaria','Or quotidien','Tägliches Belohnungsgold','Ouro diário'],
+  [DAILY_REWARD_FOLLOWER_TECH]: ['일일 보상 부하 뽑기권 증가','Daily follower tickets','毎日の部下抽選券','每日随从抽取券','Boletos diarios de aliados','Tickets d’alliés quotidiens','Tägliche Begleitertickets','Bilhetes diários de seguidores'],
+  dailyRewardNote: ['레벨당 뽑기권 1장이 쌓이는 간격이 30초 줄어듭니다.','Each level cuts the time per ticket by 30 seconds.','レベルごとに抽選券1枚の獲得間隔が30秒短くなります。','每级缩短30秒的抽奖券获取间隔。','Cada nivel reduce 30 segundos el tiempo por boleto.','Chaque niveau réduit de 30 secondes le délai par ticket.','Jede Stufe verkürzt das Intervall pro Ticket um 30 Sekunden.','Cada nível reduz em 30 segundos o intervalo por bilhete.'],
+  dailyRewardGoldNote: ['레벨당 분당 골드가 1 증가합니다. 연구가 끝난 뒤 쌓이는 보상부터 적용됩니다.','Each level adds 1 gold per minute to rewards accrued after this research completes.','レベルごとに、研究完了後に貯まるゴールドが毎分1増えます。','每级使研究完成后积累的金币每分钟增加1。','Cada nivel añade 1 de oro por minuto tras completar la investigación.','Chaque niveau ajoute 1 or par minute après la fin de la recherche.','Pro Stufe kommt nach Abschluss der Forschung 1 Gold pro Minute hinzu.','Cada nível acrescenta 1 ouro por minuto após a conclusão da pesquisa.'],
+  dailyRewardGoldRate: ['골드/분','gold/min','ゴールド/分','金币/分钟','oro/min','or/min','Gold/Min.','ouro/min'],
+  dailyRewardTicketRate: ['마다 1장',' per ticket','で1枚','一张',' por boleto',' par ticket',' pro Ticket',' por bilhete'],
+  dailyRewardAccumulated: ['현재 쌓인 보상','Ready to claim','受け取れる報酬','可领取奖励','Listo para reclamar','À récupérer','Zum Abholen','Pronto para resgatar'],
+  dailyRewardCost: ['필요 골드','Gold cost','必要ゴールド','所需金币','Coste en oro','Coût en or','Goldkosten','Custo em ouro'],
+  dailyRewardRefund: ['납부한 골드는 돌려받습니다.','Any gold paid will be refunded.','支払ったゴールドは返還されます。','已支付的金币将退还。','Se devolverá el oro pagado.','L’or payé sera remboursé.','Gezahltes Gold wird erstattet.','O ouro pago será devolvido.'],
+  dailyRewardGoldShort: ['골드 부족','Not enough gold','ゴールド不足','金币不足','Falta oro','Or insuffisant','Nicht genug Gold','Ouro insuficiente'],
   [FOLLOWER_DRAW_DISCOUNT_TECH]: ['부하 뽑기 할인','Follower draw discount','部下抽選の割引','随从抽取折扣','Descuento de aliados','Remise sur les alliés','Rabatt für Begleiterziehungen','Desconto de seguidores'],
   [FOLLOWER_DRAW_EXTRA_TECH]: ['부하 추가 뽑기 확률','Bonus follower draw chance','部下の追加抽選確率','额外随从抽取概率','Probabilidad de aliado extra','Chance de tirage d’allié bonus','Chance auf Bonus-Begleiterziehung','Chance de sorteio extra de seguidor'],
   [SLOT_DRAW_DISCOUNT_TECH]: ['부하 슬롯 뽑기 할인','Follower-slot draw discount','部下スロット抽選の割引','随从槽位抽取折扣','Descuento de ranuras','Remise sur les emplacements','Rabatt für Slotziehungen','Desconto de espaços'],
@@ -121,6 +133,12 @@ const skillDescriptions={
  rapid:['지속시간 동안 공격속도가 빨라집니다.','Increases attack speed for the duration.'],
 };
 function effectLabel(campaign, tech, level, locale) {
+  if(tech.id===DAILY_REWARD_GOLD_TECH)return dailyRewardDisplayedRate(tech.id,level).toLocaleString(locale)+' '+get('dailyRewardGoldRate',locale);
+  if(tech.id===DAILY_REWARD_FOLLOWER_TECH){
+    const seconds=dailyRewardDisplayedRate(tech.id,level),m=Math.floor(seconds/60),s=seconds%60;
+    const time=locale==='ko'?m+'분'+(s?' '+s+'초':''):m+':'+String(s).padStart(2,'0');
+    return time+get('dailyRewardTicketRate',locale);
+  }
   if(tech.id.startsWith('boost:')){
     const n=labCombatBoostValue(tech.key,level);
     if(tech.key==='crit'||tech.key==='critDamage')return '+'+(n*100).toLocaleString(locale,{maximumFractionDigits:2})+'%p';
@@ -256,7 +274,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     const live=readLabSchedule(state.current);
     if(!active||!askConfirm||live.active?.id!==active.id||live.active?.level!==active.level||live.active?.endsAt!==active.endsAt)return;
     const paid=live.active.paid+(live.queued?.paid||0);
-    askConfirm(get('stopTitle',locale),get('stopBody',locale)+(paid?' '+get('refundLegacy',locale):''),()=>{
+    askConfirm(get('stopTitle',locale),get('stopBody',locale)+(paid?' '+get([live.active,live.queued].some(job=>DAILY_REWARD_TECHS.includes(job?.id))?'dailyRewardRefund':'refundLegacy',locale):''),()=>{
       commit(value=>stopLabResearch(value,active,Date.now()));
     },get('stop',locale),'research-stop');
   };
@@ -405,6 +423,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             {hasBattleStat&&<small data-lab-starting-level="target">{get('startLevel',locale)+Math.min(target,entry.cap).toLocaleString(locale)}</small>}</div></>}
         </div>
         {hasBattleStat&&<p>{get('baseStatNote',locale)}</p>}
+        {entry.id==='time'&&<p data-research-duration-order>{researchDurationOrderCopy(locale)}</p>}
         {skill&&<p>{getSkillCopy('cooldown',locale)} · <b>{secondsLabel(skill.cooldown,locale)}</b>
           {skillDescriptions[skill.id]&&<><br/>{skillDescriptions[skill.id][ko?0:1]}</>}
         </p>}
@@ -416,6 +435,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </div>}
         {[FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(entry.id)&&<p>{ko?(entry.id===SLOT_DRAW_DISCOUNT_TECH?'부하 슬롯':'부하')+' 뽑기 비용이 레벨당 0.5% 줄어듭니다. 최종 소모량은 정수로 올림합니다.':'Draw costs in this category drop by 0.5% per level. The final cost is rounded up.'}</p>}
         {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
+        {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{number(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower'])}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale)}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">
@@ -425,6 +445,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
+            {DAILY_REWARD_TECHS.includes(entry.id)&&preview?.paid>0&&<small>{get('dailyRewardCost',locale)} <b>{number(preview.paid)}</b>{p.growth.coins<preview.paid&&' · '+get('dailyRewardGoldShort',locale)}</small>}
             <button type="button" className="sr100-lab-primary" data-skill-guide-start={skillGuide&&entry.id===FIRST_SKILL_RESEARCH||undefined} data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
               {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}

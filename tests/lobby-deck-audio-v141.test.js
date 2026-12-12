@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMenuMusicController,lobbyDeckEffectPcm,menuOrbitalButtonKind} from '../src/useMenuMusicV74.js';
+import {createMenuMusicController,dungeonLaunchPcm,lobbyDeckEffectPcm,menuOrbitalButtonKind} from '../src/useMenuMusicV74.js';
 
 test('only the lobby menu toggle uses the mechanical open and close; launch stays separate',()=>{
  const button=(name,expanded)=>({matches:s=>s.split(',').includes(name),getAttribute:()=>expanded});
  assert.equal(menuOrbitalButtonKind(button('.sr123-rail-switch','false')),'deck-open');
  assert.equal(menuOrbitalButtonKind(button('.sr123-rail-switch','true')),'deck-close');
  assert.equal(menuOrbitalButtonKind(button('.sr61-start')),'launch');
- assert.equal(menuOrbitalButtonKind(button('.sr77-dungeon-start')),'launch');
+ assert.equal(menuOrbitalButtonKind(button('.sr77-dungeon-start')),'dungeon-launch');
  assert.equal(menuOrbitalButtonKind(button('[aria-pressed]')),'switch');
 });
 
@@ -70,4 +70,38 @@ test('launch cue finishes after the menu is hidden before its audio context susp
  prefs.enabled=false;music.sync();
  tick();assert.equal(suspendedAt,null);
  tick();assert.ok(suspendedAt>=Math.max(...stops));
+});
+
+test('dungeon launch is a single band-limited tail with silent edges and ample headroom',()=>{
+ for(const rate of [44100,48000]){
+  const pcm=dungeonLaunchPcm(rate);
+  assert.equal(pcm.length,Math.ceil(rate*.23));
+  assert.ok(Math.abs(pcm[0])<1e-6&&Math.abs(pcm.at(-1))<1e-6);
+  const peak=Math.max(...pcm.map(Math.abs));
+  const maxStep=Math.max(...pcm.slice(1).map((x,i)=>Math.abs(x-pcm[i])));
+  assert.ok(peak>.25&&peak<.5);
+  assert.ok(maxStep<.02);
+ }
+});
+
+test('dungeon start ramps out its cue before menu suspension even with output latency',()=>{
+ const prefs={enabled:true,volume:.65,effects:.7,pause:true};
+ const timers=new Map(),starts=[];
+ let nextId=0,suspendedAt=null;
+ const param=()=>({value:0,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}});
+ const ctx={state:'running',currentTime:1,sampleRate:48000,baseLatency:.06,outputLatency:.024,destination:{},
+  createBuffer(_channels,length,rate){const pcm=new Float32Array(length);return {duration:length/rate,getChannelData:()=>pcm};},
+  createBufferSource(){return {connect(gain){return gain},start(at){starts.push(at)},disconnect(){}};},
+  createGain(){return {gain:param(),connect(){},disconnect(){}};},
+  suspend(){suspendedAt=this.currentTime;this.state='suspended';return Promise.resolve();},
+ };
+ const score={master:{gain:param()},pause(){},start(){},setVolume(){}};
+ const music=createMenuMusicController({createContext:()=>ctx,createScore:()=>score,readPreferences:()=>prefs,
+  schedule(f,delay){timers.set(++nextId,{f,delay});return nextId},cancel:id=>timers.delete(id)});
+ const tick=()=>{const [id,{f,delay}]=timers.entries().next().value;timers.delete(id);ctx.currentTime+=delay/1000;f();};
+ music.effect('dungeon-launch');music.effect('dungeon-launch');
+ assert.deepEqual(starts,[1]);
+ prefs.enabled=false;music.sync();
+ tick();assert.equal(suspendedAt,null);
+ tick();assert.ok(suspendedAt>=1+.23+.06+.024+.032);
 });

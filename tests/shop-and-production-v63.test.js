@@ -5,11 +5,12 @@ import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 const now=Date.UTC(2026,11,6,9);
 test('all accrued base production credits both balances once with no lost partial minute',()=>{
  const p={growth:{coins:100,relicTickets:3,timeMark:now-155000},production:{gold:now-155000,relic:now-155000,bonusGold:now-155000}};
- assert.deepEqual(productionInfo(p,now).amount,{gold:2,relic:2});
+ assert.deepEqual(productionInfo(p,now).amount,{gold:120,follower:0});
  const q=claimProduction(p,now);
- assert.equal(q.growth.coins,102);assert.equal(q.growth.relicTickets,250);
- assert.deepEqual(productionInfo(q,now).amount,{gold:0,relic:0});
- assert.deepEqual(productionInfo(q,now+25000).amount,{gold:1,relic:1});
+ assert.equal(q.growth.coins,220);assert.equal(q.growth.relicTickets,150);assert.equal(q.growth.followerEggShards,0);
+ assert.deepEqual(productionInfo(q,now).amount,{gold:0,follower:0});
+ assert.deepEqual(productionInfo(q,now+25000).amount,{gold:60,follower:0});
+ assert.equal(productionInfo(q,now+1_045_000).amount.follower,1);
 });
 test('new shop bundles charge once and remain useful for existing progression',()=>{
  const p=normalizeCampaign({growth:{coins:2000},labV50:{active:{id:'stat:damage',level:1,paid:0,durationMs:65000,endsAt:now+65000}}});

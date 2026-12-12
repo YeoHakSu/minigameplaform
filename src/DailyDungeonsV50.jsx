@@ -1,3 +1,5 @@
+import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
+import {CurrencyIcon} from "./CurrencyIconV121.jsx";
 import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
 import React,{useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
@@ -66,6 +68,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <DungeonRewardList info={info} className="sr65-dungeon-preview"/>
         <small className="sr65-dungeon-mission">{dungeonCombatText(mission.mode,locale,{goal:mission.goal})} · {dungeonCombatText('limit',locale,{seconds:mission.limit})}</small>
         <small>{dungeonCombatText('unpaused',locale)}</small>
+        {info.kind===1&&<small data-research-duration-order>{researchDurationOrderCopy(locale)}</small>}
       </div>
       <div className="sr50-dungeon-actions sr77-dungeon-actions">
         <button type="button" className="sr85-dungeon-sweep" onClick={sweep} disabled={!canSweep}>소탕</button>
@@ -97,7 +100,7 @@ function DailyDungeons(props){
         <span className="sr66-dungeon-summary">
           <strong>{d.name}</strong>
           <small className="sr66-dungeon-row-condition">{dungeonCombatText(mission.mode,props.locale,{goal:mission.goal})}</small>
-          <small className="sr66-dungeon-row-reward">{ticket?<DrawTicketAmount kind={ticket} locale={props.locale} amount={d.legacyKind===2?preview.slot1Amount+preview.slot2Amount:preview.amount}/>:d.reward}</small>
+          <small className="sr66-dungeon-row-reward">{ticket?<DrawTicketAmount kind={ticket} locale={props.locale} amount={d.legacyKind===2?preview.slot1Amount+preview.slot2Amount:preview.amount}/>:d.legacyKind===0?<><CurrencyIcon kind="gold"/> {d.reward}</>:d.reward}</small>
         </span>
         <b className="sr66-dungeon-left" data-exhausted={remain===0||undefined}>{remain===0&&<span className="sr-dungeon-done-check" aria-hidden="true">✓</span>}{remain}/{DUNGEON_DAILY_LIMIT}회{remain>0?' 남음':''}</b>
       </button>;

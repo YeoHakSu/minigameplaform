@@ -29,18 +29,18 @@ test('V59 migration does not restart or discard an ongoing eligible project or e
  assert.equal(complete.growth.coins,0);
 });
 
-test('legacy production grant continues in gold from its original accrual marker without stacking',()=>{
+test('legacy five-minute clock retains its original marker without stacking gold',()=>{
  const now=48*3_600_000;
  let p=applyTestWallet({testWalletVersion:2,production:{gold:now-120_000,research:now-750_000,relic:now-360_000}});
- assert.deepEqual(productionInfo(p,now).amount,{gold:4,relic:6});
+ assert.deepEqual(productionInfo(p,now).amount,{gold:120,follower:0});
  p=claimProduction(p,now);
- assert.equal(p.growth.coins,4);assert.equal(p.production.bonusGold,now-150_000);
+ assert.equal(p.growth.coins,120);assert.equal(p.production.bonusGold,now-150_000);
  assert.equal(p.production.research,undefined);
- assert.deepEqual(productionInfo(p,now).amount,{gold:0,relic:0});
- assert.deepEqual(productionInfo(p,now+150_000).amount,{gold:3,relic:2});
+ assert.deepEqual(productionInfo(p,now).amount,{gold:0,follower:0});
+ assert.deepEqual(productionInfo(p,now+150_000).amount,{gold:120,follower:0});
  assert.equal(SHOP_ITEMS.some(item=>item.id==='points'),false);
  const next=claimMission({...p,day:dayKey(now),daily:{runs:3}},'daily','runs',now);
- assert.equal(next.growth.coins,19);assert.equal(claimMission(next,'daily','runs',now).growth.coins,19);
+ assert.equal(next.growth.coins,135);assert.equal(claimMission(next,'daily','runs',now).growth.coins,135);
 });
 
 test('time-only battle-speed research completes one level at a time and is capped at level three, with no dungeon clears needed',()=>{

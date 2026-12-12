@@ -10,14 +10,14 @@ test('V108 applies the specified laboratory bonus increments and gold level brea
  assert.deepEqual([0,1,9,10,11,19,20,21,30,31,40,41,49,50,51].map(labStartingGoldAt),[0,25,225,250,300,700,750,825,1500,1600,2500,2625,3625,3750,3750]);
  assert.equal(labStartingGold(p),300);
 });
-test('V108 draws the first combat and last support research in their actual unlock order',()=>{
+test('V108 draws the first combat and support research in their actual unlock order',()=>{
  assert.deepEqual(LAB_TREE.find(tab=>tab.id==='combat').rows.slice(0,3),[['startGold'],['stat:maxHp'],['stat:damage']]);
  assert.deepEqual(labPrerequisites('startGold'),[]);
  assert.deepEqual(labPrerequisites('stat:damage'),['stat:maxHp','startGold']);
  const fresh=normalizeCampaign();
  assert.equal(labQuote(fresh,'startGold').level,1);
  assert.equal(labQuote(fresh,'stat:damage'),null);
- assert.deepEqual(LAB_TREE.find(tab=>tab.id==='lab').rows.at(-1),['storage']);
+ assert.deepEqual(LAB_TREE.find(tab=>tab.id==='lab').rows.slice(-3),[['storage'],['dailyRewardGold'],['dailyRewardFollower']]);
  assert.equal(getLabTech('storage').name,'보상 저장 시간');
  assert.equal(storageHours({storageLevel:2})-storageHours({storageLevel:1}),.5);
 });

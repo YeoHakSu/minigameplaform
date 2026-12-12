@@ -415,7 +415,6 @@ function PartsV47({locale='ko',value,onChange,now,equipmentDraw,reserveBack}){
      <label><span>기준 품질</span><strong>{'품질 '+fmt(p.partSaleQuality,locale)+' 미만'}</strong><input aria-label="기준 품질" type="range" min="0" max="100" value={p.partSaleQuality} onChange={e=>saveGrowth({...p,partSaleQuality:Number(e.target.value)})}/></label>
      <small>능력 종류 무관 · 보관 초과 시 미장착 최저 품질 판매</small><small>{copy('protect')}</small>
     </div>:<section className="sr51-gear-modal-pane" aria-label="능력·확률 정보">
-     <small>장비 열쇠 조각은 일일 던전과 기지 생산에서 얻습니다.</small>
      <small>{'8부위 각각 12.5% · 10능력 각각 10% · 품질 '+lab.quality+'~100%'}</small>
      {PART_OPTIONS.map(([id,name,max,desc])=><div key={id} className="sr51-gear-record sr54-gear-odds-row"><strong><span>{name}</span>{' · '+fmt(100/PART_OPTIONS.length,locale)}</strong><small><span>{'최대 '+fmt(max*(drawProgress.rank>0?1.5:1),locale)}</span>{' · '}<span>{desc}</span></small></div>)}
     </section>}

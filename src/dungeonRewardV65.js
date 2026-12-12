@@ -1,6 +1,5 @@
 // Shared reward previews for a single clear, sweeps, and battle results.
 export const dungeonRewardUsage=Object.freeze({
-  0:'장비 뽑기에 사용',
   1:'남은 시간은 다음 연구에 자동 적용',
   2:'격납고 → 부하 슬롯에서 사용',
   3:'부하 호출에 사용',

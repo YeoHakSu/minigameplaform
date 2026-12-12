@@ -30,7 +30,7 @@ function sparkle(color,ray,white=0){
  }
  return s;
 }
-export default function RewardStarsV142({elapsed,claim,anchor,active}){
+export default function RewardStarsV142({elapsed,claim,anchor,active,onGathered}){
  const ref=useRef(null),values=useRef({elapsed,claim,active});
  values.current={elapsed,claim,active};
  useEffect(()=>{
@@ -56,7 +56,7 @@ export default function RewardStarsV142({elapsed,claim,anchor,active}){
    const n=base+Math.round(extraLimit*base/points.length);
    const star=i=>i<base?points[i]:extras[i-base];
    if(n||geometry)ctx.clearRect(0,0,w,h);
-   if(!n){geometry=null;return;}
+   if(!n){geometry=null;if(gathering)onGathered.current?.();return;}
    if(gathering&&geometry?.at!==claim.at){
     const r=canvas.getBoundingClientRect(),a=anchor.current?.getBoundingClientRect();
     const ring=anchor.current?.closest("button")?.getBoundingClientRect().width/2||32;
@@ -66,9 +66,15 @@ export default function RewardStarsV142({elapsed,claim,anchor,active}){
       const o=star(i), [ox,oy]=air(o,claim.at), distance=Math.hypot(ox-tx,oy-ty);
       return {...rewardFlight(o,distance),ox,oy,delay:rewardSurfaceArrival(Math.max(0,distance-ring)/scale)};
     })};
+    geometry.finishAt=Math.max(...geometry.flights.map(({delay,duration})=>delay+duration));
    }
    if(!gathering)geometry={};
    const waves=gathering?rewardSurfaceWaves(t-claim.at,geometry,w,h):[];
+   // Clear the canvas first, then publish the receipt after the last flight
+   // (and its outgoing ripple) has finished; avoid waiting out the fallback.
+   if(gathering&&t-claim.at>=geometry.finishAt&&waves.length===0){
+    geometry=null;onGathered.current?.();return;
+   }
    for(const wave of waves)paintRewardSurface(ctx,w,h,wave);
    const refraction=(x,y)=>waves.reduce((point,wave)=>rippleRewardLight(...point,wave),[x,y]);
    for(let i=0;i<n;i++){
@@ -93,6 +99,6 @@ export default function RewardStarsV142({elapsed,claim,anchor,active}){
   function visibility(){cancelAnimationFrame(handle);if(!document.hidden)handle=requestAnimationFrame(tick);}
   document.addEventListener('visibilitychange',visibility);visibility();
   return ()=>{cancelAnimationFrame(handle);backdrop.disconnect();document.removeEventListener('visibilitychange',visibility);};
- },[anchor]);
+ },[anchor,onGathered]);
  return <canvas className="sr142-reward-stars" aria-hidden="true" ref={ref}/>;
 }

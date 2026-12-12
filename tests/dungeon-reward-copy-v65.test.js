@@ -5,9 +5,9 @@ import {dungeonInfo,rewardDungeon} from '../src/games/star-breaker/core/growthV3
 import {translate} from '../src/localeTextV49.js';
 
 const contents=(info,count,receipt)=>dungeonRewardParts(info,count,receipt).map(({label,amount})=>[label,amount]);
-test('four active reward previews have no gold',()=>{
+test('only the Gold Depot previews gold',()=>{
  const labels=id=>dungeonRewardParts(dungeonInfo(id)).map(x=>x.label);
- assert.deepEqual(labels(1),['장비 열쇠 조각']);
+ assert.deepEqual(labels(1),['골드']);
  assert.deepEqual(labels(2),['연구 시간 단축']);
  assert.deepEqual(labels(3),['부하 슬롯 조각']);
  assert.deepEqual(labels(4),['부하 호출 칩']);
@@ -39,7 +39,7 @@ test('retired starting gold dungeon never shows an active reward preview',()=>{
 });
 test('new dungeon reward labels and unlock notice are localized',()=>{
  for(const locale of ['en','ja','zh-CN','es','fr','de','pt']){
-  for(const key of ['부하 보급 기지','장비 열쇠 조각','부하 호출 칩','1번 슬롯 조각','2번 슬롯 조각','4단계 첫 클리어: 2번 영역과 기본 슬롯 해금']){
+  for(const key of ['부하 보급 기지','골드 보급고','부하 호출 칩','1번 슬롯 조각','2번 슬롯 조각','4단계 첫 클리어: 2번 영역과 기본 슬롯 해금']){
    assert.notEqual(translate(key,locale),key,locale+' '+key);
   }
  }

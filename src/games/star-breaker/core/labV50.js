@@ -1,3 +1,4 @@
+import {DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,DAILY_REWARD_CAP,DAILY_FOLLOWER_REWARD_CAP,dailyRewardCost,dailyRewardLevel,dailyRewardResearchMinutes,recordDailyRewardRate} from './dailyRewardResearch.js';
 import {getBattleSkillLoadout,setBattleSkillEquipped} from './skillLoadoutV109.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,FOLLOWER_GACHA_RESEARCH_CAP,followerDrawResearchLevel} from './followerDrawResearch.js';
 import {coreBaseDamage, coreEvolutionHp} from './balance.js';
@@ -26,7 +27,7 @@ const defaultResearchSeconds = level => MINUTE*(defaultResearchMinutes[level-1]?
 const attackResearchIds=['pierceChance','outerIntercept'];
 const isAttackResearch = id => attackResearchIds.includes(id);
 const isSkillResearch = id => id.startsWith('skill:');
-const storesLevelInLab = id => id.startsWith('boost:') || id === 'time' || id === 'startGold' || id === 'upgradeCap' || DRAW_RESEARCH_TECHS.includes(id) || isAttackResearch(id) || isSkillResearch(id);
+const storesLevelInLab = id => id.startsWith('boost:') || DAILY_REWARD_TECHS.includes(id) || id === 'time' || id === 'startGold' || id === 'upgradeCap' || DRAW_RESEARCH_TECHS.includes(id) || isAttackResearch(id) || isSkillResearch(id);
 const maxDurationMs = 10 * 24 * HOUR * SECOND;
 const integer = (value, max) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 export const LAB_DISCOUNT_STEP = 1;
@@ -56,6 +57,8 @@ export const OUTER_SLOT_RESEARCH='outerSlotUnlock';
 const outerSlotTech = Object.freeze({id:OUTER_SLOT_RESEARCH,name:'2번 영역 해금',cap:1});
 export const LAB_TECHS = [
   { id: 'upgradeCap', name: '전투 강화 레벨 상한', cap: LAB_UPGRADE_CAP_MAX_LEVEL },
+  { id: DAILY_REWARD_GOLD_TECH, name: '일일 보상 골드 증가', cap: DAILY_REWARD_CAP },
+  { id: DAILY_REWARD_FOLLOWER_TECH, name: '일일 보상 부하 뽑기권 증가', cap: DAILY_FOLLOWER_REWARD_CAP },
   { id: 'storage', name: '보상 저장 시간', cap: LAB_RESEARCH_MAX_LEVEL },
   ...STATS.map(([key, name]) => ({ id: 'stat:' + key, key, name, cap: labStatCap(key), legacyCap: STAT_RESEARCH[key][0] })),
   ...STATS.filter(([key])=>LAB_BATTLE_START_STAT_KEYS.includes(key)).map(([key,name])=>({id:'boost:'+key,key,name,cap:50})),
@@ -95,7 +98,7 @@ export const LAB_TREE = Object.freeze([
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
   linearTree('skills', [FIRST_SKILL_RESEARCH,...BATTLE_SKILLS.map(skill=>skill.tech).filter(id=>id!==FIRST_SKILL_RESEARCH)]),
   linearTree('followers', DRAW_RESEARCH_TECHS),
-  linearTree('lab', ['time','upgradeCap','storage']),
+  tree('lab', [['time'],['upgradeCap'],['storage'],[DAILY_REWARD_GOLD_TECH],[DAILY_REWARD_FOLLOWER_TECH]], [['time','upgradeCap','storage']]),
   tree('combatBoosts', LAB_COMBAT_BOOST_IDS.map(id=>[id]), [])
 ]);
 // Keep the existing prerequisite graph and saved job IDs, while presenting
@@ -153,6 +156,7 @@ export function readLabSchedule(campaign) {
   const active = validJob(raw.active, true);
   const queued = validJob(raw.queued, false);
   return {
+    ...Object.fromEntries(DAILY_REWARD_TECHS.map(id=>[id,dailyRewardLevel(raw?.[id],id)])),
     time: integer(raw?.time, LAB_TIME_MAX_LEVEL),
     startGold: integer(raw?.startGold, LAB_START_GOLD_CAP),
     battleSpeed: raw.battleSpeed,
@@ -216,7 +220,7 @@ export const labAttackResearch = campaign => ({
 export function labDuration(id, nextLevel, timeLevel=0) {
   const tech=getLabTech(id);
   if (!tech || !Number.isInteger(nextLevel) || nextLevel<1 || nextLevel>tech.cap) return 0;
-  const seconds = id===OUTER_SLOT_RESEARCH ? 6*HOUR : id==='battleSpeed' ? speedSeconds[nextLevel-1] : Object.hasOwn(secondsPerLevelByCap,tech.cap)
+  const seconds = id===DAILY_REWARD_GOLD_TECH ? dailyRewardResearchMinutes(nextLevel)*MINUTE : id===OUTER_SLOT_RESEARCH ? 6*HOUR : id==='battleSpeed' ? speedSeconds[nextLevel-1] : Object.hasOwn(secondsPerLevelByCap,tech.cap)
     ? secondsPerLevelByCap[tech.cap]*nextLevel : defaultResearchSeconds(nextLevel);
   const factor = 100 - LAB_DISCOUNT_STEP * integer(timeLevel, LAB_TIME_MAX_LEVEL);
   return Math.ceil(seconds*SECOND*factor/100);
@@ -224,7 +228,7 @@ export function labDuration(id, nextLevel, timeLevel=0) {
 function quote(id, currentLevel, timeLevel, lab) {
   return {
     id, level: currentLevel + 1,
-    paid: 0,
+    paid: DAILY_REWARD_TECHS.includes(id)?dailyRewardCost(currentLevel+1):0,
     durationMs: Math.max(SECOND,Math.ceil(labDuration(id,currentLevel+1,timeLevel)*(id==='battleSpeed'?legacySpeedRemainingFraction(lab,currentLevel+1):1)))
   };
 }
@@ -244,7 +248,9 @@ export function labPreview(campaign, id) {
 
 export function labQuote(campaign, id) {
   if (readLabSchedule(campaign).queued || !labTechUnlocked(campaign,id)) return null;
-  return labPreview(campaign,id);
+  let preview=labPreview(campaign,id);
+  if(preview?.paid>(campaign.growth?.coins??0))preview=null;
+  return preview;
 }
 
 function complete(campaign, job) {
@@ -268,6 +274,9 @@ function complete(campaign, job) {
     lab.battleSpeed=Math.max(lab.battleSpeed,speedTierForResearch(job.level));
   } else if (job.id === OUTER_SLOT_RESEARCH) {
     campaign.growth.slotOuterUnlocked=true;
+  } else if (DAILY_REWARD_TECHS.includes(job.id)) {
+    campaign.dailyRewardRatesV190=recordDailyRewardRate(campaign.dailyRewardRatesV190,job.id,job.endsAt,job.level);
+    campaign.labV50[job.id]=job.level;
   } else if (storesLevelInLab(job.id)) {
     campaign.labV50[job.id] = job.level;
   } else if (job.id === 'storage') {
@@ -318,6 +327,7 @@ export function maxBetaLabResearch(raw, now=Date.now()) {
   const schedule=readLabSchedule(campaign);
   campaign.labV50={...schedule,active:null,queued:null};
   campaign.production=productionInfo(campaign,now).marks;
+  for(const id of DAILY_REWARD_TECHS)campaign.dailyRewardRatesV190=recordDailyRewardRate(campaign.dailyRewardRatesV190,id,now,DAILY_REWARD_CAP);
   if(campaign.growth.outerResearchRequired)campaign.growth.slotOuterUnlocked=true;
   for (const tech of LAB_TECHS) {
     const {id,key,cap}=tech;
@@ -338,7 +348,7 @@ export function maxBetaLabResearch(raw, now=Date.now()) {
 }
 // Reset only the isolated beta save. Do not settle, charge, or refund pending
 // jobs: already-applied time credits stay spent and unused credits stay banked.
-export function resetBetaLabResearch(raw) {
+export function resetBetaLabResearch(raw,now=Date.now()) {
   if (!BETA_TOOLS_ENABLED || !raw?.betaV76) return raw;
   const campaign=normalizeCampaign(raw);
   campaign.labV50={
@@ -350,6 +360,7 @@ export function resetBetaLabResearch(raw) {
   };
   for (const [key] of STATS) campaign.permanent[key]=0;
   campaign.storageLevel=0;
+  for(const id of DAILY_REWARD_TECHS)campaign.dailyRewardRatesV190=recordDailyRewardRate(campaign.dailyRewardRatesV190,id,now,0);
   campaign.labEffectsV77={
     stats:Object.fromEntries(Object.keys(campaign.labEffectsV77.stats).map(key=>[key,0])),
     storage:0
@@ -385,6 +396,9 @@ export function stepBetaLabResearch(raw,id,delta,now=Date.now()) {
     schedule.battleSpeed=speedTierForResearch(next);
     schedule.legacySpeedResearch=[0,10,15,20][next];
     schedule.legacyStageSpeedMask=0;
+  }else if(DAILY_REWARD_TECHS.includes(id)){
+    campaign.dailyRewardRatesV190=recordDailyRewardRate(campaign.dailyRewardRatesV190,id,now,next);
+    schedule[id]=next;
   }else if(storesLevelInLab(id)){
     schedule[id]=next;
   }else if(id==='storage'){
@@ -407,6 +421,7 @@ export function scheduleLabResearch(raw, id, now = Date.now()) {
   const campaign = normalizeCampaign(settled);
   const ordered = labQuote(campaign, id);
   if (!ordered) return settled;
+  campaign.growth.coins -= ordered.paid;
   const schedule = readLabSchedule(campaign);
   if (schedule.active) schedule.queued = ordered;
   else schedule.active = { ...ordered, endsAt: now + ordered.durationMs };
@@ -433,7 +448,7 @@ export function cancelQueuedLabResearch(raw, now = Date.now()) {
   const schedule = readLabSchedule(settled);
   if (!schedule.queued) return settled;
   const campaign = normalizeCampaign(settled);
-  // Pre-V59 queues may have paid research points. Refund their old payment in gold.
+  // Return gold paid for the queued job, including migrated pre-V59 point payments.
   campaign.growth.coins += schedule.queued.paid;
   campaign.labV50 = { ...schedule, queued: null };
   return campaign;
@@ -445,7 +460,7 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   const schedule = readLabSchedule(settled), job = schedule.active;
   if (!job || !approval || job.id !== approval.id || job.level !== approval.level || job.endsAt !== approval.endsAt) return settled;
   const campaign = normalizeCampaign(settled);
-  // Only old, still-pending point payments use the existing point-to-gold refund rule.
+  // Refund only valid, still-pending jobs; an already completed level never gets refunded.
   const validStep = job.level === labTechLevel(settled, job.id) + 1 || job.legacySpeedStep>schedule.legacySpeedResearch;
   if (validStep) campaign.growth.coins += job.paid;
   const queued = schedule.queued;

@@ -201,7 +201,7 @@ export function drawParts(raw,count=1,now=Date.now(),random=Math.random,{pinnedI
 // ID stride and kind slots are intentionally stable for older saves and counters.
 export const DUNGEON_MAX_LEVEL=100,DUNGEON_DAILY_LIMIT=2;
 export const DUNGEONS=[
- {name:'장비 보급고',reward:'장비 열쇠 조각',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
+ {name:'골드 보급고',reward:'골드',mode:'boss',desc:'제한시간 내 보스 처치',legacyKind:0},
  {name:'연구 기지',reward:'연구 시간 단축',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:1},
  {name:'부하 보급 기지',reward:'부하 호출 칩',mode:'survive',desc:'제한시간 동안 생존',legacyKind:3},
  {name:'부하 훈련소',reward:'부하 슬롯 조각',mode:'kills',desc:'제한시간 내 목표 적 처치',legacyKind:2},
@@ -646,9 +646,9 @@ export function dungeonInfo(id){
  const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);
  if(!d)return null;
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
- const fragments=9+difficulty,bonusCoins=0;
+ const depotGold=9+difficulty,bonusCoins=0;
  const followerDrawTickets=100+2*(difficulty-1);
- const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:kind===2?49+difficulty:kind===3?followerDrawTickets:fragments;
+ const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:kind===2?49+difficulty:kind===3?followerDrawTickets:depotGold;
  const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;
  const slotTotal=kind===2?amount:0;
  // The slot wallet is shared; retain the existing internal A/B proportions.
@@ -665,7 +665,7 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  if(outerUnlocked){p.slotOuterUnlocked=true;if(p.slotInventory.starter<SHARED_SLOT_MAX_STOCK){if(!p.ringLayouts[1]&&!sameSlotLayoutType(p.ringLayouts[0],'starter')){p.ringLayouts[1]='starter';p.ringCopies[1]=bestDuplicateSlotTarget(p,'starter')??0;}if(p.slotInventory.starter===0)p.slotPrimaryV102.starter=0;p.slotInventory.starter++;p.slotDiscoveriesV111=slotCodexDiscoveries(p);}}
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
- if(d.kind===0)p.relicTickets=sum(p.relicTickets,d.amount);
+ if(d.kind===0)p.coins=sum(p.coins,d.amount);
  if(d.kind===1)p.dungeonResearchMs=sum(p.dungeonResearchMs,d.amount*1000);
  if(d.kind===2)p.slotShards=sum(p.slotShards,slot1Amount+slot2Amount);
  if(d.kind===3)p.followerEggShards=sum(p.followerEggShards,d.amount);
