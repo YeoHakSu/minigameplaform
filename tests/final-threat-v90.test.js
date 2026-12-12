@@ -25,14 +25,14 @@ test('threat begins 60 seconds after the actual purple spawn; every 30 seconds a
  assert.equal(finalThreatLevel({elapsedTime:1000,nextBossTime:30,bossSpawnCount:7,campaignTrial:1}),0);
 });
 
-test('actual contact increases identically for normal and bosses without changing their base attack or HP',()=>{
+test('final threat increases only boss contact, not normal enemies',()=>{
  for(const isBoss of [false,true])for(const [offset,loss] of [[59,10],[60,11],[90,12],[120,13]]){
   const e=atFinal();
   if(!isBoss)e.spawnEnemy({type:'normal'});
   const enemy=e.enemies.at(-1);e.enemies=[enemy];enemy.x=e.player.x;enemy.y=e.player.y;enemy.damage=10;
   const hp=enemy.hp,own=e.player.hp;e.state.elapsedTime=962+offset;
   e.checkPlayerCollisions();
-  assert.ok(Math.abs(own-e.player.hp-loss)<1e-9,JSON.stringify({isBoss,offset,loss,damage:own-e.player.hp}));
+  assert.ok(Math.abs(own-e.player.hp-(isBoss?loss:10))<1e-9,JSON.stringify({isBoss,offset,loss,damage:own-e.player.hp}));
   assert.equal(enemy.hp,hp);assert.equal(enemy.damage,10);
  }
 });

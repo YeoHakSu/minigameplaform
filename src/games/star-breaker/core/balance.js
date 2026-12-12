@@ -10,6 +10,13 @@ export function capturePrice(n){n=Math.max(0,Math.floor(n||0));return Math.ceil(
 export function openingProgress(elapsed,unlockAt){return unlockAt==null?0:Math.max(0,Math.min(1,(elapsed-unlockAt)/90));}
 export function enemyInterval(t,unlockAt,base=.4){const density=t<20?.55:t<40?.8:t<80?1:1.15;const normal=Math.max(.28,base*Math.pow(.88,Math.floor(t/15)))/density;const opening=1.02-.23*Math.min(1,t/100);return Math.max(normal,opening*(1-openingProgress(t,unlockAt)));}
 export function enemyScales(t,unlockAt){const stage=t/15,b=openingProgress(t,unlockAt),after=unlockAt==null?0:Math.max(0,t-unlockAt);const hp=1+Math.floor(Math.max(0,Math.min(t,60))/30)+Math.floor(after/30)+Math.floor(Math.pow(after/120,1.5));return {hp:Math.round(1+(hp-1)*b),speed:.45+(Math.min(2,1+stage*.033)-.45)*b,damage:.125+(1+stage*.085-.125)*b};}
+// Sample the existing progression curve once per defeated boss. The current
+// fight clock and recruitment state cannot raise ordinary enemy strength.
+export function campaignEnemyTier(bossKills){
+ const defeated=Math.min(6,Math.max(0,Math.floor(Number(bossKills)||0)));
+ const tierTime=FIRST_BOSS_TIME+defeated*BOSS_INTERVAL;
+ return {scales:enemyScales(tierTime,FIRST_BOSS_TIME),typeProgress:openingProgress(tierTime,FIRST_BOSS_TIME)};
+}
 export function bossScale(stage,unlocked){return !unlocked?.15:stage===1?.48:1;}
 export function openingBossHealth(stage,unlockAt,t){const hp=bossHealth(stage),p=openingProgress(t,unlockAt),easy=Math.min(150,Math.round(hp*.4));return Math.round(easy+(hp-easy)*p);}
 export function openingGoldMultiplier(t,unlockAt){return 2-openingProgress(t,unlockAt);}

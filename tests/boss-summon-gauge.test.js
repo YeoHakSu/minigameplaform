@@ -17,12 +17,12 @@ test('the yellow button is locked at zero during an orange fight and becomes imm
   assert.equal(g.quickBoss(),true);assert.equal(g.enemies.find(e=>e.alive&&e.isBoss).colorId,'yellow');
  }
 });
-test('automatic summoning waits for the newly opened gauge to fill after the kill',()=>{
+test('auto ON summons after a kill; OFF waits for the gauge; neither overlaps a live boss',()=>{
  for(const auto of [false,true]){
   const g=make();g.state.elapsedTime=60;g.spawnBoss();g.autoBossSummon=auto;
   const boss=g.enemies.find(e=>e.isBoss);g.state.elapsedTime=119;g.update(.01);assert.equal(g.bossSpawnCount,1);
-  g.defeatEnemy(boss);g.update(.01);assert.equal(g.bossSpawnCount,1);
-  g.state.elapsedTime=g.nextBossTime;g.update(.01);assert.equal(g.bossSpawnCount,2);
+  g.defeatEnemy(boss);g.update(.01);assert.equal(g.bossSpawnCount,auto?2:1);
+  if(!auto){g.state.elapsedTime=g.nextBossTime;g.update(.01);assert.equal(g.bossSpawnCount,2);}
  }
 });
 test('defeating the last boss does not reset the final-threat clock',()=>{

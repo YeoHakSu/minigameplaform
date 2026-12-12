@@ -72,7 +72,7 @@ test('chapter 5 special enemies move fast, weave both ways, and retain movement 
 test('steering after the inner follower ring catches dodges a straight projectile misses',()=>{
  const results=[0,0];
  for(let phase=0;phase<8;phase++)for(const canHome of [false,true]){
-  const g=game(50,0,390,650);g.state.elapsedTime=90;
+  const g=game(50,0,390,650);g.state.elapsedTime=90;g.bossKills=6;
   withRandom(()=>.5,()=>g.spawnEnemy({side:1,offset:140,variant:'rush',type:'fast'}));
   const enemy=g.enemies[0];enemy.weavePhase=phase*Math.PI/4;
   const shot=new Projectile({...g.player,target:{x:enemy.x,y:enemy.y},speed:g.weaponManager.weapons.laser.projectileSpeed,homingTurnRate:abilityValues({stars:0,level:1}).homingTurnRate});

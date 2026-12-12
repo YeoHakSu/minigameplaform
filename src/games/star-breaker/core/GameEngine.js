@@ -27,7 +27,7 @@ import {afterAudioFade} from './audioFadeV99.js';
 import BattleVoyageMusic from "./BattleVoyageMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import { FIRST_BOSS_TIME, BOSS_INTERVAL, openingProgress, tunedEnemyInterval, enemyScales, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
+import { FIRST_BOSS_TIME, BOSS_INTERVAL, campaignEnemyTier, ENEMY_BASE_HP, openingProgress, tunedEnemyInterval, enemyScales, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
 // The first training stage keeps the normal per-hit damage, but lets a
@@ -310,7 +310,7 @@ export default class GameEngine {
       for(const enemy of this.enemies){
         if(enemy.isComet)continue;
         const ratio=Math.max(0,Math.min(1,enemy.hp/Math.max(1,enemy.maxHp)));
-        const max=enemy.isBoss||enemy.type==='boss'?Math.round(bossHealth(enemy.stage||Math.max(1,this.bossSpawnCount))*(enemy.colorId==='yellow'?1.5:1)):enemyHealth(enemy.type,this.state.elapsedTime,this.recruitUnlockedAt);
+        const max=enemy.isBoss||enemy.type==='boss'?Math.round(bossHealth(enemy.stage||Math.max(1,this.bossSpawnCount))*(enemy.colorId==='yellow'?1.5:1)):this.campaignTrial?enemyHealth(enemy.type,this.state.elapsedTime,this.recruitUnlockedAt):Math.max(1,Math.round((ENEMY_BASE_HP[enemy.type]??1)*campaignEnemyTier(this.bossKills).scales.hp*stageScale(this.campaignStage).hp*campaignPressure(this.campaignStage).enemyHp));
         enemy.maxHp=max;enemy.hp=Math.max(1,Math.min(max,Math.ceil(max*ratio)));
         delete enemy.lastDamage;delete enemy.hitAt;
       }
@@ -509,7 +509,7 @@ export default class GameEngine {
     this.player.x = this.width / 2;
     this.player.y = this.height / 2;
 
-    if (!this.campaignTrial&&this.bossSpawnCount<7&&(this.state.elapsedTime>=this.nextBossTime||(this.bossSpawnCount===0&&this.autoBossSummon))&&this.canQuickBoss) {
+    if (!this.campaignTrial&&this.bossSpawnCount<7&&(this.state.elapsedTime>=this.nextBossTime||this.autoBossSummon)&&this.canQuickBoss) {
       this.spawnBoss();
       
     }
@@ -616,7 +616,8 @@ export default class GameEngine {
     const depth=entry?.depth??30;
     const {x,y}=spawnBeyondBattleView(this.view,side,along,26,Math.max(24,depth));
 
-    const type=entry?.type??(this.campaignTrial?'normal':campaignEnemyType(this.campaignStage,Math.random(),openingProgress(this.state.elapsedTime,this.recruitUnlockedAt)));
+    const tier=this.campaignTrial?null:campaignEnemyTier(this.bossKills);
+    const type=entry?.type??(this.campaignTrial?'normal':campaignEnemyType(this.campaignStage,Math.random(),tier.typeProgress));
     const enemy=new Enemy(x,y,type,this.state.elapsedTime,false,false,0);Object.assign(enemy,{shape:'circle',colorId:'white',color:COLORS.white?.hex||'#f5f7ff',radius:26,capturable:false});
     if(entry?.variant)enemy.milestoneVariant=entry.variant;
     if(entry?.visualPack)enemy.visualPack=entry.visualPack;
@@ -631,8 +632,8 @@ export default class GameEngine {
       enemy.arenaWidth=this.width;enemy.vx=direction*720;enemy.vy=(endY-startY)*720/(width+2*(enemy.radius+16));
       this.enemies.push(enemy);return;
     }
-    const {speed:speedMultiplier,damage:damageMultiplier}=enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
-    enemy.maxHp = Math.max(1,Math.round(enemyHealth(type,this.state.elapsedTime,this.recruitUnlockedAt)*(enemy.capturable?4:1)*scale.hp*pressure.enemyHp));
+    const {hp:hpMultiplier,speed:speedMultiplier,damage:damageMultiplier}=tier?.scales??enemyScales(this.state.elapsedTime,this.recruitUnlockedAt);
+    enemy.maxHp = Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*hpMultiplier*(enemy.capturable?4:1)*scale.hp*pressure.enemyHp));
     enemy.hp = enemy.maxHp;
     enemy.speed *= speedMultiplier;
     enemy.damage = Math.round(enemy.damage * (this.campaignTrial?damageMultiplier:Math.min(this.campaignStage===1?.125:1,damageMultiplier)));
@@ -848,7 +849,7 @@ export default class GameEngine {
         distance <
         enemy.radius + this.player.radius
       ) {
-        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&!activeBattleSkill(this,'barrier')&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+TUTORIAL_REPEAT_CONTACT_SECONDS;let damage=enemy.damage*finalThreatDamage(this.finalThreatLevel)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
+        if (enemy.alive) {const before=this.player.hp;if(this.player.alive&&!activeBattleSkill(this,'barrier')&&this.player.invulnerableTime<=0&&(this.campaignTrial||this.campaignStage!==1||(enemy.nextTutorialBodyHit||0)<=this.state.elapsedTime)){if(!this.campaignTrial&&this.campaignStage===1)enemy.nextTutorialBodyHit=this.state.elapsedTime+TUTORIAL_REPEAT_CONTACT_SECONDS;let damage=enemy.damage*(enemy.isBoss?finalThreatDamage(this.finalThreatLevel):1)*Math.max(0,1-this.relicEffects.guard);const absorbed=Math.min(this.relicShield,damage);this.relicShield-=absorbed;damage-=absorbed;if(damage>0)this.player.takeDamage(damage,recovery);else this.player.invulnerableTime=recovery;}if(this.player.hp<before)this.lastHitTime=this.state.elapsedTime;}
       }
     }
 

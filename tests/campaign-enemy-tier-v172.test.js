@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
+globalThis.window??={addEventListener(){},removeEventListener(){}};
+const make=()=>new GameEngine({width:390,height:844,getContext:()=>({})},{campaignStage:88});
+const stats=e=>[e.maxHp,e.speed,e.damage];
+test('new ordinary enemies scale by completed bosses, not elapsed time or recruitment',()=>{
+ const g=make(),spawn=()=>{g.spawnEnemy({type:'normal'});return g.enemies.at(-1);};
+ const a=spawn();
+ g.state.elapsedTime=400;g.recruitUnlockedAt=20;
+ assert.deepEqual(stats(spawn()),stats(a));
+ g.spawnBoss();const boss=g.enemies.at(-1);
+ assert.deepEqual(stats(spawn()),stats(a),'boss appearing does not advance the tier');
+ g.defeatEnemy(boss);const next=spawn();
+ assert.ok(stats(next).every((n,i)=>n>stats(a)[i]),JSON.stringify([stats(a),stats(next)]));
+ g.state.elapsedTime+=400;
+ assert.deepEqual(stats(spawn()),stats(next));
+ const saved=g.snapshot(),resumed=make();resumed.restore(saved);assert.equal(resumed.bossKills,1);
+ resumed.spawnEnemy({type:'normal'});assert.deepEqual(stats(resumed.enemies.at(-1)),stats(next));
+});
