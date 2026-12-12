@@ -1,4 +1,5 @@
-import React, {useId} from 'react';
+import React, {useEffect,useId,useRef,useState} from 'react';
+import {lobbyWheelLockCopy} from './lobbyWheelLockCopy.js';
 import wheelArt from './art/lobby-wheel-v140.webp';
 
 const cx=425,cy=1253;
@@ -13,11 +14,26 @@ const positions=[
  {id:'research',a:180,box:[172,1174,81,85],x:210,y:1289}
 ];
 
-export default function LobbyWheelV140({items,onSelect,expanded}) {
+export default function LobbyWheelV140({items,onSelect,expanded,locale='ko'}) {
+ const [hint,setHint]=useState(null);
+ const timer=useRef(null);
+ const hideHint=()=>{clearTimeout(timer.current);timer.current=null;setHint(null);};
+ useEffect(()=>{
+  if(!expanded)hideHint();
+  return ()=>clearTimeout(timer.current);
+ },[expanded]);
+ const revealHint=item=>{
+  clearTimeout(timer.current);
+  setHint(item.id);
+  timer.current=setTimeout(hideHint,2400);
+ };
+ const activeHint=expanded&&items.find(item=>item.id===hint&&item.lockStage!=null);
  const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'')+'-wheel';
  const ref=(key)=>`#${uid}-${key}`;
  const url=(key)=>`url(${ref(key)})`;
- return <svg className="sr140-wheel" viewBox="102 930 646 646" aria-label="메인 메뉴">
+ return <>
+ <div className="sr-wheel-lock-announcement" role="status">{activeHint&&<span>{lobbyWheelLockCopy(activeHint.label,activeHint.lockStage,locale)}</span>}</div>
+ <svg className="sr140-wheel" viewBox="102 930 646 646" aria-label="메인 메뉴">
    <defs>
     <radialGradient id={uid+'-panel'} gradientUnits="userSpaceOnUse" cx="425" cy="1253" r="321"><stop stopColor="#0b1116"/><stop offset=".47" stopColor="#0a1116"/><stop offset=".76" stopColor="#090d12"/><stop offset=".94" stopColor="#101e27"/><stop offset="1" stopColor="#285064"/></radialGradient>
     <pattern id={uid+'-weave'} patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(42)"><rect width="1" height="5" fill="#e1f2ff" opacity=".105"/></pattern>
@@ -30,22 +46,21 @@ export default function LobbyWheelV140({items,onSelect,expanded}) {
    <g className="sr142-outer-facets sr143-facets" data-expanded={expanded} aria-hidden={!expanded||undefined}>{positions.map(({id,a,x,y,box:[bx,by,bw,bh]})=>{
     const item=items.find(i=>i.id===id);
     if(!item)return null;
-    const select=()=>{if(!item.locked)onSelect(item);};
+    const locked=item.lockStage!=null;
+    const select=()=>{if(locked){revealHint(item);return;}hideHint();onSelect(item);};
     const d=wedge(a);
-    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={item.locked||undefined} aria-disabled={expanded&&item.locked||undefined} role={expanded?"button":undefined} tabIndex={expanded&&!item.locked?0:undefined} aria-label={expanded?item.label:undefined} onClick={expanded?select:undefined}
+    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={locked||undefined} data-lock-active={activeHint?.id===id||undefined} role={expanded?"button":undefined} tabIndex={expanded?0:undefined} aria-label={expanded?item.label:undefined} aria-description={expanded&&locked?lobbyWheelLockCopy(item.label,item.lockStage,locale):undefined} onClick={expanded?select:undefined}
        onKeyDown={expanded?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}:undefined}>
       {id==='trial'&&<rect data-daily-guide-bounds x={bx-8} y={by-6} width={bw+16} height={y-by+25} fill="none" pointerEvents="none" aria-hidden="true"/>}
       <path className="sr140-sector-face" fill={url('panel')} d={d}/>
       <path className="sr140-wheel-art" d={d} fill={url('weave')} opacity=".35"/>
-      {item.locked?<g data-facility-padlock aria-hidden="true" transform={`translate(${x-22} ${y-74})`}
-        fill="none" stroke="#f0f4fb" strokeWidth="3.4" strokeLinecap="round">
-        <path d="M12 21V13a10 10 0 0 1 20 0v8"/><rect x="6" y="21" width="32" height="24" rx="5"/><path d="M22 30v6"/>
-      </g>:<use className="sr140-wheel-art sr140-sector-icon" href={ref('art')} mask={url(id)}/>}
+      <use className="sr140-wheel-art sr140-sector-icon" href={ref('art')} mask={url(id)}/>
       <text className="sr140-sector-label" x={x} y={y}>{item.label}</text>
-      {!item.locked&&(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
+      {!locked&&(item.badge||item.progress)&&<circle className="sr140-sector-badge" data-progress={!item.badge||undefined} cx={x+49} cy={y-67} r="5.5"/>}
     </g>;
    })}
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('outer')}/></g>
    <use className="sr140-wheel-art" href={ref('art')} clipPath={url('rim')}/>
- </svg>;
+ </svg>
+ </>;
 }

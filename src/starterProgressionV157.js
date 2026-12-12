@@ -7,13 +7,20 @@ export function researchLabLocked(clear=[]) {
  return !clear.includes(STARTER_MILESTONES.research);
 }
 
-// Gate lobby facilities independently of the stage-picker test flag.
-export function lobbyFacilityLocked(clear=[],id,beta=false){
- if(beta)return false;
+const LOBBY_FACILITY_CHAIN=Object.freeze(['followers','research','trial','arena','guild']);
+// Same lock rules and progression data govern both actual access and the hint.
+export function lobbyFacilityLockStage(clear=[],id,beta=false){
+ if(beta)return null;
  const target=id==='rank'?'arena':id;
- const chain=['followers','research','trial','arena','guild'];
- const index=chain.indexOf(target);
- return index>=0&&chain.slice(0,index+1).some(key=>!clear?.includes(STARTER_MILESTONES[key]));
+ const index=LOBBY_FACILITY_CHAIN.indexOf(target);
+ for(let i=index;i>=0;i--){
+  const stage=STARTER_MILESTONES[LOBBY_FACILITY_CHAIN[i]];
+  if(!clear?.includes(stage))return stage;
+ }
+ return null;
+}
+export function lobbyFacilityLocked(clear=[],id,beta=false){
+ return lobbyFacilityLockStage(clear,id,beta)!==null;
 }
 
 export function consecutiveClears(clear=[]){

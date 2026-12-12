@@ -12,7 +12,7 @@ test('research maps all projects once and enforces Lv1 completion before its suc
  assert.deepEqual(labPrerequisites('stat:attackSpeed'),['stat:damage']);
  assert.deepEqual(labPrerequisites('stat:crit'),['stat:attackSpeed']);
  assert.deepEqual(labPrerequisites('stat:critDamage'),['stat:crit']);
- assert.deepEqual(labPrerequisites('stat:regen'),['stat:critDamage','outerIntercept']);
+ assert.deepEqual(labPrerequisites('stat:regen'),['stat:critDamage']);
  const fresh=normalizeCampaign({permanent:{maxHp:1},labV50:{startGold:1}});
  assert.deepEqual(labMissingPrerequisites(fresh,'stat:attackSpeed'),['stat:damage']);
  assert.equal(labQuote(fresh,'stat:attackSpeed'),null);

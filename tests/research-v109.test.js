@@ -22,7 +22,7 @@ test('V109 preserves both V77 jobs at their paid amounts and times when mapped t
  assert.equal(profile.labV50.legacySpeedResearch,9);
  assert.equal(labTechLevel(profile,id),0);
  const eligible=normalizeCampaign({...profile,permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},
-   growth:{clears:[1,0,1,0,1]},labV50:{...profile.labV50,pierceChance:1,outerIntercept:1,startGold:1}});
+   growth:{clears:[1,0,1,0,1]},labV50:{...profile.labV50,'boost:maxHp':1,'boost:damage':1,'boost:attackSpeed':1,'boost:crit':1,'boost:critDamage':1,'boost:regen':1,'boost:goldRate':1,pierceChance:1,outerIntercept:1,startGold:1}});
  assert.equal(labQuote(eligible,id).durationMs,labDuration(id,1)/10);
 });
 

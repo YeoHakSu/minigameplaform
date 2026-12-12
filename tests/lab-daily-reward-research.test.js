@@ -7,19 +7,23 @@ import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 const min=60_000;
 const t=Date.UTC(2026,11,13);
 const seed=(coins=400)=>normalizeCampaign({growth:{coins,relicTickets:57,equipmentGachaV65:true},production:{gold:t,bonusGold:t,relic:t}});
-test('two independent Support tracks charge only available permanent gold and refund pending canceled orders',()=>{
- const poor=seed(99);
+const support=(p,time=1,goldLevel=0)=>({...p,storageLevel:1,labV50:{...p.labV50,time,upgradeCap:1,dailyRewardGold:goldLevel}});
+test('Support tracks charge only available permanent gold and refund running or reserved paid orders',()=>{
+ const poor=support(seed(99));
  assert.equal(labPreview(poor,gold).paid,100);
  assert.equal(labQuote(poor,gold),null);
  assert.equal(scheduleLabResearch(poor,gold,t),poor);
- const source=seed(),paid=scheduleLabResearch(source,gold,t);
+ const source=support(seed(),1,0),paid=scheduleLabResearch(source,gold,t);
  assert.equal(source.growth.coins,400);
  assert.equal(paid.growth.coins,300);
- assert.deepEqual(readLabSchedule(paid).active,{id:gold,level:1,paid:100,durationMs:10*min,endsAt:t+10*min});
- const queued=scheduleLabResearch(paid,follower,t);
- assert.equal(queued.growth.coins,200);
- assert.equal(cancelQueuedLabResearch(queued,t).growth.coins,300);
- assert.equal(stopLabResearch(queued,readLabSchedule(queued).active,t).growth.coins,400);
+ assert.deepEqual(readLabSchedule(paid).active,{id:gold,level:1,paid:100,durationMs:10*min*.99,endsAt:t+10*min*.99});
+ assert.equal(scheduleLabResearch(paid,follower,t),paid);
+ const after=settleLabResearch(paid,readLabSchedule(paid).active.endsAt);
+ const next=scheduleLabResearch(after,gold,t+10*min);
+ const queued=scheduleLabResearch(next,follower,t+10*min);
+ assert.equal(queued.growth.coins,80);
+ assert.equal(cancelQueuedLabResearch(queued,t+10*min).growth.coins,180);
+ assert.equal(stopLabResearch(queued,readLabSchedule(queued).active,t+10*min).growth.coins,300);
  assert.equal(labDuration(gold,50),500*min);
  assert.equal(labDuration(gold,50,20),400*min);
  for(let lv=1;lv<=20;lv++)assert.equal(labDuration(follower,lv),labDuration('time',lv));
@@ -43,15 +47,15 @@ test('ticket intervals are exact at every level and retain progress through gold
  assert.equal(productionInfo(seed(),t+48*60*min).amount.follower,72);
 });
 test('ticket research keeps work already accrued and changes only future speed',()=>{
- const end=t+6*60*min;
- let p={...seed(),production:{gold:end-600_000,bonusGold:end-600_000,relic:end-600_000}};
+ const end=t+6*60*min*.99;
+ let p={...support(seed(),1,1),production:{gold:end-600_000,bonusGold:end-600_000,relic:end-600_000}};
  p=settleLabResearch(scheduleLabResearch(p,follower,t),end);
  assert.equal(labTechLevel(p,follower),1);
  assert.equal(productionInfo(p,end+584_999).amount.follower,0);
  assert.equal(productionInfo(p,end+585_000).amount.follower,1);
 });
 test('percentage research discount is applied before flat dungeon seconds',()=>{
- const p={...seed(),labV50:{time:20},growth:{...seed().growth,dungeonResearchMs:30_000}};
+ const p={...support(seed(),20,1),growth:{...seed().growth,dungeonResearchMs:30_000}};
  const job=readLabSchedule(scheduleLabResearch(p,follower,t)).active;
  assert.equal(job.durationMs,6*60*min*.8);
  assert.equal(job.endsAt-t,job.durationMs-30_000);

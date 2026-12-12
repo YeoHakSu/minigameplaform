@@ -5,7 +5,7 @@ import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {hangarComingSoon} from './hangarSwipeV116.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,followerDrawChance} from './games/star-breaker/core/followerDrawResearch.js';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {useSwipeTabsV108} from './useSwipeTabsV108.js';
 import useAndroidBack from './useAndroidBack.js';
 import {backdropDismiss} from './backdropDismissV101.js';
@@ -304,13 +304,20 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const status=entry=>{
     if(active?.id===entry.id)return 'active';
     if(queued?.id===entry.id)return 'queued';
-    if(labMissingPrerequisites(p,entry.id).length)return 'locked';
     if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
+    if(labMissingPrerequisites(p,entry.id).length)return 'locked';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryStarting:'starting',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
-  const ordinaryRows=LAB_DISPLAY_TREES.find(tree=>tree.id===treeId)?.rows??[];
-  const treeRows=treeId==='followers'&&p.growth.outerResearchRequired?[...ordinaryRows,[OUTER_SLOT_RESEARCH]]:ordinaryRows;
+  const [comingSoon,setComingSoon]=useState(false),comingSoonTimer=useRef(0);
+  useEffect(()=>()=>clearTimeout(comingSoonTimer.current),[]);
+  const showComingSoon=()=>{
+    clearTimeout(comingSoonTimer.current);
+    setComingSoon(true);
+    comingSoonTimer.current=setTimeout(()=>setComingSoon(false),1500);
+  };
+  const treeRows=(LAB_DISPLAY_TREES.find(tree=>tree.id===treeId)?.rows??[])
+    .filter(row=>p.growth.outerResearchRequired||!row.includes(OUTER_SLOT_RESEARCH));
   const isSkills=treeId==='skills';
   const edges=treeRows.slice(1).flatMap((row,index)=>{
     const preceding=treeRows[index];
@@ -328,7 +335,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const quote=entry?labQuote(p,entry.id):null;
   const running=entry&&active?.id===entry.id, isQueued=entry&&queued?.id===entry.id;
   const target=running?active.legacySpeedGrant??active.level:isQueued?queued.legacySpeedGrant??queued.level:preview?.level;
-  const requirement=!!entry&&labMissingPrerequisites(p,entry.id).length>0;
+  const requirement=!!entry&&current<entry.cap&&labMissingPrerequisites(p,entry.id).length>0;
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
   const loadout=getBattleSkillLoadout(p);
   const skillEquipped=skill ? loadout.includes(skill.id) : false;
@@ -394,11 +401,12 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
       {categories.map(key=><button type="button" key={key} data-research-category={key} disabled={labDemo&&key!==category} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
         {get(key,locale)}
       </button>)}
-      <button type="button" data-research-category="categoryGear" data-lab-coming-soon disabled
+      <button type="button" data-research-category="categoryGear" data-lab-coming-soon aria-expanded={false} onClick={showComingSoon}
         aria-label={get('categoryGear',locale)+' · '+hangarComingSoon(locale)}>
         <ResearchLock/>
       </button>
     </nav>
+    {comingSoon&&<div className="sr190-lab-coming-soon" role="status">{hangarComingSoon(locale)}</div>}
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
       <div className="sr103-lab-tree" data-lab-tree={treeId} ref={researchMap}>
@@ -441,7 +449,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale,true)}</b></small>
             <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
-            <button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
+            <button type="button" data-lab-instant disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}

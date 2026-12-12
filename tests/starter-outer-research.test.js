@@ -13,7 +13,7 @@ test('starter area 2 remains locked after dungeon clear and until research actua
  assert.equal(dungeon.reward.outerUnlocked,false);
  assert.ok(dungeon.reward.amount>0);
  assert.equal(dungeon.growth.slotOuterUnlocked,false);
- const campaign={...p,growth:dungeon.growth};
+ const campaign={...p,growth:dungeon.growth,labV50:{...p.labV50,followerDrawDiscount:1,followerDrawExtra:1,slotDrawDiscount:1,slotDrawExtra:1}};
  assert.equal(labQuote(campaign,OUTER_SLOT_RESEARCH).durationMs,6*60*60*1000);
  const running=scheduleLabResearch(campaign,OUTER_SLOT_RESEARCH,now);
  const deadline=readLabSchedule(running).active.endsAt;

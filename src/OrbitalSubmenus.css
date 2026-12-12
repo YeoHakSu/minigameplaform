@@ -204,7 +204,21 @@
 }
 #root [data-facility=mission] .sr48-mission-row progress::-webkit-progress-value {background:linear-gradient(90deg,#677c96,#e3c48b)}
 #root [data-facility=mission] .sr48-mission-row progress::-moz-progress-bar {background:#e3c48b}
-#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled {
+#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled,
+#root [data-facility=research] button[data-lab-instant]:enabled {
  background:linear-gradient(155deg,#ffedc4,#c4995f 48%,#e0bd82 72%,#b49359)!important;
  border-color:#ffe5ad!important;color:#2b2011!important;box-shadow:inset 0 1px #fff9,0 0 10px #ffd88d21!important;
+}
+
+/* Research control pair, selected variant 01. Tutorial/free controls keep their own treatment. */
+#root [data-facility=research] .sr102-lab-running-controls:has(>button[data-lab-stop]){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:7px;
+}
+#root [data-facility=research] .sr102-lab-running-controls:has(>button[data-lab-stop])>button{
+ width:100%;min-width:0;min-height:37px;white-space:normal;overflow-wrap:anywhere;
+}
+#root [data-facility=research] :is(button[data-lab-stop],button[data-lab-action="stop"]):enabled{
+ color:#ffedf0!important;border:1px solid #b76a73!important;border-radius:6px;
+ background:linear-gradient(160deg,#973e48,#54202c 49%,#250f18 87%)!important;
+ box-shadow:inset 0 1px #fff3,inset 0 -2px #3b151c,0 3px 4px #000a!important;
 }

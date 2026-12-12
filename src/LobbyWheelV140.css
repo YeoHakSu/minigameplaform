@@ -137,3 +137,23 @@
  white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.10;
  font-size:clamp(9px,calc(var(--sr140-wheel-size)*.0459),16.2px);
 }
+
+
+/* Locked facilities retain their regular wheel art and type, but use charcoal. */
+.sr140-wheel,.sr140-sector{-webkit-tap-highlight-color:transparent}
+.sr140-wheel .sr140-sector[data-locked=true]{opacity:1;cursor:pointer}
+.sr140-wheel .sr140-sector[data-locked=true] .sr140-sector-face{fill:#101115;stroke:#42434a;stroke-width:1.7}
+.sr140-wheel .sr140-sector[data-locked=true] .sr140-sector-icon{filter:grayscale(1) brightness(.66);opacity:.88}
+.sr140-wheel .sr140-sector[data-locked=true] .sr140-sector-label{fill:#b1b2bb;stroke:#0a0a0b;stroke-opacity:1}
+.sr140-wheel .sr140-sector[data-locked=true]:is(:active,:focus-visible,[data-lock-active]) .sr140-sector-face{
+ fill:#202227;stroke:#878c98;stroke-width:2.7
+}
+.sr-wheel-lock-announcement{
+ position:fixed;z-index:40;pointer-events:none;left:50%;bottom:max(clamp(190px,44dvh,350px),env(safe-area-inset-bottom,0px));
+ transform:translateX(-50%);width:max-content;max-width:calc(100vw - 34px);text-align:center;
+}
+.sr-wheel-lock-announcement>span{
+ display:block;box-sizing:border-box;background:#12161df5;color:#f9fbff;border:1px solid #727e90;
+ border-radius:10px;padding:9px 12px;font-size:13px;font-weight:750;letter-spacing:-.35px;
+ white-space:normal;word-break:keep-all;box-shadow:0 7px 30px #000b;
+}

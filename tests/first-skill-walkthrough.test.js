@@ -49,7 +49,7 @@ test('losses, dungeons, repeats and previously unlocked Orbital Support do not t
 });
 test('a full queue does not lock gameplay; training never changes the active job',()=>{
  const busy=scheduleLabResearch(p,'boost:maxHp',now);
- const full=scheduleLabResearch(busy,'boost:damage',now);
+ const full=scheduleLabResearch(busy,'time',now);
  const pending=register(full);
  assert.equal(pending.firstSkillResearchGuide,'pending');
  assert.equal(isFirstSkillResearchStageClear(full,3,true),false);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {normalizeCampaign,bonuses} from '../src/games/star-breaker/core/campaignV30.js';
-import {LAB_TECHS,LAB_TREE,getLabTech,labDuration,labQuote,labTechLevel,labBattleUpgradeCap,labStartingGold,settleLabResearch,scheduleLabResearch,readLabSchedule} from '../src/games/star-breaker/core/labV50.js';
+import {LAB_TECHS,LAB_DISPLAY_TREES,OUTER_SLOT_RESEARCH,getLabTech,labDuration,labQuote,labTechLevel,labBattleUpgradeCap,labStartingGold,settleLabResearch,scheduleLabResearch,readLabSchedule} from '../src/games/star-breaker/core/labV50.js';
 import {runSpeeds} from '../src/games/star-breaker/core/runProgress.js';
 import {storageHours} from '../src/games/star-breaker/core/economyV36.js';
 import {relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
@@ -59,7 +59,7 @@ test('V73 speed work above old level three migrates without moving its deadlines
 });
 test('all 1528 steps complete through actual queues with the time discount track first',()=>{
  let p=base({growth:{clears:[1,1,1,0,0],coins:59000}}), now=T, count=0;
- const sequence=[getLabTech('time'), ...LAB_TREE.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time').map(getLabTech)];
+ const sequence=[getLabTech('time'), ...LAB_DISPLAY_TREES.flatMap(tab=>tab.rows.flat()).filter(id=>id!=='time'&&id!==OUTER_SLOT_RESEARCH).map(getLabTech)];
  for(const tech of sequence){
   for(let i=labTechLevel(p,tech.id);i<tech.cap;i++){
    const q=labQuote(p,tech.id);
@@ -76,7 +76,7 @@ test('all 1528 steps complete through actual queues with the time discount track
 });
 
 test('3× follows gold gain research without dungeon eligibility, timing milestones are retained',()=>{
- const id='battleSpeed', fresh=base({permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1}});
+ const id='battleSpeed', fresh=base({permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{'boost:maxHp':1,'boost:damage':1,'boost:attackSpeed':1,'boost:crit':1,'boost:critDamage':1,'boost:regen':1,'boost:goldRate':1,pierceChance:1,outerIntercept:1,startGold:1}});
  const p={...fresh,labV50:{...fresh.labV50,legacySpeedResearch:9},growth:{clears:[0,0,0,0,0]}};
  const noGoldGain={...p,permanent:{...p.permanent,goldGain:0},growth:{clears:[1,1,1,1,1]}};
  assert.equal(labQuote(noGoldGain,id),null);

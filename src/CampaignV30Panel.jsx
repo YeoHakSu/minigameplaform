@@ -8,7 +8,7 @@ import {rewardStarAppearance,rewardStarReplay,restartRewardStar} from './games/s
 import './RewardStarGrowth.css';
 import {dailyDungeonGuideStep,finishDailyDungeonGuide} from './dailyDungeonOnboarding.js';
 import StarterWalkthrough from './StarterWalkthroughV157.jsx';
-import {lobbyFacilityLocked,starterAction} from './starterProgressionV157.js';
+import {lobbyFacilityLocked,lobbyFacilityLockStage,starterAction} from './starterProgressionV157.js';
 import RewardStarsV142 from './RewardStarsV142.jsx';
 import {REWARD_GATHER_MS} from './rewardStarsV142.js';
 import LobbyWheelV140 from './LobbyWheelV140.jsx';
@@ -261,12 +261,12 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     </div>
     <HomeBattlePreferencesV67 menuOpen={lobbyMenuOpen} researchGuide={labWalkthrough} onDrawerChange={setResearchGuideDrawer} initialSpeed={startingBattleSpeed(p)} onStartingSpeed={onStartingSpeed} maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
       <nav id="sr140-facilities" className="sr140-wheel-dock" aria-hidden={!lobbyMenuOpen||undefined} aria-label={translate('시설 메뉴',locale)}>
-        <LobbyWheelV140 expanded={lobbyMenuOpen} items={lobbyOrder.map(id=>{
+        <LobbyWheelV140 expanded={lobbyMenuOpen} locale={locale} items={lobbyOrder.map(id=>{
           const item=FACILITIES.find(f=>f.id===id);
           const label=translate(id==='followers'?'격납고':item.name,locale);
           const badge=id==='research'&&labUnread||id==='followers'&&equipmentDraw?.status==='complete';
           const progress=id==='research'&&(readLabSchedule(p).active?.endsAt??0)>now||id==='followers'&&equipmentDraw?.status==='drawing';
-          return {id,label,badge,progress,locked:locked(id)};
+          return {id,label,badge,progress,lockStage:lobbyFacilityLockStage(p.clear,id,Boolean(p.betaV76))};
         })} onSelect={item=>open(item.id)} />
       </nav>
       <button type="button" ref={launchButton} className="sr32-launch-btn sr47-start sr61-start" disabled={disabled} onClick={()=>onStage(stage)}>

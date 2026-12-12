@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {bonuses,normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {LAB_TREE,labAncestorPrerequisites,labMissingPrerequisites,labPrerequisites,labQuote,labTechLevel,labTechUnlocked,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {LAB_DISPLAY_TREES,labAncestorPrerequisites,labMissingPrerequisites,labPrerequisites,labQuote,labTechLevel,labTechUnlocked,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
 
 const NOW=2_100_000;
 test('legacy attack Lv1 does not unlock attack speed while maximum HP is Lv0',()=>{
  const before=normalizeCampaign({permanent:{damage:1,attackSpeed:4},labV50:{startGold:1}});
  assert.deepEqual(labPrerequisites('stat:attackSpeed'),['stat:damage']);
- assert.deepEqual(labAncestorPrerequisites('stat:attackSpeed'),['stat:maxHp','startGold','stat:damage']);
+ assert.deepEqual(labAncestorPrerequisites('stat:attackSpeed'),['stat:maxHp','stat:damage']);
  assert.deepEqual(labMissingPrerequisites(before,'stat:attackSpeed'),['stat:maxHp']);
  assert.equal(labTechLevel(before,'stat:damage'),1);
  assert.equal(labTechLevel(before,'stat:attackSpeed'),4);
  assert.equal(bonuses(before).damage,.02);
  assert.equal(bonuses(before).attackSpeed,.08);
- for(const id of ['stat:damage','stat:attackSpeed','stat:crit','pierceChance']){
+ for(const id of ['stat:damage','stat:attackSpeed','stat:crit']){
   assert.equal(labTechUnlocked(before,id),false);
   assert.equal(labQuote(before,id),null);
   assert.strictEqual(scheduleLabResearch(before,id,NOW),before);
@@ -65,7 +65,7 @@ test('paid legacy in-flight and queued work settle with original deadlines but c
 });
 
 test('every distinct ancestor on both incoming branches is transitively included for nodes after the merge',()=>{
- const combat=LAB_TREE.find(x=>x.id==='combat');
- assert.deepEqual(labPrerequisites('stat:regen'),['stat:critDamage','outerIntercept']);
+ const combat=LAB_DISPLAY_TREES.find(x=>x.id==='combat');
+ assert.deepEqual(labPrerequisites('boost:regen'),['boost:critDamage','outerIntercept']);
  assert.deepEqual(labAncestorPrerequisites('battleSpeed').toSorted(),combat.rows.flat().filter(id=>id!=='battleSpeed').toSorted());
 });

@@ -13,12 +13,15 @@ test('research starts from zero separately and persists its own timers and level
  const init=normalizeCampaign({permanent:all(keys,12)});
  assert.deepEqual(labBattleStartingLevels(init),all(keys,12));
  assert.deepEqual(ids.map(k=>labTechLevel(init,k)),keys.map(()=>0));
- const start=scheduleLabResearch(init,'boost:damage',123456);
- const next=scheduleLabResearch(start,'boost:critDamage',123457);
+ assert.equal(scheduleLabResearch(init,'boost:damage',123455),init);
+ const training={...init,labV50:{...init.labV50,startGold:1,'boost:maxHp':1}};
+ const start=scheduleLabResearch(training,'boost:damage',123456);
+ const next=scheduleLabResearch(start,'time',123457);
  const lab=readLabSchedule(next);
  const done=settleLabResearch(JSON.parse(JSON.stringify(next)),lab.active.endsAt+lab.queued.durationMs);
  assert.equal(labTechLevel(done,'boost:damage'),1);
- assert.equal(labTechLevel(done,'boost:critDamage'),1);
+ assert.equal(labTechLevel(done,'boost:critDamage'),0);
+ assert.equal(labTechLevel(done,'time'),1);
  assert.deepEqual(labBattleStartingLevels(done),all(keys,12));
  assert.deepEqual(LAB_DISPLAY_TREES.find(t=>t.id==='starting').rows.flat().sort(),keys.map(k=>'stat:'+k).sort());
  assert.deepEqual(LAB_DISPLAY_TREES.find(t=>t.id==='combat').rows.flat().filter(k=>k.startsWith('boost:')).sort(),[...ids].sort());

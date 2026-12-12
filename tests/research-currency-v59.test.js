@@ -44,7 +44,7 @@ test('legacy five-minute clock retains its original marker without stacking gold
 });
 
 test('time-only battle-speed research completes one level at a time and is capped at level three, with no dungeon clears needed',()=>{
- let p=applyTestWallet({testWalletVersion:2,permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{pierceChance:1,outerIntercept:1,startGold:1},growth:{clears:[0,0,0,0,0]}});
+ let p=applyTestWallet({testWalletVersion:2,permanent:{maxHp:1,damage:1,attackSpeed:1,crit:1,critDamage:1,regen:1,goldRate:1,goldGain:1},labV50:{'boost:maxHp':1,'boost:damage':1,'boost:attackSpeed':1,'boost:crit':1,'boost:critDamage':1,'boost:regen':1,'boost:goldRate':1,pierceChance:1,outerIntercept:1,startGold:1},growth:{clears:[0,0,0,0,0]}});
  for(let i=1;i<=3;i++){
   p=scheduleLabResearch(p,'battleSpeed',1_000_000*i);
   const job=readLabSchedule(p).active;

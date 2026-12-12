@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {LAB_TREE,LAB_TECHS,labMissingPrerequisites,labPrerequisites,labQuote,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {LAB_TREE,LAB_DISPLAY_TREES,LAB_TECHS,labMissingPrerequisites,labPrerequisites,labQuote,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
 
 const START=5_000_000;
 const completeLv1=(p,id,now)=>{
@@ -12,7 +12,7 @@ const completeLv1=(p,id,now)=>{
  return [settleLabResearch(scheduled,order.endsAt),order.endsAt];
 };
 
-test('Orbital Support leads the skill tree; the other research starters are unchanged',()=>{
+test('all research caps persist while each display tab begins at its first row',()=>{
  const combat=['startGold','stat:maxHp','stat:damage','stat:attackSpeed','stat:crit','pierceChance','stat:critDamage','outerIntercept','stat:regen','stat:goldRate','stat:goldGain','battleSpeed'];
  const equipment=['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra'];
  const skills=['skill:orbital','skill:shockwave','skill:gravity','skill:barrier','skill:repair','skill:amplify','skill:rapid'];
@@ -31,26 +31,27 @@ test('Orbital Support leads the skill tree; the other research starters are unch
  assert.deepEqual(actual,[...combat,...equipment,...skills,...followers,...support,...boost]);
  assert.equal(new Set(actual).size,41);
  assert.deepEqual(actual.map(id=>LAB_TECHS.find(x=>x.id===id).cap),caps);
- assert.deepEqual(LAB_TREE.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
-  ['startGold','stat:maxHp'],['relic:batch'],['skill:orbital'],['followerDrawDiscount'],['time'],boost
+ assert.deepEqual(LAB_DISPLAY_TREES.map(tab=>tab.rows.flat().filter(id=>Boolean(labQuote(raw,id)))),[
+  ['startGold'],['stat:maxHp'],['relic:batch'],['skill:orbital'],['followerDrawDiscount'],['time']
  ]);
- assert.ok(LAB_TREE.every(tab=>tab.rows.every((row,index)=>row.every(id=>labPrerequisites(id).every(parent=>tab.rows[index-1]?.includes(parent)||(id==='stat:damage'&&parent==='startGold'&&tab.rows[index-2]?.includes(parent)))))));
 });
 
-test('combat advances one completed level at a time, both branch ends before recovery, then opens speed after gold gain, without a dungeon gate',()=>{
+test('combat applies both prior-row branches and opens speed without a dungeon gate',()=>{
  let now=START,p=normalizeCampaign({});
- for(const id of ['stat:maxHp','startGold','stat:damage','stat:attackSpeed','stat:crit','stat:critDamage']){
-  if(!['stat:maxHp','startGold'].includes(id))assert.ok(labPrerequisites(id).length>0);
+ for(const id of ['startGold','boost:maxHp','boost:damage','boost:attackSpeed','boost:crit']){
   [p,now]=completeLv1(p,id,now);
  }
- assert.equal(labQuote(p,'stat:regen'),null);
- assert.deepEqual(labMissingPrerequisites(p,'stat:regen'),['pierceChance','outerIntercept']);
+ assert.equal(labQuote(p,'boost:critDamage'),null);
+ assert.deepEqual(labMissingPrerequisites(p,'boost:regen'),['pierceChance','boost:critDamage','outerIntercept']);
  [p,now]=completeLv1(p,'pierceChance',now);
+ assert.ok(labQuote(p,'boost:critDamage'));
+ assert.ok(labQuote(p,'outerIntercept'));
+ [p,now]=completeLv1(p,'boost:critDamage',now);
  const running=scheduleLabResearch(p,'outerIntercept',now);
- assert.strictEqual(scheduleLabResearch(running,'stat:regen',now+1),running);
+ assert.strictEqual(scheduleLabResearch(running,'boost:regen',now+1),running);
  now=readLabSchedule(running).active.endsAt;
  p=settleLabResearch(running,now);
- for(const id of ['stat:regen','stat:goldRate','stat:goldGain']){
+ for(const id of ['boost:regen','boost:goldRate','stat:goldGain']){
   [p,now]=completeLv1(p,id,now);
  }
  assert.equal(labTechLevel(p,'battleSpeed'),0);
@@ -76,6 +77,6 @@ test('grandfathered research progress and both persisted orders survive reordere
  const final=settleLabResearch(parsed,START+queued.durationMs);
  assert.equal(labTechLevel(final,'time'),1);
  assert.equal(labTechLevel(final,'stat:regen'),1);
- assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),['stat:maxHp','startGold','stat:attackSpeed','stat:crit','stat:critDamage','pierceChance','outerIntercept']);
+ assert.deepEqual(labMissingPrerequisites(final,'stat:regen'),['stat:maxHp','stat:attackSpeed','stat:crit','stat:critDamage']);
  assert.equal(labQuote(final,'stat:regen'),null);
 });

@@ -315,7 +315,6 @@
 .sr124-crystal-prices :is(td,th) {padding:clamp(6px,1.5dvh,13px) 3px;text-align:start;color:#f3f6fa}
 .sr124-crystal-prices th {font-size:13px;font-weight:650}
 .sr124-crystal-prices td {font-size:clamp(13px,4vw,19px)}
-.sr124-crystal-prices :is(td,th):nth-child(2) {text-align:center;color:#c8d5df}
 .sr124-crystal-prices :is(td,th):last-child {text-align:end;white-space:nowrap}
 .sr124-crystal-prices td:first-child>span {display:flex;align-items:center;gap:5px}
 #root .sr124-crystal-prices .sr84-preview-price {color:inherit;font-size:inherit}

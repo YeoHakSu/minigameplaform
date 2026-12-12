@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeCampaign, statResearchBonus } from '../src/games/star-breaker/core/campaignV30.js';
-import { labStartingGold, labStartingGoldAt, LAB_TREE, labPrerequisites, getLabTech, labQuote } from '../src/games/star-breaker/core/labV50.js';
+import { labStartingGold, labStartingGoldAt, LAB_DISPLAY_TREES, labPrerequisites, getLabTech, labQuote } from '../src/games/star-breaker/core/labV50.js';
 import { storageHours } from '../src/games/star-breaker/core/economyV36.js';
 
 test('V108 applies the specified laboratory bonus increments and gold level break',()=>{
@@ -11,13 +11,13 @@ test('V108 applies the specified laboratory bonus increments and gold level brea
  assert.equal(labStartingGold(p),300);
 });
 test('V108 draws the first combat and support research in their actual unlock order',()=>{
- assert.deepEqual(LAB_TREE.find(tab=>tab.id==='combat').rows.slice(0,3),[['startGold'],['stat:maxHp'],['stat:damage']]);
+ assert.deepEqual(LAB_DISPLAY_TREES.find(tab=>tab.id==='combat').rows.slice(0,3),[['startGold'],['boost:maxHp'],['boost:damage']]);
  assert.deepEqual(labPrerequisites('startGold'),[]);
- assert.deepEqual(labPrerequisites('stat:damage'),['stat:maxHp','startGold']);
+ assert.deepEqual(labPrerequisites('boost:damage'),['boost:maxHp']);
  const fresh=normalizeCampaign();
  assert.equal(labQuote(fresh,'startGold').level,1);
  assert.equal(labQuote(fresh,'stat:damage'),null);
- assert.deepEqual(LAB_TREE.find(tab=>tab.id==='lab').rows.slice(-3),[['storage'],['dailyRewardGold'],['dailyRewardFollower']]);
+ assert.deepEqual(LAB_DISPLAY_TREES.find(tab=>tab.id==='lab').rows.slice(-3),[['storage'],['dailyRewardGold'],['dailyRewardFollower']]);
  assert.equal(getLabTech('storage').name,'보상 저장 시간');
  assert.equal(storageHours({storageLevel:2})-storageHours({storageLevel:1}),.5);
 });

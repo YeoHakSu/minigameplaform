@@ -101,24 +101,24 @@ export const LAB_TREE = Object.freeze([
   tree('lab', [['time'],['upgradeCap'],['storage'],[DAILY_REWARD_GOLD_TECH],[DAILY_REWARD_FOLLOWER_TECH]], [['time','upgradeCap','storage']]),
   tree('combatBoosts', LAB_COMBAT_BOOST_IDS.map(id=>[id]), [])
 ]);
-// Keep the existing prerequisite graph and saved job IDs, while presenting
-// starting levels and independent combat modifiers under different tabs.
+// Each displayed row is gated by Lv.1 completion of the preceding row.
 const oldBattle=LAB_TREE[0].rows;
 const startingRows=oldBattle.map(row=>row.filter(id=>id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(id.slice(5)))).filter(row=>row.length);
 const combatRows=oldBattle.map(row=>row.map(id=>id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(id.slice(5))?'boost:'+id.slice(5):id));
 export const LAB_DISPLAY_TREES=Object.freeze([
  tree('combat',combatRows,[]),tree('starting',startingRows,[]),
  ...LAB_TREE.filter(tab=>tab.id!=='combat'&&tab.id!=='combatBoosts')
+   .map(tab=>tab.id==='followers'?tree(tab.id,[...tab.rows,[OUTER_SLOT_RESEARCH]],[]):tab)
 ]);
 const graph = new Map();
-for(const tab of LAB_TREE)for(const path of tab.paths)for(let i=1;i<path.length;i++){
-  graph.set(path[i],Object.freeze([...(graph.get(path[i])??[]),path[i-1]]));
+for(const {rows} of LAB_DISPLAY_TREES)for(let i=1;i<rows.length;i++){
+ for(const id of rows[i])graph.set(id,rows[i-1]);
 }
 const noPrerequisites = Object.freeze([]);
 export const labPrerequisites = id => graph.get(id)??noPrerequisites;
 // UI connectors are direct edges; access is the entire path. An old save may
 // own a descendant without all of the ancestors introduced later.
-const ancestors = new Map(LAB_TECHS.map(({id})=>{
+const ancestors = new Map([...LAB_TECHS,outerSlotTech].map(({id})=>{
   const visited=new Set([id]),ordered=[];
   const visit=node=>{
     for(const parent of labPrerequisites(node)){
