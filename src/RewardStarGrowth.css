@@ -1,6 +1,6 @@
 /* The existing black-hole button and asset intentionally use the untouched base rules. */
 #root [data-orbital-screen=lobby] .sr142-production[data-reward-form=star]{
- --sr-diameter:min(calc(var(--reward-ring) * var(--sr-star-scale)),56vw,29dvh);
+ --sr-diameter:calc(min(calc(var(--reward-ring) * 3.45),56vw,29dvh) * var(--sr-star-scale) / 3.45);
  transform:translateY(min(var(--sr-star-drop),12dvh));
  transition:transform .55s ease;
 }
@@ -43,7 +43,7 @@
    Keep the stellar arc above that wheel, including the elapsed label. */
 @media(max-height:660px){
  #root [data-orbital-screen=lobby] .sr142-production[data-reward-form=star]{
-  --sr-diameter:min(calc(var(--reward-ring) * var(--sr-star-scale) * .44),56vw,15dvh);
+  --sr-diameter:calc(min(calc(var(--reward-ring) * 3.45 * .44),56vw,15dvh) * var(--sr-star-scale) / 3.45);
   transform:translateY(min(calc(var(--sr-star-drop) * .18),2.2dvh));
  }
 }

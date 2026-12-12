@@ -206,7 +206,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     {onRankings&&<button type="button" data-lobby-tutorial-target="rank" disabled={!lobbyMenuOpen||locked('rank')} onClick={onRankings}><Trophy size={16} aria-hidden="true"/>{translate('랭킹',locale)}</button>}
 </nav>
 <div className="sr142-utilities">
- <div className="sr142-production" data-reward-form={rewardAppearance.kind} data-reward-days={rewardAppearance.count} style={rewardStyle}>
+ <div className="sr142-production" data-reward-form={rewardAppearance.kind} data-reward-days={rewardAppearance.count} data-reward-growth={rewardAppearance.growthStage} style={rewardStyle}>
   <button type="button" className="sr142-claim" data-collecting={starClaim?true:undefined} disabled={disabled||(!rewardReady&&!replay)||Boolean(starClaim||rewardReveal)} onClick={()=>{if(replay)setRewardReplayOpen(v=>!v);if(rewardReady)collectAll();}} aria-describedby={lastProduction||rewardMinutes>0?"sr-lobby-reward-status":undefined} aria-label={locale==='ko'?'보상 받기':translate('기지 생산 보상 한 번에 받기',locale)}>
    <span className="sr142-claim-anchor" ref={rewardAnchor} aria-hidden="true"/>
   </button>

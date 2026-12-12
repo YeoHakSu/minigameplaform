@@ -23,7 +23,8 @@ export function claimProduction(raw,now=Date.now()){
  const p=normalizeCampaign(raw),v=productionInfo(p,now);
  p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic*GACHA_COST;
  p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,v.marks[key]+v.ticks[key]*period]));
- if(v.amount.gold||v.amount.relic)p.rewardStarV164=creditRewardStar(p.rewardStarV164,now);
+ // Gold, bonus gold and relics accumulate in parallel; credit the paid time once.
+ if(v.amount.gold||v.amount.relic)p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold,v.ticks.bonusGold*5,v.ticks.relic));
  p.growth.timeMark=now;return p;
 }
 // Retained only for old callers; UI storage upgrades use the timed lab.
