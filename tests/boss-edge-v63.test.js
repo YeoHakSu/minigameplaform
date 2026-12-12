@@ -4,7 +4,7 @@ import {bossEdgeHealth,bossEdgeHealthPosition,bossEdgePosition,drawBossEdges} fr
 const boss=(x,y,hp=73)=>({isBoss:true,x,y,radius:8,hp,maxHp:100,color:'#e44'});
 test('offscreen bosses retain their marker and display remaining HP plus a proportional bar',()=>{
  assert.deepEqual(bossEdgeHealth(72.1,100),{text:'73',ratio:.721});
- assert.equal(bossEdgeHealth(15050,20000).text,'15K');
+ assert.equal(bossEdgeHealth(15050,20000).text,'15k');
  assert.equal(bossEdgeHealth(3,100).text,'3');
  const seen=[];let ctx={measureText:t=>({width:t.length*7})};
  for(const name of ['save','restore','translate','rotate','beginPath','arc','fill','stroke','fillRect','strokeRect','fillText','moveTo','lineTo','closePath'])ctx[name]=(...p)=>seen.push([name,...p]);

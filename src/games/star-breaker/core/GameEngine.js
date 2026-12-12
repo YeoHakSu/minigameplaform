@@ -1,3 +1,4 @@
+import {normalizeBattleNumberDisplay} from '../../../battleNumberDisplay.js';
 import {normalizeBattleMusic,LoopedBattleTrack} from '../../../battleMusicTracksV175.js';
 import {campaignBossHealth} from './campaignBossHealth.js';
 import {autoTargetsCovered,rememberAutoShot} from './autoShotBudget.js';
@@ -26,9 +27,11 @@ import {achievementBonuses,earnedAchievements,achievementLevel,ACHIEVEMENTS} fro
 import {normalizeBetaStartingGold,RECRUIT_UPGRADE_LEVEL,totalUpgradeLevel,UPGRADE_MAX,upgradeCooldown,upgradeCost,slotCapacity} from './betaConfig.js';
 import {normalizeQueue,reserveEnemy} from './recruitQueue.js';
 import {afterAudioFade} from './audioFadeV99.js';
+import {createBattleAudioTransport} from './battleAudioTransport.js';
 import BattleVoyageMusic from "./BattleVoyageMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
+import {displayAmount} from "../../../walletAmountsV58.js";
 import { FIRST_BOSS_TIME, BOSS_INTERVAL, campaignEnemyTier, ENEMY_BASE_HP, openingProgress, tunedEnemyInterval, enemyScales, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
@@ -62,8 +65,8 @@ export default class GameEngine {
 
     this.betaMode=false;this.legacySlots=0;this.campaignStage=stageNumber(config.campaignStage);this.campaignTrial=Number(config.campaignTrial)||0;this.campaign=normalizeCampaign(config.campaign);this.permanent=bonuses(this.campaign);for(const id of Object.keys(UPGRADE_MAX))this.permanent[id]=0;this.attackResearch=labAttackResearch(this.campaign);this.combatBoosts=labCombatBoosts(this.campaign);this.campaignWon=false;this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun={id:null,captures:[],xp:{}};this.moduleSeen=new Set();this.comboSeen=new Set();
     this.state = new GameState(this.config.duration);
-    this.skills=freshBattleSkills();
     this.skillLoadout=getBattleSkillLoadout(this.campaign);
+    this.skills=freshBattleSkills(this.skillLoadout);
     this.skillEffects=battleSkillEffects(Object.fromEntries(BATTLE_SKILLS.map(({id,tech})=>[id,labTechLevel(this.campaign,tech)])));
     this.player = new Player(this.width / 2, this.height / 2);
     this.runId=globalThis.crypto?.randomUUID?.()||('run-'+Date.now()+'-'+Math.random().toString(36).slice(2));this.achievementLevels={...(config.achievementLevels||{})};this.achievements=new Set(config.achievements||[]);this.achievementStats=achievementBonuses([],{});this.hpAchievementFactor=1+this.achievementStats.hp;this.player.maxHp*=this.hpAchievementFactor;this.player.maxHp*=(1+this.permanent.maxHp+growthRelics(this.campaign.growth).hp)*this.combatBoosts.maxHp;this.player.hp=this.player.maxHp;this.relicReviveCount=0;this.relicShield=this.player.maxHp*growthRelics(this.campaign.growth).shield;this.relicShieldAt=30;
@@ -73,7 +76,7 @@ export default class GameEngine {
     this.fleet = new Fleet(this);this.growthRun.id=this.runId;this.fleet.units=battleUnits(this.campaign.growth);
     this.shopResearchLevels=labBattleStartingLevels(this.campaign);
     this.shopLevels={...this.shopResearchLevels};
-    this.goldEffects = [];this.damageEffects=[];this.firstShotAt=null;this.campaignNormalGoldPoints=0;
+    this.goldEffects = [];this.damageEffects=[];this.battleNumberDisplay=normalizeBattleNumberDisplay(config.battleNumberDisplay);this.firstShotAt=null;this.campaignNormalGoldPoints=0;
     this.unlockNotice=false;this.unlockShown=true;this.nextRewardTime=180;this.rewardOptions=null;this.bossBuffs=emptyBossBuffs();this.bossReward=null;this.damageBonus=1;this.bossKills=0;this.firstBossDefeated=false;this.recruitUnlockedAt=0;this.autoAttackEnabled=true;this.bossPriority=false;this.autoBossSummon=false;this.upgradeTimes={};this.totalGold=0;this.collection=new Set();this.bossTimers=new Map();
     this.weaponManager.weapons.laser.range = battleShotReach(this.view);
     this.weaponManager.weapons.laser.damage=coreBaseDamage(this.shopLevels.damage);
@@ -165,12 +168,18 @@ export default class GameEngine {
   coreDamageFor(base){return coreHitDamage(base,this.damageBonus*this.relicEffects.damage,this.lifeMultiplier)*(1+this.fleet.bonuses.damage+this.permanent.damage)*this.combatBoosts.damage*(activeBattleSkill(this,'amplify')?.multiplier??1);}
   get coreCombatStats(){const w=this.weaponManager.weapons.laser,r=this.relicEffects,b=this.fleet.bonuses,slow=this.enemies.some(v=>v.alive&&v.isBoss&&v.colorId==='blue'&&Math.hypot(v.x-this.player.x,v.y-this.player.y)<220)?1.3:1;return {damage:this.coreDamageFor(w.damage),attackSpeed:(1+b.speed+r.speed+this.permanent.attackSpeed+(activeBattleSkill(this,'rapid')?.rate||0)) * this.combatBoosts.attackSpeed/(w.cooldown*slow),crit:Math.min(1,b.crit+battleCritChanceFromLevels(this.shopLevels.crit,this.shopResearchLevels.crit)+r.crit+this.permanent.crit+this.combatBoosts.crit),critDamage:1+b.critDamage+this.shopLevels.critDamage*BATTLE_CRIT_DAMAGE_STEP+r.critDamage+this.permanent.critDamage+this.combatBoosts.critDamage,piercing:0,projectileCount:1};}
   get battleStats(){return {...this.coreCombatStats,time:this.state.elapsedTime,chapter:this.campaignStage,kills:this.state.kills,bossKills:this.bossKills,hp:this.player.hp,maxHp:this.player.maxHp,healRate:this.healRate,goldRate:this.goldRate,gold:this.gold,totalGold:this.totalGold,bonusGold:this.bonusGold,damageStats:{...this.damageStats},partial:this.statsPartial,units:this.fleet.units.map(u=>({slot:u.slot,colorId:u.colorId,shape:u.shape,stars:u.stars||0,...this.fleet.combatStats(u)}))};}
+  setBattleNumberDisplay(settings){
+    this.battleNumberDisplay=normalizeBattleNumberDisplay(settings);
+    if(!this.battleNumberDisplay.gold)this.goldEffects.length=0;
+    if(!this.battleNumberDisplay.damage)this.damageEffects.length=0;
+  }
   recordDamage(enemy,hpBefore,armorBefore,key){
     const actual=Math.max(0,hpBefore-enemy.hp)+Math.max(0,armorBefore-(enemy.trialArmor||0));
     if(actual<=0)return;
     const shown=Number.isFinite(enemy.lastDamage)&&enemy.lastDamage>0?enemy.lastDamage:actual;
     if(!this.campaignTrial&&!this.betaUsed&&!this.campaign?.betaV76)this.bestHitDamage=Math.max(this.bestHitDamage,Math.floor(shown));
     this.damageStats[key]=(this.damageStats[key]||0)+actual;
+    if(this.battleNumberDisplay.damage===false)return;
     if(this.damageEffects.length>=120)this.damageEffects.shift();
     const time=this.state.elapsedTime;
     // Shared targets reserve separate positions for nearly simultaneous hits.
@@ -367,15 +376,14 @@ export default class GameEngine {
         this.audioOutput.gain.value = 1;
         this.audioOutput.connect(this.audioContext.destination);
       }
-      if (this.musicInBackground) this.suspendAudio();
-      else if (this.audioContext.state !== "running" && this.audioContext.state !== "closed") this.audioContext.resume().catch(() => {});
+      this.syncAudioTransport();
       this.audioEnabled = true;
       this.prepareProjectileSfx();
     } catch { this.audioEnabled = false; }
   }
 
   playTone(frequency, duration = 0.07, type = "sine", volume = 0.025, endFrequency = null) {
-    if (!this.audioEnabled || !this.audioContext || this.musicInBackground || this.effectVolume<=0) return;
+    if (!this.audioEnabled || this.audioContext?.state !== "running" || this.musicInBackground || this.effectVolume<=0) return;
     volume=Math.max(.0001,volume*this.effectVolume);
     try {
       const now = this.audioContext.currentTime;
@@ -461,22 +469,23 @@ export default class GameEngine {
   }
   stopBackgroundMusic(){this.spaceMusic?.stop();this.spaceMusic=null;}
 
-  suspendAudio() {
-    const context = this.audioContext;
-    if (context && context.state !== 'closed') context.suspend().catch(() => {});
+  syncAudioTransport() {
+    const context=this.audioContext;
+    if(!context||context.state==='closed')return;
+    this.battleAudioTransport??=createBattleAudioTransport(context,this.audioOutput?.gain);
+    this.battleAudioTransport.setPaused(this.musicInBackground);
   }
 
   setMusicInBackground(background) {
     if (this.musicInBackground === background) return;
     this.musicInBackground = background;
     if (background) {
-      this.spaceMusic?.pause();
-      this.suspendAudio();
+      // Procedural score pauses only its scheduler; buffered audio already
+      // has a loop source, which must stay connected through suspend.
+      if(!(this.spaceMusic instanceof LoopedBattleTrack))this.spaceMusic?.pause();
+      this.syncAudioTransport();
     } else if (this.running && !this.state.gameOver) {
-      // Resume even if the promise for a quick preceding suspend is pending.
-      // AudioContext queues transitions in order; its clock is frozen while suspended.
-      const context = this.audioContext;
-      if (context && context.state !== 'closed') context.resume().catch(() => {});
+      this.syncAudioTransport();
       if (!this.musicMuted) {
         if (this.spaceMusic) this.spaceMusic.start();
         else this.startBackgroundMusic();
@@ -606,9 +615,9 @@ export default class GameEngine {
 
     this.weaponManager.update(deltaTime, {
       player: this.player,
-      enemies: this.enemies.filter(enemy=>!enemy.isComet&&this.targetVisible(enemy)),
-      canAcquireTarget: enemy=>this.targetVisible(enemy),
-      view: this.view,
+      enemies: this.enemies.filter(enemy=>!enemy.isComet&&this.canTargetEnemy(enemy)),
+      canAcquireTarget: enemy=>this.canTargetEnemy(enemy),
+      view: this.projectileBattleView(),
       width: this.width,
       height: this.height,
     });
@@ -743,14 +752,29 @@ export default class GameEngine {
   }
 
   targetVisible(enemy) {return bodyInBattleView(enemy,this.view);}
+  canTargetEnemy(enemy) {return enemy.isBoss===true||this.targetVisible(enemy);}
+  projectileBattleView(){
+    const view=this.view;
+    let expanded=view;
+    for(const boss of this.enemies){
+      if(!boss.alive||!boss.isBoss||this.targetVisible(boss))continue;
+      if(expanded===view)expanded={...view};
+      const r=boss.radius||0;
+      expanded.left=Math.min(expanded.left,boss.x-r);
+      expanded.right=Math.max(expanded.right,boss.x+r);
+      expanded.top=Math.min(expanded.top,boss.y-r);
+      expanded.bottom=Math.max(expanded.bottom,boss.y+r);
+    }
+    return expanded;
+  }
 
   findNearestEnemy() {
     let nearest = null;
     let nearestDistance = Infinity;
 
-    const visible=this.enemies.filter(enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.targetVisible(enemy));
-    const covered=autoTargetsCovered(this.weaponManager.projectiles,visible,this.view);
-    for (const enemy of visible) {
+    const targets=this.enemies.filter(enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.canTargetEnemy(enemy));
+    const covered=autoTargetsCovered(this.weaponManager.projectiles,targets,this.view);
+    for (const enemy of targets) {
       if(covered.has(enemy))continue;
       const distance = Math.hypot(
         enemy.x - this.player.x,
@@ -767,11 +791,11 @@ export default class GameEngine {
     return nearest;
   }
 
-  relicChain(target,damage){const ratio=this.relicEffects.chain;if(!ratio)return;const nearby=this.enemies.filter(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&Math.hypot(v.x-target.x,v.y-target.y)<=260).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y)).slice(0,2);for(const v of nearby){const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(damage*ratio);this.recordDamage(v,hp,armor,'보라 유물');this.fleet.pushEffect({kind:'chain',x:target.x,y:target.y,tx:v.x,ty:v.y,color:'#be83ff',duration:.22});if(!v.alive)this.awardEnemy(v);}}
+  relicChain(target,damage){const ratio=this.relicEffects.chain;if(!ratio)return;const nearby=this.enemies.filter(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&this.canTargetEnemy(v)&&Math.hypot(v.x-target.x,v.y-target.y)<=260).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y)).slice(0,2);for(const v of nearby){const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(damage*ratio);this.recordDamage(v,hp,armor,'보라 유물');this.fleet.pushEffect({kind:'chain',x:target.x,y:target.y,tx:v.x,ty:v.y,color:'#be83ff',duration:.22});if(!v.alive)this.awardEnemy(v);}}
   relicHitDamage(v,damage){const r=this.relicEffects;return damage*(1+(v.isBoss?r.boss:r.slayer))*(v.hp>=v.maxHp?1+r.first:1);}
   applyRelicHit(v,hpBefore){if(!v.alive||v.hp>=hpBefore)return;const r=this.relicEffects;if(!v.isBoss&&!v.capturable&&r.execute>0&&v.hp<=v.maxHp*Math.min(1,r.execute)){v.hp=0;v.alive=false;return;}if(r.freeze>0&&Math.random()<Math.min(1,r.freeze))v.addStatusEffect({id:'root',duration:v.isBoss?.3:1});}
   predictOrbitalBossAim(enemy,origin,speed){return predictBossIntercept(enemy,origin,speed,this.relicEffects?.slow,this.player,this.view);}
-  buffDamage(v,damage,key){if(!v.alive||v.isComet||v.recruitShield>0)return;const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(this.relicHitDamage(v,damage));this.applyRelicHit(v,hp);this.recordDamage(v,hp,armor,key);if(!v.alive)this.awardEnemy(v);}
+  buffDamage(v,damage,key){if(!v.alive||v.isComet||v.recruitShield>0||!this.canTargetEnemy(v))return;const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(this.relicHitDamage(v,damage));this.applyRelicHit(v,hp);this.recordDamage(v,hp,armor,key);if(!v.alive)this.awardEnemy(v);}
   checkProjectileCollisions() {
     const projectiles = this.weaponManager.getProjectiles();
 
@@ -781,7 +805,7 @@ export default class GameEngine {
       const eligible=projectile.researchCoreShot===true&&!projectile.moduleSecondary;
       // When two bodies overlap in one frame, resolve the first contact in the
       // direction of travel, not in enemy-spawn order.
-      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.targetVisible(enemy);
+      const hittable=enemy=>enemy.alive&&!enemy.isComet&&!(enemy.recruitShield>0)&&this.canTargetEnemy(enemy);
       const targets=projectile.hasSweptPath
         ?this.enemies.filter(hittable).map(enemy=>[enemy,projectile.contactTime(enemy)])
           .filter(([,time])=>time!==null).sort((a,b)=>a[1]-b[1]).map(([enemy])=>enemy)
@@ -858,21 +882,22 @@ export default class GameEngine {
     if(!this.campaignTrial&&!enemy.isBoss)this.campaignNormalGoldPoints=Math.min(profile.normalPoints,this.campaignNormalGoldPoints+(enemy.type==='tank'?3:1));
     const amount=baseGold*(1+(this.permanent.goldGain||0))*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(Math.random()<Math.min(1,this.relicEffects.luck)?3:1);this.bonusGold+=amount-baseGold;
     this.gold += amount;this.totalGold+=amount;
-    if(amount>0)this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
+    if(amount>0&&this.battleNumberDisplay.gold!==false)this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
     if(this.campaignTrial)this.updateTrials();
     else if(this.campaignWon){this.rewardOptions=null;this.bossReward=null;this.state.end();}
   }
 
   getShop() {
     const w = this.weaponManager.weapons.laser;
+    const attack=this.coreCombatStats.damage, nextAttack=this.coreDamageFor(coreBaseDamage(this.shopLevels.damage+1));
     const definitions = [
-      { id: "damage", name: "기본공격력", icon: "⚔", base: 2, max: 25, value: damageLabel(this.coreCombatStats.damage), next: damageLabel(this.coreDamageFor(coreBaseDamage(this.shopLevels.damage+1))) },
+      { id: "damage", name: "기본공격력", icon: "⚔", base: 2, max: 25, value: damageLabel(attack,this.locale), next: damageLabel(nextAttack,this.locale), exactValue:attack, exactNext:nextAttack },
       { id: "attackSpeed", name: "공격속도", icon: "⚡", base: 3, max: 12, value: Number(this.coreCombatStats.attackSpeed.toFixed(1)), next: Number((this.coreCombatStats.attackSpeed*w.cooldown/upgradeCooldown(this.shopLevels.attackSpeed+1)).toFixed(1)) },
       {id:"critDamage",name:"치명타 피해",icon:"✦",base:5,max:20,value:`+${Math.round((this.shopLevels.critDamage*BATTLE_CRIT_DAMAGE_STEP+this.combatBoosts.critDamage)*100)}%`,next:`+${Math.round(((this.shopLevels.critDamage+1)*BATTLE_CRIT_DAMAGE_STEP+this.combatBoosts.critDamage)*100)}%`},
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${Number((Math.min(1,battleCritChanceFromLevels(this.shopLevels.crit,this.shopResearchLevels.crit)+this.combatBoosts.crit)*100).toFixed(1))}%`,next:`+${Number((Math.min(1,battleCritChanceFromLevels(this.shopLevels.crit+1,this.shopResearchLevels.crit)+this.combatBoosts.crit)*100).toFixed(1))}%`},
-      { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp), next: hpLabel(this.player.maxHp+this.hpUpgradeGain+(this.totalUpgradeLevel%100===99?100*this.hpAchievementFactor*this.hpBuffFactor*this.combatBoosts.maxHp:0)) },
-      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${Number(this.healRate.toFixed(1))} HP/s`, next: `${Number((((this.shopLevels.regen||0)+1)*this.healPerRegenLevel).toFixed(1))} HP/s` },
-      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${Number(this.goldRate.toFixed(1))}/s`,next:`${Number((this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)*this.combatBoosts.goldRate).toFixed(1))}/s`},
+      { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp,this.locale), next: hpLabel(this.player.maxHp+this.hpUpgradeGain+(this.totalUpgradeLevel%100===99?100*this.hpAchievementFactor*this.hpBuffFactor*this.combatBoosts.maxHp:0),this.locale) },
+      { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${displayAmount(this.healRate,this.locale)} HP/s`, next: `${displayAmount(((this.shopLevels.regen||0)+1)*this.healPerRegenLevel,this.locale)} HP/s` },
+      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${displayAmount(this.goldRate,this.locale)}/s`,next:`${displayAmount(this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)*this.combatBoosts.goldRate,this.locale)}/s`},
     ];
     const researchedCap = labBattleUpgradeCap(this.campaign);
     return definitions.map(item => {
@@ -945,7 +970,7 @@ export default class GameEngine {
     // The transparent canvas reveals the same sky as the upper and lower HUD.
     this.fleet.positionUnits();drawBase(ctx,this,{brushedSlots:true});drawCore(ctx,this);if(this.relicShield>0){ctx.save();ctx.strokeStyle='#72baff';ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,58,0,Math.PI*2);ctx.stroke();ctx.restore();}if(this.evolutionAt){const f=(performance.now()-this.evolutionAt)/1000;if(f<1){ctx.save();ctx.globalAlpha=1-f;ctx.strokeStyle='#b9f5ff';ctx.lineWidth=8*(1-f)+2;ctx.beginPath();ctx.arc(this.player.x,this.player.y,55+f*180,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#e7faff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(this.locale==='ko'?'본체 '+this.coreTier+'차 진화! · 기본 최대 체력 +100':'CORE EVOLVED! · BASE HP +100',this.player.x,this.player.y-90-f*30);ctx.restore();}}
     drawGlassFormationLinks(ctx,this.enemies);
-    const renderNow=performance.now(),threat=this.finalThreatLevel;this.enemies.forEach((enemy) => { enemy.draw(ctx,renderNow,threat); });
+    const renderNow=performance.now(),threat=this.finalThreatLevel;this.enemies.forEach((enemy) => { enemy.draw(ctx,renderNow,threat,this.locale); });
 
     ctx.save();
     ctx.font = "bold 24px sans-serif";
@@ -956,7 +981,7 @@ export default class GameEngine {
     for (const effect of this.goldEffects) {
       const age = this.state.elapsedTime - effect.time;
       ctx.globalAlpha = Math.max(0, 1 - age);
-      const label=`+${Number(effect.amount.toFixed(1))} G`, half=ctx.measureText(label).width/2+3;
+      const label=`+${displayAmount(effect.amount,this.locale)} G`, half=ctx.measureText(label).width/2+3;
       const x=Math.max(half,Math.min(this.width-half,effect.x));
       const y=Math.max(18,Math.min(this.height-18,effect.y+40-age*20));
       ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
@@ -970,7 +995,7 @@ export default class GameEngine {
       const age=this.state.elapsedTime-f.time;
       if(!f.amount)continue;
       ctx.globalAlpha=Math.max(0,1-age/.65);ctx.fillStyle=f.boss?"#ffd78d":"#a9e9ff";ctx.font="bold "+(f.boss?28:20)+"px sans-serif";
-      const label="-"+damageLabel(f.amount),half=ctx.measureText(label).width/2+3,lane=f.lane||0,step=f.boss?31:23;
+      const label="-"+damageLabel(f.amount,this.locale),half=ctx.measureText(label).width/2+3,lane=f.lane||0,step=f.boss?31:23;
       const offsetX=lane===0?0:(lane%2===1?1:-1)*(f.x>this.width/2?-1:1)*(f.boss?22:16);
       const baseY=f.y-30-age*45, awayFromTop=f.y<60+step;
       const y=Math.max(17,Math.min(this.height-20,Math.max(17,baseY)+(awayFromTop?1:-1)*lane*step));
@@ -980,7 +1005,7 @@ export default class GameEngine {
     ctx.restore();
     drawBattleSkills(ctx,this);
     ctx.restore();
-    drawBossEdges(ctx,this.enemies,this.width,this.height,this.camera);
+    drawBossEdges(ctx,this.enemies,this.width,this.height,this.camera,this.locale);
   }
 
   drawProjectiles(ctx) {
@@ -1048,10 +1073,12 @@ export default class GameEngine {
     this.stopTrialClock();
     this.running = false;
     const context = this.audioContext, output = this.audioOutput, score = this.spaceMusic;
+    this.battleAudioTransport?.dispose();
+    this.battleAudioTransport=null;
+    if(!(score instanceof LoopedBattleTrack))score?.pause();
     this.spaceMusic = null;
     this.audioContext = null;
     this.audioOutput = null;
-    score?.pause();
     if (context && context.state !== "closed") {
       const close = () => {
         score?.stop();

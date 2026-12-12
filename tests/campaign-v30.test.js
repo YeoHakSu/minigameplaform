@@ -1,7 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {normalizeCampaign,finishCampaign,stageScale,unlockedStage,stageLimit,STAGE_COUNT,upgrade,drawGear,mergeGear,MODULES,activeCombos,beginResearch,settleResearch} from '../src/games/star-breaker/core/campaignV30.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeCampaign,finishCampaign,finishCampaignWithReceipt,stageScale,unlockedStage,stageLimit,STAGE_COUNT,upgrade,drawGear,mergeGear,MODULES,activeCombos,beginResearch,settleResearch} from '../src/games/star-breaker/core/campaignV30.js';
 test('500 stages, 15 physical followers',()=>{assert.equal(MODULES.length,15);assert.equal(new Set(MODULES.map(m=>m.id)).size,15);assert.ok(stageScale(50).hp<7);assert.ok(stageScale(50).hp>1);assert.equal(activeCombos(['chainblast']).length,1);});
 test('standard clears retain gold, with no duplicate settlement',()=>{let p=finishCampaign(normalizeCampaign(),{id:'a',stage:1,won:true,kills:100,bosses:7,seconds:240,modules:['yellow']});assert.equal(unlockedStage(p),2);assert.equal(p.currency,0);assert.equal(p.growth.coins,12);assert.equal(p.xp,undefined);assert.deepEqual(finishCampaign(p,{id:'a',stage:1,won:true}),p);const q=finishCampaign(p,{id:'b',stage:2,won:false,kills:10});assert.equal(q.currency,0);assert.equal(q.growth.coins,p.growth.coins);assert.equal(q.xp,undefined);});
-test('V61 research dungeon banks research time instead of gold',()=>{const p=finishCampaign({}, {id:'t',stage:1,trialId:2,won:true,kills:100,bosses:1});assert.equal(p.tickets,0);assert.equal(p.currency,0);assert.equal(p.growth.coins,0);assert.equal(p.growth.dungeonResearchMs,20_000);});
+test('Research Base records permanent reduction instead of gold or a consumable balance',()=>{const p=finishCampaign({}, {id:'t',stage:1,trialId:2,won:true,kills:100,bosses:1});assert.equal(p.tickets,0);assert.equal(p.currency,0);assert.equal(p.growth.coins,0);assert.equal(p.growth.dungeonResearchMs,0);assert.equal(p.growth.clears[1],1);assert.equal(p.lastDungeonReward.amount,20);});
 
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
 import {powers} from '../src/games/star-breaker/core/combatModules.js';
@@ -91,23 +91,67 @@ test('V107 equipped slot promotion increases actual sector damage from the first
  };
  assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,14,15,20]);
 });
-test('normal, hard and very hard clears award draw tickets on each distinct win',()=>{
+test('campaign rewards 50 follower tickets on first clear per stage and 50 more slot tickets on hard modes',()=>{
  const start=normalizeCampaign({growth:{slotPoolV96:true,slotShards:30,followerEggShards:12}});
  const run={id:'normal',stage:4,won:true};
- const normal=finishCampaign(start,run);
- assert.equal(normal.growth.followerEggShards,62);
- assert.equal(normal.growth.slotShards,30);
- const replay=finishCampaign(normal,{...run,id:'replay'});
- assert.equal(replay.growth.followerEggShards,112);
- assert.deepEqual(finishCampaign(replay,{...run,id:'replay'}),replay);
- const hard=finishCampaign(replay,{id:'hard',stage:5,won:true});
- const veryHard=finishCampaign(hard,{id:'very-hard',stage:10,won:true});
- assert.equal(veryHard.growth.followerEggShards,212);
- assert.equal(veryHard.growth.slotShards,130);
- const lost=finishCampaign(veryHard,{id:'lost',stage:10,won:false});
- assert.equal(lost.growth.followerEggShards,212);
- assert.equal(lost.growth.slotShards,130);
- const dungeon=finishCampaign(lost,{id:'dungeon',stage:5,trialId:1,won:true});
- assert.equal(dungeon.growth.followerEggShards,212);
- assert.equal(dungeon.growth.slotShards,130);
+ const normal=finishCampaignWithReceipt(start,run);
+ assert.deepEqual(normal.stageDrawRewards,{follower:50,slot:0});
+ assert.equal(normal.campaign.growth.followerEggShards,62);
+ assert.equal(normal.campaign.growth.slotShards,30);
+ const duplicate=finishCampaignWithReceipt(normal.campaign,run);
+ assert.equal(duplicate.stageDrawRewards,null);
+ assert.deepEqual(duplicate.campaign,normal.campaign);
+ const replay=finishCampaignWithReceipt(normal.campaign,{...run,id:'replay'});
+ assert.equal(replay.stageDrawRewards,null);
+ assert.equal(replay.campaign.growth.followerEggShards,62);
+ assert.equal(replay.campaign.growth.coins-normal.campaign.growth.coins,5);
+ const hard=finishCampaignWithReceipt(replay.campaign,{id:'hard',stage:5,won:true});
+ const veryHard=finishCampaignWithReceipt(hard.campaign,{id:'very-hard',stage:10,won:true});
+ for(const result of [hard,veryHard])assert.deepEqual(result.stageDrawRewards,{follower:50,slot:50});
+ assert.equal(veryHard.campaign.growth.followerEggShards,162);
+ assert.equal(veryHard.campaign.growth.slotShards,130);
+ const lost=finishCampaignWithReceipt(veryHard.campaign,{id:'lost',stage:9,won:false});
+ assert.equal(lost.stageDrawRewards,null);
+ const dungeon=finishCampaignWithReceipt(lost.campaign,{id:'dungeon',stage:5,trialId:1,won:true});
+ assert.equal(dungeon.stageDrawRewards,null);
+ assert.equal(dungeon.campaign.growth.followerEggShards,162);
+ assert.equal(dungeon.campaign.growth.slotShards,130);
+ assert.equal(dungeon.campaign.growth.dungeonRuns.dungeon,true);
+});
+
+test('canonical legacy clear blocks replay but not new difficulty records for the same stage',()=>{
+ const legacy=normalizeCampaign({cleared:[4,5,10],growth:{slotPoolV96:true,slotShards:300,followerEggShards:400}});
+ let campaign=legacy;
+ for(const stage of [4,5,10]){
+  const repeat=finishCampaignWithReceipt(campaign,{id:'legacy-'+stage,stage,won:true});
+  assert.equal(repeat.stageDrawRewards,null);
+  campaign=repeat.campaign;
+ }
+ assert.equal(campaign.growth.followerEggShards,400);
+ assert.equal(campaign.growth.slotShards,300);
+ const other=finishCampaignWithReceipt(campaign,{id:'variant',stage:4,difficulty:'hard',won:true});
+ assert.deepEqual(other.stageDrawRewards,{follower:50,slot:50});
+ assert.deepEqual(other.campaign.stageClearModesV192[4],['normal','hard']);
+ for(const difficulty of ['normal','hard']){
+  const replay=finishCampaignWithReceipt(JSON.parse(JSON.stringify(other.campaign)),{id:'variant-replay-'+difficulty,stage:4,difficulty,won:true});
+  assert.equal(replay.stageDrawRewards,null);
+ }
+ const last=finishCampaignWithReceipt(other.campaign,{id:'variant-vh',stage:4,difficulty:'very-hard',won:true});
+ assert.deepEqual(last.stageDrawRewards,{follower:50,slot:50});
+ assert.deepEqual(last.campaign.stageClearModesV192[4],['normal','hard','very-hard']);
+ assert.deepEqual(last.campaign.clear,[4,5,10]);
+});
+
+test('first-clear receipt shows only amounts actually credited at balance limits',()=>{
+ const cap=Number.MAX_SAFE_INTEGER;
+ const start=normalizeCampaign({growth:{slotPoolV96:true,slotShards:cap-3,followerEggShards:cap}});
+ const capped=finishCampaignWithReceipt(start,{id:'capped',stage:5,won:true});
+ assert.deepEqual(capped.stageDrawRewards,{follower:0,slot:3});
+ assert.equal(capped.campaign.growth.slotShards,cap);
+ const cappedAgain=finishCampaignWithReceipt(capped.campaign,{id:'no-capacity',stage:10,won:true});
+ assert.equal(cappedAgain.stageDrawRewards,null);
+ const spent={...cappedAgain.campaign,growth:{...cappedAgain.campaign.growth,slotShards:0,followerEggShards:0}};
+ const replay=finishCampaignWithReceipt(spent,{id:'capped-replay',stage:10,won:true});
+ assert.equal(replay.stageDrawRewards,null);
+ assert.equal(replay.campaign.growth.slotShards,0);
 });

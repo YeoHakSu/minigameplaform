@@ -36,7 +36,7 @@ export function autoTargetsCovered(projectiles,visibleEnemies,view){
   const limit=Math.min(shot.lifetime,curved ? .22 : 1.65);
   const arrival=approachTime(shot,enemy,limit,curved ? .72 : .88);
   if(arrival===null)continue;
-  if(view&&!bodyInBattleView({
+  if(view&&!enemy.isBoss&&!bodyInBattleView({
     x:enemy.x+(Number.isFinite(enemy.motionX)?enemy.motionX:0)*arrival,
     y:enemy.y+(Number.isFinite(enemy.motionY)?enemy.motionY:0)*arrival,radius:enemy.radius
   },view))continue;

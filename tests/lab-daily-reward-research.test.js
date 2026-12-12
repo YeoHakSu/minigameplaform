@@ -23,7 +23,11 @@ test('Support tracks charge only available permanent gold and refund running or 
  const queued=scheduleLabResearch(next,follower,t+10*min);
  assert.equal(queued.growth.coins,80);
  assert.equal(cancelQueuedLabResearch(queued,t+10*min).growth.coins,180);
- assert.equal(stopLabResearch(queued,readLabSchedule(queued).active,t+10*min).growth.coins,300);
+ const stopped=stopLabResearch(queued,readLabSchedule(queued).active,t+10*min);
+ assert.equal(stopped.growth.coins,200);
+ assert.equal(labTechLevel(stopped,gold),1);
+ assert.deepEqual(readLabSchedule(stopped).active,{id:follower,level:1,paid:100,durationMs:6*60*min*.99,endsAt:t+10*min+6*60*min*.99});
+ assert.equal(readLabSchedule(stopped).queued,null);
  assert.equal(labDuration(gold,50),500*min);
  assert.equal(labDuration(gold,50,20),400*min);
  for(let lv=1;lv<=20;lv++)assert.equal(labDuration(follower,lv),labDuration('time',lv));

@@ -94,3 +94,15 @@ const orbitalPracticeCopy={
 };
 export const firstSkillBattleCopy=(locale,phase,id)=>phase==='cast'&&id==='orbital'?
  (orbitalPracticeCopy[locale]??orbitalPracticeCopy.en):(battleSkillGuideCopy[locale]??battleSkillGuideCopy.en)[phase==='auto'?1:0];
+
+const firstSkillInspectCopy={
+ ko:'스킬 버튼을 길게 누르면 스킬 정보를 볼 수 있습니다.',
+ en:'Press and hold a skill button to see its details.',
+ ja:'スキルボタンを長押しすると詳細を確認できます。',
+ 'zh-CN':'长按技能按钮即可查看技能详情。',
+ es:'Mantén pulsado un botón de habilidad para ver sus detalles.',
+ fr:'Maintenez un bouton de compétence enfoncé pour voir ses détails.',
+ de:'Halte eine Fähigkeitstaste gedrückt, um ihre Details zu sehen.',
+ pt:'Mantenha pressionado um botão de habilidade para ver os detalhes.',
+};
+export const firstSkillHoldCopy=locale=>firstSkillInspectCopy[locale]??firstSkillInspectCopy.en;

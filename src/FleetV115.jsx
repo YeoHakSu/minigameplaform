@@ -1,3 +1,4 @@
+import {walletAmount} from "./walletAmountsV58.js";
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {cloud} from './account.js';
 import {guestFleetClient} from './guestFleet.js';
@@ -35,7 +36,7 @@ function FleetSession({account,guest,onBack,rpcClient}) {
     setVerified({account,source:rpcClient,value});
     if(['create','join','openJoin','leave'].includes(action)){setMode(null);setTab('home');setConfirm(false);setFields(blanks);setChosen(null);setRecruiting(null);}
     if(action==='checkin')setStatus('오늘의 참여가 주간 함대 임무에 반영되었습니다.');
-    if(action==='strike')setStatus(`공동 보스에 피해 ${fmt(value.lastDamage)}를 입혔습니다.`);
+    if(action==='strike')setStatus(`공동 보스에 피해 ${walletAmount(value.lastDamage).shown}를 입혔습니다.`);
    }catch{if(serial.current===id){if(action==='read')setVerified(null);if(action!=='setting')setError('함대 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');}}
    finally{if(serial.current===id){pending.current=null;setBusy(false);}}
  },[account,rpcClient]);
@@ -91,7 +92,7 @@ function FleetSession({account,guest,onBack,rpcClient}) {
    </>}
    {fleet&&tab==='quests'&&guest&&<article className="fleet115-card"><h2>공동 임무</h2><p>테스트 함대에서는 공동 임무가 진행되지 않습니다.</p></article>}
    {fleet&&tab==='quests'&&!guest&&<><article className="fleet115-card"><h2>주간 함대 임무</h2><p>함대원들이 매일 참여해 이번 주 공동 목표를 채웁니다.</p>{weekly&&<><progress aria-label="주간 함대 임무 진행" value={weekly.checkins} max={weekly.checkinGoal}/><p>{fmt(weekly.checkins)} / {fmt(weekly.checkinGoal)}</p></>}{fleet&&<button onClick={()=>call('checkin')} disabled={busy||!weekly||weekly.checkedIn}>{weekly?.checkedIn?'오늘 참여 완료':'오늘 참여'}</button>}</article>
-   <article className="fleet115-card"><h2>공동 보스전</h2><p>하루 한 번 표준 화력으로 지원합니다. 함대원의 피해가 합산됩니다.</p>{weekly&&<><progress aria-label="공동 보스 체력" value={weekly.bossHp} max={weekly.bossMaxHp}/><p>보스 체력 {fmt(weekly.bossHp)} / {fmt(weekly.bossMaxHp)}</p></>}{fleet&&<button onClick={()=>call('strike')} disabled={busy||!weekly||weekly.struck||weekly.bossHp===0}>{weekly?.bossHp===0?'이번 주 토벌 완료':weekly?.struck?'오늘 지원 완료':'보스 지원 사격'}</button>}</article>{fleet&&<p className="fleet115-note">매주 월요일 00:00 (한국 시간) 초기화됩니다. 현재는 별도 전투력 보상이 없습니다.</p>}</>}
+   <article className="fleet115-card"><h2>공동 보스전</h2><p>하루 한 번 표준 화력으로 지원합니다. 함대원의 피해가 합산됩니다.</p>{weekly&&<><progress aria-label="공동 보스 체력" value={weekly.bossHp} max={weekly.bossMaxHp}/><p>보스 체력 <span title={walletAmount(weekly.bossHp).exact}>{walletAmount(weekly.bossHp).shown}</span> / <span title={walletAmount(weekly.bossMaxHp).exact}>{walletAmount(weekly.bossMaxHp).shown}</span></p></>}{fleet&&<button onClick={()=>call('strike')} disabled={busy||!weekly||weekly.struck||weekly.bossHp===0}>{weekly?.bossHp===0?'이번 주 토벌 완료':weekly?.struck?'오늘 지원 완료':'보스 지원 사격'}</button>}</article>{fleet&&<p className="fleet115-note">매주 월요일 00:00 (한국 시간) 초기화됩니다. 현재는 별도 전투력 보상이 없습니다.</p>}</>}
    {fleet&&tab==='versus'&&<article className="fleet115-card"><h2>함대 대항전</h2><p>함대 대 함대 시즌 대결</p><p className="fleet115-note">현재 준비 중입니다. 매칭과 순위는 아직 열리지 않았습니다.</p></article>}
   </section>
   {onBack&&<footer className="fleet115-foot"><LobbyReturnButton onClick={back}/></footer>}

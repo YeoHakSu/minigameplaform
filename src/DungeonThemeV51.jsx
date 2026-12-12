@@ -1,3 +1,4 @@
+import {walletAmount} from "./walletAmountsV58.js";
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import {DrawTicketAmount,ticketKindForDungeon,ticketName} from './DrawTicketV115.jsx';
 import React from 'react';
@@ -26,7 +27,7 @@ function RewardList({info,count,actual,className,locale,showTicketLabels=false})
   const parts=dungeonRewardParts(info,count,actual), ticket=ticketKindForDungeon(info?.kind);
   return <ul className={'sr65-dungeon-rewards '+(className||'')} aria-label="던전 보상">
     {parts.map(({label,amount,unit,repeat})=><li key={label} className={label==='골드'?'sr65-dungeon-coins':undefined}>
-      {ticket&&label!=='골드'?<>{showTicketLabels&&<span>{ticketName(ticket,locale)}</span>}<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/></>:<><span>{label==='골드'&&<CurrencyIcon kind="gold"/>}{label}</span><b>{unit==='s'?amount+'초':'+'+amount}{repeat?' ×'+repeat:''}</b></>}
+      {ticket&&label!=='골드'?<>{showTicketLabels&&<span>{ticketName(ticket,locale)}</span>}<DrawTicketAmount kind={ticket} amount={amount} locale={locale} prefix="+"/></>:<><span>{label==='골드'&&<CurrencyIcon kind="gold"/>}{label}</span><b title={unit==='s'?undefined:walletAmount(amount,locale).exact}>{unit==='s'?amount+'초':'+'+walletAmount(amount,locale).shown}{repeat?' ×'+repeat:''}</b></>}
     </li>)}
   </ul>;
 }
@@ -59,7 +60,6 @@ function DungeonOutcome({info,won,failure,failureDetail,rewarded,reward,progress
     {progress&&<small>{dungeonCombatText(progress.mode,locale,{goal:progress.goal})} · {Math.min(progress.goal,Math.floor(progress.value??0))}/{progress.goal}{progress.mode==='survive'?'s':''}</small>}
     {won&&(rewarded?
       <div className="sr51-dungeon-outcome-reward">
-        {!ticketKindForDungeon(info.kind)&&<DungeonEmblem kind={info.kind} reward size={28}/>}
         <div><small>획득 보상</small><DungeonRewardList info={info} actual={reward} showTicketLabels={compact}/></div>
       </div>:<p>던전 보상이 지급되지 않았습니다.</p>)}
     {won&&rewarded&&reward?.outerUnlocked&&<strong className="sr65-dungeon-unlocked">2번 영역 기본 슬롯 획득</strong>}

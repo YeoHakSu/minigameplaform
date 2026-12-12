@@ -1,5 +1,5 @@
 import {BETA_TOOLS_ENABLED} from './betaToolsV76.js';
-import {DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonAllowed,dungeonInfo,dungeonTierOptions,normalizeGrowth,rewardDungeon} from './growthV31.js';
+import {DUNGEON_DAILY_LIMIT,DUNGEON_MAX_LEVEL,dungeonAllowed,dungeonInfo,dungeonTierOptions,normalizeGrowth,researchBaseDiscountMs,rewardDungeon} from './growthV31.js';
 
 export const betaDungeonsOpen=campaign=>BETA_TOOLS_ENABLED&&Boolean(campaign?.betaV76);
 export function dungeonPickerV97(campaign,index,now=Date.now()){
@@ -38,5 +38,7 @@ export function rewardCampaignDungeon(campaign,id,runId,now=Date.now(),sweep=fal
  const clears=[...original];
  // All encoded dungeon IDs use the legacy kind as their final digit grouping.
  while(clears[d.kind]<DUNGEON_MAX_LEVEL&&exact[(clears[d.kind])*5+d.kind+1]===true)clears[d.kind]++;
- return {...result,growth:{...result.growth,clears},betaV76:{...campaign.betaV76,dungeonClears:exact}};
+ const resultCampaign={growth:{...result.growth,clears},betaV76:{...campaign.betaV76,dungeonClears:exact}};
+ const reward=d.kind===1?{...result.reward,amount:researchBaseDiscountMs(resultCampaign)/1000}:result.reward;
+ return {...result,...resultCampaign,reward};
 }

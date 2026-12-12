@@ -50,21 +50,21 @@ test('core shot plays only after a projectile appears and uses the effects volum
 
 test('orbital launch shares a short real-time sound gate with core fire at 5×',()=>{
   const {e,events}=harness();
-  e.speed=5;
+  e.speed=5;e.state.elapsedTime=5;
   e.enemies=[new Enemy(e.player.x+90,e.player.y,"normal")];
   assert.ok(e.activateSkill('orbital'));
   assert.equal(events.length,0,'skill activation is not a projectile launch');
   tickBattleSkills(e);
   assert.equal(e.weaponManager.projectiles.length,1);
   assert.deepEqual(events.map(e=>e.notes.map(([v])=>v)),[[320,112],[480,190]]);
-  e.state.elapsedTime=.6;
+  e.state.elapsedTime=5.6;
   e.audioContext.currentTime+=.025;
   tickBattleSkills(e);
   assert.ok(e.weaponManager.projectiles.length>1);
   assert.equal(events.length,2,'same wall-clock window must not stack sounds');
   e.audioContext.currentTime+=.07;
   e.autoAttack(0);
-  e.state.elapsedTime=.81;
+  e.state.elapsedTime=5.81;
   e.autoAttack(.21);
   assert.equal(events.length,4);
   assert.deepEqual(events.slice(2).map(e=>e.notes.map(([v])=>v)),[[253,88],[420,150]]);

@@ -7,7 +7,7 @@ import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import useSwipeTabsV108 from './useSwipeTabsV108.js';
 import './FacilityDocksV108.css';
 import './HangarSummaryV103.css';
-import {walletAmount} from './walletAmountsV58.js';
+import {displayAmount,walletAmount} from './walletAmountsV58.js';
 import {hangarBaseStats} from './games/star-breaker/core/hangarStatsV103.js';
 import DrawRevealV102 from './DrawRevealV102.jsx';
 import {backdropDismiss} from './backdropDismissV101.js';
@@ -64,7 +64,7 @@ function HangarStats({campaign,locale}){
  return <div className="sr103-hangar-stats">
   <section className="sr96-equipped-effects" aria-label={ko?'기체 기본 능력':'Base ship stats'} data-hangar-base-stats>
    <strong>{ko?'기체 기본 능력':'Base ship stats'}</strong>
-   <ul>{stats.map(([key,label,en,suffix=''])=><li key={key}><span>{ko?label:en}</span><b>{n(base[key]*(suffix==='%'?100:1))}{suffix}</b></li>)}</ul>
+   <ul>{stats.map(([key,label,en,suffix=''])=><li key={key}><span>{ko?label:en}</span><b title={['damage','maxHp','regen'].includes(key)?walletAmount(base[key],locale).exact+suffix:undefined}>{['damage','maxHp','regen'].includes(key)?displayAmount(base[key],locale):n(base[key]*(suffix==='%'?100:1))}{suffix}</b></li>)}</ul>
   </section>
  </div>;
 }
@@ -72,9 +72,8 @@ function HangarDrawBalances({growth,locale}){
 
  return <div className="sr113-hangar-wallet" role="group" aria-label={locale==='ko'?'뽑기 재화':'Draw currencies'}>
   {[growth.followerEggShards,growth.slotShards].map((value,index)=>{
-   const {exact,shown}=walletAmount(value,locale);
    return <span key={index} className="sr113-hangar-balance" data-draw-balance={index===0?'followers':'slots'}>
-    <DrawTicketAmount kind={index===0?'follower':'slot'} locale={locale} amount={value} display={value<10_000_000?exact:shown}/>
+    <DrawTicketAmount kind={index===0?'follower':'slot'} locale={locale} amount={value}/>
    </span>;
   })}
  </div>;

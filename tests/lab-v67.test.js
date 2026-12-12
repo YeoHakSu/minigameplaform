@@ -9,18 +9,26 @@ import {
 const now=1_800_000_000_000, id='stat:damage';
 const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500},permanent:{maxHp:1},labV50:{startGold:1}}),id,start),id,start);
 
-test('stop atomically clears active and dependent queue, loses elapsed time and charges nothing',()=>{
+test('stop starts a same-track reservation at the first unearned level without carrying elapsed time',()=>{
  const p=pending(), approval=readLabSchedule(p).active;
  assert.equal(labQuote(p,'stat:attackSpeed'),null);
  assert.equal(labPreview(p,'stat:attackSpeed').durationMs,60_000);
  assert.equal(labPreview(p,id).durationMs,labDuration(id,2));
  const stopped=stopLabResearch(p,approval,now+9000);
- assert.deepEqual([readLabSchedule(stopped).active,readLabSchedule(stopped).queued],[null,null]);
+ assert.deepEqual(readLabSchedule(stopped).active,{id,level:1,paid:0,durationMs:labDuration(id,1),endsAt:now+9000+labDuration(id,1)});
+ assert.equal(readLabSchedule(stopped).queued,null);
  assert.equal(stopped.permanent.damage,0);
  assert.equal(stopped.growth.coins,p.growth.coins);
  const resumed=scheduleLabResearch(stopped,id,now+9000);
  assert.equal(readLabSchedule(resumed).active.endsAt,now+9000+labDuration(id,1));
  assert.equal(stopLabResearch(resumed,approval,now+9100),resumed);
+});
+
+test('replaying a stop approval cannot cancel a same-tick restart',()=>{
+ const p=pending(), approval=readLabSchedule(p).active;
+ const stopped=stopLabResearch(p,approval,now);
+ assert.notEqual(readLabSchedule(stopped).active.endsAt,approval.endsAt);
+ assert.equal(stopLabResearch(stopped,approval,now+1),stopped);
 });
 
 test('stop approval after the deadline never cancels the new queued job or refunds completed payment',()=>{

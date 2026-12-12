@@ -1,3 +1,4 @@
+import {displayAmount} from "./walletAmountsV58.js";
 import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
 import {cloud} from './account.js';
 import {isNativeAndroid} from './androidLifecycle.js';
@@ -71,7 +72,7 @@ function PracticeEffects({missiles,flashes,locale}){
     opacity={1-t} transform={`translate(${point(pos.x)} ${point(pos.y)})`}>
    <circle className="sr85-impact-pulse" r={1.4+t*3.55}/>
    {t<.55&&<path className="sr85-impact-spark" d="M-2.6 0H2.6M0-2.6V2.6M-1.25-1.25l2.5 2.5M1.25-1.25l-2.5 2.5"/>}
-   <text className="sr85-impact-damage" x="2.6" y={-2.1-t*2.05}>−{damage.toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1})}</text>
+   <text className="sr85-impact-damage" x="2.6" y={-2.1-t*2.05}>−{displayAmount(damage,locale)}</text>
   </g>)}
  </g>;
 }

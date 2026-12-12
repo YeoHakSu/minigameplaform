@@ -36,28 +36,35 @@ export const battleSkillResearchUnlocked=(campaign,id)=>{
  return Boolean(skill&&capLevel(campaign?.labV50?.[skill.tech],skill.cap)>=1);
 };
 const allowedEnemy=enemy=>enemy.alive&&!enemy.isComet;
-const orbitalTarget=enemy=>allowedEnemy(enemy)&&!(enemy.recruitShield>0);
+const orbitalTarget=(e,enemy)=>allowedEnemy(enemy)&&!(enemy.recruitShield>0)&&
+  (e.canTargetEnemy?.(enemy)??(enemy.isBoss===true||(e.targetVisible?.(enemy)??campaignEnemyVisible(enemy,e.width,e.height))));
 const ORBITAL_TRAVEL=.72, ORBITAL_RADIUS=7, ORBITAL_PADDING=28;
 export const orbitalLaunchSeconds=count=>5*(.5+count/100);
 const ORBITAL_MAX_SPREAD=orbitalLaunchSeconds(340);
 export const canUseBattleSkills=e=>!!(e.running&&!e.state.gameOver&&!e.state.paused&&!e.planning&&!e.rewardOptions);
-export const freshBattleSkills=()=>({readyAt:{},pending:null,visuals:[],active:{}});
+export const BATTLE_SKILL_OPENING_COOLDOWN=5;
+export const freshBattleSkills=(loadout=[])=>({
+  readyAt:Object.fromEntries(loadout.map(id=>[id,BATTLE_SKILL_OPENING_COOLDOWN])),pending:null,visuals:[],active:{}
+});
+export const hasCastBattleSkill=(state,id)=>(state?.readyAt?.[id]??0)>BATTLE_SKILL_OPENING_COOLDOWN;
 export const activeBattleSkill=(e,id)=>{
   const active=e.skills?.active?.[id];
   return active&&active.endsAt>e.state.elapsedTime?active:null;
 };
 const skillTarget=(skill,e,enemies)=>skill.effect
   ?e.player.alive&&(skill.id!=='repair'||e.player.hp<e.player.maxHp)
-  :skill.id==='orbital'?enemies.some(orbitalTarget):enemies.length>0;
+  :skill.id==='orbital'?enemies.some(enemy=>orbitalTarget(e,enemy)):enemies.length>0;
 export function battleSkillStatus(e){
   const enemies=e.enemies.filter(allowedEnemy);
   return BATTLE_SKILLS.map(skill=>{
-    const remaining=Math.max(0,(e.skills?.readyAt[skill.id]??0)-e.state.elapsedTime);
+    const readyAt=e.skills?.readyAt[skill.id]??0;
+    const remaining=Math.max(0,readyAt-e.state.elapsedTime);
+    const cooldownDuration=readyAt===BATTLE_SKILL_OPENING_COOLDOWN?BATTLE_SKILL_OPENING_COOLDOWN:skill.cooldown;
     const hasTarget=skillTarget(skill,e,enemies);
     const unlocked=battleSkillResearchUnlocked(e.campaign,skill.id);
     const activeRemaining=Math.max(0,(activeBattleSkill(e,skill.id)?.endsAt??0)-e.state.elapsedTime);
     const equipped=e.skillLoadout?.includes(skill.id)??true;
-    return {...skill,remaining,hasTarget,unlocked,equipped,activeRemaining,ready:equipped&&unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
+    return {...skill,remaining,cooldownDuration,hasTarget,unlocked,equipped,activeRemaining,ready:equipped&&unlocked&&canUseBattleSkills(e)&&hasTarget&&remaining<=0};
   });
 }
 export function pushOut(e,enemy,distance){
@@ -82,7 +89,7 @@ function outsideRadius(e,dx,dy){
 function nearestOrbitalTarget(e){
   let best=null,range=Infinity;
   for(const enemy of e.enemies){
-    if(!orbitalTarget(enemy)||!(e.targetVisible?.(enemy)??campaignEnemyVisible(enemy,e.width,e.height)))continue;
+    if(!orbitalTarget(e,enemy))continue;
     const x=enemy.x-e.player.x,y=enemy.y-e.player.y,d=x*x+y*y;
     if(d<range){best=enemy;range=d;}
   }

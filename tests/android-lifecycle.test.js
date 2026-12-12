@@ -57,11 +57,31 @@ test('background audio freezes the same context and scheduler phase without rese
   assert.equal(context.state,'suspended');
   assert.equal(player.running,false);
   engine.setMusicInBackground(false);
+  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(context.state,'running');
   assert.equal(player.running,true);
   assert.equal(player.step,23);
   assert.equal(player.next,4.18);
   assert.equal(player.scene.chapter,2);
   assert.equal(engine.spaceMusic,player);
- } finally { player.pause(); }
+ } finally { player.pause();engine.battleAudioTransport?.dispose(); }
+});
+
+
+test('only opting in Android battle audio reacts to Recents blur before native state changes', async()=>{
+ const doc=Object.assign(new EventTarget(),{hidden:false,hasFocus:()=>focused}),win=new EventTarget();
+ let focused=true,notify;
+ const app={addListener:async(_event,cb)=>{notify=cb;return {remove(){}};},getState:async()=>({isActive:true})};
+ const states=[],cleanup=watchAppBackground({doc,win,app,nativeAudioBlur:true},value=>states.push(value));
+ await Promise.resolve();
+ focused=false;win.dispatchEvent(new Event('blur'));
+ assert.equal(states.at(-1),true);
+ notify({isActive:false});
+ focused=true;win.dispatchEvent(new Event('focus'));
+ assert.equal(states.at(-1),true,'Focus cannot unmute an inactive Activity');
+ doc.hidden=true;notify({isActive:true});
+ assert.equal(states.at(-1),true,'App activation cannot unmute a hidden document');
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(states.at(-1),false);
+ const n=states.length;cleanup();win.dispatchEvent(new Event('blur'));assert.equal(states.length,n);
 });

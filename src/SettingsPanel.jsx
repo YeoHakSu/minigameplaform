@@ -1,3 +1,4 @@
+import {BATTLE_NUMBER_FIELDS,battleNumberDisplayText,normalizeBattleNumberDisplay} from './battleNumberDisplay.js';
 import {BATTLE_MUSIC_IDS,normalizeBattleMusic,battleMusicName,battleMusicLabels,LoopedBattleTrack} from './battleMusicTracksV175.js';
 import BattleVoyageMusic from './games/star-breaker/core/BattleVoyageMusic.js';
 import {PROJECTILE_SFX,normalizeProjectileSfx,loadProjectileSfx,playProjectileSample} from './projectileSfxV149.js';
@@ -103,13 +104,14 @@ function BattleMusicPicker({locale,selected,volume,onPick,onPreview}){
  </div>;
 }
 
-export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main',onBattleMusicPreview}){
+export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main',onBattleMusicPreview,battleNumberDisplay,onBattleNumberDisplay}){
   const [page,setPage]=useState(initialPage);
   const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
   const b=locale==='ko';
   const musicTitle=battleMusicLabels(locale)[0],selectedBattleMusic=normalizeBattleMusic(audio.battleMusic);
-  const titles={main:'설정',volume:'음량 조절',projectile:'공격 발사음',battleMusic:musicTitle,language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 설정':'Resource settings'};
+  const displayText=battleNumberDisplayText(locale),displayValues=normalizeBattleNumberDisplay(battleNumberDisplay);
+  const titles={main:'설정',display:displayText[0],volume:'음량 조절',projectile:'공격 발사음',battleMusic:musicTitle,language:'언어',notifications:b?'알림':'Notifications',account:b?'계정':'Account',info:b?'게임 정보':'Game info',data:b?'게임 데이터 관리':'Game data',beta:b?'재화 설정':'Resource settings'};
   const back=()=>{if(page==='main')onClose();else setPage(['projectile','battleMusic'].includes(page)?'volume':'main');};
   useAndroidBack(115,()=>{if(page==='main')return false;back();return true;});
   const add=(id,disabled=false)=><button type="button" data-settings-menu={id} className="sr93-settings-row" disabled={disabled}
@@ -120,8 +122,15 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
       role="dialog" aria-modal="true" aria-label={titles[page]} ref={panel} tabIndex={-1} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}}}>
       <h2>{titles[page]}</h2>
       {page==='main'&&<div className="sr93-settings-list">
-        {add('volume')}{add('language')}{researchNotifications&&add('notifications')}{home&&add('account')}{home&&add('info')}
+        {add('volume')}{onBattleNumberDisplay&&add('display')}{add('language')}{researchNotifications&&add('notifications')}{home&&add('account')}{home&&add('info')}
         {beta&&add('beta',!home?.authReady)}{onReset&&add('data')}
+      </div>}
+      {page==='display'&&<div className="sr93-settings-list">
+        {BATTLE_NUMBER_FIELDS.map((kind,index)=><button key={kind} type="button" className="sr93-settings-row sr192-number-switch"
+          role="switch" aria-checked={displayValues[kind]} data-battle-number-setting={kind}
+          onClick={()=>onBattleNumberDisplay?.(kind,!displayValues[kind])}>
+          <span>{displayText[index+1]}</span><span aria-hidden="true">{displayValues[kind]?'ON':'OFF'}</span>
+        </button>)}
       </div>}
       {page==='account'&&home&&<div className="sr70-settings-account">
         {home.signedIn?<>{home.saveStatus&&<p role="status">{home.saveStatus}</p>}

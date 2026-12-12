@@ -1,3 +1,4 @@
+import {BATTLE_NUMBER_DISPLAY_KEY,BATTLE_NUMBER_FIELDS,normalizeBattleNumberDisplay} from './battleNumberDisplay.js';
 import {enrollDailyDungeonGuide} from './dailyDungeonOnboarding.js';
 import {finishResearchWalkthrough,enrollFirstSkillResearchGuide,finishBattleSkillGuide,finishSkillResearchExitGuide} from './researchOnboarding.js';
 import {normalizeBattleMusic} from './battleMusicTracksV175.js';
@@ -20,10 +21,10 @@ import useAndroidBack from './useAndroidBack.js';
 import {dispatchAndroidBack, listenNative, nativeAndroidApp} from './androidLifecycle.js';
 import {takeBattleSupplies,applyTestWallet,TEST_WALLET,migrateCampaignV38,productionInfo,claimProduction} from './games/star-breaker/core/economyV36.js';
 import EntryV34 from './EntryV34.jsx';
-import {applyBattleProgress} from './games/star-breaker/core/growthV31.js';
+import {applyBattleProgress,dungeonReturnId} from './games/star-breaker/core/growthV31.js';
 import CampaignV30Panel from './CampaignV30Panel.jsx';
-import {STAGE_COUNT,TEST_ALL_STAGES,unlockedStage,finishCampaign,normalizeCampaign,stageClearDrawRewards} from './games/star-breaker/core/campaignV30.js';
-import {settleLabResearch,applyDungeonResearchCredit,maxBetaLabResearch,OUTER_SLOT_RESEARCH,resetBetaLabResearch,stepBetaLabResearch} from './games/star-breaker/core/labV50.js';
+import {STAGE_COUNT,TEST_ALL_STAGES,unlockedStage,finishCampaignWithReceipt,normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
+import {settleLabResearch,applyNewResearchBaseDiscount,applyDungeonResearchCredit,maxBetaLabResearch,OUTER_SLOT_RESEARCH,resetBetaLabResearch,stepBetaLabResearch} from './games/star-breaker/core/labV50.js';
 import {upgradeAchievement,rewardFinishedRun,withStartingShards,claimAchievementRewards,syncAccountAchievements} from './games/star-breaker/core/achievements.js';
 import Achievements from './games/star-breaker/Achievements.jsx';
 import SettingsPanel,{SettingsExitButton} from './SettingsPanel.jsx';
@@ -59,7 +60,7 @@ export default function App() {
   const [lobbyGuide,setLobbyGuide]=useState(()=>localRead(LOBBY_GUIDE_KEY));
   const guideRef=useRef(lobbyGuide);
   const saveLobbyGuide=next=>{guideRef.current=next;setLobbyGuide(next);localWrite(LOBBY_GUIDE_KEY,next);};
-  const returnFromBattle=(dungeon=false)=>{
+  const returnFromBattle=(dungeon=false,wonDungeon=false)=>{
     if(guideRef.current==='first-battle'){
       const current=profileRef.current;
       const campaign=normalizeCampaign(current.campaign);
@@ -67,7 +68,7 @@ export default function App() {
       if(next!==current)commitProfile(next);
       saveLobbyGuide('done');setLobbyMenuOpen(false);
     }
-    setReturnToDungeons(dungeon?trialId:false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);
+    setReturnToDungeons(dungeon?dungeonReturnId(trialId,wonDungeon):false);setFreshTutorialRun(false);setGuided(false);setActiveGame(null);
   };
   const [activeGame, setActiveGame] = useState(null);
   const [rankingsOpen,setRankingsOpen]=useState(null);
@@ -80,6 +81,14 @@ export default function App() {
   const [freshTutorialRun,setFreshTutorialRun]=useState(false);
   const [languageOpen,setLanguageOpen]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [battleNumberDisplay,setBattleNumberDisplay]=useState(()=>normalizeBattleNumberDisplay(localRead(BATTLE_NUMBER_DISPLAY_KEY)));
+  const changeBattleNumberDisplay=(kind,enabled)=>{
+    if(!BATTLE_NUMBER_FIELDS.includes(kind))return;
+    setBattleNumberDisplay(current=>{
+      const next={...current,[kind]:Boolean(enabled)};
+      localWrite(BATTLE_NUMBER_DISPLAY_KEY,next);return next;
+    });
+  };
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
   const [battleMusicPreviewing,setBattleMusicPreviewing]=useState(false);
   useMenuMusicV74(!battleMusicPreviewing&&menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
@@ -206,7 +215,7 @@ export default function App() {
   },[authReady,!!betaProfile,profile.campaign?.simplifiedV38,profile.campaign?.testWalletVersion,profile.campaign?.researchCurrencyMigratedV59]);
   const claimAchievement=id=>{commitProfile(claimAchievementRewards(profileRef.current,id));};
   const upgradePermanent=id=>{const next=upgradeAchievement(profileRef.current,id);if(next)commitProfile(next);};
-  const updateProfile=patch=>{const old=profileRef.current;let next={...old,...(typeof patch.autoSkillsEnabled==='boolean'?{autoSkillsEnabled:patch.autoSkillsEnabled}:{}),achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun)next={...next,campaign:enrollFirstSkillResearchGuide(old.campaign,applyDungeonResearchCredit(finishCampaign(old.campaign,patch.campaignRun)),patch.campaignRun)};if(patch.campaignRun)next={...next,campaign:enrollDailyDungeonGuide(old.campaign,next.campaign,patch.campaignRun)};if(patch.campaignRun?.stage===1&&patch.campaignRun.won&&!patch.campaignRun.trialId&&!betaRef.current)next=enrollStarter(next,next.campaign);if(patch.completedSkillPractice)next={...next,campaign:finishBattleSkillGuide(next.campaign)};const run=patch.campaignRun, dungeonRewarded=Boolean(run?.trialId&&!old.campaign?.growth?.dungeonRuns?.[run.id]&&next.campaign?.growth?.dungeonRuns?.[run.id]);if(!patch.campaignRun&&next.autoSkillsEnabled===old.autoSkillsEnabled&&next.campaign===old.campaign&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);const reward=next.campaign?.lastDungeonReward;return {stageDrawRewards:run&&!old.campaign?.rewarded?.includes(run.id)?stageClearDrawRewards(run,old.campaign?.growth):null,dungeonRewarded,dungeonReward:dungeonRewarded&&reward?.runId===run.id?reward:null};};
+  const updateProfile=patch=>{const old=profileRef.current;let stageDrawRewards=null,next={...old,...(typeof patch.autoSkillsEnabled==='boolean'?{autoSkillsEnabled:patch.autoSkillsEnabled}:{}),achievements:[...new Set([...(old.achievements||[]),...(patch.achievements||[])])],collection:[...new Set([...(old.collection||[]),...(patch.collection||[])])],best:Math.max(old.best||0,patch.best||0)};if(patch.campaignRun){const result=finishCampaignWithReceipt(old.campaign,patch.campaignRun);stageDrawRewards=result.stageDrawRewards;next={...next,campaign:enrollFirstSkillResearchGuide(old.campaign,applyDungeonResearchCredit(applyNewResearchBaseDiscount(old.campaign,result.campaign)),patch.campaignRun)};}if(patch.campaignRun)next={...next,campaign:enrollDailyDungeonGuide(old.campaign,next.campaign,patch.campaignRun)};if(patch.campaignRun?.stage===1&&patch.campaignRun.won&&!patch.campaignRun.trialId&&!betaRef.current)next=enrollStarter(next,next.campaign);if(patch.completedSkillPractice)next={...next,campaign:finishBattleSkillGuide(next.campaign)};const run=patch.campaignRun, dungeonRewarded=Boolean(run?.trialId&&!old.campaign?.growth?.dungeonRuns?.[run.id]&&next.campaign?.growth?.dungeonRuns?.[run.id]);if(!patch.campaignRun&&next.autoSkillsEnabled===old.autoSkillsEnabled&&next.campaign===old.campaign&&next.best===old.best&&next.collection.length===(old.collection||[]).length&&next.achievements.length===(old.achievements||[]).length&&(next.starShards||0)===(old.starShards||0))return;commitProfile(next);const reward=next.campaign?.lastDungeonReward;return {stageDrawRewards,dungeonRewarded,dungeonReward:dungeonRewarded&&reward?.runId===run.id?reward:null};};
   const collectBaseProduction=()=>{const current=profileRef.current,now=Date.now(),settled=settleLabResearch(current.campaign,now),amount=productionInfo(settled,now).amount;if(!amount.gold&&!amount.follower)return null;const campaign=claimProduction(settled,now);commitProfile({...current,campaign});return {...amount,rewardStar:campaign.rewardStarV164,claimedAt:now};};
   const prepareSupplies=()=>{const current=profileRef.current,r=takeBattleSupplies(current.campaign);setBattleBoost(r.boost);if(r.boost.gold)commitProfile({...current,campaign:r.campaign});};
   const launch=(data=null,beta=false)=>{try{history.replaceState({...history.state,starRushEntry:Date.now()},'',location.href);}catch{}setBetaMode(false);if(data){setStage(data.campaignStage||data.campaignRun?.id||1);setTrialId(data.campaignTrial||0);}setResumeData(data);setActiveGame('star-breaker');};
@@ -247,9 +256,9 @@ export default function App() {
     return <LocaleContext.Provider value={locale||'en'}><EntryV34 preparing={!authReady}/></LocaleContext.Provider>;
   if(!locale)return <LanguagePicker onSelect={selectLanguage}/>;
   if (activeGame === "star-breaker") {
-    return <LocaleContext.Provider value={locale}><StarBreaker researchNotifications={researchNotifications} betaStartingGold={betaProfile&&!trialId?betaWallet(profile.campaign).startingGold:0} key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{if(guideRef.current==='first-battle'){returnFromBattle();return;}prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} autoStart firstBattleResult={guideRef.current==='first-battle'} guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun||betaProfile?null:session?.user?.id||null} onSave={betaMode||betaProfile||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||betaProfile||freshTutorialRun||trialId?undefined:()=>{
+    return <LocaleContext.Provider value={locale}><StarBreaker researchNotifications={researchNotifications} betaStartingGold={betaProfile&&!trialId?betaWallet(profile.campaign).startingGold:0} key={stage+':'+trialId} battleBoost={battleBoost} onNextStage={()=>{if(guideRef.current==='first-battle'){returnFromBattle();return;}prepareSupplies();setResumeData(null);setTrialId(0);setStage(n=>Math.min(STAGE_COUNT,n+1));}} stageNumber={stage} trialId={trialId} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} battleNumberDisplay={battleNumberDisplay} onBattleNumberDisplay={changeBattleNumberDisplay} autoStart firstBattleResult={guideRef.current==='first-battle'} guided={guided&&stage===1&&!trialId&&!resumeData} betaMode={betaMode} resumeData={resumeData} accountId={freshTutorialRun||betaProfile?null:session?.user?.id||null} onSave={betaMode||betaProfile||freshTutorialRun||trialId?undefined:saveGame} onClear={betaMode||betaProfile||freshTutorialRun||trialId?undefined:()=>{
       clearGame();
-    }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={()=>returnFromBattle(true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
+    }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={won=>returnFromBattle(true,won===true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
   if(rankingsOpen)return <ArenaV72 initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile)} session={betaProfile?null:session} campaign={profile.campaign} locale={locale}
@@ -264,7 +273,7 @@ export default function App() {
 
       {appExitOpen&&<div className="sr35-confirm-overlay" {...backdropDismiss(()=>setAppExitOpen(false))} role="dialog" aria-modal="true" aria-label="앱 종료"><div className="sr35-confirm"><h2>앱을 종료하시겠습니까?</h2><div><button onClick={()=>setAppExitOpen(false)}>취소</button><button onClick={()=>{setAppExitOpen(false);void nativeAndroidApp?.exitApp().catch(()=>{});}}>종료</button></div></div></div>}
       {gameConfirm&&<div className="sr35-confirm-overlay" {...backdropDismiss(()=>setGameConfirm(null))} role="dialog" aria-modal="true" aria-label={gameConfirm.title}><div className="sr35-confirm" data-confirm-variant={gameConfirm.variant}><h2>{gameConfirm.title}</h2>{gameConfirm.message&&<p>{gameConfirm.message}</p>}<div><button onClick={()=>setGameConfirm(null)}>취소</button><button onClick={()=>{const fn=gameConfirm.action;setGameConfirm(null);fn();}}>{gameConfirm.label}</button></div></div></div>}
-      {settingsOpen&&!loginOpen&&<SettingsPanel onBattleMusicPreview={setBattleMusicPreviewing} researchNotifications={researchNotifications} initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} onClose={()=>setSettingsOpen(false)}
+      {settingsOpen&&!loginOpen&&<SettingsPanel onBattleMusicPreview={setBattleMusicPreviewing} researchNotifications={researchNotifications} initialPage={settingsInitialPage} locale={locale} onLanguage={selectLanguage} audio={audio} onAudio={changeAudio} battleNumberDisplay={battleNumberDisplay} onBattleNumberDisplay={changeBattleNumberDisplay} onClose={()=>setSettingsOpen(false)}
         beta={BETA_TOOLS_ENABLED?{active:Boolean(betaProfile),campaign:profile.campaign,leave:leaveBeta,start:()=>changeTestCampaign(campaign=>campaign),
           maxResearch:()=>confirmBetaResearch('모든 연구 만렙','모든 연구가 각 최대 레벨이 되며 진행 중·예약 연구는 종료됩니다.','만렙 적용',campaign=>setBetaSlotArea2(maxBetaLabResearch(campaign),true)),
           resetResearch:()=>confirmBetaResearch('모든 연구 초기화','테스트 중인 연구가 모두 Lv.0으로 돌아가며 진행 중·예약 연구는 취소됩니다. 보유 재화와 장비는 유지됩니다.','연구 초기화',campaign=>setBetaSlotArea2(resetBetaLabResearch(campaign),false)),

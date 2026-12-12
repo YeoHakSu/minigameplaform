@@ -11,7 +11,9 @@ globalThis.window??={addEventListener(){},removeEventListener(){}};
 const make=(config={})=>{
  const campaign=config.campaign??{battleSkillLoadout:['shockwave','gravity','orbital'],labV50:{'skill:shockwave':1,'skill:gravity':1,'skill:orbital':1}};
  const e=new GameEngine({width:390,height:780,getContext:()=>({})},{...config,campaign});
- e.running=true;e.state.start();return e;
+ e.running=true;e.state.start();
+ // Exercise each skill from cast time zero; opening timing has separate engine tests.
+ e.skills.readyAt={};return e;
 };
 const enemy=(e,d,type='normal')=>{
  const v=new Enemy(e.player.x+d,e.player.y,type);
@@ -89,6 +91,25 @@ test('orbital support hits the first real interception after resuming, never bot
  assert.equal(restored.enemies[1].hp,100-e.coreCombatStats.damage);
  assert.equal(restored.weaponManager.projectiles.filter(p=>!p.destroyed).length,0);
  assert.equal(restored.player.hp,e.player.hp);
+});
+
+test('orbital support queues exact damage and displays its compact localized canvas label',()=>{
+ const e=make(), target=enemy(e,90), seen=[];
+ e.locale='de';target.hp=target.maxHp=2000;e.enemies=[target];
+ const projectile=new Projectile({x:target.x,y:target.y,target,damage:1100,speed:10,radius:7,lifetime:5,piercing:0});
+ projectile.orbitalShot=true;e.weaponManager.projectiles.push(projectile);
+ e.checkProjectileCollisions();
+ assert.equal(target.hp,900);
+ assert.equal(e.damageStats['궤도 지원'],1100);
+ assert.equal(e.damageEffects.at(-1).amount,1100);
+ e.ctx=new Proxy({}, {get(o,key){
+  if(key==='fillText')return text=>seen.push(text);
+  if(key==='measureText')return text=>({width:text.length*7});
+  if(['createLinearGradient','createRadialGradient'].includes(key))return ()=>({addColorStop(){}});
+  return o[key]??(()=>{});
+ }});
+ e.render();
+ assert.ok(seen.includes('-1,1k'),seen.join(', '));
 });
 
 test('inbound orbital ammunition inherits multishot only after a real ring entry and not again on re-entry',()=>{

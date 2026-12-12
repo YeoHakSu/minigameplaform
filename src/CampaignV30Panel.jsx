@@ -243,8 +243,8 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
   </div>}
   {lastProduction&&<div className="sr142-receipt" role="status" aria-atomic="true">
    <strong>{translate('받음',locale)}</strong>
-   <span><CurrencyIcon kind="gold"/>{translate('골드',locale)} <b>+{lastProduction.gold.toLocaleString(locale)}</b></span>
-   <span><DrawTicketIcon kind="follower" locale={locale} decorative/>{ticketName('follower',locale)} <b>+{lastProduction.follower.toLocaleString(locale)}</b></span>
+   <span><CurrencyIcon kind="gold"/>{translate('골드',locale)} <b title={walletAmount(lastProduction.gold,locale).exact}>+{walletAmount(lastProduction.gold,locale).shown}</b></span>
+   <span><DrawTicketIcon kind="follower" locale={locale} decorative/>{ticketName('follower',locale)} <b title={walletAmount(lastProduction.follower,locale).exact}>+{walletAmount(lastProduction.follower,locale).shown}</b></span>
   </div>}
  </div>
 
@@ -324,7 +324,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     <div className="sr126-route-note"><StageRecruitReward cleared={p.clear.includes(stage)}/></div>
    </div></div>
   </section>
-  {nextDungeonGold(p)>0&&<small className="sr72-stage-gold">전투 시작 골드 +{nextDungeonGold(p).toLocaleString(locale)}</small>}
+  {nextDungeonGold(p)>0&&<small className="sr72-stage-gold">전투 시작 골드 +<span title={walletAmount(nextDungeonGold(p),locale).exact}>{walletAmount(nextDungeonGold(p),locale).shown}</span></small>}
  </>}
  {(tab==='upgrade')&&<ResearchV36 p={p} now={now} skillGuide={labWalkthrough==='researchSkillLab'} onChange={onChange} tab={tab} askConfirm={askConfirm} onResearchUpdate={onResearchUpdate}/>}
 {tab==='mission'&&(()=>{const period=missionPeriod,current=period==='daily'?p.day===dayKey(now):p.week===weekKey(now),o=current?p[period]:{};const d=new Date(now+9*3600000),left=86400000-(now+9*3600000)%86400000+(period==='weekly'?(7-d.getUTCDay())%7*86400000:0);return <div className="sr48-box"><nav className="sr32-subtabs sr-mission-period" aria-label={locale==='ko'?'임무 기간':'Mission period'}>{['daily','weekly'].map(k=><button type="button" key={k} aria-pressed={period===k} onClick={()=>setMissionPeriod(k)}>{k==='daily'?'일일':'주간'} 임무</button>)}</nav><small>초기화까지 {Math.floor(left/3600000)}시간 {Math.floor(left%3600000/60000)}분</small>{MISSION_GOALS[period].map(([id,n,reward])=>{const Graphic=missionIcons[id]??Diamond,ready=missionRewardAvailable(p,period,[id,n],now);return <div className="sr48-mission-row" key={id} data-claim-ready={ready}><span className="sr180-mission-icon" aria-hidden="true"><Graphic size={18}/></span><div><strong>{missionNewLabels[id]?.[locale]??missionNewLabels[id]?.en??{runs:'전투',kills:'적 처치',clears:'클리어',trials:'시련'}[id]}</strong><small>{missionProgressText(id,Math.min(n,o[id]||0),n,locale)}</small><progress max={n} value={Math.min(n,o[id]||0)}/></div>{btn(o['claimed_'+id]?'수령 완료':'◇ '+reward,()=>change(v=>claimMission(v,period,id,now)),!ready)}</div>;})}{btn(translate('모든 임무 보상 일괄 수령 · '+availableMissions.length+'개 / ◆ '+availableMissions.reduce((s,v)=>s+v[2],0),locale).replace('◆','◇'),()=>change(v=>claimAllMissions(v,now)),!availableMissions.length)}</div>;})()}

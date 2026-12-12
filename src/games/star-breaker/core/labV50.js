@@ -6,7 +6,7 @@ import {totalUpgradeLevel, upgradeCooldown} from './betaConfig.js';
 import {recordLabCompletion} from './labInboxV112.js';
 import { normalizeCampaign, STATS, STAT_RESEARCH } from './campaignV30.js';
 import {BATTLE_SKILLS,skillResearchLevels} from './battleSkillsV88.js';
-import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, EQUIPMENT_SALE_RESEARCH_MAX, normalizeRelicLab } from './growthV31.js';
+import { RELIC_LAB, EQUIPMENT_BATCH_RESEARCH_MAX, EQUIPMENT_COOLDOWN_RESEARCH_MAX, EQUIPMENT_CAPACITY_RESEARCH_MAX, EQUIPMENT_QUALITY_RESEARCH_MAX, EQUIPMENT_SALE_RESEARCH_MAX, normalizeRelicLab, researchBaseDiscountMs } from './growthV31.js';
 import { productionInfo } from './economyV36.js';
 import { LAB_ATTACK_RESEARCH_MAX, normalizeLabAttackResearch, BATTLE_UPGRADE_BASE_CAP, LAB_UPGRADE_CAP_MAX_LEVEL, LAB_RESEARCH_MAX_LEVEL, LAB_BATTLE_SPEED_MAX, LAB_TIME_MAX_LEVEL, labSpeedResearchLevel, speedTierForResearch, migrateLabSpeedState, legacySpeedRemainingFraction, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 
@@ -297,6 +297,23 @@ function complete(campaign, job) {
   }
   recordLabCompletion(campaign);
 }
+// Flat Research Base reduction is permanent and applies once per job,
+// after the percent is already built into the quoted duration.
+export const labEffectiveDuration=(campaign,job)=>Math.max(SECOND,job.durationMs-researchBaseDiscountMs(campaign));
+const startLabJob=(campaign,job,now)=>({...job,endsAt:now+labEffectiveDuration(campaign,job)});
+export function applyNewResearchBaseDiscount(previous,raw,now=Date.now()){
+ const extra=researchBaseDiscountMs(raw)-researchBaseDiscountMs(previous);
+ const settled=settleLabResearch(raw,now);
+ if(extra<=0||settled!==raw)return settled;
+ const schedule=readLabSchedule(settled),job=schedule.active;
+ if(!job)return settled;
+ // Do not advance a guided tutorial job that needs its explicit finish tap.
+ if((settled.firstSkillResearchGuide==='running'&&job.id===FIRST_SKILL_RESEARCH&&job.endsAt===settled.firstSkillTrainingEndsAt)||
+   (job.id==='startGold'&&job.level===1&&job.endsAt===settled.firstResearchTrainingEndsAt))return settled;
+ const endsAt=Math.min(job.endsAt,Math.max(now+SECOND,job.endsAt-extra));
+ if(endsAt===job.endsAt)return settled;
+ return {...settled,labV50:{...schedule,active:{...job,endsAt}}};
+}
 export function settleLabResearch(raw, now = Date.now()) {
   const schedule = readLabSchedule(raw);
   if (!schedule.active || now < schedule.active.endsAt) return raw;
@@ -314,7 +331,7 @@ export function settleLabResearch(raw, now = Date.now()) {
         firstSkillBattleGuide:practicing?'pending':null,firstSkillBattlePracticeId:skill,firstSkillResearchExitGuide:practicing});
     }
     // Use the real, persisted deadline so the queued level progresses while offline.
-    schedule.active = schedule.queued ? { ...schedule.queued, endsAt: finished.endsAt + schedule.queued.durationMs } : null;
+    schedule.active = schedule.queued ? startLabJob(campaign,schedule.queued,finished.endsAt) : null;
     schedule.queued = null;
   }
   return campaign;
@@ -424,7 +441,7 @@ export function scheduleLabResearch(raw, id, now = Date.now()) {
   campaign.growth.coins -= ordered.paid;
   const schedule = readLabSchedule(campaign);
   if (schedule.active) schedule.queued = ordered;
-  else schedule.active = { ...ordered, endsAt: now + ordered.durationMs };
+  else schedule.active = startLabJob(campaign,ordered,now);
   campaign.labV50 = schedule;
   return applyDungeonResearchCredit(campaign,now);
 }
@@ -460,13 +477,29 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   const schedule = readLabSchedule(settled), job = schedule.active;
   if (!job || !approval || job.id !== approval.id || job.level !== approval.level || job.endsAt !== approval.endsAt) return settled;
   const campaign = normalizeCampaign(settled);
-  // Refund only valid, still-pending jobs; an already completed level never gets refunded.
-  const validStep = job.level === labTechLevel(settled, job.id) + 1 || job.legacySpeedStep>schedule.legacySpeedResearch;
+  // Only the stopped order is refunded; a reserved order is already paid for.
+  const earned = labTechLevel(settled, job.id);
+  const validStep = job.level === earned + 1 || job.legacySpeedStep>schedule.legacySpeedResearch;
   if (validStep) campaign.growth.coins += job.paid;
-  const queued = schedule.queued;
-  if (queued && (queued.id !== job.id || validStep)) campaign.growth.coins += queued.paid;
-  campaign.labV50 = { ...schedule, active: null, queued: null };
-  return campaign;
+  let next = schedule.queued;
+  if (next?.id === job.id && !next.legacySpeedStep && next.level !== earned + 1) {
+    // A second order for the same track cannot skip the abandoned level.
+    const order = quote(next.id,earned,schedule.time,schedule);
+    const paid = Math.min(next.paid,order.paid);
+    campaign.growth.coins += next.paid - paid;
+    next = {...next,level:order.level,durationMs:order.durationMs,paid};
+  } else if (next && job.id === 'time' && validStep && !next.legacySpeedStep) {
+    // A stopped time-reduction level was never earned.
+    const level = labTechLevel(settled,next.id);
+    if (next.durationMs === quote(next.id,level,job.level,schedule).durationMs) {
+      next = {...next,durationMs:quote(next.id,level,schedule.time,schedule).durationMs};
+    }
+  }
+  const nextEndsAt = next ? startLabJob(campaign,next,now).endsAt : 0;
+  // A same-tick restart must not reuse the approval identity of the old order.
+  const sameApproval = next?.id === job.id && next.level === job.level && nextEndsAt === job.endsAt;
+  campaign.labV50 = { ...schedule, active: next ? {...next,endsAt:nextEndsAt+Number(sameApproval)} : null, queued: null };
+  return applyDungeonResearchCredit(campaign,now);
 }
 
 // The job and quoted maximum cost are bound to the

@@ -1,3 +1,4 @@
+import {hpLabel} from "./balance.js";
 export function bossEdgePosition(boss,width,height){
  if(!boss.isBoss||boss.hp<=0)return null;
  const r=boss.radius;
@@ -6,11 +7,9 @@ export function bossEdgePosition(boss,width,height){
  const t=Math.max(0,Math.min((cx-19)/Math.max(.001,Math.abs(dx)),(cy-19)/Math.max(.001,Math.abs(dy))));
  return {x:cx+dx*t,y:cy+dy*t,a:Math.atan2(dy,dx)};
 }
-export function bossEdgeHealth(hp,maxHp){
+export function bossEdgeHealth(hp,maxHp,locale){
  const maximum=Number.isFinite(maxHp)&&maxHp>0?maxHp:Math.max(1,hp||1);
- const current=Math.max(0,Math.ceil(Math.min(maximum,Number.isFinite(hp)?hp:0)));
- const compact=current>=1e9?[current/1e9,'B']:current>=1e6?[current/1e6,'M']:current>=1e4?[current/1e3,'K']:null;
- const text=compact?`${Math.floor(compact[0]*10)/10}${compact[1]}`:String(current);
+ const text=hpLabel(Math.max(0,Math.min(maximum,Number.isFinite(hp)?hp:0)),locale);
  return {text,ratio:Math.min(1,Math.max(0,(hp||0)/maximum))};
 }
 const limit=(x,a,b)=>Math.max(a,Math.min(Math.max(a,b),x));
@@ -27,13 +26,13 @@ export function bossEdgeHealthPosition(pos,width,height,boxWidth,used=[]){
  }
  return {x:limit(x0,margin,width-boxWidth-margin),y:limit(y0,margin,height-boxHeight-margin),w:boxWidth,h:boxHeight};
 }
-export function drawBossEdges(ctx,enemies,width,height,camera){
+export function drawBossEdges(ctx,enemies,width,height,camera,locale){
  const used=[];
  for(const boss of enemies){
   if(!boss.isBoss)continue;
   const visual=camera?{...boss,x:boss.x*camera.scale+camera.x,y:boss.y*camera.scale+camera.y,radius:boss.radius*camera.scale}:boss;
   const pos=bossEdgePosition(visual,width,height);if(!pos)continue;
-  const color=boss.color||'#e2b8ff',health=bossEdgeHealth(boss.hp,boss.maxHp);
+  const color=boss.color||'#e2b8ff',health=bossEdgeHealth(boss.hp,boss.maxHp,locale);
   ctx.save();
   ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const box=bossEdgeHealthPosition(pos,width,height,Math.max(44,ctx.measureText(health.text).width+15),used);used.push(box);

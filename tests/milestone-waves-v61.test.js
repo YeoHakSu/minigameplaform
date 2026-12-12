@@ -30,6 +30,8 @@ test('chapter 4 enters three together, within Explosion radius; brake stops spaw
   }
   assert.ok(Math.hypot(first.x-third.x,first.y-third.y)<=values.radius);
   assert.equal(new Set(g.enemies.map(v=>[v.x,v.y].join(':'))).size,3);
+  const x=g.player.x-first.x,y=g.player.y-first.y;
+  for(const enemy of g.enemies){enemy.x+=x;enemy.y+=y;}
   const damaged=[];
   g.buffDamage=v=>damaged.push(v);
   const shot={hitTargets:new Set([first]),dx:1,dy:0,damage:10,speed:720,moduleId:'orange',moduleData:values};

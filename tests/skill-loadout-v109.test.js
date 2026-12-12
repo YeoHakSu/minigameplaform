@@ -40,7 +40,7 @@ test('level-zero legacy snapshot cannot put skills back in battle or resume an o
 test('engine blocks unequipped skill and resumes with the active battle loadout',()=>{
  const researched={labV50:{'skill:barrier':1,'skill:repair':1}};
  const e=launch({...researched,battleSkillLoadout:['barrier']});
- e.player.hp=10;
+ e.state.elapsedTime=5;e.player.hp=10;
  assert.equal(e.activateSkill('repair'),false);
  assert.equal(e.skillStatus.find(s=>s.id==='repair').ready,false);
  assert.equal(e.activateSkill('barrier'),true);

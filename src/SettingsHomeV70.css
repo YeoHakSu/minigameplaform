@@ -107,3 +107,12 @@
 .sr175-battle-music-row>.sr93-settings-row{min-width:0;overflow-wrap:anywhere;text-align:start}
 .sr175-battle-music-preview{min-height:44px;color:#d8eeff;background:#132536;border:1px solid #58758e;border-radius:8px}
 .sr175-battle-music-preview[aria-pressed=true]{color:#fff;background:#23415a}
+
+.v20-modal.sr93-settings-shell .sr192-number-switch>span:first-child{min-width:0;overflow-wrap:anywhere}
+.v20-modal.sr93-settings-shell .sr192-number-switch>span:last-child{
+ flex:none;min-width:3.2em;padding:3px 6px;border:1px solid #63758a;border-radius:10px;
+ font-size:.72rem;font-weight:800;color:#bdc9d7;text-align:center;
+}
+.v20-modal.sr93-settings-shell .sr192-number-switch[aria-checked=true]>span:last-child{
+ border-color:#8edcbe;color:#b9f5d7;background:#21483e;
+}

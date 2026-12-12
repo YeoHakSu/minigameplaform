@@ -1,3 +1,4 @@
+import {displayAmount} from "../../walletAmountsV58.js";
 import React,{useEffect,useId,useReducer,useRef,useState} from 'react';
 import {LANGUAGES} from '../../i18n.jsx';
 import {createPortal} from 'react-dom';
@@ -133,7 +134,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
   const detailRows=!selected?[]:[
     ...({shockwave:[['push',nameFor('hull')+' ×'+num(effects.distance/craftBodyDiameter(engine))]],
       gravity:[['slow',sec(effects.duration)],['normalSlow','40%'],['bossSlow','25%']],
-      orbital:[['count',num(effects.projectiles)],['spread',sec(orbitalLaunchSeconds(effects.projectiles))],['damage',num(engine.coreCombatStats.damage)]]
+      orbital:[['count',num(effects.projectiles)],['spread',sec(orbitalLaunchSeconds(effects.projectiles))],['damage',displayAmount(engine.coreCombatStats.damage,locale)]]
     }[selected.id]||[]),
     ...(timed?[['duration',sec(timed.duration)],
       ...(selected.id==='barrier'?[['immunity',nameFor('immune')]]:selected.id==='repair'?[['heal',percent(timed.rate)]]
@@ -150,7 +151,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
       const time=Math.ceil(skill.remaining);
       const seconds=sec(time);
       const cooling=skill.remaining>0;
-      const fill=Math.max(0,Math.min(100,100*(1-skill.remaining/skill.cooldown)));
+      const fill=Math.max(0,Math.min(100,100*(1-skill.remaining/skill.cooldownDuration)));
       return <button type="button" key={skill.id} data-skill={skill.id} data-skill-practice-focus={practice==='cast'&&skill.id===practiceSkill||undefined} data-inspecting={selected?.id===skill.id||undefined} data-ready={skill.ready} data-cooling={cooling} data-active={skill.activeRemaining>0} data-locked={!skill.unlocked||undefined} disabled={disabled}
         title={name+' · '+nameFor('inspect')} aria-keyshortcuts="Shift+Enter" aria-describedby={selected?.id===skill.id?titleId:undefined}
         aria-label={name+' · '+(!skill.unlocked?nameFor('locked'):skill.activeRemaining>0?nameFor('active'):time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
@@ -165,8 +166,8 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
         }}>
         <span className="sr109-skill-face" aria-hidden="true">
         {cooling&&<svg className="sr100-skill-cooldown" aria-hidden="true" viewBox="0 0 44 44">
-          <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100"/>
-          <rect x="2" y="2" width="40" height="40" rx="7" pathLength="100" strokeDasharray={fill+' 100'}/>
+          <circle cx="22" cy="22" r="20" pathLength="100"/>
+          <circle cx="22" cy="22" r="20" pathLength="100" transform="rotate(-90 22 22)" strokeDasharray={fill+' 100'}/>
         </svg>}
         {skill.ready&&!disabled&&<span className="sr100-skill-ready-flare" aria-hidden="true"/>}
         <SkillGlyph id={skill.id}/>

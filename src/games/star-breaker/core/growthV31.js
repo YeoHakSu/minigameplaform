@@ -656,6 +656,21 @@ export function dungeonInfo(id){
  const slot1Amount=slotTotal-slot2Amount;
  return {...d,id:n,kind,difficulty,time:60,goal,amount,bonusCoins,slot1Amount,slot2Amount};
 }
+// Return from a win at the next tier of the same dungeon. Abandoning,
+// losing, or clearing the last tier leaves the original selection in place.
+export function researchBaseDiscountMs(campaign){
+ let tier=cap(campaign?.growth?.clears?.[1],DUNGEON_MAX_LEVEL);
+ const betaClears=campaign?.betaV76?.dungeonClears;
+ if(betaClears)for(let i=DUNGEON_MAX_LEVEL;i>tier;i--){
+   if(betaClears[5*(i-1)+2]===true){tier=i;break;}
+ }
+ return tier*dungeonInfo(2).amount*1000;
+}
+export function dungeonReturnId(id,won=false){
+ const current=dungeonInfo(id);
+ if(!current||current.retired)return false;
+ return won&&current.difficulty<DUNGEON_MAX_LEVEL?current.id+5:current.id;
+}
 export function dungeonAllowed(raw,id,now=Date.now(),sweep=false){const p=normalizeGrowth(raw,now),d=dungeonInfo(id);return !!d&&!d.retired&&p.used[d.kind]<DUNGEON_DAILY_LIMIT&&d.difficulty<=p.clears[d.kind]+(sweep?0:1);}
 export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  const p=normalizeGrowth(raw,now),d=dungeonInfo(id);
@@ -666,10 +681,9 @@ export function rewardDungeon(raw,id,runId,now=Date.now(),sweep=false){
  const {slot1Amount,slot2Amount}=d;
  const sum=(a,b)=>Math.min(Number.MAX_SAFE_INTEGER,a+b);
  if(d.kind===0)p.coins=sum(p.coins,d.amount);
- if(d.kind===1)p.dungeonResearchMs=sum(p.dungeonResearchMs,d.amount*1000);
  if(d.kind===2)p.slotShards=sum(p.slotShards,slot1Amount+slot2Amount);
  if(d.kind===3)p.followerEggShards=sum(p.followerEggShards,d.amount);
- return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
+ return {growth:p,tickets:0,points:0,awarded:true,reward:{runId,kind:d.kind,amount:d.kind===1?researchBaseDiscountMs({growth:p})/1000:d.amount,slot1Amount,slot2Amount,bonusCoins:d.bonusCoins,outerUnlocked}};
 }
 export function battleUnits(raw){const p=normalizeGrowth(raw);return p.formation.flatMap((id,slot)=>{const u=formationFollower(p,id);return u?[{...u,stars:Math.max(u.stars,areaFollowerUpgrade(p,u.type,Math.floor(slot/3)).rank),trainingRank:followerRank(u.stars),followerId:u.id,colorId:u.type,shape:followerShape(u.xp),slot,x:0,y:0}]:[];});}
 export function applyBattleProgress(raw,run,now=Date.now()){const p=normalizeGrowth(raw,now);if(!run?.id)return p;const old=p.ledger[run.id]||{shards:{},xp:{}},next={shards:{...old.shards},xp:{...old.xp},captures:Math.max(0,nat(old.captures))};

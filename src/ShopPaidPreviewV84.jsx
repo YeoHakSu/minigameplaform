@@ -1,3 +1,4 @@
+import {walletAmount} from "./walletAmountsV58.js";
 import {AchievementCrystalIcon,crystalLabelFor} from './AchievementCrystalIcon.jsx';
 import {CurrencyIcon} from './CurrencyIconV121.jsx';
 import {DungeonEmblem} from './DungeonThemeV51.jsx';
@@ -56,7 +57,7 @@ export default function ShopPaidPreview({locale}){
     <table className="sr124-crystal-prices">
      <thead><tr><th scope="col">{locale==='ko'?'수량':'Quantity'}</th><th scope="col">{locale==='ko'?'가격':'Price'}</th></tr></thead>
      <tbody>{CRYSTAL_PREVIEW_PACKS.map(({krw,crystals})=><tr key={krw}>
-      <td><span><AchievementCrystalIcon className="sr121-currency-icon"/>{number(crystals)}</span></td>
+      <td><span><AchievementCrystalIcon className="sr121-currency-icon"/><span title={number(crystals)}>{walletAmount(crystals,locale).shown}</span></span></td>
       <td>{price(krw)}</td>
      </tr>)}</tbody>
     </table>

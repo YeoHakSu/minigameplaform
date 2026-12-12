@@ -39,7 +39,7 @@ test('four active rewards use their existing inventories without inflating other
  assert.equal(growth.relicTickets,0);
  assert.equal(growth.ascensionStones,0);
  assert.equal(growth.coins,10);assert.equal(growth.followerEggShards,100);
- assert.equal(growth.dungeonResearchMs,20_000);
+ assert.equal(growth.dungeonResearchMs,0);
  assert.deepEqual(growth.dungeonStartGoldQueue,[]);
  assert.equal(growth.fusionCores,0);
  assert.equal(growth.xpTickets.xp1000,0);

@@ -33,20 +33,29 @@ export function listenNative(app, event, callback) {
 
 // Native activity state is authoritative on Android. On the web, retain
 // the existing setting's visibility/focus behavior.
-export function watchAppBackground({doc, win, app = null}, update) {
+export function watchAppBackground({doc, win, app = null, nativeAudioBlur = false}, update) {
   let live = true, active = true, receivedNativeEvent = false;
-  const sync = () => update(app ? !active || doc.hidden : doc.hidden || !doc.hasFocus());
+  // Recents may blur the WebView while Android still reports the Activity
+  // active. Only battle audio opts into that earlier fade signal.
+  let blurred = Boolean(app && nativeAudioBlur && !doc.hasFocus());
+  const sync = () => update(app ? !active || doc.hidden || blurred : doc.hidden || !doc.hasFocus());
   const hide = () => update(true);
+  const nativeBlur = () => {blurred=true;sync();};
+  const nativeFocus = () => {blurred=false;sync();};
   doc.addEventListener('visibilitychange', sync);
   win.addEventListener('pageshow', sync);
   win.addEventListener('pagehide', hide);
   if (!app) {
     win.addEventListener('focus', sync);
     win.addEventListener('blur', hide);
+  } else if(nativeAudioBlur) {
+    win.addEventListener('focus', nativeFocus);
+    win.addEventListener('blur', nativeBlur);
   }
   const remove = app && listenNative(app, 'appStateChange', ({isActive}) => {
     receivedNativeEvent = true;
     active = isActive;
+    if(active&&nativeAudioBlur&&doc.hasFocus())blurred=false;
     sync();
   });
   if (app) void app.getState().then(({isActive}) => {
@@ -65,6 +74,9 @@ export function watchAppBackground({doc, win, app = null}, update) {
     if (!app) {
       win.removeEventListener('focus', sync);
       win.removeEventListener('blur', hide);
+    } else if(nativeAudioBlur) {
+      win.removeEventListener('focus', nativeFocus);
+      win.removeEventListener('blur', nativeBlur);
     }
   };
 }

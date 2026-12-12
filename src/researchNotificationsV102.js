@@ -1,4 +1,4 @@
-import {getLabTech,readLabSchedule} from './games/star-breaker/core/labV50.js';
+import {getLabTech,labEffectiveDuration,readLabSchedule} from './games/star-breaker/core/labV50.js';
 
 const DAY_MS=24*60*60*1000;
 export const RESEARCH_NOTIFICATIONS_KEY='star-rush-research-notifications-v102';
@@ -21,7 +21,7 @@ export function researchNotificationPlan(campaign,{scope='guest',locale='ko',ena
   const eligible=alarm=>Number.isSafeInteger(alarm.at)&&alarm.at>=enabledAt&&alarm.at>=now-DAY_MS;
   if(enabledAt){
     const {active,queued}=readLabSchedule(campaign);
-    const live=active?[alarmFor(active,active.endsAt,scope,locale),...(queued?[alarmFor(queued,active.endsAt+queued.durationMs,scope,locale)]:[])].filter(eligible):[];
+    const live=active?[alarmFor(active,active.endsAt,scope,locale),...(queued?[alarmFor(queued,active.endsAt+labEffectiveDuration(campaign,queued),scope,locale)]:[])].filter(eligible):[];
     if(live.length<2&&previous?.scope===scope&&previous.enabledAt===enabledAt){
       const due=previous.entries.filter(entry=>entry.at<=now&&eligible(entry)&&!live.some(alarm=>alarm.key===entry.key));
       entries.push(...due.sort((a,b)=>b.at-a.at).slice(0,2-live.length));

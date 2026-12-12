@@ -1,3 +1,4 @@
+import {walletAmount} from "./walletAmountsV58.js";
 import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
 import {DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,dailyRewardDisplayedRate} from './games/star-breaker/core/dailyRewardResearch.js';
 import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,firstSkillResearchJob,finishFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
@@ -16,11 +17,11 @@ import { localized, LANGUAGES, translate } from './i18n.jsx';
 import { statResearchBonus } from './games/star-breaker/core/campaignV30.js';
 import {battleSkillEffects,battleSkillEffectAt,BATTLE_SKILLS} from './games/star-breaker/core/battleSkillsV88.js';
 import {skillCopyV88,getSkillCopy} from './games/star-breaker/SkillPanelV88.jsx';
-import { relicLabEffects } from './games/star-breaker/core/growthV31.js';
+import { relicLabEffects, researchBaseDiscountMs } from './games/star-breaker/core/growthV31.js';
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours,productionInfo } from './games/star-breaker/core/economyV36.js';
 import {
-  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, readLabSchedule,
+  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labEffectiveDuration, readLabSchedule,
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
@@ -54,12 +55,13 @@ const strings = {
   runningEffect: ['완료 후 효과','After completion','完了後の効果','完成后效果','Al completar','Après la fin','Nach Abschluss','Ao concluir'],
   reservedEffect: ['예약 효과','Queued effect','予約後の効果','预约效果','Efecto en cola','Effet en attente','Vorgemerkter Effekt','Efeito na fila'],
   nextTime: ['연구 소요 시간','Research duration','研究所要時間','研究所需时间','Duración de la investigación','Durée de recherche','Forschungsdauer','Tempo de pesquisa'],
-  credit: ['저장된 연구 시간 단축','Saved research time credit','保存済みの研究短縮時間','已存储的研究加速时间','Crédito de investigación guardado','Crédit de recherche conservé','Gespeicherte Zeitgutschrift','Crédito de pesquisa guardado'],
+  researchBaseCut: ['연구 기지','Research Base','研究基地','研究基地','Base de investigación','Base de recherche','Forschungsbasis','Base de pesquisa'],
   remaining: ['남은 시간','Time left','残り時間','剩余时间','Tiempo restante','Temps restant','Restzeit','Tempo restante'],
   autoStart: ['현재 연구가 끝나면 자동 시작','Starts automatically after the current research','現在の研究完了後、自動で開始','当前研究结束后自动开始','Empieza al terminar la investigación actual','Démarre à la fin de la recherche en cours','Startet nach Abschluss der laufenden Forschung','Começa ao concluir a pesquisa atual'],
   stop: ['중단','Stop','中止','停止','Detener','Arrêter','Stoppen','Parar'],
   stopTitle: ['연구를 중단할까요?','Stop research?','研究を中止しますか？','停止研究？','¿Detener la investigación?','Arrêter la recherche ?','Forschung stoppen?','Parar a pesquisa?'],
-  stopBody: ['지금까지 진행한 시간이 사라집니다. 일반 연구에는 포인트가 들지 않습니다. 다음 연구 예약이 있으면 함께 취소됩니다.','Elapsed progress is lost. Standard research costs no points. Any queued research will also be canceled.','これまでの進捗は失われます。通常研究にポイントは不要です。次の研究を予約している場合は同時に取り消されます。','已用时间将丢失。普通研究无需点数，已预约的下一项研究也将取消。','Se pierde el progreso. La investigación normal no cuesta puntos. Si hay una investigación en cola, también se cancela.','La progression est perdue. La recherche normale ne coûte aucun point. La recherche en attente sera aussi annulé.','Der Fortschritt geht verloren. Reguläre Forschung kostet keine Punkte. Eine vorgemerkte Forschung wird ebenfalls storniert.','O progresso será perdido. A pesquisa normal não custa pontos. Uma pesquisa na fila também será cancelado.'],
+  stopBody: ['지금까지 진행한 시간이 사라집니다.','Progress on this research will be lost.','これまでの進捗は失われます。','当前研究的进度将丢失。','Se perderá el progreso de esta investigación.','La progression de cette recherche sera perdue.','Der Fortschritt dieser Forschung geht verloren.','O progresso desta pesquisa será perdido.'],
+  stopStartsNext: ['예약된 다음 연구가 자동으로 시작됩니다.','The queued research will start automatically.','予約済みの次の研究が自動で始まります。','已预约的下一项研究将自动开始。','La investigación en cola se iniciará automáticamente.','La recherche en attente démarrera automatiquement.','Die vorgemerkte Forschung startet automatisch.','A pesquisa na fila começará automaticamente.'],
   refundLegacy: ['이전 버전에서 낸 포인트는 골드로 돌려받습니다.','Points paid in earlier versions will be refunded as gold.','旧バージョンで支払ったポイントはゴールドで返還されます。','旧版本支付的点数将以金币退还。','Los puntos pagados en versiones anteriores se devuelven en oro.','Les points versés dans les anciennes versions sont remboursés en or.','In früheren Versionen gezahlte Punkte werden als Gold erstattet.','Pontos pagos em versões anteriores serão devolvidos em ouro.'],
   'relic:drawCooldown':['장비 뽑기 시간 단축','Faster gear draws','装備抽選時間短縮','缩短装备抽取时间','Extracción de equipo más rápida','Tirage d’équipement plus rapide','Schnellere Ausrüstungsziehung','Sorteio de equipamento mais rápido'],
   pierceChance: ['1회 관통 확률','Single-pierce chance','1回貫通の確率','单次穿透概率','Probabilidad de perforar una vez','Chance de transpercer une fois','Chance auf einmaliges Durchdringen','Chance de perfurar uma vez'],
@@ -166,7 +168,7 @@ function effectLabel(campaign, tech, level, locale) {
   }
   if (tech.id === 'upgradeCap') return 'Lv.' + (BATTLE_UPGRADE_BASE_CAP + level).toLocaleString(locale);
   if (tech.id === 'battleSpeed') return '×' + (2+speedTierForResearch(level)).toLocaleString(locale);
-  if (tech.id === 'startGold') return '+' + labStartingGoldAt(level).toLocaleString(locale) + ' ◇';
+  if (tech.id === 'startGold') return '+' + walletAmount(labStartingGoldAt(level),locale).shown + ' ◇';
   if (tech.id === 'storage') {
     const mins=Math.round(storageHours({...campaign,storageLevel:level})*60);
     return clock(mins*60000,locale);
@@ -270,11 +272,16 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const choose=id=>commit(campaign=>scheduleLabResearch(campaign,id));
   const schedule = readLabSchedule(p);
   const { active, queued } = schedule;
+  const researchBaseSeconds=researchBaseDiscountMs(p)/1000;
   const stop=()=>{
     const live=readLabSchedule(state.current);
     if(!active||!askConfirm||live.active?.id!==active.id||live.active?.level!==active.level||live.active?.endsAt!==active.endsAt)return;
-    const paid=live.active.paid+(live.queued?.paid||0);
-    askConfirm(get('stopTitle',locale),get('stopBody',locale)+(paid?' '+get([live.active,live.queued].some(job=>DAILY_REWARD_TECHS.includes(job?.id))?'dailyRewardRefund':'refundLegacy',locale):''),()=>{
+    const body=[
+      get('stopBody',locale),
+      live.queued&&get('stopStartsNext',locale),
+      live.active.paid>0&&get(DAILY_REWARD_TECHS.includes(live.active.id)?'dailyRewardRefund':'refundLegacy',locale)
+    ].filter(Boolean).join(' ');
+    askConfirm(get('stopTitle',locale),body,()=>{
       commit(value=>stopLabResearch(value,active,Date.now()));
     },get('stop',locale),'research-stop');
   };
@@ -288,6 +295,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     });
   };
   const number=n=>n.toLocaleString(locale);
+  const amount=n=>walletAmount(n,locale);
   const cost=active?instantResearchCrystalCost(active.endsAt-now):0;
   const balance=starCrystalBalance(p);
   const canFinish=Boolean(askConfirm)&&cost>0&&balance>=cost&&Boolean(getLabTech(active?.id));
@@ -381,7 +389,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <div className="sr102-lab-running-controls">
             {freeLesson?<button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-free-finish data-skill-guide-finish={Boolean(skillLesson)||undefined} data-lab-guide-target="true" onClick={()=>commit(skillLesson?finishFirstGuidedSkill:finishFirstGuidedResearch)}>{freeLabel}</button>:<>
               <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
-              <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · {number(cost)}</button>
+              <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · <span title={amount(cost).exact}>{amount(cost).shown}</span></button>
             </>}
           </div>
           <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/></>:<small>{get('statusNone',locale)}</small>}
@@ -392,6 +400,10 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{get('statusNone',locale)}</small>}
         </div>
       </section>
+      {(schedule.time>0||researchBaseSeconds>0)&&<div className="sr192-lab-discounts">
+        <small>{schedule.time>0&&<>{get('time',locale)} <b data-lab-percent-cut>−{number(schedule.time * LAB_DISCOUNT_STEP)}%</b></>}</small>
+        <small>{researchBaseSeconds>0&&<>{get('researchBaseCut',locale)} <b data-lab-dungeon-cut>−{secondsLabel(researchBaseSeconds,locale)}</b></>}</small>
+      </div>}
       {(firstGuide&&!selected||freeLesson&&!skillLesson)&&
         <aside className="sr-lab-first-guide" role="status" data-lab-guide-step={firstGuide?'project':'free'}>
           <strong>{guideTitle}</strong><span>{firstGuide?nodeHint:freeHint}</span>
@@ -408,7 +420,6 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     </nav>
     {comingSoon&&<div className="sr190-lab-coming-soon" role="status">{hangarComingSoon(locale)}</div>}
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
-      {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
       <div className="sr103-lab-tree" data-lab-tree={treeId} ref={researchMap}>
         {edges.length>0&&<svg className={isSkills?'sr111-skill-edges':'sr103-lab-edges'} aria-hidden="true">
           {edges.map(({id,parent,rail})=><path key={parent+'→'+id} data-skill-link={isSkills||undefined}
@@ -443,17 +454,17 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </div>}
         {[FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(entry.id)&&<p>{ko?(entry.id===SLOT_DRAW_DISCOUNT_TECH?'부하 슬롯':'부하')+' 뽑기 비용이 레벨당 0.5% 줄어듭니다. 최종 소모량은 정수로 올림합니다.':'Draw costs in this category drop by 0.5% per level. The final cost is rounded up.'}</p>}
         {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
-        {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{number(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower'])}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale)}</p>}
+        {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{amount(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower']).shown}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale)}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale,true)}</b></small>
             <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
-            <button type="button" data-lab-instant disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
-          {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
+            <button type="button" data-lab-instant disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · <span title={amount(cost).exact}>{amount(cost).shown}</span></button></>}
+          {isQueued&&!running?<><small>{get('booked',locale)} · {clock(labEffectiveDuration(p,queued),locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
-           !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
-            {DAILY_REWARD_TECHS.includes(entry.id)&&preview?.paid>0&&<small>{get('dailyRewardCost',locale)} <b>{number(preview.paid)}</b>{p.growth.coins<preview.paid&&' · '+get('dailyRewardGoldShort',locale)}</small>}
+           !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(labEffectiveDuration(p,preview),locale)}</b></small>}
+            {DAILY_REWARD_TECHS.includes(entry.id)&&preview?.paid>0&&<small>{get('dailyRewardCost',locale)} <b><span title={amount(preview.paid).exact}>{amount(preview.paid).shown}</span></b>{p.growth.coins<preview.paid&&' · '+get('dailyRewardGoldShort',locale)}</small>}
             <button type="button" className="sr100-lab-primary" data-skill-guide-start={skillGuide&&entry.id===FIRST_SKILL_RESEARCH||undefined} data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
               {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}

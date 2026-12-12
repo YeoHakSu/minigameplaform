@@ -200,7 +200,7 @@ export default class Enemy {
     };
   }
 
-  draw(ctx,displayTime=performance.now(),threatTier=0) {
+  draw(ctx,displayTime=performance.now(),threatTier=0,locale) {
     ctx.save();
     if(this.isComet){
       const speed=Math.hypot(this.vx,this.vy)||1, dx=this.vx/speed,dy=this.vy/speed;
@@ -239,7 +239,7 @@ export default class Enemy {
     const hitAge=displayTime-(this.hitAt??-1e9);
     if(hitAge>=0&&hitAge<110){ctx.save();ctx.globalAlpha=.8*(1-hitAge/110);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.x,this.y,this.radius+1,0,Math.PI*2);ctx.stroke();ctx.restore();}
     // Remaining HP inside the hull, white with dark outline, including full-health grunts.
-    const label=hpLabel(this.hp);ctx.save();ctx.shadowBlur=0;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${this.isBoss?Math.min(34,this.radius*.65):Math.min(25,this.radius*1.02)}px system-ui,sans-serif`;ctx.lineJoin='round';ctx.strokeStyle='#07101e';ctx.lineWidth=this.isBoss?5:3.5;ctx.fillStyle='#fff';const maxWidth=this.radius*(this.shape==='triangle'?1.0:1.55);ctx.strokeText(label,this.x,this.y,maxWidth);ctx.fillText(label,this.x,this.y,maxWidth);ctx.restore();
+    const label=hpLabel(this.hp,locale);ctx.save();ctx.shadowBlur=0;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${this.isBoss?Math.min(34,this.radius*.65):Math.min(25,this.radius*1.02)}px system-ui,sans-serif`;ctx.lineJoin='round';ctx.strokeStyle='#07101e';ctx.lineWidth=this.isBoss?5:3.5;ctx.fillStyle='#fff';const maxWidth=this.radius*(this.shape==='triangle'?1.0:1.55);ctx.strokeText(label,this.x,this.y,maxWidth);ctx.fillText(label,this.x,this.y,maxWidth);ctx.restore();
     if(this.colorId==='white' && this.hp===this.maxHp){ctx.restore();return;}
     const barWidth = this.radius * 2;
     const healthRatio = Math.max(0, this.hp / this.maxHp);

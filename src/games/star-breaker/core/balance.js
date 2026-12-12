@@ -1,4 +1,4 @@
-import {compactAmount} from '../../../walletAmountsV58.js';
+import {displayAmount} from '../../../walletAmountsV58.js';
 // Shared balance rules. Keep guide, simulation and UI in sync.
 export const FIRST_BOSS_TIME=60, BOSS_INTERVAL=30, SYNERGY_LEVEL=15;
 export const CAPTURE_BASE=5, CAPTURE_STEP=4, GOLD_BONUS_CAP=2, HEAL_HP_CAP=.04;
@@ -32,7 +32,7 @@ export function threatTier(t){return Math.min(5,Math.max(0,Math.floor((t-60)/90)
 export function lateThreat(t){return 1+Math.max(0,t-150)/480;}
 export function coreVisualTier(upgrades){return Math.max(0,Math.floor(Object.values(upgrades||{}).reduce((a,b)=>a+Math.max(0,Number(b)||0),0)/100));}
 export function coreEvolutionHp(tier){return 100*Math.max(0,Math.floor(Number(tier)||0));}
-export function hpLabel(hp){const n=Math.max(0,Math.ceil(Number(hp)||0));return compactAmount(n)??String(n);}
+export function hpLabel(hp,locale){const n=Math.max(0,Number(hp)||0);return displayAmount(Math.ceil(n)<1000?Math.ceil(n):n,locale,0);}
 
 export const COMBAT_SCALE_VERSION=1;
 export const CORE_BASE_DAMAGE=1,CORE_DAMAGE_STEP=1,FLEET_BASE_DAMAGE=1;
@@ -42,7 +42,7 @@ export function coreBaseDamage(upgrades=0){return CORE_BASE_DAMAGE+CORE_DAMAGE_S
 export function coreHitDamage(base,reward=1,life=1){return Math.max(1,base*reward)*life;}
 export function enemyHealth(type,t,unlockAt){return Math.max(1,Math.round((ENEMY_BASE_HP[type]??1)*enemyScales(t,unlockAt).hp));}
 export function bossHealth(stage){stage=Math.max(1,Math.floor(stage||1));return Math.round(50*Math.pow(1.5,stage-1));}
-export function damageLabel(value){if(value>=1000)return hpLabel(value);return String(Number(Math.max(0,value).toFixed(1)));}
+export function damageLabel(value,locale){return displayAmount(value,locale);}
 
 export const BOSSES_PER_CHAPTER=7;
 export const BOSS_ORDER=Object.freeze(['red','orange','yellow','green','blue','indigo','purple']);

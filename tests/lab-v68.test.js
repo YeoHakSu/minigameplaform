@@ -40,7 +40,7 @@ test('time research discounts unrelated queued tech when it starts at natural co
  assert.deepEqual(readLabSchedule(result).active,{id:'stat:maxHp',level:1,paid:0,durationMs:54_000,endsAt:finishedAt+54_000});
 });
 
-test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>{
+test('stopping A starts its reservation without granting a level; cancelling B alone keeps A',()=>{
  const first=scheduleLabResearch(campaign(),b,now);
  const q=scheduleLabResearch(first,b,now+1000);
  const before=readLabSchedule(q);
@@ -49,7 +49,7 @@ test('stopping A cancels B without applying it; cancelling B alone keeps A',()=>
  assert.deepEqual(readLabSchedule(onlyQueue).active,before.active);
  const stopped=stopLabResearch(q,before.active,now+2000);
  assert.equal(readLabSchedule(stopped).queued,null);
- assert.equal(readLabSchedule(stopped).active,null);
+ assert.deepEqual(readLabSchedule(stopped).active,{id:b,level:1,paid:0,durationMs:labDuration(b,1),endsAt:now+2000+labDuration(b,1)});
  assert.equal(stopped.growth.coins,q.growth.coins);
  assert.equal(stopped.permanent.maxHp,0);
 });
