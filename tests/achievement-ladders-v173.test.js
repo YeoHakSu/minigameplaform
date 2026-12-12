@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {ACHIEVEMENTS,activeAchievementRows,EXTRA_ACHIEVEMENT_IDS,syncAccountAchievements,claimAchievementRewards} from '../src/games/star-breaker/core/achievements.js';
+import {finishCampaign} from '../src/games/star-breaker/core/campaignV30.js';
+import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
+const profile=campaign=>syncAccountAchievements({campaign,achievementClaimVersion:1,startingShardsVersion:2,achievementClaimed:[]});
+const row=(p,group)=>activeAchievementRows(p.achievements,p.achievementClaimed).find(a=>a.chain===group);
+test('same goal takes one stable row, advances exactly on claim, and never replaces legacy claim IDs',()=>{
+ const p=profile({kills:11000,starCrystals:7});
+ assert.equal(row(p,'kills').goal,100);
+ assert.equal(claimAchievementRewards(p,'account:kills:1000'),p);
+ const q=claimAchievementRewards(p,row(p,'kills').id);
+ assert.equal(row(q,'kills').goal,1000);assert.equal(q.campaign.starCrystals,9);
+ const r=claimAchievementRewards(q,row(q,'kills').id);
+ assert.equal(row(r,'kills').goal,10000);assert.equal(r.campaign.starCrystals,11);
+ const old=profile({kills:100000});old.achievementClaimed=['account:kills'];
+ assert.ok(claimAchievementRewards(old,'all').achievementClaimed.includes('account:kills'));
+});
+test('each chapter requires all ten stages and progresses from 1 to 50',()=>{
+ const clear=Array.from({length:20},(_,i)=>i+1).filter(i=>i!==9);
+ const p=profile({clear});
+ assert.equal(row(p,'chapters').levelLabel,1);
+ assert.ok(!p.achievements.includes('account:chapter:1'));
+ const q=syncAccountAchievements({...p,campaign:{clear:[...clear,9]}});
+ assert.ok(q.achievements.includes('account:chapter:1'));
+ const r=claimAchievementRewards(q,'account:chapter:1');
+ assert.equal(row(r,'chapters').levelLabel,2);
+ assert.equal(ACHIEVEMENTS.filter(a=>a.chain==='chapters').at(-1).levelLabel,50);
+ assert.equal(EXTRA_ACHIEVEMENT_IDS.length,10);
+});
+test('highest displayed single hit persists, uses no cumulative damage or trial score',()=>{
+ globalThis.window??={addEventListener(){},removeEventListener(){}};
+ const make=(trial=0)=>new GameEngine({width:390,height:844,getContext:()=>({})},{campaignStage:2,campaignTrial:trial});
+ const g=make();g.recordDamage({hp:0,lastDamage:75},10,0,'core');g.recordDamage({hp:0,lastDamage:25},10,0,'core');
+ assert.equal(g.bestHitDamage,75);assert.equal(g.snapshot().bestHitDamage,75);
+ const trial=make(1);trial.recordDamage({hp:0,lastDamage:500},150,0,'core');assert.equal(trial.bestHitDamage,0);
+ const base=finishCampaign({bestHitDamage:75},{id:'s',stage:2,bestHitDamage:80});
+ assert.equal(base.bestHitDamage,80);
+ assert.equal(finishCampaign(base,{id:'next',stage:2,bestHitDamage:25}).bestHitDamage,80);
+ assert.ok(profile(base).achievements.includes('account:hit:50'));
+ assert.ok(!profile(base).achievements.includes('account:hit:100'));
+});

@@ -228,3 +228,14 @@ dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr68-step:not([data-step-d
 dialog.sr62-order.sr72-order[data-upgrade-mode=plan] .sr72-order-choices button[data-upgrade-stat][aria-pressed=true]:not(:disabled) {
  border-color:var(--sr-upgrade-tint)!important;background:#20354c!important;
 }
+
+.sr173-ai-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.sr173-ai-row>[data-ai-profile]{min-width:0;overflow-wrap:anywhere}
+.sr72-order .sr92-ai-choices .sr173-ai-info{padding:0;display:grid;place-items:center;font-size:1.17rem;color:#c9d8e9;background:#172330;min-height:44px}
+dialog.sr173-ai-help{box-sizing:border-box;width:min(340px,calc(100% - 30px));max-height:calc(100dvh - 34px);margin:auto;padding:18px;border:1px solid #647487;border-radius:14px;background:#131d29;color:#edf4ff;box-shadow:0 18px 50px #000a;overflow:auto;overflow-wrap:anywhere;text-align:start}
+dialog.sr173-ai-help::backdrop{background:#05080ca8}
+dialog.sr173-ai-help h3{margin:0;font-size:1.05rem}
+dialog.sr173-ai-help dl{margin:12px 0;line-height:1.48;font-size:.86rem}
+dialog.sr173-ai-help dt{margin-top:10px;color:#a9caec;font-weight:700}
+dialog.sr173-ai-help dd{margin:3px 0 0}
+dialog.sr173-ai-help>button{display:block;margin-inline-start:auto;padding:6px 15px;min-height:40px;color:inherit;background:#223244;border:1px solid #647487;border-radius:8px;cursor:pointer}

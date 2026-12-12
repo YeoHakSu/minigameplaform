@@ -255,7 +255,7 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
     <button type="button" data-slot-draw-clamped disabled={disabled||remaining<=0||shards<followerDrawCost(remaining,drawCost,discountLevel)} onClick={()=>runDraw(remaining,true)}>{ko?'필요한 만큼만 뽑기':'Draw only what’s needed'}</button>
    </div>
   </FacilityQuickDialog>
-  {open&&drawResult&&<DrawRevealV102 title={ko?'부하 슬롯 뽑기 결과':'Follower slot results'} locale={locale} close={()=>setDrawResult(null)}
+  {open&&drawResult&&<DrawRevealV102 title={ko?'부하 슬롯 뽑기 결과':'Follower slot results'} locale={locale} starterSlotGuide={Boolean(starterSlotLayout&&drawResult.length===1&&drawResult[0]?.id===starterSlotLayout)} close={()=>setDrawResult(null)}
    describe={index=>{const item=getSlotLayout(drawResult[index]?.id);if(!item)return null;
     const grade=slotGrade(item),tier=slotItemTier(item);
     return {title:itemText(item),body:<section className="sr-codex-detail sr144-draw-explanation" data-slot-draw-info={item.id} style={{'--grade-ink':grade.color}}>

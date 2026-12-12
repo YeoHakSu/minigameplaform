@@ -1,7 +1,9 @@
 import {creditStarCrystals} from './premiumV76.js';
 import {RELICS,SET_COLORS,SET_SHAPES} from './runProgress.js';
-import {BASIC,DUNGEONS,PART_OPTIONS,equipmentDrawProgress} from './growthV31.js';
-import {LAB_TECHS,labTechLevel} from './labV50.js';
+import {BASIC,DUNGEONS,PART_OPTIONS,equipmentDrawProgress,followerTraining} from './growthV31.js';
+import {LAB_TECHS,labTechLevel,LAB_COMBAT_BOOST_IDS,OUTER_SLOT_RESEARCH} from './labV50.js';
+import {STAGE_COUNT} from './campaignV30.js';
+import {slotCodexDiscoveries,SLOT_REINFORCE_MAX_STEPS} from './slotLayouts.js';
 const colors=['빨강','주황','노랑','초록','파랑','보라'],shapes=['삼각형','사각형','오각형','육각형'];
 export const STAT_NAMES={damage:'공격력',speed:'공격속도',hp:'최대 체력',gold:'골드 획득량',fleet:'부하 공격력',crit:'치명타 확률',critDamage:'치명타 피해'};
 const stats=['damage','crit','gold','hp','speed','fleet','critDamage'];
@@ -68,14 +70,55 @@ const account=[
  ...PART_OPTIONS.map(([key,name])=>['gearOption:'+key,name+' 발견',name+' 능력이 있는 장비 뽑기',1,p=>+arr(g(p).partDiscoveries).includes(key)])
 ].map(v=>milestone(...v));
 
+const grouped=(group,items)=>items.map(a=>({...a,chain:group}));
+const step=(id,name,description,goal,read)=>milestone(id,name,description,goal,read);
+const countText=n=>n.toLocaleString('ko-KR');
+const bestHit=p=>num(c(p).bestHitDamage);
+const chapterStageSet=p=>new Set(clears(p));
+const chapterClearedStages=(p,ch)=>{
+ const got=chapterStageSet(p);
+ return Array.from({length:10},(_,i)=>(ch-1)*10+i+1).filter(stage=>got.has(stage)).length;
+};
+const killLadder=grouped('kills',[
+ ...[100,1000,10000].map(n=>step('kills:'+n,'섬멸 작전','누적 적 '+countText(n)+'기 처치',n,p=>num(c(p).kills))),
+ account.find(a=>a.id==='account:kills'),
+]);
+const bossLadder=grouped('bosses',[
+ {...make('first:boss','첫 번째 승리','일반 보스 1기 처치','damage',.005,e=>e.bossKills>=1),goal:1,read:p=>num(c(p).bosses)},
+ ...[10,100].map(n=>step('bosses:'+n,'보스 토벌대','누적 보스 '+countText(n)+'기 처치',n,p=>num(c(p).bosses))),
+ account.find(a=>a.id==='account:bosses'),
+]);
+const chapterLadder=grouped('chapters',Array.from({length:Math.ceil(STAGE_COUNT/10)},(_,i)=>{
+ const ch=i+1;
+ return {...step('chapter:'+ch,'챕터 정복',ch+'챕터 클리어',10,p=>chapterClearedStages(p,ch)),levelLabel:ch};
+}));
+const damageLadder=grouped('damage',[
+ 10,50,100,500,1000,5000,10000,
+].map(n=>step('hit:'+n,'최대 데미지','한 번의 공격으로 피해량 '+countText(n)+' 달성',n,bestHit)));
+const added=[
+ ['dualFormation','양면 편대','1번과 2번 영역에 부하를 한 기 이상 장착',2,p=>[arr(g(p).formation).slice(0,3),arr(g(p).formation).slice(3,6)].filter(x=>x.some(Boolean)).length],
+ ['slotDraws','슬롯 탐사','부하 슬롯 50회 뽑기',50,p=>num(g(p).slotDrawV96?.totalDraws)],
+ ['slotCodex','슬롯 수집가','서로 다른 부하 슬롯 10종 발견',10,p=>slotCodexDiscoveries(g(p)).length],
+ ['slotMaster','슬롯 정밀 조율','부하 슬롯 Lv.5 달성',SLOT_REINFORCE_MAX_STEPS,p=>Math.max(0,...Object.values(g(p).slotLevels??{}).map(num))],
+ ['followerLevel','부하 훈련','부하 Lv.10 달성',10,p=>Math.max(0,...followers(p).map(u=>{const f=followerTraining(u);return f.rank>0?10:f.level;}))],
+ ['followerRank','정예 부하','부하 2승급 달성',2,p=>Math.max(0,...followers(p).map(u=>followerTraining(u).rank))],
+ ['areaUnlock','두 번째 영역','연구소에서 2번 영역 해금',1,p=>level(p,OUTER_SLOT_RESEARCH)],
+ ['fiveSpeed','광속 항해','5배속 연구 해금',3,p=>level(p,'battleSpeed')],
+ ['dungeonSampler','던전 정찰','일일 던전 네 종류의 1단계 클리어',4,p=>DUNGEONS.filter(d=>!d.retired&&num(g(p).clears?.[d.legacyKind])>=1).length],
+ ['boostBasics','전투 기초 연구','전투 보정 일곱 가지를 모두 Lv.1 이상 연구',7,p=>LAB_COMBAT_BOOST_IDS.filter(id=>level(p,id)>0).length],
+].map(v=>milestone(...v));
+export const EXTRA_ACHIEVEMENT_IDS=added.map(a=>a.id);
+
 const firstRecruit=make('first:recruit','첫 동료','부하 1기 영입','fleet',.005,()=>false);
 Object.assign(firstRecruit,{goal:1,read:recruitCount});
 
 export const ACHIEVEMENTS=[
-make('first:boss','첫 번째 승리','일반 보스 1기 처치','damage',.005,e=>e.bossKills>=1),
+...bossLadder,
 firstRecruit,
 make('first:upgrade','성장의 시작','전투 중 합계 강화 Lv.50 달성','gold',.005,e=>e.totalUpgradeLevel>=50),
-...account
+...killLadder,...chapterLadder,...damageLadder,
+...account.filter(a=>!['account:kills','account:bosses'].includes(a.id)),
+...added
 ];
 
 const retired=(id,name,stat,amount)=>({...make(id,name,'이전 버전에서 달성한 업적',stat,amount,()=>false),retired:true});
@@ -98,6 +141,18 @@ export const achievementRows=(ids=[])=>{
  const earned=new Set(ids);
  return [...ACHIEVEMENTS,...LEGACY_ACHIEVEMENTS.filter(a=>earned.has(a.id))];
 };
+// Show one place per track for its first unclaimed target. A fully collected
+// track keeps its last row visible as complete.
+export function activeAchievementRows(ids=[],claimed=[]){
+ const paid=new Set(claimed),all=achievementRows(ids),current=new Map();
+ for(const a of all)if(a.chain&&(!current.has(a.chain)||paid.has(current.get(a.chain).id)))current.set(a.chain,a);
+ const placed=new Set();
+ return all.flatMap(a=>{
+  if(!a.chain)return [a];
+  if(placed.has(a.chain))return [];
+  placed.add(a.chain);return [current.get(a.chain)];
+ });
+}
 export const isClaimableAchievement=id=>rewardRegistry.has(id);
 export function pendingAchievementIds(ids=[],claimed=[]){
  const paid=new Set(claimed);
@@ -121,6 +176,7 @@ export const START_STAR_SHARDS=0;
 export function withStartingShards(profile){const p=profile||{collection:[],best:0},q=p.startingShardsVersion===2?p:{...p,starShards:START_STAR_SHARDS,startingShardsVersion:2};return q.achievementClaimVersion===1?q:{...q,achievementClaimVersion:1,achievementClaimed:[...new Set(q.achievements||[])]};}
 export function claimAchievementRewards(profile,id){
  const p=withStartingShards(profile),claimed=new Set(p.achievementClaimed||[]);
+ if(id!=='all'&&!activeAchievementRows(p.achievements,p.achievementClaimed).some(a=>a.id===id)&&id!=='first:survive')return p;
  const earned=pendingAchievementIds(p.achievements,p.achievementClaimed).filter(key=>id==='all'||id===key);
  if(!earned.length)return p;
  const total=earned.reduce((sum,key)=>sum+achievementReward(key),0);

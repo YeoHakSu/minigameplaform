@@ -15,7 +15,10 @@ export function enemyScales(t,unlockAt){const stage=t/15,b=openingProgress(t,unl
 export function campaignEnemyTier(bossKills){
  const defeated=Math.min(6,Math.max(0,Math.floor(Number(bossKills)||0)));
  const tierTime=FIRST_BOSS_TIME+defeated*BOSS_INTERVAL;
- return {scales:enemyScales(tierTime,FIRST_BOSS_TIME),typeProgress:openingProgress(tierTime,FIRST_BOSS_TIME)};
+ const scales=enemyScales(tierTime,FIRST_BOSS_TIME);
+ // Keep the opening HP, then soften only the HP added after a boss kill.
+ scales.hp=1+(scales.hp-1)*.8;
+ return {scales,typeProgress:openingProgress(tierTime,FIRST_BOSS_TIME)};
 }
 export function bossScale(stage,unlocked){return !unlocked?.15:stage===1?.48:1;}
 export function openingBossHealth(stage,unlockAt,t){const hp=bossHealth(stage),p=openingProgress(t,unlockAt),easy=Math.min(150,Math.round(hp*.4));return Math.round(easy+(hp-easy)*p);}
@@ -61,17 +64,24 @@ export function campaignStageDifficulty(stage){
  return stage%10===0?'very-hard':stage%10===5?'hard':'normal';
 }
 export const isHardCampaignStage=stage=>campaignStageDifficulty(stage)!=='normal';
+export function campaignDifficultySpawnFactor(stage){
+ const difficulty=campaignStageDifficulty(stage);
+ if(difficulty==='normal')return 1;
+ const bracket=Math.min(5,Math.ceil(Math.ceil(stage/10)/2));
+ return (10+bracket*(difficulty==='very-hard'?2:1))/10;
+}
 export function campaignPressure(rawStage=1){
  const stage=Math.max(1,Math.min(500,Math.floor(Number(rawStage)||1)));
  return campaignReferencePressure(stage,true);
 }
+export const campaignBaseRegularDensity=stage=>1+.70*Math.max(0,Math.min(1,(stage-4)/96));
 export function campaignReferencePressure(stage,capDensity=false){
  const early=Math.min(99,stage-1)/99,late=Math.max(0,stage-100)/400;
  const difficulty=campaignStageDifficulty(stage),hard=difficulty!=='normal';
- const density=1+.70*early**1.35+(capDensity?0:1.15*late**.85);
+ const density=campaignBaseRegularDensity(stage)+(capDensity?0:1.15*late**.85);
  return {
   hard,
-  density:density*(difficulty==='very-hard'?1.5:difficulty==='hard'?1.25:1),
+  density:density*campaignDifficultySpawnFactor(stage),
   enemyHp:1+.75*early**1.6+.70*late,
   enemyDamage:1+.40*early**1.5+.40*late,
   bossHp:1+.42*early**1.6+.45*late,

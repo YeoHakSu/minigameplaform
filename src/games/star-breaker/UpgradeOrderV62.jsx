@@ -4,7 +4,7 @@ import useAndroidBack from '../../useAndroidBack.js';
 import {ALL_UPGRADES,DEFAULT_UPGRADE_ORDER,DEFAULT_UPGRADE_PLAN,MAX_UPGRADE_PLAN_STEPS,MAX_UPGRADE_TARGET,moveUpgradePlanStep,normalizeUpgradePlan,placeUpgradePlanStep,readUpgradePlan,UPGRADE_PLAN_STORAGE_KEY} from './core/upgradeOrderV61.js';
 import {UPGRADE_MAX} from './core/betaConfig.js';
 import {AI_PROFILES, nextUpgradeMode, readUpgradeSettings, writeUpgradeSettings, upgradeSettingsStorageEvent} from './core/autoUpgradeV92.js';
-import {aiUpgradeCopy} from './aiUpgradeCopyV92.js';
+import {aiUpgradeCopy,aiProfileDetails} from './aiUpgradeCopyV92.js';
 import './UpgradeOrderV61.css';
 
 const LABELS={damage:'기본공격력',attackSpeed:'공격 속도',critDamage:'치명타 피해',crit:'치명타 확률',maxHp:'최대 체력',regen:'체력 회복',goldRate:'골드 생산'};
@@ -87,6 +87,15 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   const custom=settings.mode==='plan';
   const adaptive=settings.mode==='ai';
   const [discardOpen,setDiscardOpen]=useState(false);
+  const [profileHelp,setProfileHelp]=useState(null);
+  const helpDialog=useRef(null),helpTrigger=useRef(null),helpTitle=useId();
+  const help=aiProfileDetails(locale,AI_PROFILES.indexOf(profileHelp));
+  const closeProfileHelp=()=>{
+    helpDialog.current?.close();
+    setProfileHelp(null);
+    helpTrigger.current?.focus({preventScroll:true});
+  };
+  useLayoutEffect(()=>{if(profileHelp&&!helpDialog.current.open)helpDialog.current.showModal();},[profileHelp]);
   const discardFocus=useRef(null),returnFromConfirm=useRef(null),backdropDown=useRef(false);
   const orderChanged=JSON.stringify(normalizeUpgradePlan(order))!==initial.current.order;
   const modeChanged=settings.mode!==initial.current.settings.mode||settings.profile!==initial.current.settings.profile;
@@ -190,6 +199,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     if(restoreFocus)trigger.current?.focus({preventScroll:true});
   };
   useAndroidBack(120,()=>{
+    if(profileHelp){closeProfileHelp();return true;}
     if(dragRef.current){dragRef.current.finish(false);return true;}
     if(picker)closePicker();else cancel();
     return true;
@@ -369,7 +379,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
         if(event.detail>0&&performance.now()<suppressClick.current){
           suppressClick.current=0;event.preventDefault();event.stopPropagation();return;
         }
-        if(backdropDown.current&&onBackdrop(event)){event.preventDefault();cancel();}
+        if(!profileHelp&&backdropDown.current&&onBackdrop(event)){event.preventDefault();cancel();}
         backdropDown.current=false;
       }}
       onCancel={event=>{event.preventDefault();if(dragRef.current)dragRef.current.finish(false);else if(picker)closePicker();else cancel();}}>
@@ -377,7 +387,13 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+copy.status} data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
       onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}><span>{copy.modeLabel}</span> <strong>{settings.mode!=='manual'&&<span aria-hidden="true">✓</span>}{copy.status}</strong></button>
     <div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined} aria-hidden={!custom&&!adaptive||undefined}>
-      {adaptive&&<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{['attack','boss','balanced','safe','economy'].map(profile=>[profile,AI_PROFILES.indexOf(profile)]).map(([profile,i])=><button key={profile} type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings(current=>({...current,profile}))}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small>{settings.profile===profile&&<span className="sr97-ai-selected" aria-hidden="true">✓</span>}</button>)}</div>}
+      {adaptive&&<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{['attack','boss','balanced','safe','economy'].map(profile=>{
+        const i=AI_PROFILES.indexOf(profile);
+        return <div key={profile} className="sr173-ai-row">
+          <button type="button" aria-pressed={settings.profile===profile} data-ai-profile={profile} onClick={()=>setDraftSettings(current=>({...current,profile}))}><b>{copy.profiles[i]}</b><small>{copy.hints[i]}</small>{settings.profile===profile&&<span className="sr97-ai-selected" aria-hidden="true">✓</span>}</button>
+          <button type="button" className="sr173-ai-info" aria-label={copy.profiles[i]+' · '+help.more} aria-haspopup="dialog" onClick={e=>{helpTrigger.current=e.currentTarget;setProfileHelp(profile);}}>ⓘ</button>
+        </div>;
+      })}</div>}
       {custom&&<>
       <p className="sr72-order-intro">설정한 순서대로 목표 레벨에 도달할 때까지 강화합니다. 골드가 부족하면 다음 단계로 넘어가지 않습니다.{order.some(step=>step.enabled!==false&&step.id===ALL_UPGRADES)&&<> {ALL_UPGRADE_HINT[locale]??ALL_UPGRADE_HINT.en}</>}</p>
       <ol role="list">{order.map((step,index)=>{
@@ -421,6 +437,13 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       <button type="button" className="sr88-order-apply" onClick={apply}>{applyLabel}</button>
       <button type="button" autoFocus onClick={cancel}>{cancelLabel}</button>
     </div>
+    {profileHelp&&<dialog ref={helpDialog} className="sr173-ai-help" aria-labelledby={helpTitle}
+      onCancel={event=>{event.preventDefault();event.stopPropagation();closeProfileHelp();}}
+      onClick={event=>{if(onBackdrop(event))closeProfileHelp();}}>
+      <h3 id={helpTitle}>{copy.profiles[AI_PROFILES.indexOf(profileHelp)]}</h3>
+      <dl><dt>{help.normalLabel}</dt><dd>{help.normal}</dd><dt>{help.riskLabel}</dt><dd>{help.risk}</dd></dl>
+      <button type="button" autoFocus onClick={closeProfileHelp}>{help.close}</button>
+    </dialog>}
     {discardOpen&&<div className="sr88-order-confirm-backdrop">
       <section className="sr88-order-confirm" role="alertdialog" aria-modal="true" aria-labelledby={confirmTitle}>
         <h3 id={confirmTitle}>{discardTitle}</h3>

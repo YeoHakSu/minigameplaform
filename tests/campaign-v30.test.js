@@ -42,7 +42,15 @@ test('V51 main menu retains V46 clipped two-tone follower presentation',()=>{for
 
 import {parallelSpacing} from '../src/games/star-breaker/core/combatModules.js';
 import {predictBossIntercept,fitBossOrbit} from '../src/games/star-breaker/entities/Enemy.js';
-test('V58 fresh test save grants only basic followers and no new fusion cores',()=>{const p=migrateCampaignV38();assert.equal(p.growth.followers.length,5);assert.equal(new Set(p.growth.followers.map(v=>v.type)).size,5);assert.deepEqual(p.growth.areaInventory,{expand:0,double:0,triple:0});assert.equal(p.growth.ascensionStones,0);assert.equal(p.growth.fusionCores,0);assert.equal(migrateCampaignV38(p).growth.followers.length,5);});
+test('new profiles get one multishot follower; existing collections are preserved',()=>{
+ const p=migrateCampaignV38();
+ assert.deepEqual(p.growth.followers.map(v=>v.type),['red']);
+ assert.equal(p.growth.equipped[0],p.growth.followers[0].id);
+ assert.equal(p.growth.fusionCores,0);
+ assert.deepEqual(migrateCampaignV38(p).growth.followers,p.growth.followers);
+ const alreadyOwned=[{id:'red',type:'red'},{id:'homing',type:'homing'}];
+ assert.deepEqual(migrateCampaignV38({growth:{followers:alreadyOwned},selectedStage:2}).growth.followers.map(v=>v.id),['red','homing']);
+});
 test('V83 multishot adds two extra lanes to a twin volley and keeps both effects',()=>{for(const stars of [0,1]){const e=makeEngine();e.fleet.units=[{slot:0,colorId:'red',level:1},{slot:3,colorId:'red',level:1,stars},{slot:5,colorId:'red',level:1,stars}];const p=new Projectile({x:e.player.x,y:e.player.y-sectorRadius(e)-3,target:{x:e.player.x,y:e.player.y-400},damage:10,radius:5,speed:520});p.sectorPending=true;p.sectorLayer=0;e.weaponManager.projectiles=[p];convertSectorShots(e);for(const q of e.weaponManager.projectiles)q.y=e.player.y-sectorRadius(e,1)-10;convertSectorShots(e);const qs=e.weaponManager.projectiles;assert.equal(qs.length,3+stars);assert.equal(new Set(qs.map(q=>q.x.toFixed(5))).size,3+stars);assert.ok(qs.every(q=>q.sectorEffects.length===2));assert.ok(parallelSpacing(2)<18&&parallelSpacing(3)<parallelSpacing(2));assert.ok(parallelSpacing(6)*5>parallelSpacing(2));}});
 test('V83 restores additive multishot families across a mid-volley snapshot',()=>{
  const loadout=[{slot:0,colorId:'red',level:1},{slot:3,colorId:'red',level:1,stars:1},{slot:5,colorId:'red',level:1,stars:1}];

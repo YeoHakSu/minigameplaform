@@ -1,3 +1,4 @@
+import './HudOrbitLightV173.css';
 import {compactAmount} from '../../walletAmountsV58.js';
 import FacilityQuickDialog from '../../FacilityQuickDialog.jsx';
 import {BattleUpgradeArch,UpgradeArchFace,upgradeArchStyle} from './BattleUpgradeArch.jsx';
@@ -74,11 +75,12 @@ const ONBOARDING=[
  '화면을 누른 채 움직이면 원하는 방향으로 수동 조준할 수 있습니다.',
  '전투 골드로 본체를 강화할 수 있습니다. 하단에서 강화 한 번을 해보세요.',
  '보스 소환 버튼의 원이 한 바퀴 차면 다음 보스가 등장합니다. 보스 7마리를 모두 잡으면 클리어합니다.',
- '기다리지 않고 빠른 진행을 원한다면, 오른쪽의 ‘보스 소환’ 버튼을 누르세요.',
+ '첫 빨간 보스는 게이지가 다 차면 등장합니다. 첫 보스를 잡은 뒤에는 오른쪽 버튼으로 다음 보스를 바로 부를 수 있습니다.',
  '일시정지 버튼 오른쪽의 배속 버튼을 눌러 전투 속도를 바꿀 수 있습니다.',
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
-export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, returnToLobbyOnClear=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
+const HudOrbitLight=({ink})=><svg className="sr173-orbit-light" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" style={{color:ink}}><rect x="1" y="1" width="98" height="38" rx="7" pathLength="100"/></svg>;
+export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, firstBattleResult=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio }) {
   const canvasRef = useRef(null);
   const entranceRunning=useRef(false), entranceTimers=useRef([]);
   const [entrance,setEntrance]=useState(()=>autoStart&&!resumeData?'title':null);
@@ -209,11 +211,11 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const [exitOpen,setExitOpen]=useState(false),[rewardOptions,setRewardOptions]=useState(null),[result,setResult]=useState(null),[collection,setCollection]=useState(profile.collection||[]),[detailOpen,setDetailOpen]=useState(false);
   const resumeRef=useRef(resumeData),lastSave=useRef(0),lastProfile=useRef(""),profileBest=useRef(profile.best||0),resultRecorded=useRef(false),runKey=useRef(null);
   const saveRef=useRef(onSave);saveRef.current=onSave;
-  const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current({campaignTrial:e.campaignTrial,growthRun:e.growthRun})).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
+  const safeSave=()=>{const e=engineRef.current;if(e?.running&&!e.state.gameOver&&saveRef.current)Promise.resolve(saveRef.current({campaignTrial:e.campaignTrial,growthRun:e.growthRun,bestHitDamage:e.bestHitDamage})).catch(()=>setScreenHint('저장 실패 · 연결을 확인해 주세요.'));};
   const exitOpenRef=useRef(false),exitReturnMenu=useRef(false);const requestExit=()=>{if(exitBusy.current||restartLock.current)return;if(restartOpen){setRestartOpen(false);return;}if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){exitReturnMenu.current=menuOpen;e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setBetaAchievementsOpen(false);setExitOpen(true);}else onExit();};
   const closeExit=()=>{if(exitBusy.current)return;exitOpenRef.current=false;setExitOpen(false);const backToMenu=exitReturnMenu.current;exitReturnMenu.current=false;setMenuOpen(backToMenu);setUpgradeOrderOpen(false);setSettingsOpen(false);setDetailOpen(false);if(backToMenu)return;setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions&&!e.state.gameOver){if(guideReading.current||(guideAction.current&&guideAction.current!=='buyWait')){e.pause();e.planning=!guideReading.current;}else e.resume();}}};
   const exitBusy=useRef(false),[savingExit,setSavingExit]=useState(false);
-  const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave({campaignTrial:e.campaignTrial,growthRun:e.growthRun});}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}(trialId?(onDungeonExit||onExit):onExit)();};
+  const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave({campaignTrial:e.campaignTrial,growthRun:e.growthRun,bestHitDamage:e.bestHitDamage});}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}(trialId?(onDungeonExit||onExit):onExit)();};
 
   const [selectedSlot, setSelectedSlot] = useState(-1);
   const [synergies, setSynergies] = useState([]);
@@ -690,7 +692,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             ...(!trial?{best:profileBest.current}:{}),
             finishedRun:{id:engine.runId,shards:0},
             campaignRun:{id:engine.runId,stage:engine.campaignStage,trialId:engine.campaignTrial,won,
-              kills:trial?0:engine.state.kills,bosses:trial?0:engine.bossKills,
+              kills:trial?0:engine.state.kills,bosses:trial?0:engine.bossKills,bestHitDamage:engine.bestHitDamage,
               seconds:trial?Math.max(0,Math.min(progress?.limit??30,(progress?.limit??30)-(progress?.remaining??0))):elapsed,
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
@@ -698,12 +700,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
           setResult({won,stage:engine.campaignStage,trialProgress:progress,
             trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
-          // Finishing the first battle hands off to the hangar walkthrough even
-          // if the player already dismissed the in-battle tutorial.
-          if(returnToLobbyOnClear&&won&&!trial){
-            onExit?.();
-            return;
-          }
+
         }
             setStatus(engine.campaignWon?"CLEAR":"GAME OVER");
         setGameOver(true);
@@ -747,9 +744,10 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
             </button>
           </div>
-          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${!trialId?'minmax(0,1fr) ':''}minmax(0,1.5fr) minmax(0,.83fr)`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(!trialId&&guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}><span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{!trialId&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}><span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-auto-on={autoUpgradeOn} data-upgrade-mode={upgradeSettings.mode} role="group" aria-label={upgradeCopy.settings}>
+          {<div className="tower-life compact-life v56-status-grid sr72-battle-controls" style={{display:"grid",gridTemplateColumns:`${guideVisible('boss')?'minmax(0,1fr) ':''}${!trialId?'minmax(0,1fr) ':''}minmax(0,1.5fr) minmax(0,.83fr)`,gap:4,padding:4,alignItems:"stretch",background:"transparent",border:0}}><style>{` .v56-status-grid > .v56-hud-cell{box-sizing:border-box;min-width:0;width:100%;min-height:31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 2px;border:1px solid #52647d;border-radius:6px;background:#192538;color:#b9c9df;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700} .v56-status-grid > .v56-hud-cell > b{font-size:12px;font-weight:900;color:#edf4ff;line-height:1.15} .v56-status-grid > strong.v56-hud-cell > b{color:#d7b7ff} .v56-status-grid > b.v56-hud-cell > b{color:#ffe1a0} .v56-status-grid > button.v43-toggle[aria-pressed=true]{background:#51213f;border-color:#eb70ac;color:#ffd0e8;box-shadow:inset 0 0 10px #db528b30,0 0 7px #db528b35} .v56-status-grid > button.v43-toggle[aria-pressed=true] > b{color:#ff9dcc} .v56-status-grid > button.v43-toggle[aria-pressed=false]{background:#292330;border-color:#695568;color:#ba9eb1;box-shadow:none} .v56-status-grid > button.v43-toggle[aria-pressed=false] > b{color:#a78b9f} .v56-status-grid > button.v56-hud-cell:active{transform:scale(.96)} .v56-status-grid > .v56-hud-cell small{font-size:8px} .v56-status-grid > button.v58-auto-summon[aria-pressed=true]{background:#183c35;border-color:#5ee2ae;color:#baf8db;box-shadow:0 0 7px #5ee2ae35}.v56-status-grid > button.v58-auto-summon[aria-pressed=true]>b{color:#7df4bd}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]{background:#25322f;border-color:#52665c;color:#9cb9ab}.v56-status-grid > button.v58-auto-summon[aria-pressed=false]>b{color:#9cb9ab}.v56-status-grid > button:disabled{opacity:.65}`}</style>{guideVisible('boss')&&<button className="v43-toggle v56-hud-cell" data-boss-guide={guideAction.current==='boss'?'true':undefined} aria-pressed={!!engineRef.current?.bossPriority} onClick={()=>{const e=engineRef.current;if(e&&!guideReading.current){e.bossPriority=guideAction.current==='boss'?true:!e.bossPriority;if(!trialId&&guideAction.current!=='boss')writeBossPriorityPreference(e.bossPriority);syncLife(e);if(guideAction.current==='boss')finishGuide();safeSave();}}}>{engineRef.current?.bossPriority&&<HudOrbitLight ink="#ff575e"/>}<span>보스 우선</span><b>{engineRef.current?.bossPriority?"ON":"OFF"}</b></button>}{!trialId&&<button type="button" className="v43-toggle v56-hud-cell v58-auto-summon" data-onboarding-focus={tutorial===AUTO_SUMMON_INTRO||undefined} aria-pressed={!!engineRef.current?.autoBossSummon} aria-label="보스 자동 소환" disabled={!started||gameOver} onClick={()=>{const e=engineRef.current;if(e){e.autoBossSummon=writeBossAutoPreference(!e.autoBossSummon);syncLife(e);safeSave();}}}>{engineRef.current?.autoBossSummon&&<HudOrbitLight ink="#43aaff"/>}<span>보스 자동 소환</span><b>{engineRef.current?.autoBossSummon?'ON':'OFF'}</b></button>}<div className="sr72-auto-upgrade-group" data-auto-on={autoUpgradeOn} data-upgrade-mode={upgradeSettings.mode} role="group" aria-label={upgradeCopy.settings}>
   <button type="button" className="sr72-auto-upgrade-toggle" aria-label={upgradeCopy.modeLabel+' · '+upgradeCopy.status} aria-pressed={autoUpgradeOn} disabled={upgradeControlsUnavailable}
     onClick={()=>saveUpgradeSettings({...upgradeSettings,mode:nextUpgradeMode(upgradeSettings.mode)})}>
+    {autoUpgradeOn&&<HudOrbitLight ink="#45dd97"/>}
     <span className="sr-upgrade-dial-copy"><span>{locale==='ko'&& !autoUpgradeOn?'자동 강화':upgradeCopy.modeLabel} <b>{upgradeCopy.status}</b></span>
     {autoUpgradeOn&&<small>{aiMode?upgradeCopy.profiles[AI_PROFILES.indexOf(upgradeSettings.profile)]:(locale==='ko'?'강화 순서':upgradeCopy.order)}</small>}</span>
   </button>
@@ -881,7 +879,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       {started&&!gameOver&&guideReading.current&&!tutorialEndOpen&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
       {gameOver&&result&&trialInfo&&<div className="sr118-result-fade" aria-hidden="true"/>}
       {showStageResult&&<StageResultV125 stage={result.stage} won={result.won}
-       onNext={result.won&&result.stage<STAGE_COUNT?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
+       lobbyOnly={firstBattleResult&&result.won} onNext={result.won&&result.stage<STAGE_COUNT&&!firstBattleResult?onNextStage:undefined} onRetry={startGame} onExit={onExit}/>}
       {entrance&&<BattleEntranceV118 trial={trialInfo} open={entrance==='open'}/>}
     </main>,locale
   );

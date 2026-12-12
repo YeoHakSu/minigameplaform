@@ -1,0 +1,5 @@
+.sr72-battle-controls>button.v43-toggle,.sr72-battle-controls .sr72-auto-upgrade-toggle{position:relative}
+.sr72-battle-controls .sr173-orbit-light{position:absolute;display:block;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:.72;border:0}
+.sr72-battle-controls .sr173-orbit-light rect{fill:none;stroke:currentColor;stroke-width:1.3;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-dasharray:4.8 11.8667;animation:sr173-toggle-orbit 3.6s linear infinite;filter:drop-shadow(0 0 1.8px currentColor)}
+@keyframes sr173-toggle-orbit{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.sr72-battle-controls .sr173-orbit-light rect{animation:none}}

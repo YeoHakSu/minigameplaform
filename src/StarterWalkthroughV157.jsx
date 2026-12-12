@@ -4,7 +4,7 @@ import useAndroidBack from './useAndroidBack.js';
 import './StarterWalkthroughV157.css';
 
 const STEPS={
- menu:'.sr123-rail-switch',hangar:'[data-route="followers"]',
+ menu:'.sr164-menu-open:not(:disabled)',hangar:'[data-route="followers"]',
  followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
  slots:'[data-starter-tab="slots"]',slotDraw:'[data-slot-draw]',slotBack:'.sr-hangar-shared-back .sr106-lobby-return',
  chooseSector:'[data-starter-sector]',chooseFollower:'[data-follower-choice]:not(:disabled)',
@@ -43,21 +43,49 @@ const SLOT_COPY={
  pt:['Toque no espaço simétrico que você acabou de obter.','Equipe na área 1. Cada lado comporta um aliado.','Confirme a troca para equipar o espaço simétrico.'],
 };
 
+const SLOT_REVEAL_COPY={
+ ko:'좌우 대칭형 슬롯입니다. 왼쪽과 오른쪽에 부하를 한 기씩, 총 두 기 장착할 수 있습니다. 화면을 터치해 계속하세요.',
+ en:'This slot holds two followers, one on each side. Tap anywhere to continue.',
+ ja:'左右に僚機を1機ずつ、合計2機装備できます。画面をタップして続けてください。',
+ 'zh-CN':'左右各可装备一架僚机，最多两架。轻触屏幕继续。',
+ es:'Esta ranura admite dos aliados, uno a cada lado. Toca la pantalla para seguir.',
+ fr:'Placez un allié de chaque côté, soit deux au total. Touchez l’écran pour continuer.',
+ de:'Hier passt je ein Begleiter auf jede Seite, also zwei insgesamt. Tippe zum Fortfahren.',
+ pt:'Este espaço comporta dois aliados, um de cada lado. Toque na tela para continuar.',
+};
+
+// Shortcut buttons have an intentionally tall, invisible touch area.
+ // Fit the visual halo to the glyph, label and status dot; leave the hit area alone.
+function visualTargetRect(target){
+ const box=target.getBoundingClientRect();
+ if(!target.matches('.sr143-shortcuts>button'))return box;
+ const rects=[...target.childNodes].flatMap(node=>{
+  if(node.nodeType===Node.ELEMENT_NODE)return [node.getBoundingClientRect()];
+  if(node.nodeType!==Node.TEXT_NODE||!node.textContent.trim())return [];
+  const range=document.createRange();range.selectNodeContents(node);
+  return [...range.getClientRects()];
+ }).filter(r=>r.width>0&&r.height>0);
+ if(!rects.length)return box;
+ return {x:Math.min(...rects.map(r=>r.left))-5,y:Math.min(...rects.map(r=>r.top))-3,
+  right:Math.max(...rects.map(r=>r.right))+5,bottom:Math.max(...rects.map(r=>r.bottom))+3,
+  width:box.width,height:box.height};
+}
 export default function StarterWalkthrough({locale,action}){
  const [frame,setFrame]=useState(null);
  useAndroidBack(160,()=>Boolean(action));
  useLayoutEffect(()=>{
   if(!action)return;
-  let raf,highlight=null,signature='';
+  let raf,highlight=null,signature='',explainedReveal=null;
   const resolve=()=>{
    const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
    const reveal=dialog?.querySelector('[data-draw-reveal]');
+   const explaining=Boolean(reveal?.hasAttribute('data-starter-slot-guide')&&reveal!==explainedReveal);
    const confirming=dialog?.querySelector('[data-slot-equip-confirm]');
    const stage=action==='slotEquip'?(confirming?'slotConfirm':dialog?'slotFit':'slotPick'):action;
-   const selector=reveal?'[data-starter-draw-close]':({slotPick:'[data-starter-slot-choice]',slotFit:'[data-slot-equip="1"]',slotConfirm:'[data-slot-equip-confirm]'}[stage]??STEPS[stage]);
+   const selector=explaining?'[data-draw-result-index="0"]':reveal?'[data-starter-draw-close]':({slotPick:'[data-starter-slot-choice]',slotFit:'[data-slot-equip="1"]',slotConfirm:'[data-slot-equip-confirm]'}[stage]??STEPS[stage]);
    const find=selector=>(dialog??document).querySelector(selector);
-   const target=selector.split('||').map(find).find(Boolean);
-   return {target,host:dialog??document.body,step:reveal?'result':stage};
+   const target=(selector??'').split('||').filter(Boolean).map(find).find(Boolean);
+   return {target,host:dialog??document.body,step:explaining?'slotResultInfo':reveal?'result':stage,explaining,reveal};
   };
   const tick=()=>{
    const {target,host,step}=resolve();
@@ -65,18 +93,25 @@ export default function StarterWalkthrough({locale,action}){
     highlight?.removeAttribute('data-starter-focus');highlight=target;
     if(target){target.setAttribute('data-starter-focus','');if(target instanceof HTMLElement)target.focus({preventScroll:true});}
    }
-   const r=target?.getBoundingClientRect();
+   const r=target&&visualTargetRect(target);
    if(r?.width&&r.height){
     const x=Math.max(4,r.x),y=Math.max(4,r.y),right=Math.min(innerWidth-4,r.right),bottom=Math.min(innerHeight-4,r.bottom);
-    const rect=[x,y,right-x,bottom-y].map(Math.round),s=step+':'+rect.join(',');
-    if(s!==signature){signature=s;setFrame({host,step,rect});}
+    const shortcutBottom=target.matches('.sr143-shortcuts>button')?target.closest('nav').getBoundingClientRect().bottom:0;
+    const rect=[x,y,right-x,bottom-y].map(Math.round),s=step+':'+rect.join(',')+':'+Math.round(shortcutBottom);
+    if(s!==signature){signature=s;setFrame({host,step,rect,shortcutBottom});}
    }else if(signature){signature='';setFrame(null);}
    raf=requestAnimationFrame(tick);
   };
   const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
   const allowed=e=>{const {target}=resolve();return target&&!target.matches(':disabled')&&e.composedPath().includes(target);};
-  const capture=e=>{if(!allowed(e))block(e);};
+  const capture=e=>{
+   const {explaining,reveal}=resolve();
+   if(explaining){if(e.type==='click'){explainedReveal=reveal;block(e);}else if(e.type==='contextmenu')block(e);return;}
+   if(!allowed(e))block(e);
+  };
+  const confirmExplanation=e=>{const {explaining,reveal}=resolve();if(explaining&&['Enter',' '].includes(e.key)){explainedReveal=reveal;block(e);return true;}return false;};
   const keyboard=e=>{
+   if(confirmExplanation(e))return;
    if(['Tab','Escape','BrowserBack'].includes(e.key)){block(e);return;}
    if(['Enter',' ','Backspace'].includes(e.key)&&!allowed(e))block(e);
   };
@@ -88,13 +123,16 @@ export default function StarterWalkthrough({locale,action}){
   return ()=>{cancelAnimationFrame(raf);highlight?.removeAttribute('data-starter-focus');for(const event of types)window.removeEventListener(event,capture,true);window.removeEventListener('keydown',keyboard,true);};
  },[action]);
  if(!action||!frame)return null;
- const {host,step,rect:[x,y,w,h]}=frame;
+ const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
- const copy=lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
+ const copy=step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).indexOf(step)];
  const above=y>=innerHeight*.49;
+ const pad=9;
+ const left=Math.max(3,x-pad),top=Math.max(3,y-pad);
+ const right=Math.min(innerWidth-3,x+w+pad),bottom=Math.min(innerHeight-3,y+h+pad);
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
-  <div aria-hidden="true" className="sr157-spotlight" style={{left:x,top:y,width:w,height:h}}/>
-  <div role="status" className="sr157-coach" style={above?{bottom:innerHeight-y+14}:{top:y+h+14}}>{copy}</div>
+  <div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>
+  <div role="status" className="sr157-coach" style={above?{bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>{copy}</div>
  </div>,host);
 }

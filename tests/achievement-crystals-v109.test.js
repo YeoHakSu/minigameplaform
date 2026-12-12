@@ -4,18 +4,18 @@ import {ACHIEVEMENTS, achievementReward, claimAchievementRewards} from '../src/g
 import {creditStarCrystals,debitStarCrystals,starCrystalBalance} from '../src/games/star-breaker/core/premiumV76.js';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 
-test('the 57 current achievements pay 114 crystals without touching gold or repaying prior claims',()=>{
+test('all current achievements pay two crystals each without touching gold or repaying prior claims',()=>{
  const ids=ACHIEVEMENTS.map(a=>a.id);
- assert.equal(ids.length,57);
- assert.equal(ids.filter(id=>achievementReward(id)===2).length,57);
+ assert.ok(ids.length>57);
+ assert.equal(ids.filter(id=>achievementReward(id)===2).length,ids.length);
  const campaign={starCrystals:7,growth:{coins:123}};
  const profile={achievements:ids,achievementClaimed:[],achievementClaimVersion:1,startingShardsVersion:2,campaign};
  const paid=claimAchievementRewards(profile,'all');
- assert.equal(starCrystalBalance(normalizeCampaign(paid.campaign)),121);
+ assert.equal(starCrystalBalance(normalizeCampaign(paid.campaign)),7+ids.length*2);
  assert.equal(paid.campaign.growth.coins,123);
  assert.equal(claimAchievementRewards(paid,'all'),paid);
  const onePrior=claimAchievementRewards({...profile,achievementClaimed:[ids[0]]},'all');
- assert.equal(starCrystalBalance(onePrior.campaign),119);
+ assert.equal(starCrystalBalance(onePrior.campaign),7+(ids.length-1)*2);
 });
 
 test('credits and debits isolate the beta wallet from regular crystals',()=>{

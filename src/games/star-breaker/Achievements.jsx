@@ -3,12 +3,13 @@ import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, localized } from '../../i18n.jsx';
-import { ACHIEVEMENTS, achievementReward, achievementRows, pendingAchievementIds } from './core/achievements.js';
+import { ACHIEVEMENTS, achievementReward, activeAchievementRows, pendingAchievementIds } from './core/achievements.js';
+import {achievementDisplay} from './achievementCopyV173.js';
 import './AchievementsV51.css';
 import './AchievementsReference.css';
 import referenceArt from './achievement-art-reference.webp';
 
-const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation']);
+const fleetMilestones = new Set(['capture', 'followers', 'collection', 'fusion', 'ascend', 'veteran', 'stars', 'formation', 'dualFormation','slotDraws','slotCodex','slotMaster','followerLevel','followerRank']);
 const relicMilestones = new Set(['draw', 'extra', 'sell', 'saleGold', 'perfect', 'relics', 'equip', 'stock', 'quality', 'specialist']);
 const Crystal = () => <AchievementCrystalIcon className="v64-ach-crystal"/>;
 
@@ -16,8 +17,8 @@ function achievementCategory(id) {
   const [group, key] = id.split(':');
   if (group === 'relic' || (group === 'account' && (relicMilestones.has(key) || key === 'gearOption'))) return 'relic';
   if (['fleet', 'hex', 'max'].includes(group) || id === 'first:recruit' || (group === 'account' && fleetMilestones.has(key))) return 'fleet';
-  if (group === 'account' && (/^(research|lab)/.test(key) || key === 'storage')) return 'research';
-  if (group === 'account' && (key === 'trials' || key === 'chips' || key.startsWith('dungeon'))) return 'dungeon';
+  if (group === 'account' && (/^(research|lab)/.test(key) || ['storage','areaUnlock','fiveSpeed','boostBasics'].includes(key))) return 'research';
+  if (group === 'account' && (key === 'trials' || key === 'chips' || key === 'dungeonSampler' || key.startsWith('dungeon'))) return 'dungeon';
   return 'combat';
 }
 
@@ -47,7 +48,6 @@ const medals={
   'account:bosses':'75 1101 116 116',
   'account:survive':'75 1263 116 116'
 };
-const samplesByOrder=new Map(Object.keys(medals).map((id,i)=>[id,i]));
 const ArtSlice=({box,className})=><svg className={className} viewBox={box} aria-hidden="true" focusable="false"><image href={referenceArt} x="0" y="0" width="899" height="1748"/></svg>;
 const AchFrame=()=> <svg className="sr-ach-frame" viewBox="0 0 899 1660" preserveAspectRatio="none" aria-hidden="true">
   <defs><linearGradient id="sr-ach-frame-ink" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bcabd1"/><stop offset=".17" stopColor="#55505e"/><stop offset=".44" stopColor="#a299b4"/><stop offset=".66" stopColor="#40394a"/><stop offset=".9" stopColor="#b69bbe"/><stop offset="1" stopColor="#695575"/></linearGradient></defs>
@@ -66,12 +66,12 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   const earned = new Set(ids);
   const claimedIds = new Set(claimed);
   const rank = a => earned.has(a.id) ? (claimedIds.has(a.id) ? 2 : 0) : 1;
-  const rows=achievementRows(ids);
+  const rows=activeAchievementRows(ids,claimed);
   const pending = pendingAchievementIds(ids,claimed);
   const earnedCount = ACHIEVEMENTS.filter(a => earned.has(a.id)).length;
   const totalPendingCrystals = pending.reduce((sum,id) => sum + achievementReward(id), 0);
   const format = new Intl.NumberFormat(locale);
-  const visible=rows.filter(a=>achievementCategory(a.id)===category).sort((a,b)=>rank(a)-rank(b)||(samplesByOrder.get(a.id)??99)-(samplesByOrder.get(b.id)??99));
+  const visible=rows.filter(a=>achievementCategory(a.id)===category);
   const oldClaimed=visible.filter(a=>a.retired&&rank(a)===2);
   const closeOnEscape = event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
@@ -81,13 +81,14 @@ function Achievements({ locale='ko', profile={}, ids=[], claimed=[], onClaim, on
   };
   const renderItem = a => {
           const status = rank(a) === 0 ? 'ready' : rank(a) === 2 ? 'claimed' : 'pending';
+          const wording=achievementDisplay(a,locale,format);
           const reward = format.format(achievementReward(a.id));
-          return <article key={a.id} data-done={earned.has(a.id)} data-category={category} data-status={status} className="v47-ach-row v51-ach-row">
+          return <article key={a.chain??a.id} data-achievement-chain={a.chain} data-done={earned.has(a.id)} data-category={category} data-status={status} className="v47-ach-row v51-ach-row">
             <div className="sr-ach-silk" aria-hidden="true"/><div className="v47-ach-main">
-              <span className="v51-ach-icon" aria-hidden="true">{medals[a.id]?<ArtSlice className="sr-ach-badge-art" box={medals[a.id]}/>:<svg viewBox="0 0 24 24" fill="currentColor">{art[category]}</svg>}</span>
+              <span className="v51-ach-icon" aria-hidden="true">{(medals[a.id]||medals["account:"+a.chain])?<ArtSlice className="sr-ach-badge-art" box={medals[a.id]||medals["account:"+a.chain]}/>:<svg viewBox="0 0 24 24" fill="currentColor">{art[category]}</svg>}</span>
               <div className="v51-ach-copy">
-                <strong className="v64-ach-condition" id={'v64-ach-'+a.id}>{a.description}</strong>
-                <small className="v64-ach-name">{a.name}</small>
+                <strong className="v64-ach-condition" id={'v64-ach-'+a.id}>{wording.description}</strong>
+                {wording.name&&<small className="v64-ach-name">{wording.name}</small>}
                 {a.read && <small className="v51-ach-progress">{format.format(Math.min(a.goal, Math.floor(a.read(profile))))} / {format.format(a.goal)}</small>}
               </div>
               {status==='ready' && onClaim ? <button type="button" className="sr42-ach-reward v51-ach-claim" aria-describedby={'v64-ach-'+a.id} onClick={() => onClaim(a.id)}>

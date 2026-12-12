@@ -2,6 +2,8 @@
 .sr157-spotlight{position:absolute;box-sizing:border-box;border:2px solid #c4cbd4;border-radius:14px;box-shadow:0 0 0 200vmax rgba(6,10,17,.47),0 0 10px #c4cbd450,inset 0 0 3px #c4cbd440;pointer-events:none}
 .sr157-coach{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(342px,calc(100vw - 28px));padding:10px 14px;border-radius:10px;background:rgba(12,19,28,.87);color:#eaedf3;box-shadow:0 3px 13px #0007,inset 0 0 0 1px #c4cbd430;font-size:15px;font-weight:600;text-align:center;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
 [data-starter-focus]:focus{outline:none}
+#root .sr143-shortcuts>button[data-starter-focus]:focus-visible{outline:none!important;box-shadow:none!important}
+button[data-starter-focus]:focus-visible{outline:none!important}
 .sr140-sector[data-starter-focus] .sr140-sector-face,.sr93-wedge[data-starter-focus] path{stroke:#c4cbd4;stroke-width:2}
 .sr140-sector[data-starter-focus] .sr140-sector-label{fill:#eaedf3}
 .sr140-sector[data-locked]{opacity:.46;cursor:default}

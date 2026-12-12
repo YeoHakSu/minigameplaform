@@ -3,7 +3,7 @@ import StarfieldV124 from '../../StarfieldV124.jsx';
 import {localized} from '../../i18n.jsx';
 import {chapterStageLabel} from './core/stagePickerV78.js';
 
-function StageResultV125({stage,won,onNext,onRetry,onExit}){
+function StageResultV125({stage,won,onNext,onRetry,onExit,lobbyOnly=false}){
  const primary=useRef(null);
  useEffect(()=>primary.current?.focus({preventScroll:true}),[]);
  return <section className="sr125-stage-end" data-outcome={won?'cleared':'failed'} role="dialog"
@@ -17,9 +17,10 @@ function StageResultV125({stage,won,onNext,onRetry,onExit}){
    <h2 id="sr125-result-title">{won?'클리어':'실패'}</h2>
   </div>
   <div className="sr125-end-actions">
+   {lobbyOnly?<button type="button" ref={primary} className="sr125-end-primary" onClick={onExit}>메인 메뉴</button>:<>
    <button type="button" ref={primary} className="sr125-end-primary" onClick={onNext||onRetry}>{onNext?'다음 스테이지':'다시 도전'}</button>
    <button type="button" onClick={onExit}>메인 메뉴</button>
-   {onNext&&<button type="button" className="sr125-end-retry" onClick={onRetry}>다시 도전</button>}
+   {onNext&&<button type="button" className="sr125-end-retry" onClick={onRetry}>다시 도전</button>}</>}
   </div>
  </section>;
 }

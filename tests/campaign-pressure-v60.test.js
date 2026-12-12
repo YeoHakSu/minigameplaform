@@ -34,10 +34,11 @@ test('Stage 1 is neutral, ordinary pressure rises, fifth and tenth stages have g
   const p=campaignPressure(stage);
   if(p.hard){
    const ratio=p.density/campaignPressure(stage-1).density;
-   const factor=stage%10===0?1.50:1.25;
+   const bracket=Math.min(5,Math.ceil(Math.ceil(stage/10)/2));
+   const factor=(10+bracket*(stage%10===0?2:1))/10;
    assert.ok(ratio>=factor&&ratio<factor+.03,'stage '+stage+' density ratio '+ratio);
   }else{
-   assert.ok(stage<=100?p.density>normal:p.density===campaignPressure(101).density);
+   assert.ok(stage<=100?p.density>=normal:p.density===campaignPressure(101).density);
    normal=p.density;
   }
  }
@@ -58,7 +59,7 @@ test('fresh campaign actually emits a harder regular wave; daily dungeons keep t
  }
  const stageOne=count(1), nine=count(9), ten=count(10), late=count(99);
  assert.ok(stageOne>0&&nine>=stageOne);
- assert.ok(ten>=nine*1.42&&ten<=nine*1.60,`${nine}->${ten}`);
+ assert.ok(ten>=nine*1.12&&ten<=nine*1.30,`${nine}->${ten}`);
  assert.ok(late>=stageOne*1.5,`${stageOne}->${late}`);
  assert.equal(count(1,2),count(100,2));
 });
