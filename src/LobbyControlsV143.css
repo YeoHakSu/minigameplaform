@@ -27,10 +27,10 @@
   font-size:clamp(11px,3.35vw,14px);font-weight:780;white-space:nowrap;touch-action:manipulation;box-sizing:border-box;
 }
 /* Bring the visible labels closer without shrinking the shortcut hit rows. */
-#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(2) {padding-bottom:6px}
-#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(3) {padding-bottom:12px}
-#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(4) {padding-bottom:18px}
-#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button:nth-child(5) {padding-bottom:24px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button[data-lobby-tutorial-target="guide"] {padding-bottom:6px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button[data-lobby-tutorial-target="mission"] {padding-bottom:12px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button[data-lobby-tutorial-target="achievements"] {padding-bottom:18px}
+#root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button[data-lobby-tutorial-target="rank"] {padding-bottom:24px}
 .sr143-shortcuts svg {flex:none;color:#e0f2ff;filter:drop-shadow(0 1px 3px #000)}
 .sr143-shortcuts i {width:5px;height:5px;background:#ffcc79;border-radius:50%;box-shadow:0 0 7px #ffcc79a0}
 .sr143-shortcuts>button:active {opacity:.68}
@@ -195,7 +195,7 @@
 }
 
 /* Hidden shortcuts keep the same column width so Settings cannot shift sideways. */
-#root [data-orbital-screen=lobby][data-lobby-menu=closed] .sr143-shortcuts>button:not(:first-child) {
+#root [data-orbital-screen=lobby][data-lobby-menu=closed] .sr143-shortcuts>button:not([data-lobby-tutorial-target="settings"]) {
   visibility:hidden;pointer-events:none;
 }
 #root .sr33-home [data-orbital-screen=lobby] .sr143-drawer-panel .sr183-home-start-speed{
@@ -205,3 +205,14 @@
 }
 .sr183-home-start-speed span{min-width:0;overflow-wrap:anywhere}
 .sr183-home-start-speed b{flex:none;color:#bde7ff;font-variant-numeric:tabular-nums}
+
+#root .sr143-shortcuts .sr193-lobby-wallet{
+ position:absolute;inset-inline-end:100%;inset-block-start:3px;display:grid;gap:2px;
+ margin-inline-end:6px;padding-inline:2px;pointer-events:none;
+}
+#root .sr193-wallet-value{
+ display:grid;grid-template-columns:14px max-content;align-items:center;justify-content:start;gap:4px;
+ color:#eef5ff;line-height:1.2;font-size:clamp(10px,2.9vw,12px);
+ text-shadow:0 1px 5px #000;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+#root .sr193-wallet-value .sr121-currency-icon{width:14px;height:14px;object-fit:contain;filter:none}

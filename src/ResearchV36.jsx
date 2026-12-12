@@ -385,12 +385,14 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         <div className="sr109-lab-status-card">
           <span>{translate('진행 중',locale)}</span>
           {active?<>{renderStatusJob(active)}
+          <div className="sr193-lab-running-row">
           <b data-lab-remaining>{clock(active.endsAt-now,locale,true)}</b>
           <div className="sr102-lab-running-controls">
             {freeLesson?<button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-free-finish data-skill-guide-finish={Boolean(skillLesson)||undefined} data-lab-guide-target="true" onClick={()=>commit(skillLesson?finishFirstGuidedSkill:finishFirstGuidedResearch)}>{freeLabel}</button>:<>
-              <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
-              <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · <span title={amount(cost).exact}>{amount(cost).shown}</span></button>
+              <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}><span className="sr193-lab-action-label">{get('stop',locale)}</span></button>
+              <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}><span className="sr193-lab-action-label">{get('instant',locale)} · <span title={amount(cost).exact}>{amount(cost).shown}</span></span></button>
             </>}
+          </div>
           </div>
           <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/></>:<small>{get('statusNone',locale)}</small>}
         </div>

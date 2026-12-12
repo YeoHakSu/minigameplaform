@@ -204,8 +204,7 @@
 }
 #root [data-facility=mission] .sr48-mission-row progress::-webkit-progress-value {background:linear-gradient(90deg,#677c96,#e3c48b)}
 #root [data-facility=mission] .sr48-mission-row progress::-moz-progress-bar {background:#e3c48b}
-#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled,
-#root [data-facility=research] button[data-lab-instant]:enabled {
+#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled {
  background:linear-gradient(155deg,#ffedc4,#c4995f 48%,#e0bd82 72%,#b49359)!important;
  border-color:#ffe5ad!important;color:#2b2011!important;box-shadow:inset 0 1px #fff9,0 0 10px #ffd88d21!important;
 }
@@ -222,3 +221,53 @@
  background:linear-gradient(160deg,#973e48,#54202c 49%,#250f18 87%)!important;
  box-shadow:inset 0 1px #fff3,inset 0 -2px #3b151c,0 3px 4px #000a!important;
 }
+
+#root .sr193-mission-gold{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
+#root .sr193-mission-gold .sr121-currency-icon{width:16px;height:16px;flex:none}
+
+/* Keep the same three rows even when no research is running. */
+#root [data-orbital-screen=research] .sr100-lab .sr100-lab-status {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#root [data-orbital-screen=research] .sr109-lab-status-card {
+ display:grid;box-sizing:border-box;min-width:0;block-size:68px;
+ grid-template-columns:max-content minmax(0,1fr);grid-template-rows:22px 30px 2px;
+ align-content:center;align-items:center;gap:3px 5px;
+}
+#root [data-orbital-screen=research] .sr109-lab-status-card>span {grid-area:1/1;}
+#root [data-orbital-screen=research] .sr109-lab-status-card>:is(small,.sr100-status-link) {grid-area:1/2;min-width:0}
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr100-status-link {min-height:0;height:22px}
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr100-status-link>span:last-child {
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.05;
+}
+#root [data-orbital-screen=research] .sr109-lab-status-card [data-lab-remaining] {grid-area:2/1}
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr102-lab-running-controls {grid-area:2/2;min-width:0}
+#root [data-orbital-screen=research] .sr109-lab-status-card progress {grid-area:3/1/4/-1;margin:0}
+#root [data-orbital-screen=research] .sr109-lab-status-card [data-lab-cancel-reservation] {grid-area:2/2;justify-self:start;max-width:100%;white-space:normal;line-height:1}
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr102-lab-running-controls:has(>button[data-lab-stop]) {gap:5px}
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr102-lab-running-controls>button {
+ min-height:30px!important;height:30px;line-height:1.05;padding:2px 3px;font-size:10px;border-radius:6px
+}
+#root [data-facility=research] button[data-lab-instant]:enabled {
+ background:#5c4b2b!important;color:#f8df9c!important;border-color:#9c854f!important;box-shadow:none!important;
+}
+/* On narrow screens, long translations of the heading must not squeeze the controls. */
+#root [data-orbital-screen=research] .sr109-lab-status-card .sr193-lab-running-row {
+ grid-area:2/1/3/-1;display:grid;grid-template-columns:fit-content(45px) minmax(0,1fr);
+ align-items:center;gap:5px;min-width:0;
+}
+#root [data-orbital-screen=research] .sr193-lab-running-row [data-lab-remaining] {
+ grid-area:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.05;
+}
+#root [data-orbital-screen=research] .sr193-lab-running-row .sr102-lab-running-controls {grid-area:auto}
+@media(max-width:360px){
+ html:not([lang=ko]) #root [data-orbital-screen=research] .sr109-lab-status-card .sr102-lab-running-controls>button {
+  font-size:9px;line-height:1;padding-block:0;
+ }
+}
+
+#root [data-orbital-screen=research] .sr102-lab-running-controls>button:is([data-lab-stop],[data-lab-instant]){
+ display:flex;align-items:center;justify-content:center;text-align:center;
+}
+#root [data-orbital-screen=research] .sr193-lab-action-label {display:block;min-width:0;max-width:100%;text-align:center}
+#root [data-facility=research] button[data-lab-instant] {text-align:center}
