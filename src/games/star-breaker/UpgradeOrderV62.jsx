@@ -87,8 +87,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   const copy=aiUpgradeCopy(locale,settings.mode);
   const statusCopy=aiUpgradeCopy(locale,settings.mode==='manual'?'manual':'plan').status;
   const appliedMode=settings.mode;
-  // The plan is editable while OFF without enabling automatic purchases.
-  const custom=settings.mode!=='ai';
+  const custom=settings.mode==='plan';
   const adaptive=settings.mode==='ai';
   const [discardOpen,setDiscardOpen]=useState(false);
   const [profileHelp,setProfileHelp]=useState(null);
@@ -393,7 +392,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}>
       <span>{copy.modeLabel}</span><strong>{statusCopy}</strong>
     </button>
-    <div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined} aria-hidden={!custom&&!adaptive||undefined}>
+    {(custom||adaptive)&&<div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined}>
       {adaptive&&<div className="sr92-ai-choices" role="group" aria-label={copy.styles}>{['attack','boss','balanced','safe','economy'].map(profile=>{
         const i=AI_PROFILES.indexOf(profile);
         return <div key={profile} className="sr173-ai-row">
@@ -440,7 +439,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       })}</ol>
       {order.some(step=>step.enabled!==false&&exceedsLimit(step))&&<p id={warning} className="sr68-limit-note">현재 상한 초과: 전투에서 건너뜁니다.</p>}
       </>}
-    </div>
+    </div>}
     {custom&&picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
       aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}
       style={pickerPosition??{visibility:'hidden'}}>

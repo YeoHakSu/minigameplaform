@@ -1,4 +1,4 @@
-import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
+import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,firstSkillResearchJob,finishFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
 import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {hangarComingSoon} from './hangarSwipeV116.js';
@@ -62,7 +62,6 @@ const strings = {
   categoryOperations: ['지원','Support','支援','支援','Apoyo','Soutien','Unterstützung','Suporte'],
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
-  'stat:goldGain': ['골드 획득','Gold from kills','撃破ゴールド獲得','击杀金币收益','Oro por bajas','Or des éliminations','Gold pro Abschuss','Ouro por abates'],
   startGold: ['시작 골드 증가','Increase starting gold','戦闘開始時のゴールド増加','增加战斗初始金币','Más oro inicial','Plus d’or de départ','Mehr Startgold','Mais ouro inicial'],
   'boost:maxHp': ['최대 체력 강화','Increase max HP','最大HP増加','提高最大生命值','Más salud máxima','Plus de PV max','Mehr maximale LP','Mais vida máxima'],
   'boost:damage': ['공격력 강화','Increase attack power','攻撃力増加','提高攻击力','Más poder de ataque','Plus de puissance d’attaque','Mehr Angriffskraft','Mais poder de ataque'],
@@ -190,7 +189,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const firstGuide=!skillGuide&&shouldGuideFirstResearch(p);
   const [guideTitle,nodeHint,startHint]=researchGuideCopy(locale);
   const [freeLabel,freeHint]=freeResearchCopy(locale);
-  const freeLesson=trainingResearchJob(p);
+  const skillLesson=firstSkillResearchJob(p),freeLesson=trainingResearchJob(p)||skillLesson;
   const labDemo=firstGuide||Boolean(freeLesson)||hasCompletedResearchTraining(p);
   const [category,setCategory]=useState('categoryCombat'),[selected,setSelected]=useState(null);
   const dialog=useRef(null), mapScroll=useRef(null), researchMap=useRef(null);
@@ -355,7 +354,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           {active?<>{renderStatusJob(active)}
           <b data-lab-remaining>{clock(active.endsAt-now,locale,true)}</b>
           <div className="sr102-lab-running-controls">
-            {freeLesson?<button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-free-finish data-lab-guide-target="true" onClick={()=>commit(finishFirstGuidedResearch)}>{freeLabel}</button>:<>
+            {freeLesson?<button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-free-finish data-skill-guide-finish={Boolean(skillLesson)||undefined} data-lab-guide-target="true" onClick={()=>commit(skillLesson?finishFirstGuidedSkill:finishFirstGuidedResearch)}>{freeLabel}</button>:<>
               <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
               <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · {number(cost)}</button>
             </>}
@@ -368,7 +367,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{get('statusNone',locale)}</small>}
         </div>
       </section>
-      {(firstGuide&&!selected||freeLesson)&&
+      {(firstGuide&&!selected||freeLesson&&!skillLesson)&&
         <aside className="sr-lab-first-guide" role="status" data-lab-guide-step={firstGuide?'project':'free'}>
           <strong>{guideTitle}</strong><span>{firstGuide?nodeHint:freeHint}</span>
         </aside>}
@@ -426,7 +425,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
             <button type="button" className="sr100-lab-primary" data-skill-guide-start={skillGuide&&entry.id===FIRST_SKILL_RESEARCH||undefined} data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
-              {skillGuide&&entry.id===FIRST_SKILL_RESEARCH?freeLabel:requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
+              {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}
         </div>
       </div>

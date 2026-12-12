@@ -1,6 +1,6 @@
 import {firstSkillBattleCopy} from '../../ResearchOnboardingCopy.js';
 import {battleOpeningSpeed} from './core/startingBattleSpeed.js';
-import {isFirstResearchStageClear,isFirstSkillResearchStageClear,nextBattleSkillGuide} from '../../researchOnboarding.js';
+import {isFirstResearchStageClear,isFirstSkillResearchStageClear,battleSkillPracticeId} from '../../researchOnboarding.js';
 import {guideEnemyEntry} from './GuideEnemyList.jsx';
 import './HudOrbitLightV173.css';
 import HudOrbitLight from './HudOrbitLightV176.jsx';
@@ -120,7 +120,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     setSpeed(engine.setSpeed(next));
   };
   const [skillPractice,setSkillPractice]=useState(null);
-  const skillPracticeUsed=useRef(false);
+  const skillPracticeUsed=useRef(false),skillPracticeTarget=useRef(null);
   const [screenHint, setScreenHint] = useState("");
   const [lockToast,setLockToast]=useState(''),toastAt=useRef(-Infinity),toastTimer=useRef(null);
   const showLock=(message,force=false)=>{if(!force&&performance.now()-toastAt.current<3000)return;toastAt.current=performance.now();setLockToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setLockToast(''),2000);};
@@ -494,8 +494,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       presentGuideMessage(INTRO);
       tutorialQueue.current=[...ONBOARDING.slice(1,4),AUTO_SUMMON_INTRO,...ONBOARDING.slice(4),AUTO_UPGRADE_INTRO].map(msg=>({msg,duration:3000,interactive:true}));
     }
-    setSkillPractice(!skillPracticeUsed.current&&nextBattleSkillGuide(runProfile.campaign,stageNumber,Boolean(trialId))?
-      (continuing&&engine.skills.readyAt.shockwave>0?'auto':'cast'):null);
+    const practiceId=skillPracticeUsed.current?null:battleSkillPracticeId(runProfile.campaign,stageNumber,Boolean(trialId));
+    skillPracticeTarget.current=practiceId;
+    setSkillPractice(practiceId?(continuing&&engine.skills.readyAt[practiceId]>0?'auto':'cast'):null);
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
@@ -847,9 +848,9 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             </button>;
           })()}
           {started&&!trialId&&skillPractice&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&!rewardOptions&&
-            <aside className="sr185-skill-training" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice)}</aside>}
-          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} practice={skillPractice}
-            onActivate={id=>{if(skillPractice==='cast'&&id==='shockwave')setSkillPractice('auto');}}
+            <aside className="sr185-skill-training" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice,skillPracticeTarget.current)}</aside>}
+          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} practice={skillPractice} practiceSkill={skillPracticeTarget.current}
+            onActivate={id=>{if(skillPractice==='cast'&&id===skillPracticeTarget.current)setSkillPractice('auto');}}
             onAutoToggle={on=>{if(skillPractice==='auto'&&on){skillPracticeUsed.current=true;setSkillPractice(null);onProfile?.({completedSkillPractice:true});}}} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
           {controlsCollapsed&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(guideAction.current==='buy'&&tutorial===ONBOARDING[1])||undefined} role="group" aria-label={started?"빠른 강화":undefined}><span className="sr144-upgrade-edge" aria-hidden="true" style={upgradeArchStyle('attackSpeed')}/>{started&&<><BattleUpgradeArch/><style>{`

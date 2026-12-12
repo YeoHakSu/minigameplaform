@@ -24,7 +24,7 @@ test('attack damage and rate are two percent per level on old and new saves; unr
 
 test('skill lab registers seven distinct nodes and canonical actual effects, using the unified level-30 duration curve',()=>{
  const skills=LAB_TREE.find(x=>x.id==='skills');
- assert.deepEqual(skills.rows.flat(),BATTLE_SKILLS.map(skill=>skill.tech));
+ assert.deepEqual(skills.rows.flat(),['skill:orbital',...BATTLE_SKILLS.filter(skill=>skill.id!=='orbital').map(skill=>skill.tech)]);
  assert.deepEqual(skills.rows.flat().map(id=>getLabTech(id).cap),[30,30,30,30,30,30,30]);
  assert.equal(labDuration('skill:shockwave',30,20),138_240_000);
  assert.equal(labDuration('skill:barrier',1,20),48_000);
@@ -39,7 +39,7 @@ test('skill lab registers seven distinct nodes and canonical actual effects, usi
 test('legacy skill levels are preserved and completing Lv1 unlocks the next skill',()=>{
  const old=normalizeCampaign({labV50:{'skill:gravity':10,'skill:orbital':14}});
  assert.equal(labTechLevel(old,'skill:gravity'),10);
- assert.equal(labQuote(old,'skill:orbital'),null);
+ assert.equal(labQuote(old,'skill:orbital').level,15);
  assert.equal(labQuote(old,'skill:repair'),null);
  assert.deepEqual(labMissingPrerequisites(old,'skill:repair'),['skill:shockwave','skill:barrier']);
  const repaired={...old,labV50:{...old.labV50,'skill:shockwave':1}};

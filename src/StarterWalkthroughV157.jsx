@@ -1,3 +1,4 @@
+import {FIRST_SKILL_RESEARCH} from './researchOnboarding.js';
 import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy,firstSkillGuideCopy} from './ResearchOnboardingCopy.js';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -10,8 +11,10 @@ const STEPS={
  researchSpeed:'.sr183-home-start-speed:not(:disabled)',
  researchSkillMenu:'.sr164-menu-open:not(:disabled)',researchSkillOpen:'[data-route="research"]',
  researchSkillTab:'[data-research-category="categorySkills"]:not(:disabled)',
- researchSkillPick:'[data-lab-tech="skill:shockwave"]:not(:disabled)',
+ researchSkillPick:`[data-lab-tech="${FIRST_SKILL_RESEARCH}"]:not(:disabled)`,
  researchSkillStart:'[data-skill-guide-start]:not(:disabled)',
+ researchSkillFinish:'[data-skill-guide-finish]:not(:disabled)',
+ researchSkillBack:'[data-facility="research"] .sr106-lobby-return',researchSkillBattle:'.sr61-start',
  researchBack:'[data-facility="research"] .sr106-lobby-return',researchBattle:'.sr61-start',researchMenu:'.sr164-menu-open:not(:disabled)',researchOpen:'[data-route="research"]',
  menu:'.sr164-menu-open:not(:disabled)',hangar:'[data-route="followers"]',
  followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
@@ -105,7 +108,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
    const explaining=Boolean(revealInfo&&reveal!==explainedReveal);
    const confirming=dialog?.querySelector('[data-slot-equip-confirm]');
    const stage=action==='slotEquip'?(confirming?'slotConfirm':dialog?'slotFit':'slotPick'):
-    action==='researchSkillLab'?(dialog?'researchSkillStart':document.querySelector('[data-lab-tree="skills"]')?'researchSkillPick':'researchSkillTab'):action;
+    action==='researchSkillLab'?(dialog?'researchSkillStart':document.querySelector('[data-skill-guide-finish]')?'researchSkillFinish':document.querySelector('[data-lab-tree="skills"]')?'researchSkillPick':'researchSkillTab'):action;
    const selector=explaining?'[data-draw-result-index="0"]':reveal?'[data-starter-draw-close]':({slotPick:'[data-starter-slot-choice]',slotFit:'[data-slot-equip="1"]',slotConfirm:'[data-slot-equip-confirm]'}[stage]??STEPS[stage]);
    const find=selector=>(dialog??document).querySelector(selector);
    const target=(selector??'').split('||').filter(Boolean).map(find).find(Boolean);

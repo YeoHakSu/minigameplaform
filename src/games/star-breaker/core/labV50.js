@@ -1,3 +1,4 @@
+import {getBattleSkillLoadout,setBattleSkillEquipped} from './skillLoadoutV109.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,FOLLOWER_GACHA_RESEARCH_CAP,followerDrawResearchLevel} from './followerDrawResearch.js';
 import {coreBaseDamage, coreEvolutionHp} from './balance.js';
 import {totalUpgradeLevel, upgradeCooldown} from './betaConfig.js';
@@ -79,6 +80,7 @@ const tree = (id, rows, paths) => Object.freeze({
   id, rows:Object.freeze(rows.map(row=>Object.freeze(row))),
   paths:Object.freeze(paths.map(path=>Object.freeze(path)))
 });
+export const FIRST_SKILL_RESEARCH='skill:orbital';
 const linearTree = (id, sequence) => tree(id,sequence.map(tech=>[tech]),[sequence]);
 export const LAB_TREE = Object.freeze([
   tree('combat', [
@@ -91,7 +93,7 @@ export const LAB_TREE = Object.freeze([
     ['stat:attackSpeed','pierceChance','outerIntercept','stat:regen'],
   ]),
   linearTree('equipment', ['relic:batch','relic:drawCooldown','relic:capacity','relic:sale','relic:quality','relic:extra']),
-  linearTree('skills', BATTLE_SKILLS.map(skill=>skill.tech)),
+  linearTree('skills', [FIRST_SKILL_RESEARCH,...BATTLE_SKILLS.map(skill=>skill.tech).filter(id=>id!==FIRST_SKILL_RESEARCH)]),
   linearTree('followers', DRAW_RESEARCH_TECHS),
   linearTree('lab', ['time','upgradeCap','storage']),
   tree('combatBoosts', LAB_COMBAT_BOOST_IDS.map(id=>[id]), [])
@@ -286,15 +288,6 @@ function complete(campaign, job) {
   }
   recordLabCompletion(campaign);
 }
-// Once-only onboarding completion; the normal research queue is not consumed or replaced.
-export function completeFirstShockwaveTraining(raw,now=Date.now()){
-  const id='skill:shockwave';
-  if(raw?.firstSkillResearchGuide!=='pending'||!raw.clear?.includes(3))return raw;
-  const next=normalizeCampaign(raw),{active,queued}=readLabSchedule(next),quote=labQuote(next,id);
-  if(!quote||quote.level!==1||active?.id===id||queued?.id===id)return raw;
-  complete(next,{...quote,endsAt:now});
-  return {...next,firstSkillResearchGuide:'done'};
-}
 export function settleLabResearch(raw, now = Date.now()) {
   const schedule = readLabSchedule(raw);
   if (!schedule.active || now < schedule.active.endsAt) return raw;
@@ -303,6 +296,14 @@ export function settleLabResearch(raw, now = Date.now()) {
   while (schedule.active && now >= schedule.active.endsAt) {
     const finished = schedule.active;
     complete(campaign, finished);
+    if(campaign.firstSkillResearchGuide==='running'&&finished.id===FIRST_SKILL_RESEARCH&&finished.level===1&&
+      finished.endsAt===campaign.firstSkillTrainingEndsAt&&labTechLevel(campaign,finished.id)>=1){
+      const skill=FIRST_SKILL_RESEARCH.slice(6);
+      const equipped=setBattleSkillEquipped(campaign,skill,true);
+      const practicing=getBattleSkillLoadout(equipped).includes(skill);
+      Object.assign(campaign,equipped,{firstSkillResearchGuide:'done',firstSkillTrainingEndsAt:null,
+        firstSkillBattleGuide:practicing?'pending':null,firstSkillBattlePracticeId:skill,firstSkillResearchExitGuide:practicing});
+    }
     // Use the real, persisted deadline so the queued level progresses while offline.
     schedule.active = schedule.queued ? { ...schedule.queued, endsAt: finished.endsAt + schedule.queued.durationMs } : null;
     schedule.queued = null;

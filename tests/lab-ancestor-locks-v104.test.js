@@ -30,7 +30,7 @@ test('legacy attack Lv1 does not unlock attack speed while maximum HP is Lv0',()
 test('gear, skills and support require earlier ancestors even if their direct parent and descendant are already levelled',()=>{
  const examples=[
   [normalizeCampaign({growth:{relicLab:{drawCooldown:1,capacity:2}}}),'relic:capacity','relic:batch'],
-  [normalizeCampaign({labV50:{'skill:gravity':1,'skill:orbital':2}}),'skill:orbital','skill:shockwave'],
+  [normalizeCampaign({labV50:{'skill:shockwave':1,'skill:gravity':2}}),'skill:gravity','skill:orbital'],
   [normalizeCampaign({labV50:{upgradeCap:1},storageLevel:2}),'storage','time'],
  ];
  for(const [p,node,root] of examples){

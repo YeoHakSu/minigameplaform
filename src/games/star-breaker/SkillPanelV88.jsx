@@ -53,7 +53,7 @@ function SkillGlyph({id}){
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art[id]}</svg>;
 }
-export default function SkillPanelV88({engine,locale='ko',disabled=false,practice,onActivate,onAutoToggle}){
+export default function SkillPanelV88({engine,locale='ko',disabled=false,practice,practiceSkill,onActivate,onAutoToggle}){
   const [,redraw]=useReducer(n=>n+1,0);
   const [opened,setOpened]=useState(null),titleId=useId();
   const press=useRef(null),suppress=useRef(false),tooltip=useRef(null),row=useRef(null);
@@ -151,7 +151,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
       const seconds=sec(time);
       const cooling=skill.remaining>0;
       const fill=Math.max(0,Math.min(100,100*(1-skill.remaining/skill.cooldown)));
-      return <button type="button" key={skill.id} data-skill={skill.id} data-skill-practice-focus={practice==='cast'&&skill.id==='shockwave'||undefined} data-inspecting={selected?.id===skill.id||undefined} data-ready={skill.ready} data-cooling={cooling} data-active={skill.activeRemaining>0} data-locked={!skill.unlocked||undefined} disabled={disabled}
+      return <button type="button" key={skill.id} data-skill={skill.id} data-skill-practice-focus={practice==='cast'&&skill.id===practiceSkill||undefined} data-inspecting={selected?.id===skill.id||undefined} data-ready={skill.ready} data-cooling={cooling} data-active={skill.activeRemaining>0} data-locked={!skill.unlocked||undefined} disabled={disabled}
         title={name+' · '+nameFor('inspect')} aria-keyshortcuts="Shift+Enter" aria-describedby={selected?.id===skill.id?titleId:undefined}
         aria-label={name+' · '+(!skill.unlocked?nameFor('locked'):skill.activeRemaining>0?nameFor('active'):time?seconds:getSkillCopy(skill.hasTarget?'ready':'waiting',locale))} style={{'--skill-ink':skill.ink}}
         onPointerDown={event=>pointerDown(event,skill)} onPointerMove={pointerMove}

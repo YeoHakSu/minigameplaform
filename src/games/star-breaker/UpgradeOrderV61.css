@@ -271,3 +271,8 @@ dialog.sr173-ai-help>button{display:block;margin-inline-start:auto;padding:6px 1
 .sr180-ai-direction-copy,.sr180-ai-risk-copy{margin:0;color:#c6d6e7;font-size:.76rem;line-height:1.48;overflow-wrap:anywhere}
 .sr180-ai-direction-copy{padding:2px 8px}
 .sr180-ai-risk-copy{margin:-2px 9px 6px 36px}
+
+/* OFF has no settings section, so only the selector and actions make up the dialog. */
+#root dialog.sr62-order.sr72-order[open][data-upgrade-mode="manual"] {
+  height:fit-content;min-height:0;grid-template-rows:auto auto auto;
+}

@@ -129,7 +129,7 @@ test('skills cannot consume cooldowns with no target, while paused, or inside da
 
 test('all three skill projects preserve levels and upgrade only their intended effect',()=>{
  let config={};let now=1_000_000;
- for(const id of ['shockwave','gravity','orbital']){
+ for(const id of ['orbital','shockwave','gravity']){
   config=scheduleLabResearch(config,'skill:'+id,now);
   now=readLabSchedule(config).active.endsAt;
   config=settleLabResearch(JSON.parse(JSON.stringify(config)),now);
