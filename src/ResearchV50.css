@@ -113,3 +113,10 @@
 .sr70-lab-level small{display:block;font-size:.73em;text-align:center;letter-spacing:.07em;margin-top:2px}
 
 .sr81-lab-attack-note{display:block;margin-block:2px 1px;color:#bdcfe5;font-size:clamp(10px,2.6vw,12px);line-height:1.3;overflow-wrap:anywhere}
+
+/* Moonlight-silver first research prompts: highlight the real game controls. */
+#root .sr-lab-first-guide{display:grid;gap:3px;padding:9px 11px;color:#e0e7ef;background:#15202be8;border:1px solid #bbc8d694;border-radius:8px;font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
+#root .sr-lab-first-guide strong{color:#edf5ff;font-size:.78rem;font-weight:650}
+#root .sr100-lab-sheet .sr-lab-first-guide{margin:8px 0}
+#root :is(.sr100-lab,.sr100-lab-detail) [data-lab-guide-target=true]{outline:2px solid #eef5ff;outline-offset:-2px;box-shadow:inset 0 0 12px #cfdef23b!important}
+#root .sr100-lab:has([data-lab-guide-step=project]) :is(.sr100-lab-node,.sr100-lab-tabs button):disabled{opacity:.57}

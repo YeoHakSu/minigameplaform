@@ -12,13 +12,15 @@ import {dungeonCombatText} from '../../dungeonCombatCopyV64.js';
 import FollowerMedalPreview from '../../FollowerMedalPreview.jsx';
 import {guideFollowerCodex} from './core/guideFollowerCodexV60.js';
 import './GameGuideV60.css';
+import GuideEnemyList,{guideEnemyTitle} from './GuideEnemyList.jsx';
 
 const tabs=[['start','가이드','Guide'],['collection','부하 도감','Followers'],['slots','부하 슬롯 도감','Slot codex']];
 const topics=[
- ['battle','전투','Battle'],['dungeons','일일 던전','Daily dungeons'],['gear','장비','Equipment'],['lab','연구소','Research'],['fleet','부하','Followers'],
+ ['battle','전투','Battle'],['enemies','일반 적','Regular enemies'],['dungeons','일일 던전','Daily dungeons'],['gear','장비','Equipment'],['lab','연구소','Research'],['fleet','부하','Followers'],
 ];
 const bilingual=(locale,ko,en)=>locale==='ko'?ko:en;
 export default function GameGuide({onClose,locale='ko',growth,initialTab='start',onTogglePlay,playing,inGame}){
+ const topicLabel=(id,ko,en)=>id==='enemies'?guideEnemyTitle(locale):bilingual(locale,ko,en);
  const [tab,setTab]=useState(tabs.some(([id])=>id===initialTab)?initialTab:'start');
  const guideId=useId(),topicRefs=useRef({}),modal=useRef(null),tabElements=useRef({}),scrollArea=useRef(null),combinations=useRef(null),closeRef=useRef(onClose);
  closeRef.current=onClose;
@@ -76,10 +78,11 @@ export default function GameGuide({onClose,locale='ko',growth,initialTab='start'
      <span>{bilingual(locale,'스테이지 선택 → 전투 강화 → 보스 처치 → 일일 던전에서 성장 재료 확보','Pick a stage → Upgrade in battle → Defeat bosses → Earn growth materials in daily dungeons')}</span>
     </div>
     <nav className="sr86-guide-jumps" aria-label={bilingual(locale,'가이드 바로가기','Guide shortcuts')}>
-     {topics.map(([id,ko,en])=><button type="button" key={id} onClick={()=>{topicRefs.current[id]?.focus({preventScroll:true});topicRefs.current[id]?.scrollIntoView({block:'start'});}}>{bilingual(locale,ko,en)}</button>)}
+     {topics.map(([id,ko,en])=><button type="button" key={id} onClick={()=>{topicRefs.current[id]?.focus({preventScroll:true});topicRefs.current[id]?.scrollIntoView({block:'start'});}}>{topicLabel(id,ko,en)}</button>)}
     </nav>
-    {topics.map(([id,ko,en])=><section key={id} className="sr86-guide-topic" ref={node=>{topicRefs.current[id]=node;}} tabIndex={-1} aria-label={bilingual(locale,ko,en)}>
-     <h3>{bilingual(locale,ko,en)}</h3>
+    {topics.map(([id,ko,en])=><section key={id} className="sr86-guide-topic" ref={node=>{topicRefs.current[id]=node;}} tabIndex={-1} aria-label={topicLabel(id,ko,en)}>
+     <h3>{topicLabel(id,ko,en)}</h3>
+     {id==='enemies'&&<GuideEnemyList locale={locale}/>}
      {id==='battle'&&<><p>{bilingual(locale,'전투에서 얻은 골드로 본체를 강화하고 보스 7마리를 처치하십시오. 전투 강화는 판마다 초기화되고, 장비·연구·부하는 남습니다.','Spend battle gold on upgrades and defeat seven bosses. Battle upgrades reset each run; gear, research and followers carry over.')}</p>
       <p>{bilingual(locale,'보스 우선은 조준 대상을 바꾸고, 보스 자동 소환은 등장 시점을 앞당깁니다. 맞춤 강화는 지정한 항목과 목표 레벨을 따르고, 자동 강화는 전투 상황에 맞춰 강화합니다.','Boss Priority changes targeting; Auto Summon brings bosses in earlier. Set upgrade order and target levels in Auto Upgrade settings.')}</p><p>{bilingual(locale,'보라색 보스가 등장하고 60초가 지나면 위협이 상승합니다. 모든 적의 공격력이 10% 오르고, 이후 전투 시간 30초마다 10%p씩 더 오릅니다. 붉은 테두리는 위협 표시로, 보호막이 아닙니다. 가운데 숫자는 남은 체력입니다.','Threat starts 60 battle seconds after the purple boss appears. Every enemy gains +10% attack, then another 10 percentage points every 30 seconds. Red outlines signal threat, not shields. The number in the center is remaining HP.')}</p></>}
      {id==='dungeons'&&<><p>{bilingual(locale,`${DUNGEONS.filter(d=>!d.retired).length}종 · 각 ${DUNGEON_MAX_LEVEL}단계 · 매일 보상 ${DUNGEON_DAILY_LIMIT}회씩. 실패는 횟수를 쓰지 않고, 소탕은 클리어한 단계에서만 가능합니다. 한국 시간 자정에 초기화됩니다.`,`${DUNGEONS.filter(d=>!d.retired).length} dungeons with ${DUNGEON_MAX_LEVEL} tiers and ${DUNGEON_DAILY_LIMIT} reward claims each day. Failure does not use a claim. Sweep previously cleared tiers. Resets at midnight KST.`)}</p>

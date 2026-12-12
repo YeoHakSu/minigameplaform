@@ -14,6 +14,7 @@ import {BATTLE_SKILLS,activeBattleSkill,activateBattleSkill,battleSkillStatus,ba
 import {labTechLevel} from './labV50.js';
 import {bossEntrySpawn,keepEnteredBossVisible} from './bossEntryV138.js';
 import {combatDungeonMission,trialBossStats,DUNGEON_SURVIVAL_GRACE_MS} from './dungeonCombatV64.js';
+import {campaignEnemyIntroductions} from './campaignEnemyIntroductions.js';
 import {campaignEnemyType,clusterEntry,milestoneWave} from './milestoneWaves.js';
 import {labStartingGold,labBattleUpgradeCap,labAttackResearch,labBattleStartingLevels,labCombatBoosts,battleCritChanceFromLevels,BATTLE_CRIT_DAMAGE_STEP} from './labV50.js';
 import {followerShotType,followerVisualInk,drawFollowerPlasma} from './followerGlyphs.js';
@@ -87,6 +88,8 @@ export default class GameEngine {
 
     this.lastTime = 0;
     this.spawnTimer = 0;
+    this.openingEnemyIntroSpawned=false;
+    this.openingEnemyNotice=null;
     this.lastShot = 0;
     this.nextBossTime = FIRST_BOSS_TIME;
     this.finalThreatWarned=false;
@@ -277,6 +280,7 @@ export default class GameEngine {
     this.campaignStage=stageNumber(s.campaignStage||this.campaignStage);this.campaignTrial=Number(s.campaignTrial)||0;this.moduleSeen=new Set(s.moduleSeen||s.units.map(u=>u.colorId));this.comboSeen=new Set(s.comboSeen||[]);this.runId=s.runId||('legacy-'+String(s.savedAt));this.dungeon=dungeonInfo(this.campaignTrial);this.dungeonMission=combatDungeonMission(this.dungeon);this.growthRun=s.growthVersion===31&&s.growthRun?{...s.growthRun,id:this.runId}:{id:this.runId,shards:{},xp:{}};Object.assign(this.state,s.state,{duration:Infinity,remainingTime:Infinity,paused:false,status:'PLAYING',gameOver:false});
     Object.assign(this.player,s.player,{x:this.width/2,y:this.height/2});this.player.maxHp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);this.player.hp*=this.hpAchievementFactor/(s.hpAchievementFactor||1);
     const researchRatio=this.combatBoosts.maxHp/(s.researchHpMultiplierV170||1);this.player.maxHp*=researchRatio;this.player.hp*=researchRatio;
+    this.openingEnemyIntroSpawned=true;this.openingEnemyNotice=null;
     this.enemies=s.enemies.map(o=>{const e=Object.assign(new Enemy(o.x,o.y,o.type),o);e.x+=dx;e.y+=dy;if(e.isComet)e.arenaWidth=this.width;if(e.isBoss){keepEnteredBossVisible(e,this.view);fitBossOrbit(e,this.player,this.width,this.height);if(!this.campaignTrial&&!e.trialId)e.damage=campaignBossContactDamage(this.campaignStage,e.colorId);}return e;});
     this.visualPackSequence=this.enemies.reduce((max,e)=>Math.max(max,Number(e.visualPack)||0),0);
     this.skillLoadout=this.campaignTrial?[]:getBattleSkillLoadout(Array.isArray(s.battleSkillLoadout)?{...this.campaign,battleSkillLoadout:s.battleSkillLoadout}:this.campaign);
@@ -540,14 +544,15 @@ export default class GameEngine {
 
     if(this.campaignTrial)this.spawnTrialCombat(deltaTime);
     else{
-      this.spawnTimer += deltaTime;
+      const opened=this.spawnOpeningEnemyIntroduction();
+      if(!opened)this.spawnTimer += deltaTime;
       const wave=milestoneWave(this.campaignStage,this.state.elapsedTime);
       const bossAlive=this.enemies.some(v=>v.alive&&v.isBoss);
       const interval=tunedEnemyInterval(this.state.elapsedTime,this.recruitUnlockedAt,this.config.enemySpawnInterval,bossAlive);
       // Stage 1 teaches upgrades on a 22-gold budget. Leave a clear shot at the
       // first boss rather than letting a dense tutorial wave consume the budget.
       const spawnInterval=campaignRegularSpawnInterval(this.campaignStage,interval,bossAlive,wave?.batch||1,this.bossKills);
-      if(this.spawnTimer>=spawnInterval){
+      if(!opened&&this.spawnTimer>=spawnInterval){
         this.spawnTimer-=spawnInterval;
         if(this.campaignStage!==1||this.enemies.filter(v=>v.alive&&!v.isBoss).length<stageOneRegularEnemyCap(bossAlive))this.spawnCampaignWave(wave);
       }
@@ -623,16 +628,39 @@ export default class GameEngine {
 
   ensureFirstRecruit(){}
 
-  spawnCampaignWave(wave) {
+  spawnOpeningEnemyIntroduction(){
+    if(this.campaignTrial||this.openingEnemyIntroSpawned)return;
+    this.openingEnemyIntroSpawned=true;
+    const kinds=campaignEnemyIntroductions(this.campaignStage);
+    if(!kinds.length)return;
+    const side=Math.random()<.5?1:3;
+    const offset=this.height*(.34+.22*Math.random());
+    const formation=milestoneWave(this.campaignStage,0);
+    if(formation&&kinds.includes(formation.id)){
+      if(formation.id==='cluster')this.spawnCampaignWave(formation,{side,position:offset,tankWing:kinds.includes('tank')});
+      else this.spawnEnemy({side,offset,depth:24,variant:formation.id,type:formation.primary});
+    }else this.spawnEnemy({side,offset,depth:24,type:kinds[0]});
+    // The original campaign shield tip is replaced by the fixed introduction.
+    this.openingEnemyNotice=kinds;
+    return true;
+  }
+
+  takeOpeningEnemyNotice(){
+    const notice=this.openingEnemyNotice;
+    this.openingEnemyNotice=null;
+    return notice;
+  }
+
+  spawnCampaignWave(wave,opening) {
     if(!wave){this.spawnEnemy();return;}
     if(wave.id!=='cluster'){this.spawnEnemy(Math.random()<wave.frequency?{variant:wave.id,type:wave.primary}:undefined);return;}
-    const side=Math.floor(Math.random()*4),extent=side%2===0?this.width:this.height,position=Math.random()*extent;
+    const side=opening?.side??Math.floor(Math.random()*4),extent=side%2===0?this.width:this.height,position=opening?.position??Math.random()*extent;
     const visualPack=(this.visualPackSequence??=0)+1;this.visualPackSequence=visualPack;
     for(let index=0;index<wave.batch;index++){
       const [offset,depth]=clusterEntry(position,index,0,extent);
       // Keep the center ship basic; wing ships can be from the stage's
       // unlocked enemy pool without changing the size or spacing of the pack.
-      this.spawnEnemy({side,offset,depth,variant:wave.id,type:index===1?wave.primary:undefined,visualPack});
+      this.spawnEnemy({side,offset,depth,variant:wave.id,type:index===1?wave.primary:index===0&&opening?.tankWing?'tank':undefined,visualPack});
     }
   }
 

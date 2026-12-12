@@ -1,3 +1,5 @@
+import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch} from './researchOnboarding.js';
+import {researchGuideCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,followerDrawChance} from './games/star-breaker/core/followerDrawResearch.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
@@ -166,10 +168,13 @@ function ResearchDuration({millis, text, locale}) {
 }
 function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
   const state=useRef(p);
+  const [guidedStart,setGuidedStart]=useState(false);
+  const firstGuide=shouldGuideFirstResearch(p);
+  const [guideTitle,nodeHint,startHint,runningHint]=researchGuideCopy(locale);
   const [category,setCategory]=useState('categoryCombat'),[selected,setSelected]=useState(null);
   const dialog=useRef(null), mapScroll=useRef(null), skillMap=useRef(null);
   const closeDetail=()=>setSelected(null);
-  const changeCategory=key=>{setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
+  const changeCategory=key=>{if(firstGuide)return;setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
   const swipe=useSwipeTabsV108(direction=>{
     if(selected)return;
     const next=categories[categories.indexOf(category)+direction];
@@ -292,7 +297,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     const node=getLabTech(id),st=status(node),name=researchTechName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
     const loadoutIndex=id.startsWith('skill:')?loadout.indexOf(id.slice(6)):-1;
     const statusText=st==='max'?'MAX':null;
-    return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st}
+    return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st} disabled={firstGuide&&id!==FIRST_LAB_TECH} data-lab-guide-target={firstGuide&&id===FIRST_LAB_TECH||undefined}
       style={{'--research-ink':ink}} aria-label={st==='locked'?name+' · '+(ko?'잠김':'Locked'):undefined} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
       <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={id}/>
         {loadoutIndex>=0&&<i className="sr109-skill-number">{loadoutIndex+1}</i>}
@@ -309,7 +314,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     <span className="sr111-status-icon" aria-hidden="true" style={{color:researchInk(job.id,BATTLE_SKILLS)}}><ResearchGlyph id={job.id}/></span>
     <span>{nameFor(job.id)} <small>{lvl(job.level)}</small></span>
   </button>;
-  const request=id=>{choose(id);closeDetail();};
+  const request=id=>{
+    if(firstGuide){
+      if(id!==FIRST_LAB_TECH)return;
+      commit(startFirstGuidedResearch);setGuidedStart(true);
+    }else choose(id);
+    closeDetail();
+  };
   return <section className="sr100-lab" aria-label={get('list',locale)}>
     <div className="sr100-lab-top">
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
@@ -329,9 +340,13 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'없음':'None'}</small>}
         </div>
       </section>
+      {(firstGuide&&!selected||guidedStart&&p.firstResearchGuideDone===true&&active?.id===FIRST_LAB_TECH)&&
+        <aside className="sr-lab-first-guide" role="status" data-lab-guide-step={firstGuide?'project':'running'}>
+          <strong>{guideTitle}</strong><span>{firstGuide?nodeHint:runningHint}</span>
+        </aside>}
     </div>
     <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
-        <button type="button" key={key} data-research-category={key} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
+        <button type="button" key={key} data-research-category={key} disabled={firstGuide&&key!==category} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
           {get(key,locale)}
         </button>)}</nav>
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
@@ -374,6 +389,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {[FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(entry.id)&&<p>{ko?(entry.id===SLOT_DRAW_DISCOUNT_TECH?'부하 슬롯':'부하')+' 뽑기 비용이 레벨당 0.5% 줄어듭니다. 최종 소모량은 정수로 올림합니다.':'Draw costs in this category drop by 0.5% per level. The final cost is rounded up.'}</p>}
         {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
+        {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
             <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
@@ -381,7 +397,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
-            <button type="button" className="sr100-lab-primary" disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
+            <button type="button" className="sr100-lab-primary" data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
               {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}
         </div>

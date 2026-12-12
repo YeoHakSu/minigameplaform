@@ -32,3 +32,13 @@
 .sr144-guide-combinations {margin-block-start:11px;scroll-margin-block-start:4px;}
 .sr144-guide-combinations:focus-visible {outline:2px solid #a5dcee;outline-offset:-2px;}
 #root .sr60-guide-scroll .sr111-slot-codex ul {padding-inline-start:0;}
+
+.sr60-guide-scroll .sr179-guide-enemies{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:7px}
+.sr179-guide-enemies>li{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:8px;min-width:0;padding:9px 10px;background:#172a3c;border:1px solid #425e76;border-radius:8px}
+.sr179-guide-enemies>li>div>strong{color:#e6f3ff;font-size:13px}
+.sr86-guide-topic .sr179-guide-enemies p{margin:3px 0 6px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.sr179-enemy-first{display:grid;gap:3px;color:#aec8dc}
+.sr179-enemy-first>small{font-size:11px}
+.sr179-enemy-first>div{display:flex;flex-wrap:wrap;gap:4px}
+.sr179-enemy-first>div>span{padding:2px 5px;border-radius:4px;background:#263d53;color:#cfe3f0;font-size:11px;max-width:100%;overflow-wrap:anywhere}
+.sr179-enemy-first b{color:#fff;white-space:nowrap}
