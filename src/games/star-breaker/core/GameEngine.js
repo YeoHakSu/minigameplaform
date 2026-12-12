@@ -147,7 +147,11 @@ export default class GameEngine {
     return level;
   }
 
-  get canQuickBoss(){return !this.campaignTrial&&this.bossSpawnCount<7&&this.running&&!this.state.gameOver&&!this.state.paused&&!this.rewardOptions&&!this.enemies.some(v=>v.alive&&v.isBoss)&&(this.bossSpawnCount===0||this.state.elapsedTime>=this.nextBossTime);}
+  get canQuickBoss(){return !this.campaignTrial&&this.bossSpawnCount<7&&this.running&&!this.state.gameOver&&!this.state.paused&&!this.rewardOptions&&!this.enemies.some(v=>v.alive&&v.isBoss);}
+  get bossSummonGaugeSeconds(){
+    if(this.bossSpawnCount>0&&this.enemies.some(v=>v.alive&&v.isBoss))return BOSS_INTERVAL;
+    return Math.max(0,this.nextBossTime-this.state.elapsedTime);
+  }
   quickBoss(){if(!this.canQuickBoss)return false;this.spawnBoss();this.manualBossCooldown=true;return true;}
   get hpUpgradeGain(){return 20*(1+this.permanent.maxHp)*this.hpAchievementFactor*this.hpBuffFactor*this.combatBoosts.maxHp;}
   passiveGoldBaseRate(level=this.shopLevels.goldRate||0){
@@ -505,7 +509,7 @@ export default class GameEngine {
     this.player.x = this.width / 2;
     this.player.y = this.height / 2;
 
-    if (!this.campaignTrial&&this.bossSpawnCount<7&&((this.state.elapsedTime>=this.nextBossTime)||this.autoBossSummon)&&this.canQuickBoss) {
+    if (!this.campaignTrial&&this.bossSpawnCount<7&&(this.state.elapsedTime>=this.nextBossTime||(this.bossSpawnCount===0&&this.autoBossSummon))&&this.canQuickBoss) {
       this.spawnBoss();
       
     }
@@ -769,8 +773,9 @@ export default class GameEngine {
       this.bossKills++;
       this.firstBossDefeated=true;
       if(this.bossKills>=7&&this.bossSpawnCount>=7)this.campaignWon=true;
-      // The next gauge keeps the deadline set at this boss's appearance.
-      // Defeat only releases the live-boss gate; it never resets the clock.
+      // The next color is visible during this fight, but its progress starts
+      // at zero on defeat. Manual summon becomes available independently.
+      if(this.bossSpawnCount<7){this.nextBossTime=this.state.elapsedTime+BOSS_INTERVAL;this.manualBossCooldown=false;}
     }
     this.rewardOptions=null;this.bossReward=null;awardRelics(this);
     const profile=stageGoldProfile(this.campaignStage);

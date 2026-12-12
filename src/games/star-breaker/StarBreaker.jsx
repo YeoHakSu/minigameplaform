@@ -449,7 +449,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     resultRecorded.current=false;lastSave.current=Date.now();setRewardOptions(engine.rewardOptions);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
-    setBossCountdown(!trialId&&engine.bossSpawnCount<7?Math.max(0,engine.nextBossTime-engine.state.elapsedTime):null);
+    setBossCountdown(!trialId&&engine.bossSpawnCount<7?engine.bossSummonGaugeSeconds:null);
     setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
     setKills(engine.state.kills);
     setHp(Math.ceil(engine.player.hp));
@@ -663,7 +663,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       setShop(engine.getShop());
       setMaxHp(Math.ceil(engine.player.maxHp));
       setWave(1 + Math.floor(engine.state.elapsedTime / 30));
-      setRecruitUnlocked(engine.recruitmentUnlocked);const left=engine.nextBossTime-engine.state.elapsedTime;setBossCountdown(!trialId&&engine.bossSpawnCount<7?Math.max(0,left):null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
+      setRecruitUnlocked(engine.recruitmentUnlocked);const left=engine.bossSummonGaugeSeconds;setBossCountdown(!trialId&&engine.bossSpawnCount<7?Math.max(0,left):null);setBossColor(BOSS_COLOR_ORDER[engine.bossSpawnCount%BOSS_COLOR_ORDER.length]);
       if(engine.rewardOptions){setRewardOptions(engine.rewardOptions);setFleetGuide(false);setGuidePlaying(false);}
       // V43 no persistent collection UI or collection profile writes.
       if(engine.running&&!engine.state.gameOver&&Date.now()-lastSave.current>=30000){lastSave.current=Date.now();safeSave();}

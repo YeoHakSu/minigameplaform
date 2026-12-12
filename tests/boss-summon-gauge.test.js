@@ -5,27 +5,24 @@ import {BOSS_INTERVAL} from '../src/games/star-breaker/core/balance.js';
 import {finalThreatLevel} from '../src/games/star-breaker/core/finalThreatV90.js';
 globalThis.window??={addEventListener(){},removeEventListener(){}};
 const make=()=>{const g=new GameEngine({width:390,height:844,getContext:()=>({})},{campaignStage:2});g.running=true;g.state.start();return g;};
-test('an orange boss starts the yellow gauge on appearance, and a quick kill preserves partial progress',()=>{
- const g=make();g.bossSpawnCount=1;g.state.elapsedTime=60;g.spawnBoss();
- const boss=g.enemies.find(e=>e.isBoss);
- assert.equal(boss.colorId,'orange');
- const deadline=g.nextBossTime;assert.equal(deadline,60+BOSS_INTERVAL);
- g.state.elapsedTime=72;assert.equal(g.canQuickBoss,false);
- g.defeatEnemy(boss);
- assert.equal(g.nextBossTime,deadline);assert.equal(deadline-g.state.elapsedTime,18);
- assert.equal(g.canQuickBoss,false);assert.equal(g.quickBoss(),false);
- g.state.elapsedTime=deadline;assert.equal(g.quickBoss(),true);
- assert.equal(g.enemies.filter(e=>e.alive&&e.isBoss).at(-1).colorId,'yellow');
-});
-test('the gauge may fill during a long fight, but neither automatic nor timed spawning overlaps live bosses',()=>{
- for(const auto of [false,true]){
-  const g=make();g.state.elapsedTime=60;g.spawnBoss();
-  const boss=g.enemies.find(e=>e.isBoss),deadline=g.nextBossTime;
-  g.state.elapsedTime=118;g.autoBossSummon=auto;g.update(.01);
-  assert.equal(g.bossSpawnCount,1);assert.equal(g.quickBoss(),false);
+test('the yellow button is locked at zero during an orange fight and becomes immediately usable on defeat',()=>{
+ for(const duration of [12,78]){
+  const g=make();g.bossSpawnCount=1;g.state.elapsedTime=60;g.spawnBoss();
+  const boss=g.enemies.find(e=>e.isBoss);assert.equal(boss.colorId,'orange');
+  g.state.elapsedTime=60+duration;
+  assert.equal(g.bossSummonGaugeSeconds,BOSS_INTERVAL);assert.equal(g.canQuickBoss,false);assert.equal(g.quickBoss(),false);
   g.defeatEnemy(boss);
-  assert.equal(g.nextBossTime,deadline);assert.equal(g.canQuickBoss,true);
-  g.update(.01);assert.equal(g.bossSpawnCount,2);
+  assert.equal(g.nextBossTime,60+duration+BOSS_INTERVAL);assert.equal(g.bossSummonGaugeSeconds,BOSS_INTERVAL);
+  assert.equal(g.canQuickBoss,true);g.state.elapsedTime+=4;assert.equal(g.bossSummonGaugeSeconds,26);
+  assert.equal(g.quickBoss(),true);assert.equal(g.enemies.find(e=>e.alive&&e.isBoss).colorId,'yellow');
+ }
+});
+test('automatic summoning waits for the newly opened gauge to fill after the kill',()=>{
+ for(const auto of [false,true]){
+  const g=make();g.state.elapsedTime=60;g.spawnBoss();g.autoBossSummon=auto;
+  const boss=g.enemies.find(e=>e.isBoss);g.state.elapsedTime=119;g.update(.01);assert.equal(g.bossSpawnCount,1);
+  g.defeatEnemy(boss);g.update(.01);assert.equal(g.bossSpawnCount,1);
+  g.state.elapsedTime=g.nextBossTime;g.update(.01);assert.equal(g.bossSpawnCount,2);
  }
 });
 test('defeating the last boss does not reset the final-threat clock',()=>{
