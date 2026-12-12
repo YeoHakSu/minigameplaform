@@ -1,3 +1,4 @@
+import {creditRewardStar} from './rewardStarGrowth.js';
 import {normalizeCampaign} from './campaignV30.js';
 import {GACHA_COST,BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
 import {readLabSchedule,labTechLevel} from './labV50.js';
@@ -22,6 +23,7 @@ export function claimProduction(raw,now=Date.now()){
  const p=normalizeCampaign(raw),v=productionInfo(p,now);
  p.growth.coins+=v.amount.gold;p.growth.relicTickets+=v.amount.relic*GACHA_COST;
  p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,v.marks[key]+v.ticks[key]*period]));
+ if(v.amount.gold||v.amount.relic)p.rewardStarV164=creditRewardStar(p.rewardStarV164,now);
  p.growth.timeMark=now;return p;
 }
 // Retained only for old callers; UI storage upgrades use the timed lab.

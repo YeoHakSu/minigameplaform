@@ -1,0 +1,30 @@
+/* Two distinct controls: keep the original trigger in its original coordinates.
+   The moving wheel edge masks the letters, instead of relabeling the trigger. */
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-facility-rail>.sr123-rail-switch.sr164-menu-open{
+ left:calc(50% + var(--sr140-wheel-size)*.16 + 10px);right:auto;
+ top:calc(var(--sr140-stage-height) + var(--sr140-wheel-size)*.5 - 22px + var(--sr154-dial-shift));bottom:auto;
+ translate:none;min-width:68px;min-height:44px;height:44px;width:auto;
+ padding:0 8px;gap:6px;font-size:clamp(14px,4vw,18px);font-weight:800;
+ color:#f1f7ff;background:transparent!important;border:0!important;box-shadow:none!important;opacity:1;
+ visibility:visible;clip-path:inset(0 0 0 0);
+ transition:clip-path .24s ease-out .13s;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr164-menu-open .sr144-menu-caption{display:inline-block}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr123-facility-rail>.sr123-rail-switch.sr164-menu-open{
+ clip-path:inset(0 0 0 100%);
+ transition:clip-path .23s ease-out .20s;
+ pointer-events:none;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu-closing=true] .sr123-facility-rail>.sr123-rail-switch.sr164-menu-open{
+ visibility:visible;pointer-events:none;
+}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr164-menu-open::before,
+#root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr164-menu-open::after{content:none!important}
+#root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr164-menu-close{
+ animation:sr164-show-close .10s linear .56s both;
+}
+@keyframes sr164-show-close{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+@media(prefers-reduced-motion:reduce){
+ #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr123-facility-rail>.sr123-rail-switch.sr164-menu-open{transition:none}
+ #root .sr33-home .sr123-void[data-orbital-screen=lobby][data-lobby-menu=open] .sr164-menu-close{animation:none}
+}
