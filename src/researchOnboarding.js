@@ -32,13 +32,29 @@ export function finishFirstGuidedResearch(campaign,now=Date.now()){
 }
 export const hasCompletedResearchTraining=campaign=>Number.isSafeInteger(campaign?.firstResearchTrainingEndsAt)&&
  campaign.firstResearchGuideBattleDone!==true&&labTechLevel(campaign,FIRST_LAB_TECH)>=1;
-export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)?{...campaign,firstResearchGuideBattleDone:true}:campaign;
+const CONTROL_STEPS=['researchBossPriority','researchBossAuto','researchUpgradeInspect'];
+const controlProgress=campaign=>Math.max(0,Math.min(3,Math.floor(Number(campaign?.researchBattleGuideStep)||0)));
+export function advanceResearchBattleGuide(campaign,step){
+ if(!hasCompletedResearchTraining(campaign)||CONTROL_STEPS[controlProgress(campaign)]!==step||!step)return campaign;
+ return {...campaign,researchBattleGuideStep:controlProgress(campaign)+1};
+}
+export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)&&controlProgress(campaign)===3?
+ {...campaign,firstResearchGuideBattleDone:true}:campaign;
 
 export const isFirstResearchStageClear=(campaign,stage,won,trial=false)=>
  !trial&&won===true&&stage===2&&researchLabLocked(campaign?.clear);
-export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false}={}){
+export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false,drawer=false,upgradeDialog=false}={}){
  if(blocked)return null;
- if(hasCompletedResearchTraining(campaign))return facility==='research'?'researchBack':facility?null:'researchBattle';
+ if(hasCompletedResearchTraining(campaign)){
+  if(facility)return facility==='research'?'researchBack':null;
+  const index=controlProgress(campaign);
+  if(index===3)return 'researchBattle';
+  if(closing)return null;
+  if(!open)return 'researchControlsMenu';
+  if(!drawer)return 'researchDrawer';
+  if(index===2&&!upgradeDialog)return 'researchUpgradeOpen';
+  return CONTROL_STEPS[index];
+ }
  if(facility||closing||!shouldGuideFirstResearch(campaign)&&!trainingResearchJob(campaign))return null;
  return open?'researchOpen':'researchMenu';
 }

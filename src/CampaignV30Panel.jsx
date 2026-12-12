@@ -1,4 +1,4 @@
-import {researchLobbyGuideStep} from './researchOnboarding.js';
+import {researchLobbyGuideStep,advanceResearchBattleGuide} from './researchOnboarding.js';
 import ChapterPagerArrow from './ChapterPagerArrow.jsx';
 import {walletAmount} from './walletAmountsV58.js';
 import './LobbyMenuCoverV164.css';
@@ -75,6 +75,7 @@ const missionProgressText=(id,progress,goal,locale)=>{
 };
 function CampaignV30Panel({locale="ko",value,onChange,onStage,onTrial,onResume,canResume=false,disabled=false,achievementPending=0,achievementsOpen=false,onAchievements,onGuide,onSettings,onRankings,onArena,snapshot,askConfirm,onProductionClaim,onResearchUpdate,onBetaDungeonReset,equipmentDraw,session,onLogin,returnToDungeons=false,lobbyMenuOpen=false,lobbyMenuClosing=false,starterProgress,onLobbyMenuToggle}){const [missionPeriod,setMissionPeriod]=useState('daily'),[facility,setFacility]=useState(returnToDungeons?'trial':null),[tab,setTab]=useState(returnToDungeons?'trial':'stage'),[hangarSection,setHangarSection]=useState(null),[now,setNow]=useState(Date.now()),[selectedStage,setSelectedStage]=useState(null),[stagePage,setStagePage]=useState(0),[stageInput,setStageInput]=useState('');const [coreOpen,setCoreOpen]=useState(false),[orderOpen,setOrderOpen]=useState(false),[upgradeOrder,saveUpgradeOrder]=useUpgradeOrder(),[lastProduction,setLastProduction]=useState(null),claimNotice=useRef(0),gatherTimer=useRef(0),rewardRevealTimer=useRef(0),[rewardReveal,setRewardReveal]=useState(null),rewardAnchor=useRef(null),claimGuard=useRef(false),[starClaim,setStarClaim]=useState(null),launchFooter=useRef(null),launchButton=useRef(null),wheelDrag=useRef(null),skipWheelClick=useRef(false);
 const [starterPicker,setStarterPicker]=useState(false);
+const [researchGuideDrawer,setResearchGuideDrawer]=useState(false),[researchGuideOrder,setResearchGuideOrder]=useState(false);
 const [rewardReplayOpen,setRewardReplayOpen]=useState(false);
 useEffect(()=>{if(facility)setRewardReplayOpen(false);},[facility]);
 const [hangarLockNotice,setHangarLockNotice]=useState(false),hangarLockNoticeTimer=useRef(0);
@@ -122,8 +123,9 @@ const collectAll=()=>{
 const limit=stageLimit(p),stage=Math.min(limit,selectedStage||p.selectedStage||unlockedStage(p));
 const locked=id=>id==='research'?researchLabLocked(p.clear):!TEST_ALL_STAGES&&starterLocked(starterProgress,p.clear,id);
 const walkthrough=starterAction({open:lobbyMenuOpen,facility,section:hangarSection,growth:p.growth,active:starterProgress==='hangar'&&!disabled&&!achievementsOpen,selected:starterPicker,lobbyVisits:p.starterLobbyVisitsV167});
-const labWalkthrough=researchLobbyGuideStep(p,{open:lobbyMenuOpen,closing:lobbyMenuClosing,facility,
+const labWalkthrough=researchLobbyGuideStep(p,{open:lobbyMenuOpen,closing:lobbyMenuClosing,facility,drawer:researchGuideDrawer,upgradeDialog:researchGuideOrder,
  blocked:disabled||achievementsOpen||coreOpen||orderOpen||starterProgress==='hangar'});
+const onResearchControlDone=step=>(onResearchUpdate??change)(campaign=>advanceResearchBattleGuide(campaign,step));
 const setStageValue=n=>{
  const value=Math.max(1,Math.min(limit,n));
  setSelectedStage(value);
@@ -243,7 +245,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     <div className="sr32-stage-select sr33-stage-select">
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
-    <HomeBattlePreferencesV67 menuOpen={lobbyMenuOpen} maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
+    <HomeBattlePreferencesV67 menuOpen={lobbyMenuOpen} researchGuide={labWalkthrough} onResearchGuideDone={onResearchControlDone} onDrawerChange={setResearchGuideDrawer} onOrderChange={setResearchGuideOrder} maxLevel={labBattleUpgradeCap(p)} locale={locale} disabled={disabled}>
       <nav id="sr140-facilities" className="sr140-wheel-dock" aria-hidden={!lobbyMenuOpen||undefined} aria-label={translate('시설 메뉴',locale)}>
         <LobbyWheelV140 expanded={lobbyMenuOpen} items={lobbyOrder.map(id=>{
           const item=FACILITIES.find(f=>f.id===id);

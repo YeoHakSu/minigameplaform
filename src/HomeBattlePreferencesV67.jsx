@@ -16,7 +16,7 @@ const targetingCopy={
   es:'Priorizar jefes',fr:'Cibler les boss',de:'Bosse zuerst',pt:'Priorizar chefes',
 };
 
-function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,children}){
+function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,children,researchGuide,onResearchGuideDone,onDrawerChange,onOrderChange}){
   const [bossAuto,setBossAuto]=useState(()=>readBossAutoPreference());
   const [bossPriority,setBossPriority]=useState(()=>readBossPriorityPreference()??false);
   const [order,saveOrder]=useUpgradeOrder();
@@ -26,6 +26,12 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
   const drawerId=useId(),drawerButton=useRef(null);
   const showDrawer=menuOpen&&drawerOpen;
   useEffect(()=>{if(!menuOpen)setDrawerOpen(false);},[menuOpen]);
+  useEffect(()=>{onDrawerChange?.(showDrawer);},[showDrawer,onDrawerChange]);
+  useEffect(()=>{onOrderChange?.(orderOpen);},[orderOpen,onOrderChange]);
+  const closeOrder=()=>{
+    setOrderOpen(false);
+    if(researchGuide==='researchUpgradeInspect'){setDrawerOpen(false);onResearchGuideDone?.(researchGuide);}
+  };
   const closeDrawer=()=>{setDrawerOpen(false);drawerButton.current?.focus();};
   useAndroidBack(24,()=>{
     if(orderOpen||!showDrawer)return false;
@@ -50,9 +56,9 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
       <div id={drawerId} className="sr143-drawer-panel" data-open={showDrawer} inert={!showDrawer} aria-hidden={!showDrawer||undefined}>
     <div className="sr74-home-boss-controls" data-short-copy={locale==='ko'||undefined}>
       <button type="button" className="sr67-home-boss-auto" aria-label="보스 자동 소환" aria-pressed={bossAuto} disabled={disabled}
-        onClick={()=>setBossAuto(writeBossAutoPreference(!bossAuto))}><span>{locale==='ko'?'자동 소환':'보스 자동 소환'}</span><b>{bossAuto?'ON':'OFF'}</b></button>
+        onClick={()=>researchGuide==='researchBossAuto'?onResearchGuideDone?.(researchGuide):setBossAuto(writeBossAutoPreference(!bossAuto))}><span>{locale==='ko'?'자동 소환':'보스 자동 소환'}</span><b>{bossAuto?'ON':'OFF'}</b></button>
       <button type="button" className="sr74-home-boss-priority" aria-label={targeting} aria-pressed={bossPriority} disabled={disabled}
-        onClick={()=>setBossPriority(writeBossPriorityPreference(!bossPriority))}><span>{locale==='ko'?'보스 우선':targeting}</span><b>{bossPriority?'ON':'OFF'}</b></button>
+        onClick={()=>researchGuide==='researchBossPriority'?onResearchGuideDone?.(researchGuide):setBossPriority(writeBossPriorityPreference(!bossPriority))}><span>{locale==='ko'?'보스 우선':targeting}</span><b>{bossPriority?'ON':'OFF'}</b></button>
     </div>
     <div className="sr84-home-upgrade-controls" data-upgrade-mode={upgradeSettings.mode}>
     <button type="button" className="sr67-home-upgrade-order"
@@ -77,7 +83,7 @@ function HomeBattlePreferences({maxLevel=10,locale,disabled=false,menuOpen,child
         <ChevronUp className="sr143-drawer-caret" size={16} aria-hidden="true"/>
       </button>
     </div>
-    {orderOpen&&<UpgradeOrderV62 order={order} onChange={saveOrder} onClose={()=>setOrderOpen(false)} maxLevel={maxLevel} locale={locale}/>}
+    {orderOpen&&<UpgradeOrderV62 order={order} onChange={saveOrder} onClose={closeOrder} maxLevel={maxLevel} locale={locale}/>}
   </div>;
 }
 export default localized(HomeBattlePreferences);

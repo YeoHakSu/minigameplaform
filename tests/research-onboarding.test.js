@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {labStartingGold,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
-import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,finishFirstGuidedResearch,finishResearchWalkthrough,trainingResearchJob,hasCompletedResearchTraining} from '../src/researchOnboarding.js';
+import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,finishFirstGuidedResearch,finishResearchWalkthrough,trainingResearchJob,hasCompletedResearchTraining,advanceResearchBattleGuide} from '../src/researchOnboarding.js';
 
 test('first research requires an actual 1-2 clear and no previous research',()=>{
  const locked=normalizeCampaign({clear:[1,3]});
@@ -49,8 +49,19 @@ test('the first 1-2 victory routes to the menu and announces the unlocked lab be
  const finished=finishFirstGuidedResearch(running,10001);
  assert.equal(hasCompletedResearchTraining(finished),true);
  assert.equal(researchLobbyGuideStep(finished,{facility:'research'}),'researchBack');
- assert.equal(researchLobbyGuideStep(finished),'researchBattle');
- assert.equal(researchLobbyGuideStep(finishResearchWalkthrough(finished)),null);
+ assert.equal(researchLobbyGuideStep(finished),'researchControlsMenu');
+ const open={open:true,drawer:true};
+ assert.equal(researchLobbyGuideStep(finished,{open:true}),'researchDrawer');
+ assert.equal(researchLobbyGuideStep(finished,open),'researchBossPriority');
+ assert.equal(advanceResearchBattleGuide(finished,'researchBossAuto'),finished);
+ const afterPriority=advanceResearchBattleGuide(finished,'researchBossPriority');
+ assert.equal(researchLobbyGuideStep(afterPriority,open),'researchBossAuto');
+ const afterAuto=advanceResearchBattleGuide(afterPriority,'researchBossAuto');
+ assert.equal(researchLobbyGuideStep(afterAuto,open),'researchUpgradeOpen');
+ assert.equal(researchLobbyGuideStep(afterAuto,{...open,upgradeDialog:true}),'researchUpgradeInspect');
+ const afterSettings=advanceResearchBattleGuide(afterAuto,'researchUpgradeInspect');
+ assert.equal(researchLobbyGuideStep(afterSettings,open),'researchBattle');
+ assert.equal(researchLobbyGuideStep(finishResearchWalkthrough(afterSettings)),null);
 });
 
 test('first guided Starting Gold finishes once for free without spending saved time credit',()=>{

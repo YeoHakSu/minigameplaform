@@ -449,7 +449,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     <div className="sr62-order-actions" ref={actions} inert={discardOpen||undefined}>
       {custom&&<button type="button" className="sr113-order-add" disabled={order.length>=MAX_UPGRADE_PLAN_STEPS} onClick={addStep}>단계 추가</button>}
       <button type="button" className="sr88-order-apply" onClick={apply}>{applyLabel}</button>
-      <button type="button" autoFocus onClick={cancel}>{cancelLabel}</button>
+      <button type="button" autoFocus data-upgrade-guide-return onClick={cancel}>{cancelLabel}</button>
     </div>
     {profileHelp&&<dialog ref={helpDialog} className="sr173-ai-help" aria-labelledby={helpTitle}
       onCancel={event=>{event.preventDefault();event.stopPropagation();closeProfileHelp();}}
