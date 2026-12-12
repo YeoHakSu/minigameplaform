@@ -32,28 +32,30 @@ export function finishFirstGuidedResearch(campaign,now=Date.now()){
 }
 export const hasCompletedResearchTraining=campaign=>Number.isSafeInteger(campaign?.firstResearchTrainingEndsAt)&&
  campaign.firstResearchGuideBattleDone!==true&&labTechLevel(campaign,FIRST_LAB_TECH)>=1;
-const CONTROL_STEPS=['researchBossPriority','researchBossAuto','researchUpgradeInspect','researchSpeed'];
-const controlProgress=campaign=>Math.max(0,Math.min(CONTROL_STEPS.length,Math.floor(Number(campaign?.researchBattleGuideStep)||0)));
+// Positions 0–2 are the former three reminders; fold them into one without
+// replaying it for saves already at starting speed (3) or battle start (4).
+const GUIDE_SPEED=3, GUIDE_BATTLE=4;
+const controlProgress=campaign=>Math.max(0,Math.min(GUIDE_BATTLE,Math.floor(Number(campaign?.researchBattleGuideStep)||0)));
+const nextControl=campaign=>controlProgress(campaign)<GUIDE_SPEED?'researchControlsInfo':controlProgress(campaign)===GUIDE_SPEED?'researchSpeed':null;
 export function advanceResearchBattleGuide(campaign,step){
- if(!hasCompletedResearchTraining(campaign)||CONTROL_STEPS[controlProgress(campaign)]!==step||!step)return campaign;
- return {...campaign,researchBattleGuideStep:controlProgress(campaign)+1};
+ if(!hasCompletedResearchTraining(campaign)||!step||nextControl(campaign)!==step)return campaign;
+ return {...campaign,researchBattleGuideStep:step==='researchControlsInfo'?GUIDE_SPEED:GUIDE_BATTLE};
 }
-export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)&&controlProgress(campaign)===CONTROL_STEPS.length?
+export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(campaign)&&controlProgress(campaign)===GUIDE_BATTLE?
  {...campaign,firstResearchGuideBattleDone:true}:campaign;
 
 export const isFirstResearchStageClear=(campaign,stage,won,trial=false)=>
  !trial&&won===true&&stage===2&&researchLabLocked(campaign?.clear);
-export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false,drawer=false,upgradeDialog=false}={}){
+export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false,drawer=false}={}){
  if(blocked)return null;
  if(hasCompletedResearchTraining(campaign)){
   if(facility)return facility==='research'?'researchBack':null;
   const index=controlProgress(campaign);
-  if(index===CONTROL_STEPS.length)return 'researchBattle';
+  if(index===GUIDE_BATTLE)return 'researchBattle';
   if(closing)return null;
   if(!open)return 'researchControlsMenu';
   if(!drawer)return 'researchDrawer';
-  if(index===2&&!upgradeDialog)return 'researchUpgradeOpen';
-  return CONTROL_STEPS[index];
+  return nextControl(campaign);
  }
  if(facility||closing||!shouldGuideFirstResearch(campaign)&&!trainingResearchJob(campaign))return null;
  return open?'researchOpen':'researchMenu';

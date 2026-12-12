@@ -15,7 +15,7 @@
 }
 [data-orbital-screen] button:enabled,.sr100-lab-detail button:enabled {
  touch-action:manipulation;
- transition:scale .16s ease,filter .16s ease,background-color .16s ease;
+ transition:scale calc(.16s * var(--orbital-press-rate,1)) ease,filter calc(.16s * var(--orbital-press-rate,1)) ease,background-color calc(.16s * var(--orbital-press-rate,1)) ease;
 }
 [data-orbital-screen] button:enabled:active,.sr100-lab-detail button:enabled:active {
  scale:.94;filter:brightness(1.45);
@@ -269,14 +269,13 @@
 }
 #root [data-orbital-screen=research] .sr100-lab-node small {color:var(--orbital-sub);font-size:clamp(10px,2.65vw,13px)}
 #root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr100-lab-node {
- width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
  min-height:clamp(61px,11dvh,103px);padding:0;gap:6px;
 }
 #root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr100-node-icon {grid-column:2}
 #root [data-orbital-screen=research] .sr103-lab-tree:not([data-lab-tree=skills]) .sr103-lab-row:not([data-branch]) .sr101-node-text {
- grid-column:3;justify-items:start;text-align:start;
+ grid-column:3;justify-self:stretch;justify-items:start;text-align:start;
 }
-#root [data-orbital-screen=research] .sr103-lab-edges {height:19px}
 #root [data-orbital-screen=research] :is(.sr103-lab-edges,.sr111-skill-edges) path {stroke:#a3dbf4;filter:drop-shadow(0 0 2px #a9eafa)}
 #root [data-orbital-screen=research] :is(.sr103-lab-edges,.sr111-skill-edges) path[data-locked=true] {stroke:#8093a2;stroke-dasharray:none;filter:none}
 #root .sr100-lab-detail {background:#101820;border-color:#a2bed380;color:#f2f8fd}
@@ -424,3 +423,32 @@
  height:clamp(52px,calc(12vw + 16px),91px);
  border:2px solid #eef5ff;border-radius:2px;box-shadow:inset 0 0 10px #cfdef238;
 }
+
+#root [data-orbital-screen=research] .sr100-lab-tabs>button:not([data-research-category=categoryStarting]) {
+ font-size:clamp(11px,2.95vw,14px);
+}
+#root [data-orbital-screen=research] .sr100-lab-tabs>button[data-lab-coming-soon] {
+ display:grid;gap:2px;align-content:center;opacity:.52;cursor:default;
+}
+.sr100-lab-tabs [data-lab-coming-soon]>span {display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere}
+.sr100-lab-tabs [data-lab-coming-soon] svg {width:11px;height:11px;flex:none;color:currentColor}
+.sr100-lab-tabs [data-lab-coming-soon] small {font-size:clamp(8px,2.4vw,10px);font-weight:550;overflow-wrap:anywhere}
+#root [data-orbital-screen=research] .sr103-lab-row[data-branch] .sr100-lab-node {
+ --sr-lab-branch-icon:clamp(29px,10vw,57px);
+ width:100%;grid-template-columns:var(--sr-lab-branch-icon) minmax(0,1fr);
+ gap:5px;padding-inline:3px;align-items:center;
+}
+#root [data-orbital-screen=research] .sr103-lab-row[data-branch] .sr100-node-icon {
+ width:var(--sr-lab-branch-icon);box-sizing:border-box;
+}
+#root [data-orbital-screen=research] .sr103-lab-row[data-branch] .sr101-node-text {
+ grid-column:2;justify-items:start;text-align:start;
+}
+#root [data-orbital-screen=research] .sr103-lab-row[data-branch] .sr103-node-level {
+ justify-content:start;min-width:0;
+}
+#root [data-orbital-screen=research] .sr103-lab-row[data-branch] [data-lab-level] {
+ font-size:clamp(9px,2.5vw,12px);white-space:nowrap;letter-spacing:-.025em;
+}
+
+#root [data-orbital-screen=research] .sr101-node-text strong {word-break:keep-all;text-wrap:balance}

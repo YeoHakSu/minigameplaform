@@ -52,15 +52,16 @@ test('the first 1-2 victory routes to the menu and announces the unlocked lab be
  assert.equal(researchLobbyGuideStep(finished),'researchControlsMenu');
  const open={open:true,drawer:true};
  assert.equal(researchLobbyGuideStep(finished,{open:true}),'researchDrawer');
- assert.equal(researchLobbyGuideStep(finished,open),'researchBossPriority');
- assert.equal(advanceResearchBattleGuide(finished,'researchBossAuto'),finished);
- const afterPriority=advanceResearchBattleGuide(finished,'researchBossPriority');
- assert.equal(researchLobbyGuideStep(afterPriority,open),'researchBossAuto');
- const afterAuto=advanceResearchBattleGuide(afterPriority,'researchBossAuto');
- assert.equal(researchLobbyGuideStep(afterAuto,open),'researchUpgradeOpen');
- assert.equal(researchLobbyGuideStep(afterAuto,{...open,upgradeDialog:true}),'researchUpgradeInspect');
- const afterSettings=advanceResearchBattleGuide(afterAuto,'researchUpgradeInspect');
+ assert.equal(researchLobbyGuideStep(finished,open),'researchControlsInfo');
+ assert.equal(advanceResearchBattleGuide(finished,'researchSpeed'),finished);
+ for(const step of [0,1,2]){
+  const legacy={...finished,researchBattleGuideStep:step};
+  assert.equal(researchLobbyGuideStep(legacy,open),'researchControlsInfo');
+  assert.equal(advanceResearchBattleGuide(legacy,'researchControlsInfo').researchBattleGuideStep,3);
+ }
+ const afterSettings=advanceResearchBattleGuide(finished,'researchControlsInfo');
  assert.equal(researchLobbyGuideStep(afterSettings,open),'researchSpeed');
+ assert.equal(advanceResearchBattleGuide(afterSettings,'researchControlsInfo'),afterSettings);
  assert.equal(finishResearchWalkthrough(afterSettings),afterSettings);
  const afterSpeed=advanceResearchBattleGuide(afterSettings,'researchSpeed');
  assert.equal(researchLobbyGuideStep(afterSpeed,open),'researchBattle');

@@ -135,7 +135,8 @@
  --battle-ink:currentColor;
  background:var(--battle-face) padding-box,var(--battle-rim) border-box;
 }
-#root .sr122-thumb-fan .sr32-boss-ring[data-ready=true]:enabled {
+#root .sr122-thumb-fan .sr32-boss-ring:is([data-ready=true]:enabled,[data-boss-preview=true]) {
+ opacity:1;
  background:radial-gradient(ellipse at 31% 15%,#ffeabb6e,transparent 58%),var(--battle-face) padding-box,var(--battle-rim) border-box;
 }
 #root .sr122-thumb-fan :is(.v48-compact-button,.sr88-skills button):enabled:active :is(.v48-compact-orb,.sr109-skill-face) {

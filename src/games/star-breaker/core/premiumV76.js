@@ -22,7 +22,11 @@ export function debitStarCrystals(campaign, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > balance) return null;
   return writeStarCrystals(campaign, balance - amount);
 }
-export function instantResearchCrystalCost(remainingMs) {
+// Match the displayed whole-second countdown: 10:00.x is still 10:00.
+export function researchRemainingSeconds(remainingMs) {
   if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 0;
-  return Math.ceil(remainingMs / RESEARCH_CRYSTAL_INTERVAL_MS);
+  return Math.max(1, Math.floor(remainingMs / 1000));
+}
+export function instantResearchCrystalCost(remainingMs) {
+  return Math.ceil(researchRemainingSeconds(remainingMs) / (RESEARCH_CRYSTAL_INTERVAL_MS / 1000));
 }

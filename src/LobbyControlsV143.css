@@ -38,6 +38,7 @@
 #root .sr33-home [data-orbital-screen=lobby] .sr143-shortcuts>button::after {content:none}
 #root .sr33-home .sr123-void[data-orbital-screen=lobby] .sr70-battle-launch {grid-template-rows:var(--sr140-wheel-size) 34px 40px}
 .sr143-drawer {
+  --orbital-press-rate:.5;
   position:relative;z-index:4;grid-area:3/1/4/-1;justify-self:center;
   width:min(76%,330px);opacity:1;visibility:visible;transition:opacity .23s ease,visibility 0s;
 }
@@ -52,11 +53,16 @@
 .sr143-drawer-trigger svg {flex:none;color:#cae3f9}
 .sr143-drawer-states,.sr143-drawer-states>span {display:flex;align-items:center;gap:4px}
 .sr143-drawer-states {gap:clamp(5px,1.8vw,10px);color:#c3d1de;font-size:.80em}
-.sr143-drawer-states i {height:5px;width:5px;border-radius:50%;background:#647181}
+/* Keep the numerical setting visible even when longer locale labels shrink. */
+.sr143-drawer-states {min-width:0}
+.sr143-drawer-states>span {min-width:0}
+.sr143-drawer-states>span>span {overflow:hidden;text-overflow:ellipsis}
+.sr183-drawer-speed {flex:none;color:#bce5ff;font-size:clamp(11px,2.8vw,14px);font-variant-numeric:tabular-nums}
+.sr143-drawer-states i {flex:none;height:5px;width:5px;border-radius:50%;background:#647181}
 .sr143-drawer-states [data-on=true] i {background:#76e6d3;box-shadow:0 0 8px #54ffe088}
 .sr143-drawer-states [data-on=true]:nth-child(2) i {background:#ffd17a;box-shadow:0 0 8px #ffc34988}
 .sr143-drawer-states [data-on=true][data-mode=ai] i {background:#d3a1ff;box-shadow:0 0 8px #b96dff99}
-.sr143-drawer-caret {transition:transform .2s ease}
+.sr143-drawer-caret {transition:transform .1s ease}
 .sr143-drawer-trigger[aria-expanded=true] .sr143-drawer-caret {transform:rotate(180deg)}
 .sr143-drawer-panel {
   position:absolute;inset: auto 0 calc(100% + 5px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;

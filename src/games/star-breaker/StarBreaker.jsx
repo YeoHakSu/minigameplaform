@@ -824,7 +824,23 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               hideGoldFraction&&(type==='decimal'||type==='fraction')?null:<span key={index}>{value}</span>
             )}</strong><small>+{(engineRef.current?.goldRate||0).toLocaleString(locale,{maximumFractionDigits:1})}/s</small></div>
             </div>
-          {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex,ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?BOSS_INTERVAL:FIRST_BOSS_TIME)));return <button type="button" className="sr32-boss-ring" data-next-boss={bossColor} data-ready={Boolean(e?.canQuickBoss)} data-onboarding-focus={tutorial===ONBOARDING[2]||tutorial===ONBOARDING[3]||introStage.current===4||undefined} style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'} aria-label={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'} disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen)||(!e?.canQuickBoss&&guideAction.current!=='summon')} data-summon-guide={guideAction.current==='summon'||undefined} onClick={quickBoss}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".28" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" pathLength="100" strokeDasharray={(100*ratio)+' 100'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg></button>;})()}
+          {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{
+            const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex;
+            const ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?BOSS_INTERVAL:FIRST_BOSS_TIME)));
+            const summonGuide=guideAction.current==='summon';
+            const bossLesson=tutorial===ONBOARDING[2]||tutorial===ONBOARDING[3];
+            // Show the real ready-state art while the tutorial pauses gameplay for reading.
+            const bossPreview=guideReading.current&&bossLesson;
+            return <button type="button" className="sr32-boss-ring" data-next-boss={bossColor}
+              data-ready={Boolean(e?.canQuickBoss)} data-boss-preview={bossPreview||undefined}
+              data-onboarding-focus={bossLesson||introStage.current===4||undefined}
+              style={{color}} title={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환'}
+              aria-label={BOSS_COLORS[bossColor]?.name+' 보스 즉시 소환 · '+Math.ceil(bossCountdown)+'초'}
+              disabled={manualPause||!!(menuOpen||fleetGuide||detailOpen)||(!e?.canQuickBoss&&!summonGuide)}
+              data-summon-guide={summonGuide||undefined} onClick={quickBoss}>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".28" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" pathLength="100" strokeDasharray={(100*ratio)+' 100'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg>
+            </button>;
+          })()}
           {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
           {controlsCollapsed&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(guideAction.current==='buy'&&tutorial===ONBOARDING[1])||undefined} role="group" aria-label={started?"빠른 강화":undefined}><span className="sr144-upgrade-edge" aria-hidden="true" style={upgradeArchStyle('attackSpeed')}/>{started&&<><BattleUpgradeArch/><style>{`

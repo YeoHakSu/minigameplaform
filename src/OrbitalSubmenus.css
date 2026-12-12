@@ -175,3 +175,36 @@
 #root [data-facility=mission] .sr48-mission-row>button:disabled{background:linear-gradient(#202c39,#151e2b)!important;border-color:#425365!important;color:#8294a7!important}
 #root .sr36-facility-page[data-facility=mission]>.sr36-facility-content{overflow:auto}
 @media (max-width:360px){#root [data-facility=mission] .sr48-mission-row{grid-template-columns:19px minmax(0,1fr) minmax(44px,max-content);gap:5px;padding-inline:5px}}
+
+#root .sr35-confirm[data-confirm-variant="research-finish"] h2 {
+ font-size:clamp(14px,4.1vw,16px);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;
+}
+#root .sr35-confirm[data-confirm-variant="research-finish"] button {font-size:13px}
+
+/* Mission concept 2: warm metal and gold rewards on the existing silk rows. */
+#root [data-facility=mission] .sr48-box {
+ border-color:#766247;background:radial-gradient(ellipse at 9% 15%,#7b67343a,transparent 65%),linear-gradient(151deg,#293342f5,#131920f2 46%,#0a111bee);
+}
+#root [data-facility=mission] .sr-mission-period>button[aria-pressed=true] {
+ color:#fff6dc!important;border-color:#e3c48b!important;background:linear-gradient(#52483b,#322f2e 56%,#272625)!important;
+ box-shadow:inset 0 1px #ffedb26a!important;
+}
+#root [data-facility=mission] .sr48-box>small {color:#e0c89f}
+#root [data-facility=mission] .sr48-mission-row {
+ grid-template-columns:clamp(25px,8.5vw,36px) minmax(0,1fr) minmax(47px,max-content);
+ min-height:68px;border-radius:9px;border-color:#594c39;
+ background:radial-gradient(ellipse at bottom,#7e70422b,transparent 59%),linear-gradient(149deg,#303442,#171d27 52%,#141920);
+}
+#root [data-facility=mission] .sr180-mission-icon {
+ align-self:center;margin:0;width:100%;aspect-ratio:1;border:1px solid #baa685;border-radius:50%;color:#e3c48b;
+ background:radial-gradient(circle at 30% 24%,#5d5643,#1e292d 63%,#3a3328 64%);
+}
+#root [data-facility=mission] .sr48-mission-row[data-claim-ready=true] {
+ border-color:#8e7550;border-inline-start:2px solid #edd194;box-shadow:inset 3px 0 12px #c9ad5c39;
+}
+#root [data-facility=mission] .sr48-mission-row progress::-webkit-progress-value {background:linear-gradient(90deg,#677c96,#e3c48b)}
+#root [data-facility=mission] .sr48-mission-row progress::-moz-progress-bar {background:#e3c48b}
+#root [data-facility=mission] .sr48-mission-row>button:enabled,#root [data-facility=mission] .sr48-box>button:enabled {
+ background:linear-gradient(155deg,#ffedc4,#c4995f 48%,#e0bd82 72%,#b49359)!important;
+ border-color:#ffe5ad!important;color:#2b2011!important;box-shadow:inset 0 1px #fff9,0 0 10px #ffd88d21!important;
+}

@@ -1,6 +1,7 @@
 import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
 import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
+import {hangarComingSoon} from './hangarSwipeV116.js';
 import {FOLLOWER_DRAW_DISCOUNT_TECH,FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_DISCOUNT_TECH,SLOT_DRAW_EXTRA_TECH,DRAW_RESEARCH_TECHS,followerDrawChance} from './games/star-breaker/core/followerDrawResearch.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {useSwipeTabsV108} from './useSwipeTabsV108.js';
@@ -21,7 +22,7 @@ import {
   scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
-import { instantResearchCrystalCost, starCrystalBalance } from './games/star-breaker/core/premiumV76.js';
+import { instantResearchCrystalCost, researchRemainingSeconds, starCrystalBalance } from './games/star-breaker/core/premiumV76.js';
 import './ResearchV50.css';
 
 const strings = {
@@ -29,6 +30,8 @@ const strings = {
   [FOLLOWER_DRAW_EXTRA_TECH]: ['부하 추가 뽑기 확률','Bonus follower draw chance','部下の追加抽選確率','额外随从抽取概率','Probabilidad de aliado extra','Chance de tirage d’allié bonus','Chance auf Bonus-Begleiterziehung','Chance de sorteio extra de seguidor'],
   [SLOT_DRAW_DISCOUNT_TECH]: ['부하 슬롯 뽑기 할인','Follower-slot draw discount','部下スロット抽選の割引','随从槽位抽取折扣','Descuento de ranuras','Remise sur les emplacements','Rabatt für Slotziehungen','Desconto de espaços'],
   [SLOT_DRAW_EXTRA_TECH]: ['부하 슬롯 추가 뽑기 확률','Bonus follower-slot draw chance','部下スロットの追加抽選確率','额外随从槽位抽取概率','Probabilidad de ranura extra','Chance d’emplacement bonus','Chance auf Bonus-Slotziehung','Chance de sorteio extra de espaço'],
+  statusQueued: ['예약','Queued','予約','预约','En cola','En attente','Vorgemerkt','Na fila'],
+  statusNone: ['없음','None','なし','无','Ninguna','Aucune','Keine','Nenhuma'],
   categoryFollowers: ['부하','Followers','部下','随从','Aliados','Alliés','Begleiter','Seguidores'],
   categorySkills: skillCopyV88.categorySkills,
   list: ['연구 항목','Research projects','研究項目','研究项目','Proyectos','Projets','Forschungen','Projetos'],
@@ -49,6 +52,7 @@ const strings = {
   'relic:drawCooldown':['장비 뽑기 시간 단축','Faster gear draws','装備抽選時間短縮','缩短装备抽取时间','Extracción de equipo más rápida','Tirage d’équipement plus rapide','Schnellere Ausrüstungsziehung','Sorteio de equipamento mais rápido'],
   pierceChance: ['1회 관통 확률','Single-pierce chance','1回貫通の確率','单次穿透概率','Probabilidad de perforar una vez','Chance de transpercer une fois','Chance auf einmaliges Durchdringen','Chance de perfurar uma vez'],
   outerIntercept: ['외곽 요격 강화','Outer interception','外周迎撃強化','外围拦截强化','Intercepción exterior','Interception extérieure','Äußeres Abfangen','Interceptação externa'],
+  instantConfirm: ['크리스탈을 사용하여 연구를 즉시 완료할까요?','Use crystals to finish the research now?','クリスタルを使って研究を今すぐ完了しますか？','使用水晶立即完成研究吗？','¿Usar cristales para completar la investigación ahora?','Utiliser des cristaux pour terminer la recherche maintenant ?','Kristalle einsetzen, um die Forschung sofort abzuschließen?','Usar cristais para concluir a pesquisa agora?'],
   instant: ['즉시 완료','Finish now','今すぐ完了','立即完成','Completar ahora','Terminer maintenant','Jetzt abschließen','Concluir agora'],
   premiumUnavailable: ['결제 연동 후 이용 가능','Available after billing is enabled','決済連携後に利用可能','支付启用后可用','Disponible al habilitar pagos','Disponible après activation des paiements','Nach Aktivierung der Zahlungen verfügbar','Disponível após ativar pagamentos'],
   categoryStarting: ['기본 레벨','Base Lv.','基礎Lv','基础等级','Nivel base','Niv. base','Basis-Lv.','Nív. base'],
@@ -59,7 +63,13 @@ const strings = {
   battleSpeed: ['전투 배속 해금','Battle speed unlock','戦闘倍速の解放','解锁战斗倍速','Desbloqueo de velocidad','Déblocage de vitesse','Kampftempo freischalten','Desbloqueio de velocidade'],
   upgradeCap: ['전투 강화 레벨 상한','Battle upgrade level cap','戦闘強化レベル上限','战斗强化等级上限','Límite de mejora en combate','Niveau max des améliorations en combat','Stufenlimit für Kampfverbesserungen','Limite de melhoria em combate'],
   'stat:goldGain': ['골드 획득','Gold from kills','撃破ゴールド獲得','击杀金币收益','Oro por bajas','Or des éliminations','Gold pro Abschuss','Ouro por abates'],
-  startGold: ['전투 시작 골드','Starting battle gold','戦闘開始時ゴールド','战斗初始金币','Oro inicial de combate','Or de départ en combat','Startgold im Kampf','Ouro inicial de combate'],
+  startGold: ['시작 골드 증가','Increase starting gold','戦闘開始時のゴールド増加','增加战斗初始金币','Más oro inicial','Plus d’or de départ','Mehr Startgold','Mais ouro inicial'],
+  'boost:maxHp': ['최대 체력 강화','Increase max HP','最大HP増加','提高最大生命值','Más salud máxima','Plus de PV max','Mehr maximale LP','Mais vida máxima'],
+  'boost:damage': ['공격력 강화','Increase attack power','攻撃力増加','提高攻击力','Más poder de ataque','Plus de puissance d’attaque','Mehr Angriffskraft','Mais poder de ataque'],
+  'boost:attackSpeed': ['공격속도 강화','Increase attack speed','攻撃速度増加','提高攻击速度','Más velocidad de ataque','Attaques plus rapides','Höheres Angriffstempo','Mais velocidade de ataque'],
+  'boost:regen': ['체력 회복 강화','Improve HP recovery','HP回復強化','强化生命恢复','Mejora de recuperación de salud','Récupération de PV améliorée','Verbesserte LP-Regeneration','Recuperação de vida reforçada'],
+  'boost:goldRate': ['골드 생산 강화','Improve gold production','ゴールド生産強化','强化金币产量','Mejora de producción de oro','Production d’or améliorée','Verbesserte Goldproduktion','Produção de ouro reforçada'],
+  'stat:goldGain': ['골드 획득 강화','Improve gold gain','ゴールド獲得強化','强化金币获取','Mejora de obtención de oro','Gains d’or améliorés','Verbesserter Goldgewinn','Ganho de ouro reforçado'],
   active: ['연구 중', 'In progress', '研究中', '研究中', 'En curso', 'En cours', 'Läuft', 'Em andamento'],
   queued: ['다음 레벨 예약됨', 'Next level queued', '次のレベルを予約済み', '已预约下一级', 'Siguiente nivel en cola', 'Niveau suivant programmé', 'Nächste Stufe vorgemerkt', 'Próximo nível na fila'],
   queueOther: ['다음 연구로 예약','Queue next research','次の研究に予約','预约为下一项研究','Poner en cola','Programmer ensuite','Als Nächstes vormerken','Reservar próxima pesquisa'],
@@ -78,15 +88,24 @@ const attackResearchNotes = {
   pierceChance: ['최대 1회 · 기본탄이 일반 적을 맞힐 때','At most once, when a basic shot hits a normal enemy','最大1回：通常弾が一般敵に命中したとき','最多一次：基础弹命中普通敌人时','Hasta una vez al acertar a un enemigo normal con un disparo básico','Une seule fois lorsqu’un tir de base touche un ennemi normal','Höchstens einmal, wenn ein Basisschuss einen normalen Gegner trifft','Até uma vez quando um tiro básico atinge um inimigo comum'],
   outerIntercept: ['가장 바깥쪽 부하 영역 밖에 있는 적에게 적중하면 피해가 증가합니다.','Basic shots deal more damage when they hit enemies outside the outermost follower area.','一番外側の部下エリアより外にいる敵に通常弾が当たると、ダメージが増加します。','基础弹命中最外层随从区域之外的敌人时，伤害提高。','Los disparos básicos infligen más daño a los enemigos fuera de la zona de seguidores más externa.','Les tirs de base infligent plus de dégâts aux ennemis hors de la zone d’alliés la plus éloignée.','Basisschüsse verursachen mehr Schaden an Gegnern außerhalb des äußersten Begleiterbereichs.','Tiros básicos causam mais dano a inimigos fora da área de seguidores mais externa.']
 };
-const categories = ['categoryCombat','categoryStarting','categoryGear','categorySkills','categoryFollowers','categoryOperations'];
+const categories = ['categoryCombat','categoryStarting','categorySkills','categoryFollowers','categoryOperations'];
 const get = (key, locale) => strings[key][Math.max(0, LANGUAGES.findIndex(([code]) => code === locale))];
-export const researchTechName = (tech, locale) => tech.id===OUTER_SLOT_RESEARCH?outerResearchCopy('name',locale):tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
-const clock = (millis, locale) => {
-  const seconds = Math.max(0, Math.ceil(millis / 1000));
+const koTwoLineResearchNames={
+  [FOLLOWER_DRAW_EXTRA_TECH]:['부하 추가','뽑기 확률'],
+  [SLOT_DRAW_DISCOUNT_TECH]:['부하 슬롯','뽑기 할인'],
+  [SLOT_DRAW_EXTRA_TECH]:['부하 슬롯','추가 뽑기 확률'],
+  upgradeCap:['전투 강화','레벨 상한'],
+};
+export function researchTechName(tech,locale) {
+  if(locale==='ko'&&tech.id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(tech.key))return tech.name+' 증가';
+  return tech.id===OUTER_SLOT_RESEARCH?outerResearchCopy('name',locale):tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
+}
+const clock = (millis, locale, countdown=false) => {
+  const seconds = countdown?researchRemainingSeconds(millis):Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
   if (seconds >= 86400) {
     const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600), minutes=Math.floor(seconds % 3600 / 60);
-    return [unit(days,'day'),hours?unit(hours,'hour'):'',minutes?unit(minutes,'minute'):''].filter(Boolean).join(' ');
+    return [unit(days,'day'),hours?unit(hours,'hour'):'',minutes?unit(minutes,'minute'):'',countdown&&seconds%60?unit(seconds%60,'second'):''].filter(Boolean).join(' ');
   }
   if (seconds >= 3600) {
     const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60);
@@ -174,9 +193,9 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const freeLesson=trainingResearchJob(p);
   const labDemo=firstGuide||Boolean(freeLesson)||hasCompletedResearchTraining(p);
   const [category,setCategory]=useState('categoryCombat'),[selected,setSelected]=useState(null);
-  const dialog=useRef(null), mapScroll=useRef(null), skillMap=useRef(null);
+  const dialog=useRef(null), mapScroll=useRef(null), researchMap=useRef(null);
   const closeDetail=()=>setSelected(null);
-  const changeCategory=key=>{if(labDemo)return;setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
+  const changeCategory=key=>{if(labDemo||!categories.includes(key))return;setCategory(key);if(mapScroll.current)mapScroll.current.scrollTop=0;};
   const swipe=useSwipeTabsV108(direction=>{
     if(selected)return;
     const next=categories[categories.indexOf(category)+direction];
@@ -188,29 +207,39 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(!selected&&node?.open)node.close();
   },[selected]);
   useLayoutEffect(()=>{
-    const tree=skillMap.current;
+    const tree=researchMap.current;
     if(!tree)return;
-    const paths=Array.from(tree.querySelectorAll('[data-skill-link]'));
-    const icons=Array.from(tree.querySelectorAll('.sr100-node-icon'));
+    const nodes=new Map([...tree.querySelectorAll('[data-lab-tech]')].map(node=>[node.dataset.labTech,node]));
     const drawEdges=()=>{
       const canvas=tree.getBoundingClientRect();
-      const boxes=icons.map(icon=>icon.getBoundingClientRect());
-      paths.forEach((path,i)=>{
-        const from=boxes[i],to=boxes[i+1];
-        if(!from||!to)return;
-        const right=from.left<to.left, fx=(right?from.right:from.left)-canvas.left,
-          tx=(right?to.left:to.right)-canvas.left;
-        const fy=from.top+from.height/2-canvas.top, ty=to.top+to.height/2-canvas.top;
-        const elbow=Math.min(15,Math.abs(tx-fx)/4)*(right?1:-1);
-        path.setAttribute('d',`M ${fx} ${fy} H ${fx+elbow} L ${tx-elbow} ${ty} H ${tx}`);
-      });
+      for(const path of tree.querySelectorAll('[data-lab-edge]')){
+        const parent=nodes.get(path.dataset.labParent),child=nodes.get(path.dataset.labEdge);
+        if(!parent||!child)continue;
+        const from=parent.querySelector('.sr100-node-icon').getBoundingClientRect();
+        const to=child.querySelector('.sr100-node-icon').getBoundingClientRect();
+        if(path.hasAttribute('data-skill-link')){
+          const right=from.left<to.left, fx=(right?from.right:from.left)-canvas.left,
+            tx=(right?to.left:to.right)-canvas.left;
+          const fy=from.top+from.height/2-canvas.top, ty=to.top+to.height/2-canvas.top;
+          const elbow=Math.min(15,Math.abs(tx-fx)/4)*(right?1:-1);
+          path.setAttribute('d',`M ${fx} ${fy} H ${fx+elbow} L ${tx-elbow} ${ty} H ${tx}`);
+          continue;
+        }
+        const fx=from.left+from.width/2-canvas.left,tx=to.left+to.width/2-canvas.left;
+        // In a branch, begin below the caption; keep the elbow between rows.
+        const caption=parent.querySelector('.sr101-node-text').getBoundingClientRect();
+        const branch=parent.parentElement.hasAttribute('data-branch');
+        const fy=(branch?Math.max(caption.bottom,from.bottom):from.bottom)-canvas.top+3;
+        const ty=to.top-canvas.top-3,mid=(fy+ty)/2;
+        path.setAttribute('d',fx===tx?`M ${fx} ${fy} V ${ty}`:`M ${fx} ${fy} V ${mid} H ${tx} V ${ty}`);
+      }
     };
     drawEdges();
     const observer=new ResizeObserver(drawEdges);
     observer.observe(tree);
-    icons.forEach(icon=>observer.observe(icon));
+    tree.querySelectorAll('.sr103-lab-row,.sr100-node-icon,.sr101-node-text strong').forEach(el=>observer.observe(el));
     return ()=>observer.disconnect();
-  },[category,tab,locale]);
+  },[category,tab,locale,p.growth.outerResearchRequired]);
   useAndroidBack(48,()=>{if(!selected)return false;closeDetail();return true;});
   state.current=p;
   if (tab!=='upgrade') return null;
@@ -248,10 +277,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const finish=()=>{
     if(!active||!canFinish)return;
     const approval={...active,cost};
-    const body=locale==='ko'
-      ? `크리스탈 ${number(cost)}개를 사용합니다. 보유 ${number(balance)}개 → 사용 후 ${number(balance-cost)}개. 확인 시 남은 시간이 줄어 비용이 내려갈 수 있습니다.`
-      : `Use ${number(cost)} crystals. Balance: ${number(balance)} → ${number(balance-cost)}. The cost may decrease as time elapses.`;
-    askConfirm(locale==='ko'?'연구를 즉시 완료할까요?':'Finish research now?',body,
+    askConfirm(get('instantConfirm',locale),null,
       ()=>commit(value=>finishLabWithStarCrystals(value,approval,Date.now())),get('instant',locale),'research-finish');
   };
   const lvl=n=>'Lv.'+number(n);
@@ -269,19 +295,15 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const ordinaryRows=LAB_DISPLAY_TREES.find(tree=>tree.id===treeId)?.rows??[];
   const treeRows=treeId==='followers'&&p.growth.outerResearchRequired?[...ordinaryRows,[OUTER_SLOT_RESEARCH]]:ordinaryRows;
   const isSkills=treeId==='skills';
-  const pointX=(i,total)=>total===1?180:i===0?90:270;
-  const renderLinks=(row,preceding)=>{
-    const links=row.flatMap((id,i)=>labPrerequisites(id).flatMap(parentId=>{
-      const pIndex=preceding.indexOf(parentId);
-      if(pIndex<0)return [];
-      const x=pointX(pIndex,preceding.length),to=pointX(i,row.length);
-      const locked=labTechLevel(p,parentId)<1||!labTechUnlocked(p,parentId);
-      const trace=x===to?`M ${x} 0 V 24`:`M ${x} 0 V 12 H ${to} V 24`;
-      return [<path key={parentId+'→'+id} data-lab-edge={id} data-lab-parent={parentId} data-locked={locked}
-        vectorEffect="non-scaling-stroke" d={trace}/>];
-    }));
-    return links.length>0&&<svg className="sr103-lab-edges" data-branch-edge={preceding.length>1||undefined} viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">{links}</svg>;
-  };
+  const edges=treeRows.slice(1).flatMap((row,index)=>{
+    const preceding=treeRows[index];
+    return row.flatMap((id,i)=>{
+      const parents=labPrerequisites(id).filter(parent=>preceding.includes(parent));
+      const rails=!isSkills&&treeId==='combat'&&!parents.length?
+        (row.length===1?preceding:[preceding.length===1?preceding[0]:preceding[i]]):[];
+      return [...parents.map(parent=>({id,parent})),...rails.map(parent=>({id,parent,rail:true}))];
+    });
+  });
   const entry=selected?getLabTech(selected):null;
   const hasBattleStat=!!entry&&entry.id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(entry.key);
   const current=entry?labTechLevel(p,entry.id):0;
@@ -297,8 +319,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const canEquip=skillAvailable&&(skillEquipped||loadout.length<3);
   const renderNode=id=>{
     const node=getLabTech(id),st=status(node),name=researchTechName(node,locale),ink=researchInk(id,BATTLE_SKILLS);
+    const lines=ko?koTwoLineResearchNames[id]:null;
     const loadoutIndex=id.startsWith('skill:')?loadout.indexOf(id.slice(6)):-1;
-    const statusText=st==='max'?'MAX':null;
     return <button key={id} type="button" className="sr100-lab-node" data-lab-tech={id} data-state={st} disabled={labDemo&&(!firstGuide||id!==FIRST_LAB_TECH)} data-lab-guide-target={firstGuide&&id===FIRST_LAB_TECH||undefined}
       style={{'--research-ink':ink}} aria-label={st==='locked'?name+' · '+(ko?'잠김':'Locked'):undefined} aria-haspopup="dialog" onClick={()=>setSelected(id)}>
       <span className="sr100-node-icon" aria-hidden="true"><ResearchGlyph id={id}/>
@@ -306,9 +328,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {st==='locked'&&<i className="sr101-lock-badge"><ResearchLock/></i>}
         {['completed','max'].includes(st)&&<i className="sr101-check-badge">✓</i>}
       </span>
-      <span className="sr101-node-text"><strong>{name}</strong><span className="sr103-node-level">
-        <small data-lab-level={labTechLevel(p,id)} data-lab-max-level={node.cap}>{capLabel(node)}</small>{id.startsWith('boost:')&&<small className="sr103-node-state" data-lab-boost>{effectLabel(p,node,labTechLevel(p,id),locale)}</small>}
-        {statusText&&<small className="sr103-node-state">{statusText}</small>}
+      <span className="sr101-node-text"><strong>{lines?<>{lines[0]}<br/>{lines[1]}</>:name}</strong><span className="sr103-node-level">
+        <small data-lab-level={labTechLevel(p,id)} data-lab-max-level={node.cap}>{capLabel(node)}</small>
       </span></span>
     </button>;
   };
@@ -327,21 +348,21 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     <div className="sr100-lab-top">
       <section className="sr100-lab-status" aria-label={get('active',locale)}>
         <div className="sr109-lab-status-card">
-          <span>{ko?'진행 중':'In progress'}</span>
+          <span>{translate('진행 중',locale)}</span>
           {active?<>{renderStatusJob(active)}
-          <b data-lab-remaining>{clock(active.endsAt-now,locale)}</b>
+          <b data-lab-remaining>{clock(active.endsAt-now,locale,true)}</b>
           <div className="sr102-lab-running-controls">
             {freeLesson?<button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-free-finish data-lab-guide-target="true" onClick={()=>commit(finishFirstGuidedResearch)}>{freeLabel}</button>:<>
               <button type="button" className="sr100-lab-small sr102-lab-stop" data-lab-stop disabled={!askConfirm} onClick={stop}>{get('stop',locale)}</button>
               <button type="button" className="sr100-lab-small sr109-lab-instant" data-lab-instant disabled={!canFinish} onClick={finish}>{get('instant',locale)} · {number(cost)}</button>
             </>}
           </div>
-          <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/></>:<small>{ko?'없음':'None'}</small>}
+          <progress aria-label={get('active',locale)} max={active.durationMs} value={Math.max(0,Math.min(active.durationMs,active.durationMs-(active.endsAt-now)))}/></>:<small>{get('statusNone',locale)}</small>}
         </div>
         <div className="sr109-lab-status-card sr100-lab-queue" data-lab-queue={queued?'true':undefined}>
-          <span>{ko?'예약':'Queued'}</span>
+          <span>{get('statusQueued',locale)}</span>
           {queued?<>{renderStatusJob(queued)}
-          <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{ko?'없음':'None'}</small>}
+          <button type="button" className="sr100-lab-small" data-lab-cancel-reservation onClick={cancelReservation}>{get('cancel',locale)}</button></>:<small>{get('statusNone',locale)}</small>}
         </div>
       </section>
       {(firstGuide&&!selected||freeLesson)&&
@@ -349,24 +370,24 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           <strong>{guideTitle}</strong><span>{firstGuide?nodeHint:freeHint}</span>
         </aside>}
     </div>
-    <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>{categories.map(key=>
-        <button type="button" key={key} data-research-category={key} disabled={labDemo&&key!==category} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
-          {get(key,locale)}
-        </button>)}</nav>
+    <nav className="sr100-lab-tabs" aria-label={get('list',locale)}>
+      {categories.map(key=><button type="button" key={key} data-research-category={key} disabled={labDemo&&key!==category} aria-pressed={key===category} onClick={()=>changeCategory(key)}>
+        {get(key,locale)}
+      </button>)}
+      <button type="button" data-research-category="categoryGear" data-lab-coming-soon disabled>
+        <span><ResearchLock/>{get('categoryGear',locale)}</span><small>{hangarComingSoon(locale)}</small>
+      </button>
+    </nav>
     <div ref={mapScroll} className="sr100-lab-scroll" data-skill-map={isSkills||undefined} {...swipe}>
       {p.growth.dungeonResearchMs>0&&<small className="sr100-lab-credit">{get('credit',locale)} · {clock(p.growth.dungeonResearchMs,locale)}</small>}
-      <div className="sr103-lab-tree" data-lab-tree={treeId} ref={isSkills?skillMap:null}>
-        {isSkills&&<svg className="sr111-skill-edges" aria-hidden="true">
-          {treeRows.slice(1).map(([id],i)=>{
-            const parent=treeRows[i][0];
-            const locked=labTechLevel(p,parent)<1||!labTechUnlocked(p,parent);
-            return <path key={id} data-skill-link data-lab-edge={id} data-lab-parent={parent} data-locked={locked}/>;
-          })}
+      <div className="sr103-lab-tree" data-lab-tree={treeId} ref={researchMap}>
+        {edges.length>0&&<svg className={isSkills?'sr111-skill-edges':'sr103-lab-edges'} aria-hidden="true">
+          {edges.map(({id,parent,rail})=><path key={parent+'→'+id} data-skill-link={isSkills||undefined}
+            data-lab-edge={id} data-lab-parent={parent} data-layout-rail={rail||undefined}
+            data-locked={!rail&&(labTechLevel(p,parent)<1||!labTechUnlocked(p,parent))} vectorEffect="non-scaling-stroke"/>)}
         </svg>}
-        {treeRows.map((row,i)=><React.Fragment key={row.join('|')}>
-          {i>0&&!isSkills&&renderLinks(row,treeRows[i-1])}
-          <div className="sr103-lab-row" data-lab-row={i+1} style={isSkills?{'--skill-position':i/(treeRows.length-1)}:undefined} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>
-        </React.Fragment>)}
+        {treeRows.map((row,i)=><div key={row.join('|')} className="sr103-lab-row" data-lab-row={i+1}
+          style={isSkills?{'--skill-position':i/(treeRows.length-1)}:undefined} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>)}
       </div>
     </div>
     {entry&&<dialog className="sr100-lab-detail" ref={dialog} aria-labelledby="sr100-research-title"
@@ -395,7 +416,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">
-          {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale)}</b></small>
+          {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale,true)}</b></small>
             <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
             <button type="button" disabled={!canFinish} onClick={()=>{closeDetail();finish();}}>{get('instant',locale)} · {number(cost)}</button></>}
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>

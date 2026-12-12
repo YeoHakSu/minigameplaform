@@ -1,5 +1,5 @@
 const copy={
- ko:['연구소 안내','전투 시작 골드 연구를 눌러 보십시오. 연구로 얻은 효과는 다음 전투에도 유지됩니다.','다음 레벨의 효과와 소요 시간을 확인하고 ‘연구 시작’을 누르십시오.','연구를 시작했습니다. 위에서 남은 시간을 확인할 수 있으며, 전투 중이거나 앱을 닫아도 연구는 계속됩니다.'],
+ ko:['연구소 안내','‘시작 골드 증가’를 눌러 보십시오. 연구로 얻은 효과는 다음 전투에도 유지됩니다.','다음 레벨의 효과와 소요 시간을 확인하고 ‘연구 시작’을 누르십시오.','연구를 시작했습니다. 위에서 남은 시간을 확인할 수 있으며, 전투 중이거나 앱을 닫아도 연구는 계속됩니다.'],
  en:['Research lab guide','Tap Starting Gold research. Research bonuses carry over to future battles.','Check the next level’s bonus and time, then tap Start Research.','Research is underway. Check the time remaining above. Research continues in battle and while the app is closed.'],
  ja:['研究所ガイド','戦闘開始ゴールドの研究を選んでください。研究効果は次の戦闘にも引き継がれます。','次のレベルの効果と所要時間を確認し、研究を開始してください。','研究が始まりました。残り時間は上に表示されます。戦闘中やアプリを閉じている間も進みます。'],
  'zh-CN':['研究所引导','点击战斗初始金币研究。研究加成会保留到后续战斗。','查看下一级效果和耗时，再点击开始研究。','研究已开始。上方显示剩余时间。战斗中或关闭应用后，研究仍会继续。'],
@@ -36,18 +36,17 @@ const freeCopy={
 export const freeResearchCopy=locale=>freeCopy[locale]??freeCopy.en;
 
 const battleControlsCopy={
- ko:['메뉴를 열어 하단의 전투 설정을 확인해 보세요.','하단의 ‘전투 설정’을 펼쳐 보세요.','보스 우선을 켜면 일반 적보다 보스를 먼저 조준합니다. 눌러서 설명을 계속합니다.','자동 소환을 켜면 첫 보스와 이후 보스를 대기 없이 부릅니다. 눌러서 설명을 계속합니다.','‘강화 설정’을 열어 어떤 강화를 할지 확인해 보세요.','맞춤 강화는 지정한 순서를 따릅니다. 자동 강화는 선택한 성향에 맞춰 골드를 씁니다. 확인했으면 ‘취소’를 눌러 돌아가세요.'],
- en:['Open the menu to find Battle Settings at the bottom.','Expand Battle Settings at the bottom.','Boss Priority targets bosses before regular enemies. Tap to continue.','Auto Summon calls the first boss and each next boss without waiting. Tap to continue.','Open Upgrade Settings to see how upgrades are selected.','Custom upgrades follow your order. AI upgrades spend gold based on your chosen style. Tap Cancel to go back.'],
- ja:['メニューを開き、下の戦闘設定を確認しましょう。','下の戦闘設定を開いてください。','ボス優先をオンにすると、通常敵より先にボスを狙います。タップして続けます。','自動召喚をオンにすると、最初からボスを待たずに呼び出します。タップして続けます。','強化設定を開き、強化方法を確認しましょう。','カスタム強化は指定順に強化します。AI強化は選んだ方針に合わせてゴールドを使います。確認したらキャンセルで戻ります。'],
- 'zh-CN':['打开菜单，查看底部的战斗设置。','展开底部的战斗设置。','开启首领优先后，会先瞄准首领。点击继续。','开启自动召唤后，从首位首领起无须等待。点击继续。','打开强化设置，看看如何选择强化。','自定义强化遵循指定顺序。AI强化按所选策略花费金币。点击取消返回。'],
- es:['Abre el menú para ver los ajustes de combate abajo.','Despliega los ajustes de combate.','Priorizar jefes apunta antes a los jefes que a los enemigos comunes. Toca para seguir.','La invocación automática llama a cada jefe sin esperar, incluido el primero. Toca para seguir.','Abre los ajustes de mejora para ver cómo se eligen las mejoras.','Las mejoras personalizadas siguen tu orden. La IA gasta oro según tu estilo. Pulsa Cancelar para volver.'],
- fr:['Ouvrez le menu pour voir les réglages de combat en bas.','Déployez les réglages de combat.','Le ciblage prioritaire vise les boss avant les ennemis ordinaires. Touchez pour continuer.','L’invocation automatique appelle chaque boss sans attendre, même le premier. Touchez pour continuer.','Ouvrez les réglages pour voir comment choisir les améliorations.','Le mode personnalisé suit votre ordre. L’IA dépense l’or selon votre style. Touchez Annuler pour revenir.'],
- de:['Öffne das Menü für die Kampfeinstellungen unten.','Klappe die Kampfeinstellungen auf.','Mit Bosspriorität zielst du zuerst auf Bosse. Tippe zum Fortfahren.','Auto-Beschwörung ruft jeden Boss ohne Wartezeit, auch den ersten. Tippe zum Fortfahren.','Öffne die Upgrade-Einstellungen, um die Auswahl zu sehen.','Eigene Upgrades folgen deiner Reihenfolge. KI-Upgrades nutzen Gold nach deinem Stil. Tippe auf Abbrechen.'],
- pt:['Abra o menu para ver as configurações de batalha embaixo.','Expanda as configurações de batalha.','A prioridade de chefes mira os chefes antes dos inimigos comuns. Toque para continuar.','A convocação automática chama cada chefe sem esperar, inclusive o primeiro. Toque para continuar.','Abra as configurações para ver como as melhorias são escolhidas.','As melhorias personalizadas seguem sua ordem. A IA gasta ouro conforme seu estilo. Toque em Cancelar para voltar.'],
+ ko:['메뉴를 열어 하단의 전투 설정을 확인해 보세요.','하단의 ‘전투 설정’을 펼쳐 보세요.','전투에서 봤던 보스 우선, 자동 소환, 강화 설정을 여기서도 바꿀 수 있습니다. 화면을 터치해 계속하세요.'],
+ en:['Open the menu to find Battle Settings at the bottom.','Expand Battle Settings at the bottom.','You can also change Boss Priority, Auto Summon, and Upgrade Settings here. Tap to continue.'],
+ ja:['メニューを開き、下の戦闘設定を確認しましょう。','下の戦闘設定を開いてください。','ボス優先、自動召喚、強化設定はここでも変更できます。タップして続けます。'],
+ 'zh-CN':['打开菜单，查看底部的战斗设置。','展开底部的战斗设置。','这里也可以更改首领优先、自动召唤和强化设置。点击继续。'],
+ es:['Abre el menú para ver los ajustes de combate abajo.','Despliega los ajustes de combate.','Aquí también puedes cambiar la prioridad de jefes, la invocación automática y las mejoras. Toca para continuar.'],
+ fr:['Ouvrez le menu pour voir les réglages de combat en bas.','Déployez les réglages de combat.','Vous pouvez aussi régler ici la priorité des boss, l’invocation automatique et les améliorations. Touchez pour continuer.'],
+ de:['Öffne das Menü für die Kampfeinstellungen unten.','Klappe die Kampfeinstellungen auf.','Hier kannst du auch Bosspriorität, Auto-Beschwörung und Upgrades einstellen. Tippe zum Fortfahren.'],
+ pt:['Abra o menu para ver as configurações de batalha embaixo.','Expanda as configurações de batalha.','Aqui você também pode ajustar a prioridade de chefes, a convocação automática e as melhorias. Toque para continuar.'],
 };
 export const researchControlsGuideCopy=(locale,action)=>(battleControlsCopy[locale]??battleControlsCopy.en)[
- ['researchControlsMenu','researchDrawer','researchBossPriority','researchBossAuto','researchUpgradeOpen','researchUpgradeInspect'].indexOf(action)];
-
+ ['researchControlsMenu','researchDrawer','researchControlsInfo'].indexOf(action)];
 
 const speedCopy={
  ko:['시작 배속','‘시작 배속’을 눌러 해금된 배속을 선택하세요. 다음 전투는 표시된 배속으로 시작합니다.'],

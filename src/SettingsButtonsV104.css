@@ -16,7 +16,7 @@
  border-width:1px;
  box-shadow:inset 0 1px 0 #ffffff1f,0 2px 3px #03091570!important;
  text-shadow:none!important;
- transition:translate .10s ease,filter .10s ease,box-shadow .10s ease!important;
+ transition:translate calc(.10s * var(--orbital-press-rate,1)) ease,filter calc(.10s * var(--orbital-press-rate,1)) ease,box-shadow calc(.10s * var(--orbital-press-rate,1)) ease!important;
 }
 #root :is(
  .sr33-header-actions > button,.sr61-home-mission,.sr61-launch-footer button,.sr77-main-menu-return,

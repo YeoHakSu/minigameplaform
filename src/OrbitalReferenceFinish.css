@@ -148,20 +148,9 @@
 }
 #root [data-orbital-screen=trial] .sr66-dungeon-choice[aria-pressed=true] .sr66-dungeon-left {color:#adecf4}
 #root [data-orbital-screen=trial] .sr66-dungeon-detail {border-top:1px solid transparent;border-image:var(--sr-reference-rule) 1;padding-top:12px}
-#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] {
- --sr-research-link-reach:clamp(8px,2.5dvh,24px);
- background:transparent;
-}
-#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges {
- height:calc(19px + 2 * var(--sr-research-link-reach));
- margin-block:calc(-1 * var(--sr-research-link-reach));
-}
-/* Branch captions sit below the icons; don't extend links into their text rows. */
-#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges[data-branch-edge] {
- height:calc(19px + var(--sr-research-link-reach));margin-block-start:0;
-}
-#root [data-orbital-screen=research] .sr103-lab-tree[data-lab-tree=combat] .sr103-lab-edges path[data-locked=true] {
- stroke:#a5bbc6;opacity:.76;filter:drop-shadow(0 0 3px #a3daee70);
+/* Independent research nodes share a quieter visual rail, not a prerequisite. */
+#root [data-orbital-screen=research] .sr103-lab-edges path[data-layout-rail=true] {
+ stroke:#7296aa;opacity:.48;stroke-width:1;stroke-dasharray:2 3;filter:none;
 }
 
 /* Approved image surface; live reward labels and their timing remain separate. */

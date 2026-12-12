@@ -1,13 +1,13 @@
 import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy} from './ResearchOnboardingCopy.js';
-import React,{useLayoutEffect,useState} from 'react';
+import React,{useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import useAndroidBack from './useAndroidBack.js';
 import './StarterWalkthroughV157.css';
 
 const STEPS={
  researchControlsMenu:'.sr164-menu-open:not(:disabled)',researchDrawer:'.sr143-drawer-trigger:not(:disabled)',
- researchBossPriority:'.sr74-home-boss-priority:not(:disabled)',researchBossAuto:'.sr67-home-boss-auto:not(:disabled)',
- researchSpeed:'.sr183-home-start-speed:not(:disabled)',researchUpgradeOpen:'.sr67-home-upgrade-order:not(:disabled)',researchUpgradeInspect:'.sr62-order-actions button[data-upgrade-guide-return]',
+ researchControlsInfo:'.sr143-drawer-panel[data-open=true]',
+ researchSpeed:'.sr183-home-start-speed:not(:disabled)',
  researchBack:'[data-facility="research"] .sr106-lobby-return',researchBattle:'.sr61-start',researchMenu:'.sr164-menu-open:not(:disabled)',researchOpen:'[data-route="research"]',
  menu:'.sr164-menu-open:not(:disabled)',hangar:'[data-route="followers"]',
  followers:'[data-starter-tab="followers"]',followerDraw:'[data-follower-egg-draw]',followerBack:'.sr-hangar-shared-back .sr106-lobby-return',
@@ -86,12 +86,14 @@ function visualTargetRect(target){
   right:Math.max(...rects.map(r=>r.right))+5,bottom:Math.max(...rects.map(r=>r.bottom))+3,
   width:box.width,height:box.height};
 }
-export default function StarterWalkthrough({locale,action}){
+export default function StarterWalkthrough({locale,action,onResearchControlDone}){
  const [frame,setFrame]=useState(null);
+ const controlDoneRef=useRef(onResearchControlDone);
+ controlDoneRef.current=onResearchControlDone;
  useAndroidBack(160,()=>Boolean(action));
  useLayoutEffect(()=>{
   if(!action)return;
-  let raf,highlight=null,signature='',explainedReveal=null;
+  let raf,highlight=null,signature='',explainedReveal=null,readControls=false;
   const resolve=()=>{
    const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
    const reveal=dialog?.querySelector('[data-draw-reveal]');
@@ -122,12 +124,21 @@ export default function StarterWalkthrough({locale,action}){
   const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
   const allowed=e=>{const {target}=resolve();return target&&!target.matches(':disabled')&&e.composedPath().includes(target);};
   const capture=e=>{
-   const {explaining,reveal}=resolve();
+   const {explaining,reveal,target,step}=resolve();
+   if(step==='researchControlsInfo'){
+    if(e.type==='click'&&target&&!readControls){readControls=true;controlDoneRef.current?.(step);}
+    if(e.type==='click'||e.type==='contextmenu')block(e);
+    return;
+   }
    if(explaining){if(e.type==='click'){explainedReveal=reveal;block(e);}else if(e.type==='contextmenu')block(e);return;}
    if(!allowed(e))block(e);
   };
   const confirmExplanation=e=>{const {explaining,reveal}=resolve();if(explaining&&['Enter',' '].includes(e.key)){explainedReveal=reveal;block(e);return true;}return false;};
   const keyboard=e=>{
+   if(action==='researchControlsInfo'&&['Enter',' '].includes(e.key)&&resolve().target){
+    if(!readControls){readControls=true;controlDoneRef.current?.(action);}
+    block(e);return;
+   }
    if(confirmExplanation(e))return;
    if(['Tab','Escape','BrowserBack'].includes(e.key)){block(e);return;}
    if(['Enter',' ','Backspace'].includes(e.key)&&!allowed(e))block(e);
