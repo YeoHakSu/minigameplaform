@@ -82,13 +82,13 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   const [picker,setPicker]=useState(null),[pickerPosition,setPickerPosition]=useState(null);
   const [savedSettings,saveSettings]=useUpgradeSettings();
   const [order,onChange]=useState(()=>normalizeUpgradePlan(savedOrder));
-  const [settings,setDraftSettings]=useState(()=>({...savedSettings,mode:savedSettings.mode==='ai'?'ai':'plan'}));
-  const touchedMode=useRef(false);
+  const [settings,setDraftSettings]=useState(()=>({...savedSettings}));
   const initial=useRef({order:JSON.stringify(order),settings:savedSettings});
   const copy=aiUpgradeCopy(locale,settings.mode);
   const statusCopy=aiUpgradeCopy(locale,settings.mode==='manual'?'manual':'plan').status;
   const appliedMode=settings.mode;
-  const custom=settings.mode==='plan';
+  // The plan is editable while OFF without enabling automatic purchases.
+  const custom=settings.mode!=='ai';
   const adaptive=settings.mode==='ai';
   const [discardOpen,setDiscardOpen]=useState(false);
   const [profileHelp,setProfileHelp]=useState(null);
@@ -103,7 +103,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
   const discardFocus=useRef(null),returnFromConfirm=useRef(null),backdropDown=useRef(false);
   const orderChanged=JSON.stringify(normalizeUpgradePlan(order))!==initial.current.order;
   const modeChanged=(appliedMode!==initial.current.settings.mode)||settings.profile!==initial.current.settings.profile||(settings.sharedEmergency!==false)!==(initial.current.settings.sharedEmergency!==false);
-  const dirty=orderChanged||settings.profile!==initial.current.settings.profile||(settings.sharedEmergency!==false)!==(initial.current.settings.sharedEmergency!==false)||(touchedMode.current&&appliedMode!==initial.current.settings.mode);
+  const dirty=orderChanged||modeChanged;
   const [applyLabel,cancelLabel,discardTitle,discardBody,keepLabel,discardLabel]=EDIT_COPY[locale]??EDIT_COPY.en;
   const cancel=()=>{
     if(discardOpen){setDiscardOpen(false);return;}
@@ -390,7 +390,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
     <h2 id={title} inert={discardOpen||undefined}>{copy.settings}</h2>
     <button type="button" className="sr69-auto-upgrade-mode" aria-label={copy.modeLabel+' · '+statusCopy}
       data-upgrade-mode={settings.mode} inert={discardOpen||undefined}
-      onClick={()=>{closePicker(false);touchedMode.current=true;setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}>
+      onClick={()=>{closePicker(false);setDraftSettings(current=>({...current,mode:nextUpgradeMode(current.mode)}));}}>
       <span>{copy.modeLabel}</span><strong>{statusCopy}</strong>
     </button>
     <div className="sr72-order-scroll" key={settings.mode} ref={scroller} inert={discardOpen||undefined} aria-hidden={!custom&&!adaptive||undefined}>

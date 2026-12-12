@@ -1,5 +1,6 @@
+import {firstSkillBattleCopy} from '../../ResearchOnboardingCopy.js';
 import {battleOpeningSpeed} from './core/startingBattleSpeed.js';
-import {isFirstResearchStageClear} from '../../researchOnboarding.js';
+import {isFirstResearchStageClear,isFirstSkillResearchStageClear,nextBattleSkillGuide} from '../../researchOnboarding.js';
 import {guideEnemyEntry} from './GuideEnemyList.jsx';
 import './HudOrbitLightV173.css';
 import HudOrbitLight from './HudOrbitLightV176.jsx';
@@ -118,6 +119,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     }
     setSpeed(engine.setSpeed(next));
   };
+  const [skillPractice,setSkillPractice]=useState(null);
+  const skillPracticeUsed=useRef(false);
   const [screenHint, setScreenHint] = useState("");
   const [lockToast,setLockToast]=useState(''),toastAt=useRef(-Infinity),toastTimer=useRef(null);
   const showLock=(message,force=false)=>{if(!force&&performance.now()-toastAt.current<3000)return;toastAt.current=performance.now();setLockToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setLockToast(''),2000);};
@@ -491,6 +494,8 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       presentGuideMessage(INTRO);
       tutorialQueue.current=[...ONBOARDING.slice(1,4),AUTO_SUMMON_INTRO,...ONBOARDING.slice(4),AUTO_UPGRADE_INTRO].map(msg=>({msg,duration:3000,interactive:true}));
     }
+    setSkillPractice(!skillPracticeUsed.current&&nextBattleSkillGuide(runProfile.campaign,stageNumber,Boolean(trialId))?
+      (continuing&&engine.skills.readyAt.shockwave>0?'auto':'cast'):null);
     setStatus("PLAYING");
     setStarted(true);
     setGameOver(false);
@@ -712,7 +717,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
           const receipt=!engine.betaUsed&&(!trial||won)?onProfile?.(patch):null;
-          setResult({won,stage:engine.campaignStage,firstResearchClear:isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial),trialProgress:progress,
+          setResult({won,stage:engine.campaignStage,firstResearchClear:isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
             trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
 
@@ -841,7 +846,11 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
               <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeOpacity=".28" strokeWidth="2.5"/><circle cx="24" cy="24" r="21" fill="none" stroke={color} strokeWidth="2.5" pathLength="100" strokeDasharray={(100*ratio)+' 100'} transform="rotate(-90 24 24)"/><polygon points="24,7 33,12 33,22 24,27 15,22 15,12" fill="#22273c" stroke={color}/><path d="M26 10L19 18H24L22 24L29 16H24Z" fill={color}/><text x="24" y="36" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e4d9e9">즉시 소환</text></svg>
             </button>;
           })()}
-          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
+          {started&&!trialId&&skillPractice&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&!rewardOptions&&
+            <aside className="sr185-skill-training" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice)}</aside>}
+          {started&&!trialId&&<SkillPanelV88 engine={engineRef.current} locale={locale} practice={skillPractice}
+            onActivate={id=>{if(skillPractice==='cast'&&id==='shockwave')setSkillPractice('auto');}}
+            onAutoToggle={on=>{if(skillPractice==='auto'&&on){skillPracticeUsed.current=true;setSkillPractice(null);onProfile?.({completedSkillPractice:true});}}} disabled={upgradeControlsUnavailable||Boolean(guided&&!guideRunUsed&&!guideSkipped.current)}/>}
           </div>
           {controlsCollapsed&&<div className="v48-compact-upgrades" data-tutorial-upgrades={guided&&!guideRunUsed&&!guideSkipped.current||undefined} data-onboarding-focus={(guideAction.current==='buy'&&tutorial===ONBOARDING[1])||undefined} role="group" aria-label={started?"빠른 강화":undefined}><span className="sr144-upgrade-edge" aria-hidden="true" style={upgradeArchStyle('attackSpeed')}/>{started&&<><BattleUpgradeArch/><style>{`
 @keyframes upgrade-guide-orbit{to{transform:rotate(360deg)}}

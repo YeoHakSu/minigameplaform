@@ -286,6 +286,15 @@ function complete(campaign, job) {
   }
   recordLabCompletion(campaign);
 }
+// Once-only onboarding completion; the normal research queue is not consumed or replaced.
+export function completeFirstShockwaveTraining(raw,now=Date.now()){
+  const id='skill:shockwave';
+  if(raw?.firstSkillResearchGuide!=='pending'||!raw.clear?.includes(3))return raw;
+  const next=normalizeCampaign(raw),{active,queued}=readLabSchedule(next),quote=labQuote(next,id);
+  if(!quote||quote.level!==1||active?.id===id||queued?.id===id)return raw;
+  complete(next,{...quote,endsAt:now});
+  return {...next,firstSkillResearchGuide:'done'};
+}
 export function settleLabResearch(raw, now = Date.now()) {
   const schedule = readLabSchedule(raw);
   if (!schedule.active || now < schedule.active.endsAt) return raw;

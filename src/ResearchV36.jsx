@@ -1,4 +1,4 @@
-import {FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
+import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
 import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {hangarComingSoon} from './hangarSwipeV116.js';
@@ -185,9 +185,9 @@ function effectLabel(campaign, tech, level, locale) {
 function ResearchDuration({millis, text, locale}) {
   return <small className="sr69-lab-duration" data-lab-duration={millis} title={text}><span aria-hidden="true">◷ </span>{clock(millis,locale)}</small>;
 }
-function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate}) {
+function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, onResearchUpdate, skillGuide=false}) {
   const state=useRef(p);
-  const firstGuide=shouldGuideFirstResearch(p);
+  const firstGuide=!skillGuide&&shouldGuideFirstResearch(p);
   const [guideTitle,nodeHint,startHint]=researchGuideCopy(locale);
   const [freeLabel,freeHint]=freeResearchCopy(locale);
   const freeLesson=trainingResearchJob(p);
@@ -338,7 +338,10 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     <span>{nameFor(job.id)} <small>{lvl(job.level)}</small></span>
   </button>;
   const request=id=>{
-    if(firstGuide){
+    if(skillGuide){
+      if(id!==FIRST_SKILL_RESEARCH)return;
+      commit(startFirstGuidedSkill);
+    }else if(firstGuide){
       if(id!==FIRST_LAB_TECH)return;
       commit(startFirstGuidedResearch);
     }else choose(id);
@@ -422,8 +425,8 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
           {isQueued&&!running?<><small>{get('booked',locale)} · {clock(queued.durationMs,locale)}</small>
             <button type="button" onClick={()=>{closeDetail();cancelReservation();}}>{get('cancel',locale)}</button></>:
            !isQueued&&<>{!running&&preview&&<small>{get('nextTime',locale)} <b>{clock(preview.durationMs,locale)}</b></small>}
-            <button type="button" className="sr100-lab-primary" data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
-              {requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
+            <button type="button" className="sr100-lab-primary" data-skill-guide-start={skillGuide&&entry.id===FIRST_SKILL_RESEARCH||undefined} data-lab-guide-target={firstGuide&&entry.id===FIRST_LAB_TECH||undefined} disabled={!quote||!!requirement} onClick={()=>request(entry.id)}>
+              {skillGuide&&entry.id===FIRST_SKILL_RESEARCH?freeLabel:requirement?(ko?'잠김':'Locked'):current>=entry.cap?get('completed',locale):active?(running?get('queue',locale):get('queueOther',locale)):get('start',locale)}
             </button></>}
         </div>
       </div>

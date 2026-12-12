@@ -1,5 +1,6 @@
-import {LAB_TECHS,labQuote,labTechLevel,readLabSchedule,settleLabResearch} from './games/star-breaker/core/labV50.js';
+import {LAB_TECHS,labQuote,labTechLevel,readLabSchedule,settleLabResearch,completeFirstShockwaveTraining} from './games/star-breaker/core/labV50.js';
 import {normalizeCampaign} from './games/star-breaker/core/campaignV30.js';
+import {getBattleSkillLoadout,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
 import {researchLabLocked} from './starterProgressionV157.js';
 
 export const FIRST_LAB_TECH='startGold';
@@ -46,6 +47,37 @@ export const finishResearchWalkthrough=campaign=>hasCompletedResearchTraining(ca
 
 export const isFirstResearchStageClear=(campaign,stage,won,trial=false)=>
  !trial&&won===true&&stage===2&&researchLabLocked(campaign?.clear);
+export const FIRST_SKILL_RESEARCH='skill:shockwave';
+const alreadyStartedSkill=campaign=>{
+ const {active,queued}=readLabSchedule(campaign);
+ return labTechLevel(campaign,FIRST_SKILL_RESEARCH)>0||active?.id===FIRST_SKILL_RESEARCH||queued?.id===FIRST_SKILL_RESEARCH;
+};
+const firstSkillMilestone=(campaign,stage,won,trial)=>
+ !trial&&won===true&&stage===3&&!researchLabLocked(campaign?.clear)&&!campaign.clear.includes(3)&&
+ !campaign.firstSkillResearchGuide&&!alreadyStartedSkill(campaign);
+export const isFirstSkillResearchStageClear=(campaign,stage,won,trial=false)=>
+ firstSkillMilestone(campaign,stage,won,trial)&&Boolean(labQuote(campaign,FIRST_SKILL_RESEARCH));
+export function enrollFirstSkillResearchGuide(before,after,run){
+ return firstSkillMilestone(before,run?.stage,run?.won,run?.trialId)&&after.clear.includes(3)?
+  {...after,firstSkillResearchGuide:'pending'}:after;
+}
+export function shouldGuideFirstSkill(campaign){
+ return campaign?.firstSkillResearchGuide==='pending'&&campaign.clear?.includes(3)&&
+ !alreadyStartedSkill(campaign)&&labQuote(campaign,FIRST_SKILL_RESEARCH)?.level===1;
+}
+export function startFirstGuidedSkill(campaign,now=Date.now()){
+ if(!shouldGuideFirstSkill(campaign))return campaign;
+ const next=completeFirstShockwaveTraining(campaign,now);
+ if(next===campaign)return next;
+ const equipped=setBattleSkillEquipped(next,'shockwave',true);
+ return {...equipped,firstSkillBattleGuide:getBattleSkillLoadout(equipped).includes('shockwave')?'pending':null};
+}
+export function nextBattleSkillGuide(campaign,stage,trial=false){
+ return !trial&&stage>=4&&campaign?.firstSkillBattleGuide==='pending'&&getBattleSkillLoadout(campaign).includes('shockwave');
+}
+export function finishBattleSkillGuide(campaign){
+ return campaign?.firstSkillBattleGuide==='pending'?{...campaign,firstSkillBattleGuide:'done'}:campaign;
+}
 export function researchLobbyGuideStep(campaign,{open=false,closing=false,facility=false,blocked=false,drawer=false}={}){
  if(blocked)return null;
  if(hasCompletedResearchTraining(campaign)){
@@ -56,6 +88,10 @@ export function researchLobbyGuideStep(campaign,{open=false,closing=false,facili
   if(!open)return 'researchControlsMenu';
   if(!drawer)return 'researchDrawer';
   return nextControl(campaign);
+ }
+ if(shouldGuideFirstSkill(campaign)&&!closing){
+  if(facility)return facility==='research'?'researchSkillLab':null;
+  return open?'researchSkillOpen':'researchSkillMenu';
  }
  if(facility||closing||!shouldGuideFirstResearch(campaign)&&!trainingResearchJob(campaign))return null;
  return open?'researchOpen':'researchMenu';

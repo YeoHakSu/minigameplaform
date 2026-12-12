@@ -59,3 +59,28 @@ const speedCopy={
  pt:['Velocidade inicial','Toque para alternar entre as velocidades liberadas. A próxima batalha começa na velocidade exibida.'],
 };
 export const startingSpeedCopy=locale=>speedCopy[locale]??speedCopy.en;
+
+const skillGuideCopy={
+ ko:['1-3을 클리어했습니다. 메뉴를 열어 첫 스킬을 연구해 보세요.','연구소로 들어가세요.','왼쪽의 ‘스킬’ 탭을 누르세요.','‘충격파’를 눌러 어떤 스킬인지 확인해 보세요.','첫 충격파 연구는 무료로 즉시 완료되고 자동으로 장착됩니다. 아래 버튼을 눌러 보세요.'],
+ en:['Stage 1-3 cleared. Open the menu to research your first skill.','Enter the Research Lab.','Tap the Skills tab on the left.','Select Shockwave to see what it does.','Tap below to finish your first Shockwave research free and equip it instantly.'],
+ ja:['ステージ1-3をクリアしました。メニューを開き、最初のスキルを研究しましょう。','研究所に入りましょう。','左側のスキルタブを押してください。','衝撃波を選んで効果を確認しましょう。','ボタンを押すと、最初の衝撃波の研究が無料で完了し、自動で装備されます。'],
+ 'zh-CN':['已通关1-3。打开菜单，研究你的第一个技能。','进入研究所。','点击左侧的技能标签。','选择冲击波，查看技能效果。','点击下方按钮，免费完成首次冲击波研究并自动装备。'],
+ es:['Has superado 1-3. Abre el menú para investigar tu primera habilidad.','Entra en el laboratorio.','Pulsa Habilidades a la izquierda.','Selecciona Onda de choque para ver su efecto.','Pulsa el botón para completar gratis la primera investigación y equipar la habilidad al instante.'],
+ fr:['Niveau 1-3 terminé. Ouvrez le menu pour rechercher votre première compétence.','Entrez dans le laboratoire.','Touchez Compétences à gauche.','Sélectionnez Onde de choc pour voir son effet.','Touchez le bouton pour terminer gratuitement la recherche et équiper la compétence.'],
+ de:['Stufe 1-3 geschafft. Öffne das Menü, um deine erste Fähigkeit zu erforschen.','Öffne das Forschungslabor.','Tippe links auf Fähigkeiten.','Wähle Schockwelle, um den Effekt zu sehen.','Tippe unten, um die erste Forschung gratis abzuschließen und die Fähigkeit auszurüsten.'],
+ pt:['Fase 1-3 concluída. Abra o menu para pesquisar sua primeira habilidade.','Entre no laboratório.','Toque em Habilidades à esquerda.','Selecione Onda de choque para ver seu efeito.','Toque abaixo para concluir a primeira pesquisa grátis e equipar a habilidade na hora.'],
+};
+export const firstSkillGuideCopy=(locale,step)=>(skillGuideCopy[locale]??skillGuideCopy.en)[
+ ['researchSkillMenu','researchSkillOpen','researchSkillTab','researchSkillPick','researchSkillStart'].indexOf(step)];
+
+const battleSkillGuideCopy={
+ ko:['적이 나타나면 강조된 충격파 버튼을 눌러 밀어내 보세요.','스킬 옆 AUTO를 켜면 사용할 수 있을 때 스킬이 자동으로 발동합니다.'],
+ en:['When an enemy appears, tap the highlighted Shockwave button to push it back.','Turn on AUTO to use equipped skills automatically when they’re ready.'],
+ ja:['敵が現れたら、強調された衝撃波ボタンで押し戻しましょう。','AUTOをオンにすると、使用可能なスキルが自動で発動します。'],
+ 'zh-CN':['敌人出现时，点击高亮的冲击波按钮将其击退。','开启 AUTO，已装备的技能会在可用时自动释放。'],
+ es:['Cuando aparezca un enemigo, pulsa Onda de choque para empujarlo.','Activa AUTO para usar las habilidades equipadas cuando estén listas.'],
+ fr:['Quand un ennemi arrive, touchez Onde de choc pour le repousser.','Activez AUTO pour lancer les compétences équipées dès qu’elles sont prêtes.'],
+ de:['Wenn ein Gegner erscheint, stoße ihn mit der markierten Schockwelle zurück.','Mit AUTO werden ausgerüstete Fähigkeiten automatisch eingesetzt, sobald sie bereit sind.'],
+ pt:['Quando um inimigo surgir, toque em Onda de choque para empurrá-lo.','Ligue AUTO para usar as habilidades equipadas quando estiverem prontas.'],
+};
+export const firstSkillBattleCopy=(locale,phase)=>(battleSkillGuideCopy[locale]??battleSkillGuideCopy.en)[phase==='auto'?1:0];
