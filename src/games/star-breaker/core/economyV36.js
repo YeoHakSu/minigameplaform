@@ -1,10 +1,10 @@
-import {dailyRewardPayout} from './dailyRewardResearch.js';
+import {DAILY_REWARD_GOLD_INTERVAL_MINUTES,dailyRewardPayout} from './dailyRewardResearch.js';
 import {creditRewardStar} from './rewardStarGrowth.js';
 import {normalizeCampaign} from './campaignV30.js';
 import {GACHA_COST,BASIC,addFollower,growthDay,migrateGrowthV38} from './growthV31.js';
 import {readLabSchedule,labTechLevel} from './labV50.js';
 const HOUR=3600000,MINUTE=60000;
-const PERIOD={gold:MINUTE,bonusGold:5*MINUTE,relic:MINUTE};
+const PERIOD={gold:DAILY_REWARD_GOLD_INTERVAL_MINUTES*MINUTE,bonusGold:5*MINUTE,relic:MINUTE};
 export const STORAGE_BASE_HOURS=8,STORAGE_MINUTES_PER_LEVEL=30;
 export const storageHours=p=>{
  const level=Math.max(0,Math.min(30,Math.floor(Number(p?.storageLevel)||0)));
@@ -17,7 +17,7 @@ export function productionInfo(raw,now=Date.now()){
   marks[key]=Math.max(now-(key==='relic'?24*HOUR:limit),mark(p,key,now));
   elapsed[key]=Math.max(0,now-marks[key]);ticks[key]=Math.floor(elapsed[key]/period);
  }
- // Keep the old five-minute clock for existing star progression, but gold now has one per-minute payout.
+ // Keep the old five-minute clock for existing star progression, while gold uses its independent payout interval.
  const payout=dailyRewardPayout(p,marks,ticks,PERIOD,now);
  return {amount:payout.amount,ticketProgress:payout.ticketProgress,elapsed,marks,ticks,limit,full:elapsed.gold>=limit||elapsed.bonusGold>=limit||elapsed.relic>=24*HOUR,used:Math.max(elapsed.gold,elapsed.bonusGold),relicLimit:24*HOUR,nextRelic:payout.nextTicketMs};
 }
@@ -33,7 +33,7 @@ export function claimProduction(raw,now=Date.now()){
  p.production=Object.fromEntries(Object.entries(PERIOD).map(([key,period])=>[key,key==='relic'?now:v.marks[key]+v.ticks[key]*period]));
  // Gold, bonus gold and relics accumulate in parallel; credit the paid time once.
  if(v.amount.gold||v.amount.follower){
-  p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold,v.ticks.bonusGold*5,v.ticks.relic));
+  p.rewardStarV164=creditRewardStar(p.rewardStarV164,now,Math.max(v.ticks.gold*DAILY_REWARD_GOLD_INTERVAL_MINUTES,v.ticks.bonusGold*5,v.ticks.relic));
   p.productionClaimedAtV168=now;
  }
  p.growth.timeMark=now;return p;

@@ -106,7 +106,7 @@ test('V101 advertised odds match rolls and all five grades unlock within each of
    }
    assert.ok(Math.abs(offset-1)<1e-12);
   }
-  assert.deepEqual(slotDrawOdds(state(tier,gate)).map(x=>x.probability),[.2,.2,.2,.2,.2]);
+  assert.deepEqual(slotDrawOdds(state(tier,gate)).map(x=>x.probability),[.12,.16,.2,.22,.3]);
  }
 });
 
@@ -159,4 +159,47 @@ test('training rewards earn their full former two-area amount into the unified p
  assert.deepEqual(r.growth.ringLayouts,['starter',null]);
  assert.deepEqual(r.growth.ringCopies,[0,0]);
  assert.equal(r.growth.slotInventory.starter,2);
+});
+
+test('slot odds stay normalized and swap the common share for Mythic smoothly after unlock',()=>{
+ const eps=1e-12;
+ for(let tier=0;tier<=2;tier++){
+  let previous=null,spotted=0;
+  for(let level=0;level<=30;level++){
+   const p=save({slotPoolV96:true,slotDrawV96:{schema:101,tier,draws:50*level,totalDraws:1500*tier+50*level}}),rows=slotDrawOdds(p);
+   assert.ok(rows.every(r=>r.probability>=0&&r.probability<=1));
+   assert.ok(Math.abs(rows.reduce((a,r)=>a+r.probability,0)-1)<eps);
+   let edge=0;
+   for(const r of rows)for(const pick of r.outcomes){
+    if(pick.probability>0)assert.equal(rollSlotLayout(()=>edge+pick.probability/2,p),pick.id);
+    edge+=pick.probability;
+   }
+   const rates=rows.map(x=>x.probability);
+   if(level<15)assert.equal(rates[4],0);
+   if(level===15)assert.equal(rates[4],.04);
+   if(level>15){
+    assert.ok(rates[0]<previous[0]);
+    assert.ok(rates[4]>previous[4]&&rates[4]-previous[4]<=.025);
+   }
+   if(level===30){
+    assert.deepEqual(rates,[.12,.16,.20,.22,.30]);
+    assert.ok(rows[4].outcomes.every(outcome=>outcome.probability===.075));
+    for(let i=0;i<1000;i++){
+     if(slotCoverage(getSlotLayout(rollSlotLayout(()=>(i+.5)/1000,p)))===12)spotted++;
+    }
+    assert.equal(spotted,300);
+   }
+   previous=rates;
+  }
+ }
+});
+
+test('real paid 500-slot-draw entry uses the same 30 percent at Lv.30',()=>{
+ const p=save({slotPoolV96:true,slotShards:500*GACHA_COST,slotDrawV96:{schema:101,tier:2,draws:1500,totalDraws:4500}});
+ let i=0;
+ const result=drawRingLayouts(p,500,()=>(i+++.5)/500,now);
+ assert.equal(result.ids.length,500);
+ assert.equal(result.ids.filter(id=>slotCoverage(getSlotLayout(id))===12).length,150);
+ assert.ok(result.ids.every(id=>slotItemTier(getSlotLayout(id))===2));
+ assert.equal(result.growth.slotDrawV96.totalDraws,5000);
 });

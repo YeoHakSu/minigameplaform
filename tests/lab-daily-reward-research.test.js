@@ -64,3 +64,16 @@ test('percentage research discount is applied before flat dungeon seconds',()=>{
  assert.equal(job.durationMs,6*60*min*.8);
  assert.equal(job.endsAt-t,job.durationMs-30_000);
 });
+
+test('daily gold pays every two minutes, retains partial ticks and applies +1 gold per research level',()=>{
+ for(const [level,expected] of [[0,60],[1,61],[50,110]]){
+  const p={...seed(),labV50:{dailyRewardGold:level}};
+  assert.equal(productionInfo(p,t+2*min-1).amount.gold,0);
+  assert.equal(productionInfo(p,t+2*min).amount.gold,expected);
+  const q=claimProduction(p,t+3*min);
+  assert.equal(q.growth.coins,p.growth.coins+expected);
+  assert.equal(productionInfo(q,t+4*min-1).amount.gold,0);
+  assert.equal(productionInfo(q,t+4*min).amount.gold,expected);
+  assert.equal(productionInfo(p,t+20*min).amount.follower,1);
+ }
+});

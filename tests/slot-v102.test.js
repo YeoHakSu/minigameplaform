@@ -6,12 +6,12 @@ import {slotDrawOdds,slotDrawStatus,rollSlotLayout} from '../src/games/star-brea
 const now=Date.UTC(2026,11,8),save=p=>normalizeGrowth(p,now);
 const at=(tier,draws,rest={})=>save({slotPoolV96:true,slotShards:8000,slotDrawV96:{schema:101,tier,draws,totalDraws:draws},...rest});
 
-test('each promotion tier shares the agreed weighted progression and equal maximum odds',()=>{
+test('each promotion tier shares the rebalanced weighted progression and 30 percent maximum-level Mythic odds',()=>{
  for(let tier=0;tier<=2;tier++){
-  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[23,24,25,28,0]],[14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[21,21,22,22,14]],[30,[20,20,20,20,20]]]){
+  for(const [lv,expected] of [[0,[100,0,0,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],[12,[23,24,25,28,0]],[13,[23,24,25,28,0]],[14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[19,20,22,23,16]],[25,[16,18,20,22,24]],[30,[12,16,20,22,30]]]){
    const p=at(tier,lv*50),rows=slotDrawOdds(p);
    assert.deepEqual(rows.map(x=>Math.round(x.probability*100)),expected);
-   if(lv===30)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-.05)<1e-12)));
+   if(lv===30)assert.ok(rows.every(x=>x.outcomes.every(i=>Math.abs(i.probability-x.probability/4)<1e-12)));
    for(const row of rows){
     const offset=rows.filter(x=>x.grade<row.grade).reduce((sum,x)=>sum+x.probability,0);
     if(row.unlocked)assert.equal(rollSlotLayout(()=>offset+row.probability/8,p),row.outcomes[0].id);

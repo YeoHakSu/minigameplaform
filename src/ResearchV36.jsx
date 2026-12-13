@@ -1,6 +1,6 @@
 import {walletAmount} from "./walletAmountsV58.js";
 import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
-import {DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,dailyRewardDisplayedRate} from './games/star-breaker/core/dailyRewardResearch.js';
+import {DAILY_REWARD_GOLD_INTERVAL_MINUTES,DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,dailyRewardDisplayedRate} from './games/star-breaker/core/dailyRewardResearch.js';
 import {FIRST_SKILL_RESEARCH,startFirstGuidedSkill,firstSkillResearchJob,finishFirstGuidedSkill,FIRST_LAB_TECH,shouldGuideFirstResearch,startFirstGuidedResearch,trainingResearchJob,finishFirstGuidedResearch,hasCompletedResearchTraining} from './researchOnboarding.js';
 import {researchGuideCopy,freeResearchCopy} from './ResearchOnboardingCopy.js';
 import {outerResearchCopy} from './outerResearchCopy.js';
@@ -32,8 +32,8 @@ const strings = {
   [DAILY_REWARD_GOLD_TECH]: ['일일 보상 골드 증가','Daily reward gold','毎日の報酬ゴールド','每日奖励金币','Oro de recompensa diaria','Or quotidien','Tägliches Belohnungsgold','Ouro diário'],
   [DAILY_REWARD_FOLLOWER_TECH]: ['일일 보상 부하 뽑기권 증가','Daily follower tickets','毎日の部下抽選券','每日随从抽取券','Boletos diarios de aliados','Tickets d’alliés quotidiens','Tägliche Begleitertickets','Bilhetes diários de seguidores'],
   dailyRewardNote: ['레벨당 뽑기권 1장이 쌓이는 간격이 30초 줄어듭니다.','Each level cuts the time per ticket by 30 seconds.','レベルごとに抽選券1枚の獲得間隔が30秒短くなります。','每级缩短30秒的抽奖券获取间隔。','Cada nivel reduce 30 segundos el tiempo por boleto.','Chaque niveau réduit de 30 secondes le délai par ticket.','Jede Stufe verkürzt das Intervall pro Ticket um 30 Sekunden.','Cada nível reduz em 30 segundos o intervalo por bilhete.'],
-  dailyRewardGoldNote: ['레벨당 분당 골드가 1 증가합니다. 연구가 끝난 뒤 쌓이는 보상부터 적용됩니다.','Each level adds 1 gold per minute to rewards accrued after this research completes.','レベルごとに、研究完了後に貯まるゴールドが毎分1増えます。','每级使研究完成后积累的金币每分钟增加1。','Cada nivel añade 1 de oro por minuto tras completar la investigación.','Chaque niveau ajoute 1 or par minute après la fin de la recherche.','Pro Stufe kommt nach Abschluss der Forschung 1 Gold pro Minute hinzu.','Cada nível acrescenta 1 ouro por minuto após a conclusão da pesquisa.'],
-  dailyRewardGoldRate: ['골드/분','gold/min','ゴールド/分','金币/分钟','oro/min','or/min','Gold/Min.','ouro/min'],
+  dailyRewardGoldNote: ['레벨이 오를 때마다 {minutes}분당 받는 골드가 1 늘어납니다. 연구 완료 후부터 적용됩니다.','Each level adds 1 gold every {minutes} min after research completes.','研究完了後、レベルごとに{minutes}分あたりのゴールドが1増えます。','研究完成后，每升一级，每{minutes}分钟获得的金币增加1。','Tras la investigación, cada nivel añade 1 de oro cada {minutes} min.','Une fois la recherche terminée, chaque niveau ajoute 1 or toutes les {minutes} min.','Nach Abschluss der Forschung bringt jede Stufe 1 Gold mehr pro {minutes} Min.','Ao concluir a pesquisa, cada nível acrescenta 1 ouro a cada {minutes} min.'],
+  dailyRewardGoldRate: ['골드/{minutes}분','gold/{minutes} min','ゴールド/{minutes}分','金币/{minutes}分钟','oro/{minutes} min','or/{minutes} min','Gold/{minutes} Min.','ouro/{minutes} min'],
   dailyRewardTicketRate: ['마다 1장',' per ticket','で1枚','一张',' por boleto',' par ticket',' pro Ticket',' por bilhete'],
   dailyRewardAccumulated: ['현재 쌓인 보상','Ready to claim','受け取れる報酬','可领取奖励','Listo para reclamar','À récupérer','Zum Abholen','Pronto para resgatar'],
   dailyRewardCost: ['필요 골드','Gold cost','必要ゴールド','所需金币','Coste en oro','Coût en or','Goldkosten','Custo em ouro'],
@@ -135,7 +135,7 @@ const skillDescriptions={
  rapid:['지속시간 동안 공격속도가 빨라집니다.','Increases attack speed for the duration.'],
 };
 function effectLabel(campaign, tech, level, locale) {
-  if(tech.id===DAILY_REWARD_GOLD_TECH)return dailyRewardDisplayedRate(tech.id,level).toLocaleString(locale)+' '+get('dailyRewardGoldRate',locale);
+  if(tech.id===DAILY_REWARD_GOLD_TECH)return dailyRewardDisplayedRate(tech.id,level).toLocaleString(locale)+' '+get('dailyRewardGoldRate',locale).replace('{minutes}',DAILY_REWARD_GOLD_INTERVAL_MINUTES);
   if(tech.id===DAILY_REWARD_FOLLOWER_TECH){
     const seconds=dailyRewardDisplayedRate(tech.id,level),m=Math.floor(seconds/60),s=seconds%60;
     const time=locale==='ko'?m+'분'+(s?' '+s+'초':''):m+':'+String(s).padStart(2,'0');
@@ -456,7 +456,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         </div>}
         {[FOLLOWER_DRAW_DISCOUNT_TECH,SLOT_DRAW_DISCOUNT_TECH].includes(entry.id)&&<p>{ko?(entry.id===SLOT_DRAW_DISCOUNT_TECH?'부하 슬롯':'부하')+' 뽑기 비용이 레벨당 0.5% 줄어듭니다. 최종 소모량은 정수로 올림합니다.':'Draw costs in this category drop by 0.5% per level. The final cost is rounded up.'}</p>}
         {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
-        {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{amount(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower']).shown}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale)}</p>}
+        {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{amount(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower']).shown}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale).replace('{minutes}',DAILY_REWARD_GOLD_INTERVAL_MINUTES)}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
         {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">

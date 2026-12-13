@@ -11,7 +11,7 @@ test('V106 draw progress and equipped items are not reset or advanced by the cap
  assert.equal(slotDrawStatus(p).totalDraws,4000);
  assert.equal(p.slotInventory['starter-ascended'],3);
  assert.equal(ringSlotMultiplier(p,0),1.9);
- assert.equal(slotDrawOdds(p)[4].probability,.14);
+ assert.equal(slotDrawOdds(p)[4].probability,.16);
 });
 
 test('all three tiers share Lv.1–5 and the requested exact attack multipliers',()=>{

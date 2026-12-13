@@ -646,7 +646,7 @@ export function dungeonInfo(id){
  const kind=(n-1)%5,difficulty=1+Math.floor((n-1)/5),d=DUNGEONS.find(x=>x.legacyKind===kind);
  if(!d)return null;
  const goal=d.mode==='kills'?(kind===2?15+difficulty*5:25+difficulty*10):0;
- const depotGold=9+difficulty,bonusCoins=0;
+ const depotGold=3000+150*(difficulty-1),bonusCoins=0;
  const followerDrawTickets=100+2*(difficulty-1);
  const amount=kind===1?20*difficulty:kind===4?25+5*difficulty:kind===2?49+difficulty:kind===3?followerDrawTickets:depotGold;
  const split=kind===2&&difficulty>=SLOT2_DUNGEON_TIER;

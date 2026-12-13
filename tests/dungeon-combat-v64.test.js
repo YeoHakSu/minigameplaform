@@ -139,7 +139,7 @@ test('engine clears feed existing single-award rewards; failures never spend a t
  assert.equal(failed.growth.used[0],0);
  const clear=finishCampaign(failed,run,now);
  assert.equal(clear.growth.used[0],1);
- assert.equal(clear.growth.coins,failed.growth.coins+10);
+ assert.equal(clear.growth.coins,failed.growth.coins+3000);
  assert.equal(clear.growth.relicTickets,failed.growth.relicTickets);
  assert.equal(dungeonAllowed(clear.growth,6,now),true);
  assert.equal(finishCampaign(clear,run,now).growth.used[0],1);

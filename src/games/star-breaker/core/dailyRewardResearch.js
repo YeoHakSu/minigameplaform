@@ -2,6 +2,7 @@ export const DAILY_REWARD_GOLD_TECH='dailyRewardGold';
 export const DAILY_REWARD_FOLLOWER_TECH='dailyRewardFollower';
 export const DAILY_REWARD_TECHS=[DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH];
 export const DAILY_REWARD_CAP=50;
+export const DAILY_REWARD_GOLD_INTERVAL_MINUTES=2;
 export const DAILY_FOLLOWER_REWARD_CAP=20;
 const capFor=id=>id===DAILY_REWARD_FOLLOWER_TECH?DAILY_FOLLOWER_REWARD_CAP:DAILY_REWARD_CAP;
 export const dailyRewardLevel=(n,id)=>Number.isFinite(n)?Math.max(0,Math.min(capFor(id),Math.floor(n))):0;

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {claimProduction, productionInfo, shopBuyQuantity, shopMaxBuy, takeBattleSupplies} from '../src/games/star-breaker/core/economyV36.js';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 const now=Date.UTC(2026,11,6,9);
-test('all accrued base production credits both balances once with no lost partial minute',()=>{
+test('all accrued base production credits both balances once with no lost partial period',()=>{
  const p={growth:{coins:100,relicTickets:3,timeMark:now-155000},production:{gold:now-155000,relic:now-155000,bonusGold:now-155000}};
- assert.deepEqual(productionInfo(p,now).amount,{gold:120,follower:0});
+ assert.deepEqual(productionInfo(p,now).amount,{gold:60,follower:0});
  const q=claimProduction(p,now);
- assert.equal(q.growth.coins,220);assert.equal(q.growth.relicTickets,150);assert.equal(q.growth.followerEggShards,0);
+ assert.equal(q.growth.coins,160);assert.equal(q.growth.relicTickets,150);assert.equal(q.growth.followerEggShards,0);
  assert.deepEqual(productionInfo(q,now).amount,{gold:0,follower:0});
- assert.deepEqual(productionInfo(q,now+25000).amount,{gold:60,follower:0});
+ assert.deepEqual(productionInfo(q,now+25000).amount,{gold:0,follower:0});
  assert.equal(productionInfo(q,now+1_045_000).amount.follower,1);
 });
 test('new shop bundles charge once and remain useful for existing progression',()=>{

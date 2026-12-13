@@ -61,7 +61,7 @@ test('capacity, quality, sale, extra drop and production use the explicit V114 r
  assert.deepEqual([0,1,30].map(storageLevel=>storageHours({storageLevel})),[8,8.5,23]);
  const now=100*HOUR;
  const raw=normalizeCampaign({storageLevel:1,production:{gold:now-8.7*HOUR,bonusGold:now-8.7*HOUR,relic:now-25*HOUR}});
- assert.deepEqual(productionInfo(raw,now).amount,{gold:30600,follower:72});
+ assert.deepEqual(productionInfo(raw,now).amount,{gold:15300,follower:72});
 });
 
 test('normalization and new rolls preserve a historical inventory already above revised capacity',()=>{

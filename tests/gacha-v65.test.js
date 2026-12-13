@@ -58,7 +58,7 @@ test('eggs and keys are independent and cost 50, gear and follower tickets use d
  assert.equal(drawFollowerEgg(d.growth,()=>0,now).id,null);
  d=drawParts(d.growth,2,now,()=>0);
  assert.equal(d.relicTickets,5);assert.equal(d.followerEggShards,6);assert.equal(d.lastPartDraw.count,1);
- assert.equal(dungeonInfo(1).amount,10);assert.equal(dungeonInfo(46).amount,19);
+ assert.equal(dungeonInfo(1).amount,3000);assert.equal(dungeonInfo(46).amount,4350);assert.equal(dungeonInfo(496).amount,17850);
  assert.equal(dungeonInfo(3).amount,50);assert.equal(dungeonInfo(48).amount,59);
  assert.equal(dungeonInfo(4).amount,100);assert.equal(dungeonInfo(49).amount,118);
 });
