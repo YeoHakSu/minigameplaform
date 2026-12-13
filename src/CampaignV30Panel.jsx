@@ -1,3 +1,4 @@
+import {PRESET_FIELD} from './arenaPresetsV203.js';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import {DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
 import {startingBattleSpeed,nextStartingBattleSpeed} from './games/star-breaker/core/startingBattleSpeed.js';
@@ -268,7 +269,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     <button type="button" className="sr123-rail-switch sr164-menu-open" disabled={lobbyMenuOpen||lobbyMenuClosing} aria-hidden={lobbyMenuOpen||undefined} aria-expanded="false" aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label="메뉴"><span aria-hidden="true">●</span> <span className="sr144-menu-caption">메뉴</span></button>
     {lobbyMenuOpen&&<button type="button" className="sr123-rail-switch sr164-menu-close" aria-expanded="true" aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label="닫기"><span aria-hidden="true">×</span> <span className="sr144-menu-caption">닫기</span></button>}
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
-  <div className="sr61-launch-inner">
+  <div className="sr61-launch-inner">{!lobbyMenuOpen&&!walkthrough&&!labWalkthrough&&!dailyWalkthrough&&p[PRESET_FIELD]?.tutorial===0&&<small className="sr203-arena-unlock">아레나 해금! 메뉴에서 아레나에 입장하세요.</small>}
     <div className="sr32-stage-select sr33-stage-select">
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>
@@ -277,7 +278,7 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
         <LobbyWheelV140 expanded={lobbyMenuOpen} locale={locale} items={lobbyOrder.map(id=>{
           const item=FACILITIES.find(f=>f.id===id);
           const label=translate(id==='followers'?'격납고':item.name,locale);
-          const badge=id==='research'&&labUnread||id==='followers'&&equipmentDraw?.status==='complete';
+          const badge=id==='research'&&labUnread||id==='followers'&&equipmentDraw?.status==='complete'||id==='arena'&&p[PRESET_FIELD]?.tutorial===0;
           const progress=id==='research'&&(readLabSchedule(p).active?.endsAt??0)>now||id==='followers'&&equipmentDraw?.status==='drawing';
           return {id,label,badge,progress,lockStage:lobbyFacilityLockStage(p.clear,id,Boolean(p.betaV76))};
         })} onSelect={item=>open(item.id)} />

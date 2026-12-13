@@ -3,7 +3,7 @@ import {followerHomingTurnRate, abilityValues, formationFollower, FOLLOWER_BY_ID
 import { layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
 export const ARENA_SECONDS = 30;
-export const ARENA_ORBIT_TURNS = 2;
+export const ARENA_ORBIT_TURNS = 3;
 export const ARENA_HP_MULTIPLIER = 1.8;
 const STEP = 1 / 60;
 const FRAME_TICKS = 6;
@@ -16,9 +16,9 @@ const clampHp = (hp, max) => bound(hp, 0, max);
 const AIM_ERRORS = [0, .021, -.075, .037, -.04, .105, -.055, .094, -.013, .027, -.102, .072];
 
 export function arenaPositions(seconds) {
-  // Initial attacker is at six o'clock; the opponent starts at twelve o'clock.
-  const angle = Math.PI / 2 + TAU * ARENA_ORBIT_TURNS * seconds / ARENA_SECONDS;
-  const first = { x: round(Math.cos(angle)), y: round(Math.sin(angle)) };
+  // Left and right starting positions, clockwise on the screen.
+  const angle = Math.PI + TAU * ARENA_ORBIT_TURNS * seconds / ARENA_SECONDS;
+  const first = { x: round(Math.cos(angle)) || 0, y: round(Math.sin(angle)) || 0 };
   return { angle: round(angle), first, second: { x: -first.x || 0, y: -first.y || 0 } };
 }
 
@@ -176,7 +176,7 @@ export function simulateArena(first, second, {normalizeResearch=false}={}) {
         f.nextFire = tick + Math.max(10, Math.round(60 / ((1 + f.stats.attackSpeed) * (1 - slow))));
         const shot = fire(f, side, from[side], from[enemy], aim[enemy], tick);
         pending.push(shot);
-        events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, modules: shot.modules });
+        events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, modules: shot.modules, launchAt:round(time), impactAt:round(time+FLIGHT_TICKS*STEP) });
       }
     }
     if (tick > 0 && tick % FRAME_TICKS === 0) frame(time);

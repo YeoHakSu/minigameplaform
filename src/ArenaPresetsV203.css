@@ -1,0 +1,15 @@
+.sr203-presets,.sr203-arena-mode{display:grid;gap:8px;padding:10px;border:1px solid #526b85;border-radius:10px;background:#101b2ce0;color:#dce9f7}
+.sr203-preset-tabs,.sr203-preset-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.sr203-preset-tabs button{flex:1;min-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr203-presets button,.sr203-arena-mode button,.sr203-guide button,.sr203-pve button,.sr203-presets input,.sr203-presets select,.sr203-preset-choice select{background:#1a304b;border:1px solid #587b9e;color:#e6f1ff;border-radius:6px;padding:8px;font:inherit;min-height:36px}
+.sr203-preset-tabs [aria-pressed=true]{border-color:#6be1ff;background:#28506e}
+.sr203-preset-actions input{flex:1;min-width:80px;width:90px}
+.sr203-preset-actions select{max-width:40%}
+.sr203-preset-choice{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sr203-guide{display:grid;gap:6px;padding:10px;border:1px solid #c6a65d;border-radius:8px;background:#1b2438}
+.sr203-guide p{margin:0;line-height:1.5}
+.sr203-arena-unlock{display:block;color:#ffe3a0;text-align:center;padding:5px;background:#172b40;border-radius:5px}
+.sr203-pve header{display:flex;justify-content:space-between}
+.sr203-pve progress{width:100%;height:12px;accent-color:#f46d71}
+.sr203-pve-field{width:min(100%,420px);margin:auto;touch-action:none;background:#0b1424;border-radius:12px}
+.sr203-pve-field svg{display:block;width:100%;height:auto}

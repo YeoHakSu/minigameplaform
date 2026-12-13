@@ -1,0 +1,3 @@
+# Arena V203 preview
+
+Based on latest V202. Three initial cloned presets, maximum five, independent arena selection, hangar editing and practice tutorial. PvP changes the orbit to 10 seconds per turn and left/right start. PvE is a standalone manual ring practice prototype, not production-ranked combat: its damage model is provisional and does not yet use the full game engine or orbital support. Existing online PvP rating rules are retained. Daily five-attempt server enforcement, tier rank promotion/relegation, authoritative PvE records and ranking, and final balancing require additional implementation and database migration. Test gate 1-6 and release gate 2-5 unchanged. Do not merge into production until these limitations are addressed.

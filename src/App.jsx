@@ -1,3 +1,4 @@
+import {initArenaPresets} from './arenaPresetsV203.js';
 import {warmDungeonBattleAudio} from './dungeonBattleAudio.js';
 import {BATTLE_NUMBER_DISPLAY_KEY,BATTLE_NUMBER_FIELDS,normalizeBattleNumberDisplay} from './battleNumberDisplay.js';
 import {enrollDailyDungeonGuide} from './dailyDungeonOnboarding.js';
@@ -110,7 +111,7 @@ export default function App() {
   const betaRef=useRef(null), regularRef=useRef(regularProfile);
   const profile=betaProfile??regularProfile;
   const profileRef=useRef(profile),savedRef=useRef(saved),userRef=useRef(undefined),queue=useRef(Promise.resolve()),revision=useRef(0);
-  const setRegular=(next)=>{next=withStarterAreaResearch(next);regularRef.current=next;setRegularProfile(next);if(!betaRef.current)profileRef.current=next;};
+  const setRegular=(next)=>{next=withStarterAreaResearch({...next,campaign:initArenaPresets(next.campaign)});regularRef.current=next;setRegularProfile(next);if(!betaRef.current)profileRef.current=next;};
   // The first cheat forks current progress in memory. Never read or edit old
   // beta saves, and never allow a modified balance into cloud or ranking data.
   const saveBeta=next=>{betaRef.current=next;profileRef.current=next;setBetaProfile(next);};
@@ -166,7 +167,7 @@ export default function App() {
   const clearGame=()=>{if(betaRef.current)return;const id=userRef.current;if(!id){localRemove('star-rush-guest-save');savedRef.current=null;setSaved(null);return;}savedRef.current=null;setSaved(null);persist(id,null,profileRef.current).catch(()=>setSaveStatus('클라우드 저장 삭제 동기화 실패'));};
   const blankGameProfile=()=>withStartingShards({collection:[],best:0,achievements:[],achievementLevels:{},rewardedRuns:{},starShards:0,campaign:migrateCampaignV38()});
   const resetFromStart=async()=>{const id=userRef.current;const blank=blankGameProfile();setAuthReady(false);try{if(id){await persist(id,null,blank);}else{if(!localWrite('star-rush-guest-profile',blank)||!localWrite('star-rush-guest-save',null))throw Error('local reset failed');localRemove('star-rush-guest-save');localRemove(GUEST_FLEET_KEY);}}catch(err){if(!err.localSaved){setSaveStatus('초기화 실패 · 다시 시도해 주세요.');setAuthReady(true);return;}setSaveStatus('기기 초기화 완료 · 클라우드 동기화 실패');}researchNotifications.clearPriorPlan();setRegular(blank);savedRef.current=null;setSaved(null);localRemove('star-rush-legacy-beta-save');localRemove('star-rush-tutorial-choice');localRemove('super-rush-v30-guide-1');localRemove('super-rush-v30-guide-2');localRemove('star-rush-language');saveLobbyGuide(null);localRemove('super-rush-auto-boss');localRemove('super-rush-v59-tutorial-seen');setFirstBattlePending(false);setShowAchievements(false);setShowCollection(false);setGuided(false);setFreshTutorialRun(false);setBetaMode(false);setResumeData(null);setActiveGame(null);setLocale(null);setAuthReady(true);};
-  const commitProfile=next=>{next=withStarterAreaResearch(syncAccountAchievements(next));if(betaRef.current){saveBeta(next);return;}setRegular(next);const id=userRef.current;if(id)persist(id,null,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
+  const commitProfile=next=>{next=withStarterAreaResearch(syncAccountAchievements({...next,campaign:initArenaPresets(next.campaign)}));if(betaRef.current){saveBeta(next);return;}setRegular(next);const id=userRef.current;if(id)persist(id,null,next).catch(()=>setSaveStatus('업적 클라우드 동기화 실패'));else if(!localWrite('star-rush-guest-profile',next))setSaveStatus('업적 저장 실패');};
   const equipmentDraw=useEquipmentDrawV78({
     getCampaign:()=>profileRef.current.campaign,
     commitGrowth:growth=>{const current=profileRef.current;commitProfile({...current,campaign:{...current.campaign,growth}});},
@@ -266,7 +267,7 @@ export default function App() {
     }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={won=>returnFromBattle(true,won===true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
-  if(rankingsOpen)return <ArenaV72 initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile)} session={betaProfile?null:session} campaign={profile.campaign} locale={locale}
+  if(rankingsOpen)return <ArenaV72 initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile)} session={betaProfile?null:session} campaign={profile.campaign} locale={locale} onCampaignChange={campaign=>commitProfile({...profileRef.current,campaign})}
     flushProfile={async()=>{const id=userRef.current;if(id)await persist(id,null,profileRef.current);}}
     onSignIn={()=>{setRankingsOpen(false);openLogin();}} onClose={()=>setRankingsOpen(false)}/>;
   return <LocaleContext.Provider value={locale}>{localizeTree(

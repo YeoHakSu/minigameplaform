@@ -2,7 +2,7 @@ name: Android debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, arena-v203-preview]
     paths:
       - '.github/workflows/android-debug.yml'
 

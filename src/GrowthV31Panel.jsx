@@ -1,3 +1,5 @@
+import {presetRows,presetCampaign,editPreset,renamePreset,addPreset,copyPreset} from './arenaPresetsV203.js';
+import './ArenaPresetsV203.css';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {rotateRing} from './games/star-breaker/core/slotLayouts.js';
 import FollowerMedalPreview from "./FollowerMedalPreview.jsx";
@@ -271,5 +273,21 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  </>;
 }
 
-export default localized(GrowthV31Panel);
+function PresetHangar(props){
+ const {value,onChange,tab,hangarSection,disabled}=props;
+ const [active,setActive]=useState(0),[copySource,setCopySource]=useState('0');
+ const rows=presetRows(value),enabled=(tab==='followers'||tab==='slots')&&rows.length>0;
+ if(!enabled)return <GrowthV31Panel {...props}/>;
+ const id=rows.some(p=>p.id===active)?active:0;
+ const row=rows.find(p=>p.id===id);
+ return <>
+ {!hangarSection&&<section className="sr203-presets" aria-label="격납고 프리셋">
+  <div className="sr203-preset-tabs">{rows.map(p=><button type="button" key={p.id} disabled={disabled} aria-pressed={id===p.id} onClick={()=>setActive(p.id)}>{p.name}</button>)}{rows.length<5&&<button type="button" disabled={disabled} onClick={()=>{const next=addPreset(value,id);onChange(next);setActive(presetRows(next).at(-1).id);}}>＋</button>}</div>
+  <div className="sr203-preset-actions"><input key={id+':'+row.name} defaultValue={row.name} aria-label="프리셋 이름" maxLength={20} disabled={disabled} onBlur={e=>onChange(renamePreset(value,id,e.target.value))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><select aria-label="복사할 프리셋" value={copySource} onChange={e=>setCopySource(e.target.value)}>{rows.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><button type="button" disabled={disabled||Number(copySource)===id} onClick={()=>onChange(copyPreset(value,id,Number(copySource)))}>복사</button></div>
+  <small>부하·슬롯 배치만 별도 저장 · 보유 및 성장 데이터는 공통</small>
+ </section>}
+ <GrowthV31Panel key={'preset-'+id} {...props} value={presetCampaign(value,id)} onChange={next=>onChange(editPreset(value,id,next))}/>
+ </>;
+}
+export default localized(PresetHangar);
 export const StageRecruitReward=localized(StageRecruitInfo);

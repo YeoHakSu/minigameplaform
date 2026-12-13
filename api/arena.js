@@ -1,3 +1,4 @@
+import {presetCampaign,selectedPreset} from '../src/arenaPresetsV203.js';
 import { createClient } from '@supabase/supabase-js';
 import { normalizeCampaign, STAGE_COUNT } from '../src/games/star-breaker/core/campaignV30.js';
 import { AREA_CHIPS, ASCEND_XP, FOLLOWER_BY_ID, PART_OPTIONS, equipmentOptions } from '../src/games/star-breaker/core/growthV31.js';
@@ -33,7 +34,8 @@ export function stageCountFor(profile) {
 // No raw cloud save or raw IDs are returned, even for the account owner.
 // Normalize only whitelisted gameplay fields; replace all item identifiers.
 export function snapshotFor(profile) {
-  const source = object(object(profile).campaign);
+  const raw = object(object(profile).campaign);
+  const source = presetCampaign(raw,selectedPreset(raw,'pvp'));
   const g = object(source.growth);
   const normalized = normalizeCampaign({
     permanent: object(source.permanent),

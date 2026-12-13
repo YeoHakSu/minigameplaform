@@ -11,11 +11,12 @@ const roster = (units, inner='classic-in', outer=null, extra={}) => {
 
 test('fixed orbit starts above the first ship and moves past all four local directions without changing distance', () => {
   const first = arenaPositions(0);
-  assert.deepEqual(first.first, {x:0,y:1});
-  assert.deepEqual(first.second, {x:0,y:-1});
+  assert.deepEqual(first.first, {x:-1,y:0});
+  assert.deepEqual(first.second, {x:1,y:0});
+  assert.equal(ARENA_SECONDS / ARENA_ORBIT_TURNS,10);
   const loop = ARENA_SECONDS / ARENA_ORBIT_TURNS;
   assert.deepEqual([0,1,2,3,4].map(i => arenaPositions(i*loop/4).second),
-    [{x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:0,y:-1}]);
+    [{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:0,y:-1},{x:1,y:0}]);
   for(let time=0;time<=30;time+=.1) {
     const {first:a,second:b}=arenaPositions(time);
     assert.ok(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-2)<2e-5);
