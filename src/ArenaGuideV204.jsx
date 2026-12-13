@@ -1,3 +1,4 @@
+import LobbyTutorialSpotlight,{lobbyTutorialShape} from './LobbyTutorialSpotlight.jsx';
 import React,{useLayoutEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {translate} from './localeTextV49.js';
@@ -17,12 +18,13 @@ export default function ArenaGuideV204({locale='ko',message,target,onDismiss,fin
     lastNode=node;const r=node.getBoundingClientRect();
     if(r.height&&(r.bottom>innerHeight-8||r.top<8)&&!(node instanceof SVGElement))node.scrollIntoView({block:'nearest'});
    }
-   const rect=(node?.querySelector('[data-arena-guide-bounds]')??node)?.getBoundingClientRect();
+   const shape=lobbyTutorialShape(node);
+   const rect=shape?.rect??(node?.querySelector('[data-arena-guide-bounds]')??node)?.getBoundingClientRect();
    if(rect?.width&&rect?.height&&rect.bottom>0&&rect.top<window.innerHeight){
     const pad=9,x=Math.max(4,rect.left-pad),y=Math.max(4,rect.top-pad);
     const r=Math.min(innerWidth-4,rect.right+pad),b=Math.min(innerHeight-4,rect.bottom+pad);
-    const next=[x,y,r-x,b-y,innerHeight].map(Math.round),key=next.join(',');
-    if(key!==previous){previous=key;setBox(next);}
+    const next=[x,y,r-x,b-y,innerHeight].map(Math.round),key=next.join(',')+':'+(shape?.transform??'');
+    if(key!==previous){previous=key;setBox({rect:next,shape});}
    }else{previous='';setBox(current=>current===null?current:null);}
    raf=requestAnimationFrame(check);
   };
@@ -39,7 +41,7 @@ export default function ArenaGuideV204({locale='ko',message,target,onDismiss,fin
  },[target,hasMessage]);
  if(!message)return null;
  const spotlight=Boolean(target&&box);
- const [left,top,width,height,vh]=spotlight?box:[0,0,0,0,0];
+ const [left,top,width,height,vh]=spotlight?box.rect:[0,0,0,0,0];
  const placement=top>=vh*.45?{bottom:vh-top+12}:{top:top+height+12};
  const text=message.split('\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{translate(line,locale)}</React.Fragment>);
  // Keep the portal and its dim layer mounted when switching tutorial pages.
@@ -48,7 +50,7 @@ export default function ArenaGuideV204({locale='ko',message,target,onDismiss,fin
     data-arena-tutorial={target?'target':'explanation'} data-arena-dim={!spotlight||undefined}
     role={target?undefined:'dialog'} aria-modal={target?undefined:true} aria-label={target?undefined:translate('아레나',locale)}>
    {target?spotlight&&<>
-    <div aria-hidden="true" className="sr157-spotlight" style={{left,top,width,height}}/>
+    {box.shape?<LobbyTutorialSpotlight shape={box.shape}/>:<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width,height}}/>}
     <div className="sr157-coach" role="status" style={placement}>{text}</div>
    </>:<button type="button" className="sr204-arena-explanation-hit" autoFocus onClick={onDismiss}>
     <span className="sr157-coach-wrap">

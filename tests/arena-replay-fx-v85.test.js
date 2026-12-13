@@ -47,7 +47,8 @@ test('impact appears in the first HP-decrease frame and never on a miss or heal'
 });
 
 test('FX consume a generated practice result without mutating positions, HP, or outcome',()=>{
- const result=simulateArena({},{});
+ const durable={campaign:{permanent:{maxHp:100}}};
+ const result=simulateArena(durable,durable);
  const original=JSON.stringify(result);
  const fx=buildArenaReplayFx(result.frames,{orbitPeriod});
  for(let t=0;t<=result.elapsed;t+=.05) sampleArenaReplayFx(fx,t);

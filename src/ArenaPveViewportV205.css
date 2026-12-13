@@ -1,9 +1,21 @@
 #root .sr72-arena[data-pve-live] {padding:0;overflow:hidden}
+/* A non-interactive readout inside the combat field, below the safe-area HUD. */
 #root .sr207-pve-ring-status {
- display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,26%);gap:6px;align-items:center;
- padding:2px 5px;color:#f9c2aa;font-size:clamp(9px,2.7vw,12px);font-weight:700;
+ position:absolute;z-index:4;inset-block-start:clamp(8px,2.2vh,16px);left:50%;transform:translateX(-50%);
+ pointer-events:none;box-sizing:border-box;width:min(310px,calc(100% - 24px));
+ display:grid;gap:5px;padding:7px 10px 8px;
+ border:1px solid #d9947c9e;border-radius:7px;background:#181521;
+ color:#fff3ed;font-size:clamp(13px,4vw,16px);line-height:1.2;
 }
-#root .sr207-pve-ring-status meter{width:100%;height:8px;accent-color:#f79b75}
+#root .sr207-pve-ring-status .sr208-pve-ring-label{
+ display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;
+ align-items:center;gap:6px;font-variant-numeric:tabular-nums;
+}
+.sr208-pve-ring-label strong{color:#ffc5ab}
+.sr208-pve-ring-label b{text-align:center;overflow-wrap:anywhere}
+.sr208-pve-ring-label span{color:#ffdbc6;text-align:end;font-weight:800}
+.sr208-pve-ring-fill{height:9px;overflow:hidden;background:#442739;border:1px solid #eeab8d63;border-radius:5px}
+.sr208-pve-ring-fill i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ed6866,#ffbd92)}
 #root .sr72-arena[data-pve-live] .sr205-match-result-layer{z-index:10020}
 #root .sr72-arena[data-pve-live] .sr205-match-result{
  width:min(100%,330px);display:grid;text-align:center;gap:12px;padding:20px 16px 16px;
@@ -14,3 +26,9 @@
  justify-self:center;min-width:104px;min-height:38px;color:#eaf5fb;background:var(--sr-reference-button);
  border:1px solid #a4c0cfa3;border-radius:9px;
 }
+
+@media (orientation:landscape) and (max-height:520px){
+ #root .sr207-pve-ring-status{left:auto;right:12px;transform:none;width:min(265px,45%)}
+}
+
+#root .tower-shell:has(.sr175-ability-anchor) .sr207-pve-ring-status{inset-block-start:36px}

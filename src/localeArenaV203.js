@@ -1,4 +1,5 @@
 export const arenaV203Rows=[
+["전투 중에는 강화할 수 없으며, 전투 강화 레벨은 0에서 시작합니다.", "Battle upgrades start at level 0 and cannot be purchased during PvP.", "PvPでは戦闘強化はレベル0から始まり、戦闘中は強化できません。", "PvP 的战斗强化等级从 0 开始，战斗中无法升级。", "En PvP, las mejoras de combate comienzan en nivel 0 y no se pueden comprar durante el combate.", "En PvP, les améliorations de combat commencent au niveau 0 et ne peuvent pas être achetées pendant le combat.", "Im PvP beginnen Kampfaufwertungen auf Stufe 0 und sind während des Kampfs nicht verfügbar.", "No PvP, as melhorias de combate começam no nível 0 e não podem ser compradas durante a batalha."],
 ["아레나 나가기", "Exit arena", "アリーナ退出", "退出竞技场", "Salir de la arena", "Quitter l’arène", "Arena verlassen", "Sair da arena"],
 ["아레나를 나가시겠습니까?", "Leave the arena?", "アリーナから退出しますか？", "要退出竞技场吗？", "¿Salir de la arena?", "Quitter l’arène ?", "Arena verlassen?", "Sair da arena?"],
 ["이 연습 전투는 티켓을 쓰지 않습니다.", "This practice battle costs no ticket.", "この練習戦はチケットを消費しません。", "这场练习战不消耗门票。", "Este entrenamiento no cuesta boletos.", "Cet entraînement ne coûte aucun ticket.", "Dieses Training kostet kein Ticket.", "Este treino não gasta ingresso."],

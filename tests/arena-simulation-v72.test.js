@@ -35,8 +35,8 @@ test('slots use fixed screen directions and distinct inner and outer arc coverag
 });
 
 test('deterministic simulation preserves input snapshots and mirrors a balanced duel through the 30-second limit', () => {
-  const a=profile();
-  const b=profile();
+  const a=profile({maxHp:100});
+  const b=profile({maxHp:100});
   const before = JSON.stringify([a,b]);
   const result = simulateArena(a,b);
   assert.equal(JSON.stringify([a,b]),before);
@@ -52,8 +52,8 @@ test('deterministic simulation preserves input snapshots and mirrors a balanced 
 });
 
 test('timeout is ranked by remaining HP percentage, not absolute HP', () => {
-  // Seven attack research levels give a 14% damage bonus with the current curve.
-  const r=simulateArena(profile({damage:7}),profile({maxHp:13}));
+  // Raise HP so the faster volleys run to the time limit without a KO.
+  const r=simulateArena(profile({damage:9,maxHp:70}),profile({maxHp:100}));
   assert.equal(r.reason,'timeout');
   assert.equal(r.winner,'first');
   assert.ok(r.first.hp < r.second.hp);
@@ -74,7 +74,7 @@ test('strong opponent can knock out before the 30-second deadline and same-tick 
   assert.equal(both.first.hp,0);
   assert.equal(both.second.hp,0);
   const equalProgress=profile({damage:20,attackSpeed:20,crit:20,maxHp:20});
-  assert.ok(simulateArena(equalProgress,equalProgress).elapsed>=15);
+  assert.ok(simulateArena(equalProgress,equalProgress).elapsed>=10);
 });
 
 test('visible shot records use real follower slots and 제동탄 disrupts arena counterfire', () => {
@@ -96,4 +96,12 @@ test('all lanes end inside the opposing core or visible slot band, including the
  assert.ok(shots.length&&shots.every(s=>s.damage>0&&s.contacts.length>=1));
  assert.ok(shots.some(s=>s.contacts.length>1));
  assert.ok(shots.some(s=>s.contacts.some(p=>p.slot>=3)));
+});
+
+test('PvP volleys fire twice as often without changing orbit or timeout',()=>{
+ const result=simulateArena(profile({maxHp:100}),profile({maxHp:100}));
+ const launch=result.frames.flatMap(f=>f.shots).filter(s=>s.side==='first').map(s=>s.launchAt);
+ assert.equal(result.elapsed,30);
+ assert.ok(launch.length>40);
+ assert.ok(Math.abs((launch[20]-launch[0])/20-.675)<.001);
 });

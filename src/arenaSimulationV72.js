@@ -5,7 +5,7 @@ import { layoutArcs, layoutSlotAt, ringSlotMultiplier } from './games/star-break
 export const ARENA_SECONDS = 30;
 export const ARENA_ORBIT_TURNS = 3;
 export const ARENA_HP_MULTIPLIER = 1.8;
-export const ARENA_FIRE_INTERVAL_MULTIPLIER = 1.35;
+export const ARENA_FIRE_INTERVAL_MULTIPLIER = 1.35 / 2;
 const STEP = 1 / 60;
 const FRAME_TICKS = 6;
 const FLIGHT_TICKS = 24;
@@ -189,7 +189,9 @@ export function simulateArena(first, second, {normalizeResearch=false}={}) {
         // Firing is disrupted rather than bending the fixed, fair orbit.
         const slow = tick < f.slowUntil ? f.slowFactor : 0;
         if (tick < f.freezeUntil || f.nextFire > tick) continue;
-        f.nextFire = tick + Math.max(10, Math.round(60 * ARENA_FIRE_INTERVAL_MULTIPLIER / ((1 + f.stats.attackSpeed) * (1 - slow))));
+        // Accumulate fractional frames to preserve an exact rate over time.
+        const start=f.nextFire>tick-1?f.nextFire:tick;
+        f.nextFire = start + Math.max(10, 60 * ARENA_FIRE_INTERVAL_MULTIPLIER / ((1 + f.stats.attackSpeed) * (1 - slow)));
         const shot = fire(f, fighters[1-i], side, from[side], from[enemy], aim[enemy], tick);
         pending.push(shot);
         events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, contacts:shot.contacts, modules: shot.modules, launchAt:round(time), impactAt:round(time+FLIGHT_TICKS*STEP) });

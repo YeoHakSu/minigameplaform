@@ -43,13 +43,12 @@ test('all eight languages have explicit V203 arena tutorial and action text',()=
   LANGUAGES.forEach(([key],i)=>assert.equal(translate(row[0],key),row[i]));
  }
 });
-test('PvP baseline fires slower and starts with more HP than a regular unupgraded battle',async()=>{
+test('PvP baseline halves the previous firing interval and retains its original HP',async()=>{
  const {simulateArena,ARENA_FIRE_INTERVAL_MULTIPLIER,ARENA_HP_MULTIPLIER}=await import('../src/arenaSimulationV72.js');
- const {upgradeCooldown}=await import('../src/games/star-breaker/core/betaConfig.js');
  const match=simulateArena({campaign:{}},{campaign:{}});
  const launches=match.frames.flatMap(f=>f.shots).filter(x=>x.side==='first');
- assert.ok(launches[1].launchAt-launches[0].launchAt>upgradeCooldown(0));
- assert.equal(launches[1].launchAt-launches[0].launchAt,ARENA_FIRE_INTERVAL_MULTIPLIER);
+ assert.equal(ARENA_FIRE_INTERVAL_MULTIPLIER,1.35/2);
+ assert.ok(Math.abs((launches[20].launchAt-launches[0].launchAt)/20-ARENA_FIRE_INTERVAL_MULTIPLIER)<.001);
  assert.equal(match.first.maxHp,100*ARENA_HP_MULTIPLIER);
 });
 test('first arena explanation advances over two saved screens without resetting old progress',async()=>{

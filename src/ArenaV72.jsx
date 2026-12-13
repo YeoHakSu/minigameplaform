@@ -72,8 +72,8 @@ function ReplayEffects({missiles,flashes,locale}){
   {missiles.map(({key,side,angle,x,y,visualId})=><g key={key} className="sr85-practice-bullet" data-team={side}
     style={{'--arena-bullet-ink':visualId?followerVisualInk(visualId):arenaCoreBulletInk}}
     transform={`translate(${point(x)} ${point(y)}) rotate(${angle*180/Math.PI})`}>
-   {visualId&&<><line className="sr85-bullet-tail" x1="-1.8" x2="0"/><line className="sr85-bullet-tail-core" x1="-.9" x2="0"/></>}
-   <circle className="sr85-bullet-body" r=".68"/>
+   {visualId&&<><line className="sr85-bullet-tail" x1="-.9" x2="0"/><line className="sr85-bullet-tail-core" x1="-.45" x2="0"/></>}
+   <circle className="sr85-bullet-body" r=".34"/>
   </g>)}
   {flashes.map(({id,side,pos,damage,t})=><g key={id} className="sr85-practice-impact" data-team={side}
     opacity={1-t} transform={`translate(${point(pos.x)} ${point(pos.y)})`}>
@@ -152,7 +152,7 @@ function Replay({match,onClose,locale,tutorial=false}){
      <button type="button" onClick={onClose} data-arena-result data-arena-primary autoFocus>나가기</button>
     </div>
    </div>:<small className="sr72-arena-hint">기체는 마주 보며 공전하고 슬롯 방향은 고정됩니다.</small>}
-  {tutorial&&!explained&&<ArenaGuideV204 locale={locale} message="PvP 전투는 자동으로 진행됩니다. 건너뛰기를 누르면 전투 결과를 바로 볼 수 있습니다." onDismiss={()=>setExplained(true)} final/>}
+  {tutorial&&!explained&&<ArenaGuideV204 locale={locale} message={"PvP 전투는 자동으로 진행됩니다. 건너뛰기를 누르면 전투 결과를 바로 볼 수 있습니다.\n전투 중에는 강화할 수 없으며, 전투 강화 레벨은 0에서 시작합니다."} onDismiss={()=>setExplained(true)} final/>}
   {tutorial&&explained&&finished&&<ArenaGuideV204 locale={locale} target="[data-arena-result]" message="나가기를 누르면 PvE 안내로 넘어갑니다."/>}
  </section>,locale);
 }
@@ -300,6 +300,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    </section>}
    <section className="sr72-arena-body">
    {board==='arena'?<><p>{guide<6?null:mode==='pve'?'링 보스 처치 수 우선 · 동률이면 마지막 보스 피해율':'최대 30초 · 남은 체력 비율로 판정'}</p>
+   {mode==='pvp'&&guide>=6&&<small>전투 중에는 강화할 수 없으며, 전투 강화 레벨은 0에서 시작합니다.</small>}
    {Number.isInteger(data?.remaining)&&<small>오늘 남은 도전 {data.remaining} / 5</small>}
 </>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
    {board==='stage'&&!data?.me&&<p>내 기기 기록 · {new Set((campaign?.clear??[]).filter(n=>Number.isInteger(n)&&n>0)).size}개 클리어</p>}

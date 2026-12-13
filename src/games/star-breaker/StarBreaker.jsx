@@ -788,10 +788,6 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined} lang={locale}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
-          {arenaPve&&arenaScore&&<div className="sr207-pve-ring-status">
-           <span>{regularBossLabel(locale)} {arenaScore.cleared+1} · {amount(arenaScore.hp)} / {amount(arenaScore.maxHp)} · {(100*arenaScore.hp/arenaScore.maxHp).toFixed(1)}%</span>
-           <meter min={0} max={arenaScore.maxHp} value={arenaScore.hp} aria-label={regularBossLabel(locale)}/>
-          </div>}
           {started&&trialProgress&&<DungeonCombatHudV64 progress={trialProgress} armor={trialArmor} locale={locale}/>}
           <div className="tower-vitals sr93-vitals"><div className="sr93-hp-time"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width:`${Math.max(0,Math.min(100,hp/maxHp*100))}%`}}/><span className="v52-hp-value" title={exact(hp)+"/"+exact(maxHp)}>♥ {amount(hp)}/{amount(maxHp)} <small>+{amount(engineRef.current?.healRate)}/s</small></span></div>{!trialInfo&&!gameOver&&<div className="sr-battle-clock-line"><time>{String(Math.floor(shownTime/60)).padStart(2,"0")}:{String(shownTime%60).padStart(2,"0")}</time><span className="sr-battle-stage-label" aria-label={`${translate('스테이지',locale)} ${chapterStageLabel(stageNumber)}`}>{arenaPve?"PvE":<>STAGE {chapterStageLabel(stageNumber)}</>}</span></div>}</div><div className="tower-speed" role="group" aria-label={locale==='ko'?'전투 메뉴':'Battle controls'}><button className="sr32-pause-compact" type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button>{guideVisible('buff')&&<button type="button" className="v51-buff-toggle v52-stats-toggle v56-hud-cell" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined} data-boss-guide={guided&&!guideSkipped.current&&(guideAction.current==='stats'||(guideReading.current&&tutorial.includes("전투 통계")))?"true":undefined} onClick={openStats} disabled={!started||!!(fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen||manualPause)} aria-label="전투 통계"><span>전투 통계</span></button>}</div>            <button type="button" className="tower-pause-button sr89-top-button sr93-menu-button" onClick={openMenu} disabled={!started||fleetGuide||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="메뉴">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
@@ -810,6 +806,17 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
           {started && abilities.length > 0 && <div className="v61-left-hud sr175-ability-anchor"><aside className="fleet-ability-hud" aria-label="활성 부하 특수능력"><button type="button" className="ability-hud-toggle" aria-expanded={abilitiesExpanded} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setAbilitiesExpanded(value=>!value);}}><span>특수 능력 {abilities.length}개 {abilitiesExpanded?'접기':'보기'}</span></button>{abilitiesExpanded&&<div className="ability-hud-list">{abilities.map(a=><div key={a.id+':'+a.slot} style={{color:a.id==='black'?'#c4c7e3':COLORS[a.id]?.hex||'#ffd66b'}}><span className="ability-dot">●</span> {a.label}</div>)}</div>}</aside></div>}
         </header>
         <div ref={arenaRef} className="tower-arena">
+        {arenaPve&&started&&arenaScore&&<section className="sr207-pve-ring-status" aria-label={regularBossLabel(locale)}>
+          <div className="sr208-pve-ring-label">
+            <strong>{regularBossLabel(locale)} {arenaScore.cleared+1}</strong>
+            <b>{amount(arenaScore.hp)} / {amount(arenaScore.maxHp)}</b>
+            <span>{(100*arenaScore.hp/arenaScore.maxHp).toLocaleString(locale,{maximumFractionDigits:1})}%</span>
+          </div>
+          <div className="sr208-pve-ring-fill" role="meter" aria-label={regularBossLabel(locale)}
+               aria-valuemin={0} aria-valuemax={arenaScore.maxHp} aria-valuenow={arenaScore.hp}>
+            <i style={{width:100*arenaScore.hp/arenaScore.maxHp+'%'}}/>
+          </div>
+        </section>}
           {started&&introEnemies&&!gameOver&&!menuOpen&&!fleetGuide&&!exitOpen&&
             <aside className="sr-opening-enemy-notice" role="status" data-opening-enemy-notice={introEnemies.join(' ')}>
               {introEnemies.map(kind=>{const [name,line]=guideEnemyEntry(locale,kind);return <div key={kind}><strong>{name}</strong><span>{line}</span></div>;})}

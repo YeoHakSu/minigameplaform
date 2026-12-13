@@ -26,3 +26,5 @@ button[data-starter-focus]:focus-visible{outline:none!important}
 }
 .sr157-coach-wrap .sr157-coach {position:static;transform:none;font-size:inherit}
 .sr157-close-hint {font-size:60%;line-height:1.5;color:#e2eaf4;text-align:center;text-shadow:0 1px 3px #000}
+
+.sr208-wheel-spotlight{position:absolute;inset:0;display:block;pointer-events:none}

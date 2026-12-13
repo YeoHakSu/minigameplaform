@@ -26,3 +26,8 @@ V204 walkthrough update: the arena header only offers PvP and PvE. The stage ran
 - Ranked PvE replays timer/speed, acquisition and casts from the canonical save; V207 needs the updated Supabase SQL before authenticated ranked testing.
 - PvP draws the chosen ship formation and seats landing points on the core or the slot bands. Each pellet contributes once to a volley, including the second slot area. Practice and rankings share the same rule.
 - Arena tutorial pages keep a continuous dim layer and suppress the native full-screen touch highlight.
+
+## V208 update
+- PvE boss number, current/maximum health and percentage share a larger readout at the top of the combat field. It does not capture aiming input.
+- PvP bullet diameter and trails are halved; both ships fire twice as often as V207. HP, timing limits, orbit and per-pellet damage remain unchanged. PvP starts with no in-battle upgrades and does not offer purchases during the replay.
+- Lobby coach: closed menu highlights Menu; open wheel highlights only the required segment (Hangar, Lab, skill research, Daily Dungeon, Arena and Fleet), using the actual wedge path.

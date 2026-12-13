@@ -1,3 +1,4 @@
+import LobbyTutorialSpotlight,{lobbyTutorialShape} from './LobbyTutorialSpotlight.jsx';
 import {centeredTutorialBounds} from './tutorialSpotlightBounds.js';
 import {dailyDungeonCloseHint,dailyDungeonNextHint,dailyDungeonGuideCopy,isDailyDungeonExplanation} from './dailyDungeonOnboarding.js';
 import {FIRST_SKILL_RESEARCH} from './researchOnboarding.js';
@@ -128,13 +129,14 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
     highlight?.removeAttribute('data-starter-focus');highlight=target;
     if(target){target.setAttribute('data-starter-focus','');if(target instanceof HTMLElement)target.focus({preventScroll:true});}
    }
-   const r=target&&visualTargetRect(target);
+   const shape=lobbyTutorialShape(target);
+   const r=shape?.rect??(target&&visualTargetRect(target));
    if(r?.width&&r.height){
     const x=Math.max(4,r.x),y=Math.max(4,r.y),right=Math.min(innerWidth-4,r.right),bottom=Math.min(innerHeight-4,r.bottom);
     const shortcutBottom=target.matches('.sr143-shortcuts>button')?target.closest('nav').getBoundingClientRect().bottom:0;
     const rect=step==='lobbyBack'?[r.x,r.y,r.width,r.height]:[x,y,right-x,bottom-y].map(Math.round);
-    const s=step+':'+rect.join(',')+':'+Math.round(shortcutBottom);
-    if(s!==signature){signature=s;setFrame({host,step,rect,shortcutBottom});}
+    const s=step+':'+rect.join(',')+':'+Math.round(shortcutBottom)+':'+(shape?.transform??'');
+    if(s!==signature){signature=s;setFrame({host,step,rect,shortcutBottom,shape});}
    }else if(signature){signature='';setFrame(null);}
    raf=requestAnimationFrame(tick);
   };
@@ -168,7 +170,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
   return ()=>{cancelAnimationFrame(raf);highlight?.removeAttribute('data-starter-focus');for(const event of types)window.removeEventListener(event,capture,true);window.removeEventListener('keydown',keyboard,true);};
  },[action]);
  if(!action||!frame||(isDailyDungeonExplanation(action)&&frame.step!==action))return null;
- const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
+ const {host,step,rect:[x,y,w,h],shortcutBottom,shape}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
  const copy=dailyDungeonGuideCopy(locale,step)??firstSkillGuideCopy(locale,step)??(step==='researchSpeed'?startingSpeedCopy(locale)[1]:researchControlsGuideCopy(locale,step))??(step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:step==='researchBack'||step==='researchBattle'?freeResearchCopy(locale)[step==='researchBack'?2:3]:step==='researchMenu'||step==='researchOpen'?researchLobbyGuideCopy(locale,step):(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).filter(id=>!id.startsWith('research')&&!id.startsWith('dailyDungeon')).indexOf(step)]);
@@ -179,7 +181,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
   right:Math.min(innerWidth-3,x+w+pad),bottom:Math.min(innerHeight-3,y+h+pad),
  };
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
-  {!isDailyDungeonExplanation(step)&&<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>}
+  {!isDailyDungeonExplanation(step)&&(shape?<LobbyTutorialSpotlight shape={shape}/>:<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>)}
   {isDailyDungeonExplanation(step)?<div className="sr157-coach-wrap" role="status">
     <div className="sr157-coach" key={step}>{copy}</div>
     <div className="sr157-close-hint">{step==='dailyDungeonTicket'?dailyDungeonNextHint(locale):dailyDungeonCloseHint(locale)}</div>

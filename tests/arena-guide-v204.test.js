@@ -85,3 +85,26 @@ test('PvP renders both actual slots and equipped followers on the match ships',(
  assert.match(preview,/!formation\|\|battleFormation\)for\(const u of e\.fleet\.units\)drawModule/);
  assert.match(preview,/if\(formation&&!battleFormation\)e.showSectors=false/);
 });
+
+test('PvE boss HP is above the combat field and never intercepts aiming',()=>{
+ const battle=read('games/star-breaker/StarBreaker.jsx'),style=read('ArenaPveViewportV205.css');
+ assert.match(battle,/ref=\{arenaRef\} className="tower-arena">\s*\{arenaPve&&started&&arenaScore&&<section/);
+ assert.match(battle,/aria-valuemax=\{arenaScore.maxHp\} aria-valuenow=\{arenaScore.hp\}/);
+ assert.match(style,/sr207-pve-ring-status[^}]*position:absolute[^}]*left:50%[^}]*pointer-events:none/);
+});
+test('PvP half-size rounds and no-upgrades guidance in all eight locales',()=>{
+ const s=read('ArenaV72.jsx');
+ assert.match(s,/sr85-bullet-body" r="\.34"/);
+ assert.match(s,/결과를 바로 볼 수 있습니다\.\\n전투 중에는 강화할 수 없으며/);
+ assert.equal(arenaV203Rows.find(r=>r[0].includes('전투 강화 레벨은 0에서 시작합니다.')).length,8);
+});
+
+test('every open lobby facility shares the original wheel-sector outline instead of the whole wheel',()=>{
+ const shape=read('LobbyTutorialSpotlight.jsx'),story=read('StarterWalkthroughV157.jsx'),arena=read('ArenaGuideV204.jsx');
+ assert.match(shape,/\.sr140-sector\[data-route\]:not\(\[data-locked\]\)/);
+ assert.match(shape,/\.sr140-sector-face/);
+ assert.match(shape,/vectorEffect="non-scaling-stroke"/);
+ assert.match(story,/shape\?<LobbyTutorialSpotlight/); // Hangar, Lab, Skill and Daily Dungeon.
+ assert.match(arena,/box\.shape\?<LobbyTutorialSpotlight/); // Arena and Fleet.
+ assert.match(story,/menu:'\.sr164-menu-open:not\(:disabled\)'/); // Closed wheel still guides to Menu first.
+});

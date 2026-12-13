@@ -61,8 +61,8 @@
 .sr85-practice-bullet{filter:drop-shadow(0 0 .48px var(--arena-bullet-ink));pointer-events:none}
 .sr85-bullet-body{fill:var(--arena-bullet-ink)}
 .sr85-bullet-tail,.sr85-bullet-tail-core{stroke:var(--arena-bullet-ink);stroke-linecap:round}
-.sr85-bullet-tail{stroke-width:.37;opacity:.28}
-.sr85-bullet-tail-core{stroke-width:.24;opacity:.56}
+.sr85-bullet-tail{stroke-width:.185;opacity:.28}
+.sr85-bullet-tail-core{stroke-width:.12;opacity:.56}
 .sr85-impact-pulse,.sr85-impact-spark{fill:none;stroke:var(--fx-ink);stroke-width:.38;stroke-linecap:round}
 .sr85-impact-spark{stroke:var(--fx-hot)}
 .sr85-impact-damage{fill:var(--fx-hot);stroke:#061022;stroke-width:.45;stroke-linejoin:round;paint-order:stroke;font-weight:800;font-size:2.7px;font-variant-numeric:tabular-nums}
