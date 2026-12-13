@@ -8,7 +8,7 @@ test('arena only switches modes; stage board is a distinct lobby route',()=>{
  assert.match(s,/const board=initialTab==='stage'\?'stage':'arena'/);
  assert.doesNotMatch(s,/setBoard/);
  assert.match(s,/aria-label="아레나 모드"[^\n]+>PvP<[^\n]+>PvE</);
- assert.match(read('App.jsx'),/onRankings=\{betaProfile\?undefined:\(\)=>setRankingsOpen\('stage'\)\}/);
+ assert.match(read('App.jsx'),/onRankings=\{betaProfile(?:\|\|tutorialReplay)?\?undefined:\(\)=>setRankingsOpen\('stage'\)\}/);
 });
 test('replay skip stops animation and reveals the existing result; it is not a tutorial target',()=>{
  const s=read('ArenaV72.jsx'),fn=s.split('const skipReplay=()=>{')[1].split('};')[0];

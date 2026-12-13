@@ -13,3 +13,9 @@ V204 walkthrough update: the arena header only offers PvP and PvE. The stage ran
 - PvE uses the campaign renderer and battle HUD, with the standard manual skill panel and full-height touch aiming. Campaign-only economy and upgrades do not apply.
 - A ranked PvE admission consumes one ticket. Explicit exit abandons the run without submitting a score; closing the app does not refund admission. The independent pool is provisionally five admissions per Seoul day; practice never calls the ranked endpoints.
 - The revised `supabase/arena-v203.sql` must be installed before testing ranked PvE abandon and ticket RPCs online.
+
+## V206 temporary tutorial repeat
+- Normal campaign clears: 1-1 Hangar, 1-2 Research, 1-3 Skill, 1-5 Daily Dungeon, 1-6 Arena and 1-7 Fleet. Result directs to the lobby; losing or playing a dungeon does not trigger a replay.
+- A repeated tutorial uses a disposable in-memory profile. Real first-clear receipts, ranked play, inventory, research schedules and profile saves are not written by the replay. Standard first-clear onboarding is unchanged when available.
+- Before public release set `TUTORIAL_PREVIEW_BUILD=false` (restores first-clear-only tutorials, Arena 2-5 and Fleet 2-10).
+- Production release checklist: turn off test wallets/grants/reset shortcuts and verify server rejection of test profiles. Check latest balance sheets, freeze ranked PvE rules and season boundaries, apply Supabase schema and server-only credentials, validate login/cloud save/rankings, existing-signature Android update, purchases/restore, and all eight mobile locales. Keep equipment and Trial out of launch.

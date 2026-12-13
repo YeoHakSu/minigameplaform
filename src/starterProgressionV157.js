@@ -1,9 +1,11 @@
 import {GACHA_COST} from './games/star-breaker/core/slotLayouts.js';
 
+import {TUTORIAL_PREVIEW_BUILD} from "./tutorialPreviewConfig.js";
+
 export const STARTER_FIELD='starterProgressionV157';
 export const RELEASE_FACILITY_MILESTONES=Object.freeze({arena:15,guild:20});
 // Launch checklist: disable the tutorial-only early arena and fleet gates.
-const EARLY_FACILITY_TUTORIAL_TEST=true;
+const EARLY_FACILITY_TUTORIAL_TEST=TUTORIAL_PREVIEW_BUILD;
 const facilityMilestones=EARLY_FACILITY_TUTORIAL_TEST?{arena:6,guild:7}:RELEASE_FACILITY_MILESTONES;
 export const STARTER_MILESTONES=Object.freeze({followers:1,research:2,trial:5,relics:7,...facilityMilestones,rank:facilityMilestones.arena});
 
