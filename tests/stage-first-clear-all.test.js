@@ -5,7 +5,7 @@ import {campaignStageDifficulty} from '../src/games/star-breaker/core/balance.js
 test('all 500 stages award tickets only on the first successful clear, including save reload',()=>{
  const now=Date.UTC(2026,11,13);
  for(let stage=1;stage<=STAGE_COUNT;stage++){
-   const slot=campaignStageDifficulty(stage)==='normal'?0:50;
+   const slot=(campaignStageDifficulty(stage)==='normal'?0:50)+(stage===100?1000:0);
    const run={stage,seconds:60,kills:15,bosses:7};
    const failure=finishCampaignWithReceipt({growth:{slotPoolV96:true,slotShards:0}}, {...run,id:'failed',won:false},now);
    const first=finishCampaignWithReceipt(failure.campaign,{...run,id:'first',won:true},now);

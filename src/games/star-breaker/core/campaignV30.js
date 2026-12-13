@@ -57,10 +57,11 @@ function recordedClearModes(campaign,stage){
  return Array.isArray(recorded)?recorded.filter(mode=>stageClearModes.includes(mode)):
   campaign.clear.includes(stage)?[campaignStageDifficulty(stage)]:[];
 }
-function stageClearDrawRewards(growth,difficulty){
+export const SLOT_DRAW_CHAPTER_MILESTONE = Object.freeze({stage:100, tickets:1000});
+function stageClearDrawRewards(growth,difficulty,bonusSlots=0){
  const room=key=>Math.max(0,Number.MAX_SAFE_INTEGER-nat(growth[key]));
  const follower=Math.min(50,room('followerEggShards'));
- const slot=difficulty==='normal'?0:Math.min(50,room('slotShards'));
+ const slot=Math.min((difficulty==='normal'?0:50)+bonusSlots,room('slotShards'));
  return follower||slot?{follower,slot}:null;
 }
 export function finishCampaign(raw,run,now=Date.now()){
@@ -80,7 +81,8 @@ export function finishCampaignWithReceipt(raw,run,now=Date.now()){
   const clearedModes=recordedClearModes(p,stage);
   if(!clearedModes.includes(difficulty)){
    p.stageClearModesV192={...p.stageClearModesV192,[stage]:[...clearedModes,difficulty]};
-   stageDrawRewards=stageClearDrawRewards(p.growth,difficulty);
+   const bonusSlots=newClear&&stage===SLOT_DRAW_CHAPTER_MILESTONE.stage?SLOT_DRAW_CHAPTER_MILESTONE.tickets:0;
+   stageDrawRewards=stageClearDrawRewards(p.growth,difficulty,bonusSlots);
    if(stageDrawRewards){p.growth.followerEggShards+=stageDrawRewards.follower;p.growth.slotShards+=stageDrawRewards.slot;}
   }
  }

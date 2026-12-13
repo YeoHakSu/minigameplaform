@@ -145,12 +145,16 @@ function readLegacySlotState(raw){
 export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(slotReinforcementLevel(ringSlotLevel(growth,layer)),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
 export const SLOT_DRAW_MAX_LEVEL=30;
 export const SLOT_DRAWS_PER_LEVEL=50;
-export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_MAX_LEVEL*SLOT_DRAWS_PER_LEVEL;
-export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},()=>SLOT_DRAW_STAGE_TARGET));
+export const SLOT_DRAW_LEVEL_COSTS=Object.freeze(Array.from({length:SLOT_DRAW_MAX_LEVEL},(_,i)=>Math.min(SLOT_DRAWS_PER_LEVEL,10+i*5)));
+export const SLOT_DRAW_LEVEL_THRESHOLDS=Object.freeze(SLOT_DRAW_LEVEL_COSTS.reduce((totals,cost)=>[...totals,totals.at(-1)+cost],[0]));
+export const slotDrawLevelThreshold=(level,tier=0)=>{const lv=bounded(level,SLOT_DRAW_MAX_LEVEL);return tier>0?lv*SLOT_DRAWS_PER_LEVEL:SLOT_DRAW_LEVEL_THRESHOLDS[lv];};
+export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_LEVEL_THRESHOLDS.at(-1);
+export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},(_,tier)=>slotDrawLevelThreshold(SLOT_DRAW_MAX_LEVEL,tier)));
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX_STEPS);
 export const slotMaterialXp=item=>({4:1,6:2,8:4,10:8,12:16})[slotCoverage(item)]??0;
 
-const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,15]];
+export const SLOT_MYTHIC_UNLOCK_LEVEL=18;
+const gradeUnlocks=[[4,0],[6,3],[8,5],[10,10],[12,SLOT_MYTHIC_UNLOCK_LEVEL]];
 const legacyCoverageByTier=[6,8,10,12];
 const legacyDrawGates=[100,250,500];
 function normalizedSlotDraw(raw){
@@ -158,7 +162,7 @@ function normalizedSlotDraw(raw){
  const explicit=legacyCoverageByTier.includes(raw?.legacyCoverage)?raw.legacyCoverage:0;
  const isV96=raw!=null&&![97,100,101].includes(raw.schema);
  const oldGate=legacyDrawGates[tier];
- const draws=isV96&&sourceTier===3?oldGate:bounded(raw?.draws,SLOT_DRAW_STAGE_TARGET);
+ const draws=isV96&&sourceTier===3?oldGate:bounded(raw?.draws,SLOT_DRAW_GATES[tier]);
  let legacyCoverage=explicit;
  // Retain already unlocked rarities (not an inflated draw count) on older
  // saves. A subsequent manual promotion clears this migration floor.
@@ -172,12 +176,12 @@ function normalizedSlotDraw(raw){
 }
 export function slotDrawStatus(growth){
  const {tier,draws,totalDraws,legacyCoverage}=normalizedSlotDraw(growth?.slotDrawV96);
- const drawLevel=Math.floor(draws/SLOT_DRAWS_PER_LEVEL);
+ const drawLevel=tier>0?Math.floor(draws/SLOT_DRAWS_PER_LEVEL):SLOT_DRAW_LEVEL_THRESHOLDS.findLastIndex(threshold=>draws>=threshold);
  const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
  const finalTier=tier===SLOT_DRAW_MAX_TIER;
- const maxCoverage=Math.max(drawLevel<15?Math.min(10,legacyCoverage):legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
- return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws%SLOT_DRAWS_PER_LEVEL,drawXpTarget:atMax?0:SLOT_DRAWS_PER_LEVEL,
-  drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:SLOT_DRAW_STAGE_TARGET,levelDrawTarget:SLOT_DRAW_STAGE_TARGET,maxCoverage};
+ const maxCoverage=Math.max(drawLevel<SLOT_MYTHIC_UNLOCK_LEVEL?Math.min(10,legacyCoverage):legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
+ return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-slotDrawLevelThreshold(drawLevel,tier),drawXpTarget:atMax?0:tier>0?SLOT_DRAWS_PER_LEVEL:SLOT_DRAW_LEVEL_COSTS[drawLevel],
+  drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:SLOT_DRAW_GATES[tier],levelDrawTarget:SLOT_DRAW_GATES[tier],maxCoverage};
 }
 // Numeric roll callers are legacy tools, not the player draw path.
 export const slotDrawLimit=drawTier=>legacyCoverageByTier[bounded(drawTier,SLOT_DRAW_GATES.length)];
@@ -268,8 +272,8 @@ const oddsAnchors=[
  [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
  [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
  [10,[27,29,35,9,0]],[12,[23,24,25,28,0]],
- [14,[23,24,25,28,0]],[15,[22,23,24,27,4]],[20,[19,20,22,23,16]],
- [25,[16,18,20,22,24]],[30,[12,16,20,22,30]],
+ [14,[23,24,25,28,0]],[17,[20,22,25,33,0]],[18,[18,18,20,24,20]],
+ [20,[16,17,19,24,24]],[25,[13,16,19,24,28]],[30,[12,16,20,22,30]],
 ];
 function drawGradeWeights(drawLevel,maxCoverage){
  const upper=oddsAnchors.findIndex(([lv])=>lv>=drawLevel),[hi,hiW]=oddsAnchors[upper];

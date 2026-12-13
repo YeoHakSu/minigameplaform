@@ -41,8 +41,8 @@ test('500 draws cannot cross a pending promotion, and the clamped draw uses only
  const blocked=drawRingLayouts(initial,500,()=>assert.fail('must not roll across promotion'),t);
  assert.deepEqual(blocked.ids,[]);
  assert.equal(blocked.growth.slotShards,initial.slotShards);
- const quote=drawRingLayouts(initial,300,()=>0,t,0,{clamped:true});
- assert.equal(quote.ids.length,300);
- assert.equal(quote.growth.slotShards,initial.slotShards-300*GACHA_COST);
- assert.equal(quote.growth.slotDrawV96.draws,1500);
+ const quote=drawRingLayouts(initial,120,()=>0,t,0,{clamped:true});
+ assert.equal(quote.ids.length,120);
+ assert.equal(quote.growth.slotShards,initial.slotShards-120*GACHA_COST);
+ assert.equal(quote.growth.slotDrawV96.draws,1320);
 });

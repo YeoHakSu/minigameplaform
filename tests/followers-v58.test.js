@@ -34,10 +34,10 @@ test('100 then 200 same-type material followers, no gold or core, with guarded d
 test('Training clear and sweep each grant slot fragments; only two per KST day',()=>{
  let p=normalizeGrowth({slotTickets:7,ascensionStones:8,followerDismantleProgress:2},now);
  let result=rewardDungeon(p,3,'clear',now);
- assert.equal(result.reward.slot1Amount,50);p=result.growth;assert.equal(p.slotShards,400);
+ assert.equal(result.reward.slot1Amount,100);p=result.growth;assert.equal(p.slotShards,450);
  assert.equal(rewardDungeon(p,3,'clear',now,true).awarded,false);
- result=rewardDungeon(p,3,'sweep',now,true);assert.equal(result.reward.slot1Amount,50);p=result.growth;
- assert.equal(p.slotShards,450);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
+ result=rewardDungeon(p,3,'sweep',now,true);assert.equal(result.reward.slot1Amount,100);p=result.growth;
+ assert.equal(p.slotShards,550);assert.equal(p.ascensionStones,8);assert.equal(p.followerDismantleProgress,2);
  assert.equal(rewardDungeon(p,3,'third',now,true).awarded,false);
- assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slotShards,500);
+ assert.equal(rewardDungeon(p,3,'new-day',now+86400000,true).growth.slotShards,650);
 });

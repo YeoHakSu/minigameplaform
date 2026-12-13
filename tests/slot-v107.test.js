@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {normalizeGrowth,duplicateSlotQuote,reinforceSlotDuplicates} from '../src/games/star-breaker/core/growthV31.js';
 import {ringSlotMultiplier,slotDrawStatus,slotDrawOdds,slotMultiplier,slotReinforcementLevel,SLOT_REINFORCE_MAX} from '../src/games/star-breaker/core/slotLayouts.js';
 
-test('V106 draw progress and equipped items are not reset or advanced by the cap increase',()=>{
+test('V106 draw progress and equipped items are retained while the draw-level thresholds change',()=>{
  const p=normalizeGrowth({slotPoolV96:true,slotOuterUnlocked:true,slotDrawV96:{schema:101,tier:1,draws:1000,totalDraws:4000},slotInventory:{'starter-ascended':3},ringLayouts:['starter-ascended',null],slotLevels:{'starter-ascended:0':5}});
  assert.equal(slotDrawStatus(p).drawLevel,20);
  assert.equal(slotDrawStatus(p).maxDrawLevel,30);
@@ -11,7 +11,7 @@ test('V106 draw progress and equipped items are not reset or advanced by the cap
  assert.equal(slotDrawStatus(p).totalDraws,4000);
  assert.equal(p.slotInventory['starter-ascended'],3);
  assert.equal(ringSlotMultiplier(p,0),1.9);
- assert.equal(slotDrawOdds(p)[4].probability,.16);
+ assert.equal(slotDrawOdds(p)[4].probability,.24);
 });
 
 test('all three tiers share Lv.1–5 and the requested exact attack multipliers',()=>{

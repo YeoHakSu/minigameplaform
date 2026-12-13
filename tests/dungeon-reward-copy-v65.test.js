@@ -16,14 +16,14 @@ test('only the Gold Depot previews gold',()=>{
 test('follower tickets grow by two and slot tickets grow by one per tier',()=>{
  for(let tier=1;tier<=100;tier++){
   const info=dungeonInfo((tier-1)*5+3),follower=dungeonInfo((tier-1)*5+4);
-  const total=50+(tier-1);
+  const total=100+(tier-1);
   const outer=tier>=4?Math.round(total*Math.min(95,40+5*(tier-4))/100):0;
   assert.deepEqual([info.slot1Amount,info.slot2Amount],[total-outer,outer]);
   assert.equal(info.amount,total);
   assert.equal(follower.amount,100+(tier-1)*2);
  }
- assert.deepEqual(contents(dungeonInfo(3),2),[['부하 슬롯 조각',100]]);
- assert.deepEqual(contents(dungeonInfo(18),2),[['부하 슬롯 조각',106]]);
+ assert.deepEqual(contents(dungeonInfo(3),2),[['부하 슬롯 조각',200]]);
+ assert.deepEqual(contents(dungeonInfo(18),2),[['부하 슬롯 조각',206]]);
 });
 test('first-clear and sweep receipts match preview regardless of prior focus preference',()=>{
  const now=Date.UTC(2026,11,6,9),info=dungeonInfo(18),raw={slotRewardFocus:'outer',slotFocusRemainder:2,clears:[0,0,3,0,0]};
