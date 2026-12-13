@@ -32,7 +32,7 @@ test('ranked PvE locks cloud preset and canonical settings, never trusts supplie
  const h=setup((name,p)=>{
   assert.equal(p.p_user,user);
   if(name.endsWith('_begin')){
-   begin={runId,campaign:p.p_campaign,seed:p.p_seed,seconds:p.p_seconds};
+   begin={runId,campaign:p.p_campaign,seed:p.p_seed,seconds:p.p_seconds,startedAt:new Date(Date.now()-65_000).toISOString()};
    return {data:begin};
   }
   if(name.endsWith('_get'))return {data:begin};
@@ -89,5 +89,15 @@ test('PvE exit calls only the signed-in user’s abandon RPC, never settlement',
  assert.equal((await h.request('pveAbandon',{runId},null)).statusCode,401);
  assert.equal((await h.request('pveAbandon',{runId:'bad'})).statusCode,400);
  assert.deepEqual((await h.request('pveAbandon',{runId,userId:publicId})).body,{abandoned:true});
+ assert.equal(h.calls.length,1);
+});
+
+test('ranked PvE cannot settle before the recorded speed allows',async()=>{
+ const h=setup((name)=>{
+  assert.match(name,/_get$/);
+  return {data:{campaign:{},seed:1,seconds:60,startedAt:new Date(Date.now()-5_000).toISOString()}};
+ });
+ const r=await h.request('pveFinish',{runId,actions:[{frame:0,speed:2}]});
+ assert.equal(r.body.code,'PVE_EARLY');
  assert.equal(h.calls.length,1);
 });

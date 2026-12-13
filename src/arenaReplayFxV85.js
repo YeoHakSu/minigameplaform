@@ -51,8 +51,9 @@ export function buildArenaReplayFx(frames, {resolveLaneCount,orbitPeriod}={}) {
     target.x-=Math.sin(angle)*.23;
     target.y+=Math.cos(angle)*.23;
    }
+   const contacts=Array.isArray(shot.contacts)&&shot.contacts.length>0&&shot.contacts.length<=7&&shot.contacts.every(isPoint)?shot.contacts.map(p=>({x:shot.to.x+p.x,y:shot.to.y+p.y})):null;
    shots.push({id:`${i}:${j}`, side:shot.side, from:fromShipEdge(shot.from, shot.to, .13),
-    to:target, start, end, count, visualId:shot.modules?.at?.(-1)??null});
+    to:target, start, end, count:contacts?.length??count, contacts, visualId:shot.modules?.at?.(-1)??null});
   });
   if (previous) for (const target of SIDES) {
    const before=previous[target]?.hp, after=frame[target]?.hp, point=frame[target];
@@ -83,10 +84,13 @@ export function sampleArenaReplayFx(timeline,time) {
   const t=clamp((time-shot.start)/(shot.end-shot.start),0,1);
   const angle=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x);
   for(let lane=0;lane<shot.count;lane++) {
-   const gap=(lane-(shot.count-1)/2)*.09*(.72+.28*Math.sin(Math.PI*t));
-   missiles.push({key:`${shot.id}:${lane}`, side:shot.side,angle,t,visualId:shot.visualId,
-    x:mix(shot.from.x,shot.to.x,t)-Math.sin(angle)*gap,
-    y:mix(shot.from.y,shot.to.y,t)+Math.cos(angle)*gap});
+   const target=shot.contacts?.[lane]??shot.to;
+   const laneAngle=Math.atan2(target.y-shot.from.y,target.x-shot.from.x);
+   const spread=shot.contacts?Math.sin(Math.PI*t):.72+.28*Math.sin(Math.PI*t);
+   const gap=(lane-(shot.count-1)/2)*.09*spread;
+   missiles.push({key:`${shot.id}:${lane}`, side:shot.side,angle:shot.contacts?laneAngle:angle,t,visualId:shot.visualId,
+    x:mix(shot.from.x,target.x,t)-Math.sin(angle)*gap,
+    y:mix(shot.from.y,target.y,t)+Math.cos(angle)*gap});
   }
   if(missiles.length>=30) break;
  }

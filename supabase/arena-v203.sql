@@ -170,9 +170,9 @@ begin
   where r.id=p_run and r.user_id=p_user and p.visible;
  if not found or entry.season<>public.sr_arena_v203_pve_season() then raise exception 'MATCH_STALE'; end if;
  if entry.result is not null then return jsonb_build_object('result',entry.result); end if;
- if entry.started_at + make_interval(secs=>entry.seconds) > statement_timestamp() then raise exception 'PVE_EARLY'; end if;
+ if entry.seconds<60 and entry.started_at + make_interval(secs=>entry.seconds) > statement_timestamp() then raise exception 'PVE_EARLY'; end if;
  if entry.started_at <= statement_timestamp()-interval '3 minutes' then raise exception 'MATCH_STALE'; end if;
- return jsonb_build_object('runId',entry.id,'campaign',entry.campaign,'seed',entry.seed,'seconds',entry.seconds);
+ return jsonb_build_object('runId',entry.id,'campaign',entry.campaign,'seed',entry.seed,'seconds',entry.seconds,'startedAt',entry.started_at);
 end $$;
 
 create or replace function public.sr_arena_v203_pve_finish(p_user uuid,p_run uuid,p_cleared int,p_damage_bp int)

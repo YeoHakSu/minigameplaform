@@ -3,8 +3,8 @@ import {randomInt} from 'node:crypto';
 import {PRESET_FIELD,presetCampaign} from '../src/arenaPresetsV203.js';
 import {lobbyFacilityLocked} from '../src/starterProgressionV157.js';
 import { LAB_COMBAT_BOOST_IDS, labTechLevel } from '../src/games/star-breaker/core/labV50.js';
-import { BATTLE_SKILLS, skillResearchLevels } from '../src/games/star-breaker/core/battleSkillsV88.js';
-import { PVE_TEST_RULES, replayArenaPve } from '../src/arenaPveCombatV203.js';
+import { skillResearchLevels } from '../src/games/star-breaker/core/battleSkillsV88.js';
+import { PVE_TEST_RULES, normalizePveActions, replayArenaPve } from '../src/arenaPveCombatV203.js';
 import { normalizeCampaign, STAGE_COUNT } from '../src/games/star-breaker/core/campaignV30.js';
 import { AREA_CHIPS, ASCEND_XP, FOLLOWER_BY_ID, PART_OPTIONS, equipmentOptions } from '../src/games/star-breaker/core/growthV31.js';
 import { ringSlotLevel, slotCopyKey } from '../src/games/star-breaker/core/slotLayouts.js';
@@ -122,6 +122,12 @@ const withoutEquipment = campaign => ({
   ...campaign, ...(Object.hasOwn(campaign,'gear')?{gear:[]}:{}), ...(Object.hasOwn(campaign,'equipped')?{equipped:[]}:{}),
   ...(campaign.growth?{growth:{...campaign.growth,partInventory:[],partEquipped:[]}}:{})
 });
+const replayAppearance = campaign => {
+  if(!campaign)return null;
+  const safe=snapshotFor({campaign}),g=safe.growth;
+  const keys=['version','slotPoolV96','slotGachaV65','slotOuterUnlocked','ringLayouts','ringCopies','ringRotationSteps','slotInventory','outerSlotInventory','slotLevels','outerSlotLevels','formation','followers','equipped'];
+  return {xp:safe.xp,growth:Object.fromEntries(keys.filter(k=>g[k]!==undefined).map(k=>[k,g[k]]))};
+};
 const arenaSnapshot = (profile,presetId,kind,ranked=false) => {
   const source=profile?.campaign;
   if(!source||source.betaV76)throw new ArenaError(409,'NO_SAVE','Save your game to your account first.');
@@ -134,8 +140,9 @@ const arenaSnapshot = (profile,presetId,kind,ranked=false) => {
   if(kind==='pve'){
     const skillLevels=skillResearchLevels(selected.labV50);
     result.labV50={...result.labV50,
-      ...Object.fromEntries([...LAB_COMBAT_BOOST_IDS,'pierceChance','outerIntercept'].map(id=>[id,labTechLevel(selected,id)])),
-      ...skillLevels};
+      ...Object.fromEntries([...LAB_COMBAT_BOOST_IDS,'pierceChance','outerIntercept','startGold'].map(id=>[id,labTechLevel(selected,id)])),
+      ...skillLevels,battleSpeed:selected.labV50.battleSpeed,legacyStageSpeedMask:selected.labV50.legacyStageSpeedMask,speedResearch:labTechLevel(selected,'battleSpeed')};
+    result.startingBattleSpeed=selected.startingBattleSpeed;
     result.battleSkillLoadout=selected.battleSkillLoadout;
   }
   return withoutEquipment(result);
@@ -193,21 +200,8 @@ function setupHeaders(req,res) {
   res.setHeader('Cache-Control','no-store');
 }
 const PVE_SECONDS = PVE_TEST_RULES.seconds;
-const PVE_CONTROLS = PVE_SECONDS * PVE_TEST_RULES.hz;
-const PVE_SKILL_IDS = new Set(BATTLE_SKILLS.map(({id})=>id));
 const cleanReplay = raw => {
-  if (!Array.isArray(raw) || raw.length>PVE_CONTROLS) throw bad('Invalid controls.','BAD_REPLAY');
-  let frame=-1;
-  return raw.map(action=>{
-    if(!action||!Number.isInteger(action.frame)||action.frame<=frame||action.frame>=PVE_CONTROLS
-      ||Object.keys(action).some(key=>!['frame','aim','skill'].includes(key))
-      ||(action.aim===undefined&&action.skill===undefined)
-      ||(action.aim!==undefined&&(!Number.isInteger(action.aim)||action.aim<0||action.aim>=360))
-      ||(action.skill!==undefined&&!PVE_SKILL_IDS.has(action.skill)))
-      throw bad('Invalid controls.','BAD_REPLAY');
-    frame=action.frame;
-    return {frame,...(action.aim===undefined?{}:{aim:action.aim}),...(action.skill===undefined?{}:{skill:action.skill})};
-  });
+ try{return normalizePveActions(raw);}catch{throw bad('Invalid controls.','BAD_REPLAY');}
 };
 async function account(req,client,required) {
   const token=/^Bearer ([^\s]+)$/i.exec(req.headers?.authorization ?? '')?.[1];
@@ -232,7 +226,7 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
       const client=makeClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
       const user=await account(req,client,method==='POST');
       const time=now(),season=seasonFor(time),pveSeason=pveSeasonFor(time);
-      const body=method==='POST'?requestBody(req,action==='pveFinish'?100000:4096):{};
+      const body=method==='POST'?requestBody(req,action==='pveFinish'?320000:4096):{};
       const call=async(name,params)=>unwrap(await client.rpc(name,params));
       const profileForUser=async()=>unwrap(await client.from('star_rush_saves').select('profile').eq('user_id',user).maybeSingle())?.profile;
       if(action==='leaderboard') {
@@ -290,7 +284,12 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         if(run.result)return res.status(200).json(run.result);
         if(run.seconds!==PVE_SECONDS||!Number.isInteger(run.seed)||run.seed<0||run.seed>4294967295)throw unavailable();
         const replay=runPve??replayArenaPve;
-        const result=await replay({campaign:run.campaign,seed:run.seed,actions});
+        let result;
+        try{result=await replay({campaign:run.campaign,seed:run.seed,actions,withTiming:true});}
+        catch(e){if(e?.message==='PVE_INPUT_INVALID')throw bad('Invalid controls.','BAD_REPLAY');throw e;}
+        const started=Date.parse(run.startedAt);
+        if(!Number.isFinite(started)||!Number.isFinite(result.wallSeconds))throw unavailable();
+        if(time-started+250<result.wallSeconds*1000)throw new ArenaError(409,'PVE_EARLY','The ranked PvE run is still in progress.');
         if(!Number.isInteger(result?.cleared)||result.cleared<0||result.cleared>1000||
           !Number.isFinite(result.damageRate)||result.damageRate<0||result.damageRate>1)throw unavailable();
         return res.status(200).json(await call('sr_arena_v203_pve_finish',{
@@ -309,10 +308,11 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         if (!['first','second','draw'].includes(result?.winner) || !Number.isFinite(result.elapsed) || result.elapsed<0 || result.elapsed>30.001)
           throw new ArenaError(502,'SIMULATION_ERROR','The arena match could not finish.');
         const settled=pair.settled ? pair : await call('sr_arena_v203_settle',{
-          ...p,p_opponent:pair.second.id,p_first_rev:pair.first.rev,p_second_rev:pair.second.rev,p_result:result,
+          ...p,p_opponent:pair.second.id,p_first_rev:pair.first.rev,p_second_rev:pair.second.rev,p_result:{...result,replayAppearance:{first:replayAppearance(own),second:replayAppearance(pair.second.campaign)}},
         });
-        return res.status(200).json({id:settled.id,opponent:{id:settled.opponent.id,nickname:settled.opponent.nickname},
-          rating:settled.rating,league:LEAGUE_KEYS[settled.leagueIndex]??'bronze',remaining:settled.remaining,result:settled.result});
+        const {replayAppearance:appearance,...played}=settled.result;
+        return res.status(200).json({id:settled.id,playerCampaign:appearance?.first??replayAppearance(own),opponent:{id:settled.opponent.id,nickname:settled.opponent.nickname,...(appearance?.second?{campaign:appearance.second}:{})},
+          rating:settled.rating,league:LEAGUE_KEYS[settled.leagueIndex]??'bronze',remaining:settled.remaining,result:played});
       }
       throw new ArenaError(404,'NOT_FOUND','Unknown arena action.');
     } catch(e) {

@@ -1,0 +1,17 @@
+/* The tap target is full-screen and portaled outside the normal button reset. */
+.sr204-arena-guide .sr204-arena-explanation-hit,
+.sr204-arena-guide .sr204-arena-explanation-hit:active {
+ appearance:none;
+ -webkit-tap-highlight-color:transparent;
+ border:0;
+ outline:0;
+ background:transparent;
+ box-shadow:none;
+ touch-action:manipulation;
+}
+.sr204-arena-guide .sr204-arena-explanation-hit:focus-visible .sr157-coach {
+ outline:2px solid #f5f8ff;
+ outline-offset:3px;
+}
+.sr204-arena-guide .sr157-coach {animation:none}
+.sr204-arena-guide[data-arena-dim=true] {background:#03070da6}

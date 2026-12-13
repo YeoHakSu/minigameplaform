@@ -59,12 +59,29 @@ test('one centered PvP result shows the saved winner and exits via the same resu
  assert.match(s,/useAndroidBack\(115,\(\)=>\{if\(!finished\)return false;onClose\(\);return true;\}\)/);
 });
 
-test('PvE uses the combat HUD and manual skills, and freezes its clock during tutorial cards',()=>{
- const s=read('ArenaPveV203.jsx');
- assert.match(s,/tower-screen sr100-battle sr122-thumb-fan sr139-metallic-hud/);
- assert.match(s,/onPointerMove/);
- assert.match(s,/onQueueSkill=\{queueSkill\} manualOnly/);
- assert.match(s,/while\(!guidePaused\.current&&carry>=PVE_FRAME_SECONDS/);
- assert.match(s,/onClose\(null,true\)/);
+test('PvE mounts the real stage UI and pauses only while reading its battle tutorial',()=>{
+ const s=read('ArenaPveV203.jsx'),battle=read('games/star-breaker/StarBreaker.jsx');
+ assert.match(s,/<StarBreaker/);
+ assert.match(battle,/arenaPve\?new ArenaPveCombat/);
+ assert.match(battle,/if\(arenaPve.tutorial\)engine.pause\(\)/);
+ assert.match(battle,/arenaLesson===1\)engineRef.current\?\.resume\(\)/);
+ for(const button of ['보스 우선','보스 자동 소환','골드 생산'])assert.ok(battle.includes(button)||read('games/star-breaker/core/GameEngine.js').includes(button));
  for(const prompt of ['다음은 PvE입니다.','처치 수가 같으면','정식 PvE에서 전투 중 나가면'])assert.equal(arenaV203Rows.find(row=>row[0].startsWith(prompt)).length,8);
+});
+
+test('standalone arena overlay never paints the native full-screen tap highlight',()=>{
+ const guide=read('ArenaGuideV204.jsx'),css=read('ArenaGuideV207.css');
+ assert.equal((guide.match(/createPortal\(<div/g)||[]).length,1);
+ assert.match(guide,/data-arena-dim=\{!spotlight\|\|undefined\}/);
+ assert.match(css,/-webkit-tap-highlight-color:transparent/);
+ assert.match(css,/\.sr157-coach \{animation:none\}/);
+ assert.match(css,/:focus-visible \.sr157-coach/);
+});
+test('PvP renders both actual slots and equipped followers on the match ships',()=>{
+ const arena=read('ArenaV72.jsx'),preview=read('ShipPreviewV34.jsx');
+ assert.match(arena,/ShipPreview campaign=\{campaign\|\|neutralCampaign\} formation battleFormation/);
+ assert.match(arena,/ReplayShip campaign=\{match\.replayCampaigns\?\.\[side\]\}/);
+ assert.match(preview,/drawBase\(ctx,e,\{brushedSlots:battleFormation\}\)/);
+ assert.match(preview,/!formation\|\|battleFormation\)for\(const u of e\.fleet\.units\)drawModule/);
+ assert.match(preview,/if\(formation&&!battleFormation\)e.showSectors=false/);
 });

@@ -8,7 +8,7 @@ import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
 import {cloud} from './account.js';
 import {isNativeAndroid} from './androidLifecycle.js';
 import useAndroidBack from './useAndroidBack.js';
-import {ARENA_ORBIT_TURNS,ARENA_SECONDS,simulateArena} from './arenaSimulationV72.js';
+import {ARENA_ORBIT_TURNS,ARENA_SECONDS,arenaPositions,simulateArena} from './arenaSimulationV72.js';
 import ShipPreview from './ShipPreviewV34.jsx';
 import {layoutArcs,layoutSlotAt} from './games/star-breaker/core/slotLayouts.js';
 import {followerText} from './FollowerStringsV54.js';
@@ -42,7 +42,7 @@ const neutralCampaign=neutralOpponent.campaign;
 // use the actual game’s ship and mounted modules; only their center translates.
 const ReplayShip=memo(function ReplayShip({campaign}){
  return <div className="sr74-arena-ship-art">
-  <ShipPreview campaign={campaign||neutralCampaign} formation/>
+  <ShipPreview campaign={campaign||neutralCampaign} formation battleFormation/>
  </div>;
 });
 
@@ -120,6 +120,7 @@ function Replay({match,onClose,locale,tutorial=false}){
  const f=frames?.[location];
  const first=f?.first??result.first,second=f?.second??result.second;
  const hp=p=>Math.max(0,Math.min(100,100*(p?.hp??0)/Math.max(1,p?.maxHp??1)));
+ const positions=arenaPositions(Math.min(motion,result.elapsed??limit));
  const effects=timeline?sampleArenaReplayFx(timeline,motion):null;
  const state=result.winner==='first'?'승리':result.winner==='second'?'패배':'무승부';
  useAndroidBack(115,()=>{if(!finished)return false;onClose();return true;});
@@ -135,7 +136,7 @@ function Replay({match,onClose,locale,tutorial=false}){
     <circle cx="20" cy="20" r="20" className="sr72-orbit-track"/>
     <circle cx="20" cy="20" r="9" className="sr74-orbit-inner"/>
     <path d="M15 20h10m-5-5v10" className="sr72-orbit-center"/>
-    {[['first',first],['second',second]].map(([side,p])=><g key={side} data-team={side} className="sr74-replay-ship" style={{transform:`translate(${point(p?.x??0)}px,${point(p?.y??(side==='first'?1:-1))}px)`}}>
+    {[['first',positions.first],['second',positions.second]].map(([side,p])=><g key={side} data-team={side} className="sr74-replay-ship" style={{transform:`translate(${point(p?.x??0)}px,${point(p?.y??(side==='first'?1:-1))}px)`}}>
      <circle r="10.1" className="sr74-ship-outline"/>
      <foreignObject x="-11.5" y="-11.5" width="23" height="23">
       <ReplayShip campaign={match.replayCampaigns?.[side]}/>
@@ -168,7 +169,7 @@ function Formation({campaign,label,locale}){
  })}</div></section>;
 }
 
-export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false,onCampaignChange}){
+export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false,onCampaignChange,battleSettings,profile}){
  const board=initialTab==='stage'?'stage':'arena';
  const [data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
  const request=useRef(false);
@@ -223,7 +224,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
 
  useAndroidBack(110,()=>{
   if(presetOpen){setPresetOpen(false);presetToggle.current?.focus();return true;}
-  if(pveBattle)return true;
+  if(pveBattle)return false;
   if(match){setMatch(null);setVersion(v=>v+1);return true;}
   if(publicProfile){setPublicProfile(null);setCompare(false);return true;}
   if(!busy)onClose();
@@ -270,10 +271,10 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  const pveScore=r=>fmt(r.cleared,locale)+' · '+(100*(r.damageRate??0)).toFixed(1)+'%';
  const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?<ArenaShield league={r.league} rating={r.rating}/>:'클리어'}</small><strong>{onlineBoard==='pve'?pveScore(r):fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  const useArenaSky=Boolean(match||board==='arena');
- return localizeTree(<main className="sr72-arena" data-arena-sky={useArenaSky||undefined} aria-label={useArenaSky?'아레나':'스테이지 랭킹'}>
+ return localizeTree(<main className="sr72-arena" data-pve-live={pveBattle||undefined} data-arena-sky={useArenaSky&&!pveBattle||undefined} aria-label={useArenaSky?'아레나':'스테이지 랭킹'}>
   {useArenaSky&&<div className="sr-lobby-night-sky" aria-hidden="true"/>}
   {match&&<header className="sr72-arena-header"><strong>아레나</strong></header>}
-  {pveBattle?<ArenaPveV203 tutorial={guide===4} campaign={pveRound?.campaign??pveCampaign} seed={pveRound?.seed} practice={pvePractice} locale={locale} onClose={finishPve} onResult={submitPve}/>:match?<Replay key={match.id} match={match} locale={locale} onClose={finishPvp} tutorial={guide===2&&match.practice}/>:publicProfile?
+  {pveBattle?<ArenaPveV203 battleSettings={battleSettings} profile={profile} tutorial={guide===4} campaign={pveRound?.campaign??pveCampaign} seed={pveRound?.seed} practice={pvePractice} locale={locale} onClose={finishPve} onResult={submitPve}/>:match?<Replay key={match.id} match={match} locale={locale} onClose={finishPvp} tutorial={guide===2&&match.practice}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}{board==='arena'&&<ArenaShield league={publicProfile.league} rating={publicProfile.rating}/>}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
     <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&mode==='pvp'&&rankedReady&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
@@ -284,12 +285,18 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    {board==='arena'&&rows.length>0&&<section className="sr72-arena-body sr203-arena-mode">
     {presetSelector}
     {presetConfirmed&&<button type="button" data-arena-preset-confirm onClick={()=>guideNext(guide)}>계속</button>}
-    {guide===0&&<ArenaGuideV204 locale={locale} message={introPage==='arena'?'아레나는 내 기체의 실력을 시험하는 곳입니다.':introPage==='modes'?'PvP에서는 다른 플레이어의 기체와 자동으로 맞붙습니다.':'격납고의 프리셋 기능을 활성화하였습니다.'} onDismiss={closeIntro}/>}
-    {pveIntro&&<ArenaGuideV204 locale={locale} message={"다음은 PvE입니다.\n직접 공격 방향을 조작해 링 보스 처치에 도전합니다."} onDismiss={()=>onCampaignChange?.(acknowledgePveIntro(campaign))}/>}
-    {presetStep!==null&&<ArenaGuideV204 locale={locale} target={presetConfirmed?'[data-arena-preset-confirm]':presetOpen?'[data-arena-preset-target=true]':'[data-arena-preset]'} message={presetConfirmed?'프리셋이 선택되었습니다.':guide===1?'두 번째 프리셋(PvP)을 선택하세요.':'세 번째 프리셋(PvE)을 선택하세요.'}/>}
-    {guide===2&&<><button type="button" data-arena-primary data-arena-practice onClick={practice}>PvP 연습 전투</button><ArenaGuideV204 locale={locale} target="[data-arena-practice]" message="30초 자동 공전 전투를 경험하세요. 연습은 랭킹에 반영되지 않습니다."/></>}
-    {guide===4&&<><button type="button" data-arena-primary data-arena-practice onClick={startPvePractice}>PvE 연습 전투</button><ArenaGuideV204 locale={locale} target="[data-arena-practice]" message="PvE 연습 전투를 시작하세요."/></>}
-    {guide===5&&<ArenaGuideV204 locale={locale} message="PvP와 PvE는 별도 시즌입니다. 브론즈에서 시작하며 시즌 종료 시 같은 리그 순위에 따라 승급·유지·강등됩니다." onDismiss={()=>guideNext(5)} final/>}
+    {guide===2&&<button type="button" data-arena-primary data-arena-practice onClick={practice}>PvP 연습 전투</button>}
+    {guide===4&&<button type="button" data-arena-primary data-arena-practice onClick={startPvePractice}>PvE 연습 전투</button>}
+    <ArenaGuideV204 locale={locale}
+     message={guide===0?(introPage==='arena'?'아레나는 내 기체의 실력을 시험하는 곳입니다.':introPage==='modes'?'PvP에서는 다른 플레이어의 기체와 자동으로 맞붙습니다.':'격납고의 프리셋 기능을 활성화하였습니다.')
+      :pveIntro?"다음은 PvE입니다.\n직접 공격 방향을 조작해 링 보스 처치에 도전합니다."
+      :presetStep!==null?(presetConfirmed?'프리셋이 선택되었습니다.':guide===1?'두 번째 프리셋(PvP)을 선택하세요.':'세 번째 프리셋(PvE)을 선택하세요.')
+      :guide===2?"30초 자동 공전 전투를 경험하세요. 연습은 랭킹에 반영되지 않습니다."
+      :guide===4?"PvE 연습 전투를 시작하세요."
+      :guide===5?"PvP와 PvE는 별도 시즌입니다. 브론즈에서 시작하며 시즌 종료 시 같은 리그 순위에 따라 승급·유지·강등됩니다.":null}
+     target={presetStep!==null?(presetConfirmed?'[data-arena-preset-confirm]':presetOpen?'[data-arena-preset-target=true]':'[data-arena-preset]'):[2,4].includes(guide)?'[data-arena-practice]':null}
+     onDismiss={guide===0?closeIntro:pveIntro?()=>onCampaignChange?.(acknowledgePveIntro(campaign)):guide===5?()=>guideNext(5):undefined}
+     final={guide===5}/>
    </section>}
    <section className="sr72-arena-body">
    {board==='arena'?<><p>{guide<6?null:mode==='pve'?'링 보스 처치 수 우선 · 동률이면 마지막 보스 피해율':'최대 30초 · 남은 체력 비율로 판정'}</p>

@@ -38,7 +38,7 @@ test('one shared-combat hit kills a boss, next boss begins at full increased HP 
  assert.equal(old.alive,false);assert.equal(e.bossKills,1);
  assert.equal(e.enemies.length,1);assert.notEqual(e.enemies[0],old);
  assert.equal(e.enemies[0].maxHp,Math.round(PVE_TEST_RULES.firstBossHp*PVE_TEST_RULES.hpGrowth));assert.equal(e.enemies[0].hp,e.enemies[0].maxHp);
- assert.equal(e.snapshot().damageRate,0);assert.equal(e.gold,gold);assert.equal(e.campaignWon,false);
+ assert.equal(e.snapshot().damageRate,0);assert.ok(e.gold>gold);assert.equal(e.campaignWon,false);
 });
 
 test('PvE uses actual slot follower and permanent research, and orbital damage replays deterministically',()=>{
@@ -60,7 +60,7 @@ test('PvE uses actual slot follower and permanent research, and orbital damage r
 });
 
 test('ranked replay rejects unbounded or unordered input and equipment adds no combat power',()=>{
- for(const actions of [null,[{frame:0}],[{frame:0,aim:360}],[{frame:3,skill:'magic'}],[{frame:1800,aim:0}],
+ for(const actions of [null,[{frame:0}],[{frame:0,aim:360}],[{frame:3,skill:'magic'}],[{frame:PVE_TEST_FRAMES,aim:0}],
   [{frame:1,aim:180},{frame:0,aim:90}],[{frame:1,aim:90},{frame:1,skill:'orbital'}]])assert.throws(()=>normalizePveActions(actions));
  assert.throws(()=>replayArenaPve({campaign:{},seed:-1,actions:[]}));
  const legacy={growth:{partsV48:true,partInventory:[[{id:'boss-power',key:'boss',quality:100,stars:2}]],partEquipped:['boss-power']}};
@@ -77,4 +77,33 @@ test('the rendered battle keeps the core and the one continuous ring centered in
  assert.ok(Math.abs(e.camera.x+e.player.x*e.camera.scale-320)<1e-9);
  e.render();
  assert.ok(arcs.some(([x,y,r,from,to])=>x===e.player.x&&y===e.player.y&&Math.abs(r-(e.enemies[0].inner+11))<1e-9&&from===0&&to===Math.PI*2));
+});
+
+test('PvE has sixty in-game seconds, halved by 2x and stopped by pause',()=>{
+ const fast=new ArenaPveCombat(null,{seed:555});
+ fast.setSpeed(2);fast.pause();
+ fast.advanceWallTime(8);
+ assert.equal(fast.snapshot().seconds,60);
+ fast.resume();
+ fast.advanceWallTime(15);
+ assert.equal(fast.snapshot().seconds,30);
+ fast.advanceWallTime(15);
+ assert.equal(fast.snapshot().seconds,0);
+ assert.equal(replayArenaPve({seed:555,actions:fast.controls,withTiming:true}).wallSeconds.toFixed(2),'30.00');
+ assert.deepEqual(replayArenaPve({seed:555,actions:fast.controls}),{cleared:fast.bossKills,damageRate:fast.snapshot().damageRate});
+});
+test('PvE uses researched starting gold and income and replays actual stage shop purchases',()=>{
+ const campaign={permanent:{goldRate:10},labV50:{startGold:10,'boost:goldRate':20}};
+ const plain=new ArenaPveCombat(),e=new ArenaPveCombat(null,{campaign,seed:7});
+ assert.ok(e.gold>plain.gold&&e.goldRate>plain.goldRate);
+ assert.equal(e.buyUpgrade('goldRate'),true);
+ assert.equal(e.buyUpgrade('damage'),true);
+ assert.equal(e.controls[0].commands.length,2);
+ const rate=e.goldRate,paid=e.gold;
+ e.advanceWallTime(1);
+ assert.ok(e.gold>=paid+rate-1e-8);
+ e.advanceWallTime(59);
+ assert.deepEqual(replayArenaPve({campaign,seed:7,actions:e.controls}),{cleared:e.bossKills,damageRate:e.snapshot().damageRate});
+ assert.throws(()=>replayArenaPve({seed:7,actions:[{frame:0,commands:['damage']}]}),/PVE_INPUT_INVALID/);
+ assert.throws(()=>replayArenaPve({seed:7,actions:[{frame:0,speed:5}]}),/PVE_INPUT_INVALID/);
 });

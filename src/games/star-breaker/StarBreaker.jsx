@@ -1,3 +1,5 @@
+import {ArenaPveCombat,PVE_TEST_RULES} from '../../arenaPveCombatV203.js';
+import ArenaGuideV204 from '../../ArenaGuideV204.jsx';
 import {hasCastBattleSkill} from './core/battleSkillsV88.js';
 import {firstSkillBattleCopy,firstSkillHoldCopy} from '../../ResearchOnboardingCopy.js';
 import {isFirstDailyDungeonClear} from '../../dailyDungeonOnboarding.js';
@@ -86,7 +88,7 @@ const ONBOARDING=[
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
 
-export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, firstBattleResult=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio,battleNumberDisplay,onBattleNumberDisplay }) {
+export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDungeonAudio, researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, firstBattleResult=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio,battleNumberDisplay,onBattleNumberDisplay }) {
   const canvasRef = useRef(null);
   const entranceRunning=useRef(false), entranceTimers=useRef([]);
   const [entrance,setEntrance]=useState(()=>autoStart&&!resumeData?'title':null);
@@ -107,6 +109,9 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
   const lifeSeen=useRef({relicCount:0,ids:[]});const [lifeEvents,setLifeEvents]=useState([]);const lifeEvent=lifeEvents[0]||null;const enqueueLife=event=>setLifeEvents(q=>[...q,event]);
   useEffect(()=>{if(!lifeEvent)return;const t=window.setTimeout(()=>setLifeEvents(q=>q.slice(1)),EQUIPMENT_UNLOCK_NOTICE_MS);return()=>window.clearTimeout(t);},[lifeEvent]);
   const syncLife=e=>{const next=e.lifeProgress,prev=lifeSeen.current;const acquired=next.sets.filter(v=>v.claimed&&!prev.ids?.includes(v.id));for(const relic of acquired)enqueueLife({kind:'relic',value:1,relics:[relic]});lifeSeen.current={relicCount:next.relicCount,ids:next.sets.filter(v=>v.claimed).map(v=>v.id)};setLife(next);};
+  const [arenaLesson,setArenaLesson]=useState(arenaPve?.tutorial?0:2);
+  const [arenaScore,setArenaScore]=useState(null);
+  const dismissArenaLesson=()=>{if(arenaLesson===1)engineRef.current?.resume();setArenaLesson(n=>n+1);};
   const changeSpeed = () => {
     const engine = engineRef.current;
     if (!engine?.running || engine.state.gameOver) return;
@@ -296,6 +301,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
     const engine = engineRef.current;
     if (!engine?.running || (engine.state.paused&&!engine.planning)||detailOpen||menuOpen||exitOpen||fleetGuide||rewardOptions||detailTap.current) return;
     const rect = event.currentTarget.getBoundingClientRect();
+    if(arenaPve){if(aimPointer.current!==null)return;aimPointer.current=event.pointerId;event.currentTarget.setPointerCapture?.(event.pointerId);engine.aimAtScreen(event.clientX,event.clientY,rect);return;}
     const scaleX = rect.width / engine.width, scaleY = rect.height / engine.height;
     if (!(scaleX > 0 && scaleY > 0)) return;
     const {x,y}=canvasToBattle(engine.camera,(event.clientX-rect.left)/scaleX,(event.clientY-rect.top)/scaleY);
@@ -303,7 +309,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
     const ref=atPointer(event);if(ref?.kind==='active'){const u=engine.fleet.units.find(u=>u.slot===ref.index);if(u){event.preventDefault();event.stopPropagation();detailTap.current={pointer:event.pointerId,slot:u.slot,x:event.clientX,y:event.clientY};event.currentTarget.setPointerCapture?.(event.pointerId);return;}}
     if(aimPointer.current!==null&&aimPointer.current!==event.pointerId)return;engine.aimAt(x,y);engine.manualAim=true;if(introStage.current===2)introAimUsed.current=true;aimPointer.current=event.pointerId;event.currentTarget.setPointerCapture?.(event.pointerId);
   };
-  const moveAim=event=>{const tap=detailTap.current;if(tap?.pointer===event.pointerId){if(Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>12)tap.cancelled=true;return;}if(moveDrag(event))return;const e=engineRef.current;if(!e||aimPointer.current!==event.pointerId)return;const r=event.currentTarget.getBoundingClientRect();if(r.width&&r.height){const p=canvasToBattle(e.camera,(event.clientX-r.left)*e.width/r.width,(event.clientY-r.top)*e.height/r.height);e.aimAt(p.x,p.y);}};
+  const moveAim=event=>{const tap=detailTap.current;if(tap?.pointer===event.pointerId){if(Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>12)tap.cancelled=true;return;}if(moveDrag(event))return;const e=engineRef.current;if(!e||aimPointer.current!==event.pointerId)return;const r=event.currentTarget.getBoundingClientRect();if(arenaPve){e.aimAtScreen(event.clientX,event.clientY,r);return;}if(r.width&&r.height){const p=canvasToBattle(e.camera,(event.clientX-r.left)*e.width/r.width,(event.clientY-r.top)*e.height/r.height);e.aimAt(p.x,p.y);}};
   const releaseAim=event=>{const tap=detailTap.current;if(tap?.pointer===event.pointerId){detailTap.current=null;event.preventDefault();event.stopPropagation();if(event.type==='pointerup'&&!tap.cancelled){clearTimeout(detailOpenTimer.current);detailOpenTimer.current=setTimeout(()=>{const e=engineRef.current;if(!e?.running||e.state.gameOver||e.rewardOptions)return;const i=e.fleet.units.findIndex(u=>u.slot===tap.slot);if(i>=0){e.fleet.selected=i;syncFleet(e);e.pause();setDetailOpen(true);}},60);}return;}if(finishDrag(event,event.type!=='pointerup'))return;if(aimPointer.current!==event.pointerId)return;aimPointer.current=null;if(engineRef.current)engineRef.current.manualAim=false;};
   const selectSlot = (index) => {
     const engine = engineRef.current;
@@ -392,6 +398,8 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
   useAndroidBack(60,()=>{
     const e=engineRef.current;
     if(entranceRunning.current||exitBusy.current||restartLock.current)return true;
+    if(arenaPve&&arenaLesson<2)return true;
+    if(arenaPve&&e?.state.gameOver){arenaPve.onClose(result);return true;}
     if(exitOpen){closeExit();return true;}
     if(restartOpen){setRestartOpen(false);return true;}
     if(settingsOpen){setSettingsOpen(false);return true;}
@@ -455,7 +463,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
     if (!canvas) { startLockRef.current = false; return; }
 
     const testProfile={achievements:[],achievementLevels:{},starShards:BETA_START_SHARDS};if(betaMode){betaProfileRef.current=testProfile;setBetaProfile(testProfile);setBetaAchievementsOpen(false);}const runProfile=betaMode?testProfile:(savedProfile||profile);
-    const engine = new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS,campaignStage:stageNumber,campaignTrial:trialId,battleNumberDisplay,campaign:runProfile.campaign,betaStartingGold,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});if(gained.length)enqueueLife({kind:'achievement',id:gained.map(a=>a.id).join(':'),names:gained.map(a=>a.name)});}});
+    const engine = arenaPve?new ArenaPveCombat(canvas,{campaign:runProfile.campaign,seed:arenaPve.seed,numberDisplay:battleNumberDisplay}):new GameEngine(canvas, {...GAME_CONFIG,betaMode:false,publicBetaAllSpeeds:PUBLIC_BETA_ALL_SPEEDS,campaignStage:stageNumber,campaignTrial:trialId,battleNumberDisplay,campaign:runProfile.campaign,betaStartingGold,achievements:runProfile.achievements||[],achievementLevels:runProfile.achievementLevels||{},onAchievements:(ids,gained)=>{if(trialId)return;onProfile?.({achievements:ids});if(gained.length)enqueueLife({kind:'achievement',id:gained.map(a=>a.id).join(':'),names:gained.map(a=>a.name)});}});
 
     engineRef.current = engine;engine.locale=locale;engine.autoSkills=runProfile.autoSkillsEnabled===true;
     autoClock.current.lastAttempt=null;stopUpgradeHold();suppressHoldClick.current=false;
@@ -472,7 +480,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
     engine.autoBossSummon=false;
     if(!firstGuide){engine.autoBossSummon=readBossAutoPreference();engine.bossPriority=(readBossPriorityPreference()??engine.bossPriority); }
     if(!continuing&&!trialId&&battleBoost&&(restart||!supplyUsed.current)){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
-    engine.start(trialId?takeDungeonAudio?.():null);shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
+    engine.start(trialId?takeDungeonAudio?.():null);if(arenaPve){setArenaScore(engine.snapshot());if(arenaPve.tutorial)engine.pause();}shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setRewardOptions(engine.rewardOptions);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -499,7 +507,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
       presentGuideMessage(INTRO);
       tutorialQueue.current=[...ONBOARDING.slice(1,4),AUTO_SUMMON_INTRO,...ONBOARDING.slice(4),AUTO_UPGRADE_INTRO].map(msg=>({msg,duration:3000,interactive:true}));
     }
-    const practiceId=skillPracticeUsed.current?null:battleSkillPracticeId(runProfile.campaign,stageNumber,Boolean(trialId));
+    const practiceId=arenaPve||skillPracticeUsed.current?null:battleSkillPracticeId(runProfile.campaign,stageNumber,Boolean(trialId));
     skillPracticeTarget.current=practiceId;
     const castAlready=Boolean(practiceId&&continuing&&hasCastBattleSkill(engine.skills,practiceId));
     if(castAlready&&engine.autoSkills){
@@ -676,6 +684,7 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
       const engine = engineRef.current;
 
       if (!engine) return;
+      if(arenaPve)setArenaScore(engine.snapshot());
       if(guideReading.current&&!engine.state.paused&&!engine.state.gameOver){engine.pause();engine.planning=false;}
       if(!openGuideRef.current&&!guideReading.current){
         const level=engine.takeFinalThreatWarning();
@@ -715,7 +724,11 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
       if (engine.state.gameOver) {
         setRestartOpen(false);
         setManualPause(false);setMenuOpen(false);setUpgradeOrderOpen(false);setSettingsOpen(false);battleMenuGuide.current=false;setFleetGuide(false);setGuidePlaying(false);cancelDiscard();cancelMerge();setRewardOptions(null);setExitOpen(false);setDetailOpen(false);
-        if(!resultRecorded.current){
+        if(!resultRecorded.current&&arenaPve){
+          resultRecorded.current=true;
+          const score={...engine.snapshot(),actions:engine.controls};
+          setResult(score);arenaPve.onResult?.(score);
+        }else if(!resultRecorded.current){
           resultRecorded.current=true;
           const trial=Boolean(engine.campaignTrial), progress=trial?engine.trialProgress:null;
           const won=engine.campaignWon, elapsed=Math.floor(engine.state.elapsedTime);
@@ -757,7 +770,8 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
   const exact=value=>walletAmount(value,locale).exact;
 
   const trialInfo=dungeonInfo(trialId);
-  const showStageResult=gameOver&&result;
+  const showStageResult=gameOver&&result&&!arenaPve;
+  const shownTime=arenaPve?Math.ceil(arenaScore?.seconds??PVE_TEST_RULES.seconds):time;
   const canAutoSummonHere=!trialId||trialInfo?.kind===0||trialInfo?.kind===1;
   const bossAutoOn=canAutoSummonHere&&Boolean(engineRef.current?.autoBossSummon);
   const trialProgress=trialInfo&&engineRef.current?.trialProgress;
@@ -774,8 +788,12 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined} lang={locale}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
           {screenHint && <div className="screen-hint" role="status">{screenHint}<button onClick={()=>setScreenHint("")}>×</button></div>}
+          {arenaPve&&arenaScore&&<div className="sr207-pve-ring-status">
+           <span>{regularBossLabel(locale)} {arenaScore.cleared+1} · {amount(arenaScore.hp)} / {amount(arenaScore.maxHp)} · {(100*arenaScore.hp/arenaScore.maxHp).toFixed(1)}%</span>
+           <meter min={0} max={arenaScore.maxHp} value={arenaScore.hp} aria-label={regularBossLabel(locale)}/>
+          </div>}
           {started&&trialProgress&&<DungeonCombatHudV64 progress={trialProgress} armor={trialArmor} locale={locale}/>}
-          <div className="tower-vitals sr93-vitals"><div className="sr93-hp-time"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width:`${Math.max(0,Math.min(100,hp/maxHp*100))}%`}}/><span className="v52-hp-value" title={exact(hp)+"/"+exact(maxHp)}>♥ {amount(hp)}/{amount(maxHp)} <small>+{amount(engineRef.current?.healRate)}/s</small></span></div>{!trialInfo&&!gameOver&&<div className="sr-battle-clock-line"><time>{String(Math.floor(time/60)).padStart(2,"0")}:{String(time%60).padStart(2,"0")}</time><span className="sr-battle-stage-label" aria-label={`${translate('스테이지',locale)} ${chapterStageLabel(stageNumber)}`}>STAGE {chapterStageLabel(stageNumber)}</span></div>}</div><div className="tower-speed" role="group" aria-label={locale==='ko'?'전투 메뉴':'Battle controls'}><button className="sr32-pause-compact" type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button>{guideVisible('buff')&&<button type="button" className="v51-buff-toggle v52-stats-toggle v56-hud-cell" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined} data-boss-guide={guided&&!guideSkipped.current&&(guideAction.current==='stats'||(guideReading.current&&tutorial.includes("전투 통계")))?"true":undefined} onClick={openStats} disabled={!started||!!(fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen||manualPause)} aria-label="전투 통계"><span>전투 통계</span></button>}</div>            <button type="button" className="tower-pause-button sr89-top-button sr93-menu-button" onClick={openMenu} disabled={!started||fleetGuide||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="메뉴">
+          <div className="tower-vitals sr93-vitals"><div className="sr93-hp-time"><div className="tower-hp" role="meter" aria-label="체력" aria-valuemin={0} aria-valuemax={maxHp} aria-valuenow={hp}><div style={{width:`${Math.max(0,Math.min(100,hp/maxHp*100))}%`}}/><span className="v52-hp-value" title={exact(hp)+"/"+exact(maxHp)}>♥ {amount(hp)}/{amount(maxHp)} <small>+{amount(engineRef.current?.healRate)}/s</small></span></div>{!trialInfo&&!gameOver&&<div className="sr-battle-clock-line"><time>{String(Math.floor(shownTime/60)).padStart(2,"0")}:{String(shownTime%60).padStart(2,"0")}</time><span className="sr-battle-stage-label" aria-label={`${translate('스테이지',locale)} ${chapterStageLabel(stageNumber)}`}>{arenaPve?"PvE":<>STAGE {chapterStageLabel(stageNumber)}</>}</span></div>}</div><div className="tower-speed" role="group" aria-label={locale==='ko'?'전투 메뉴':'Battle controls'}><button className="sr32-pause-compact" type="button" onClick={togglePause} aria-label={manualPause?'전투 계속하기':'일시정지'} aria-pressed={manualPause} disabled={!started||fleetGuide||menuOpen||Boolean(rewardOptions||exitOpen||detailOpen)}>{manualPause?'▶':'Ⅱ'}</button>{guideVisible('buff')&&<button type="button" className="v51-buff-toggle v52-stats-toggle v56-hud-cell" data-onboarding-focus={tutorial===ONBOARDING[4]||undefined} data-boss-guide={guided&&!guideSkipped.current&&(guideAction.current==='stats'||(guideReading.current&&tutorial.includes("전투 통계")))?"true":undefined} onClick={openStats} disabled={!started||!!(fleetGuide||menuOpen||rewardOptions||exitOpen||detailOpen||manualPause)} aria-label="전투 통계"><span>전투 통계</span></button>}</div>            <button type="button" className="tower-pause-button sr89-top-button sr93-menu-button" onClick={openMenu} disabled={!started||fleetGuide||Boolean(rewardOptions||exitOpen||detailOpen)} aria-label="메뉴">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
             </button>
           </div>
@@ -885,10 +903,10 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
       {started&&manualPause&&!gameOver&&!fleetGuide&&!menuOpen&&!exitOpen&&!rewardOptions&&!detailOpen&&<button type="button" className="v52-pause-screen" aria-label="화면 아무 곳이나 터치하여 계속하기" onPointerDown={ev=>ev.stopPropagation()} onPointerUp={ev=>ev.stopPropagation()} onClick={ev=>{ev.stopPropagation();togglePause();}}><span className="v52-pause-icon">Ⅱ</span><strong>일시정지</strong><small>{trialInfo?dungeonCombatText('unpaused',locale):'화면 아무 곳이나 터치하여 계속하기'}</small></button>}
       {exitOpen?<div key="battle-exit-confirmation" className="v20-overlay" {...backdropDismiss(closeExit)}>
         <div className="v20-modal sr93-battle-menu" data-exit-confirm="true" role="dialog" aria-modal="true"
-          aria-label={trialId?"던전 나가기":"메인 메뉴로 이동"}>
-          <h2>{trialId?"던전을 나가시겠습니까?":"메인 메뉴로 이동하시겠습니까?"}</h2>
-          <p className="sr93-exit-message">{trialId?"던전 도전을 종료합니다. 보상 횟수는 유지됩니다.":"전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다."}{screenHint&&<span role="status">{screenHint}</span>}</p>
-          <button type="button" className="sr77-main-menu-return" disabled={savingExit} onClick={confirmExit}>{savingExit?'저장 중…':trialId?'던전 나가기':'메인 메뉴 가기'}</button>
+          aria-label={arenaPve?"아레나 나가기":trialId?"던전 나가기":"메인 메뉴로 이동"}>
+          <h2>{arenaPve?"아레나를 나가시겠습니까?":trialId?"던전을 나가시겠습니까?":"메인 메뉴로 이동하시겠습니까?"}</h2>
+          <p className="sr93-exit-message">{arenaPve?(arenaPve.practice?"이 연습 전투는 티켓을 쓰지 않습니다.":"정식 PvE에서 전투 중 나가면 즉시 포기 처리되고 티켓 1장이 소모됩니다."):trialId?"던전 도전을 종료합니다. 보상 횟수는 유지됩니다.":"전투 진행은 종료됩니다. 획득 부하와 성장 기록은 유지됩니다."}{screenHint&&<span role="status">{screenHint}</span>}</p>
+          <button type="button" className="sr77-main-menu-return" disabled={savingExit} onClick={confirmExit}>{savingExit?'저장 중…':arenaPve?'나가기':trialId?'던전 나가기':'메인 메뉴 가기'}</button>
           <button type="button" className="sr93-exit-cancel" disabled={savingExit} onClick={closeExit}>취소</button>
         </div>
       </div>:menuOpen&&!restartOpen&&!settingsOpen&&!upgradeOrderOpen&&!betaAchievementsOpen&&started&&
@@ -899,10 +917,10 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
             <button className="sr93-battle-menu-slot" type="button" onClick={closeMenu}>▶ 게임 계속하기</button>
             {!!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setUpgradeOrderOpen(true)}>강화 순서 설정</button>}
             <button className="sr93-battle-menu-slot" type="button" onClick={openMenuGuide}>게임 가이드</button>
-            {!trialId&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>{setRestartError('');setRestartOpen(true);}}>스테이지 재시작</button>}
+            {!trialId&&!arenaPve&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>{setRestartError('');setRestartOpen(true);}}>스테이지 재시작</button>}
             {betaMode&&<button className="sr93-battle-menu-slot" type="button" onClick={()=>setBetaAchievementsOpen(true)}>🏆 베타 업적 · ✦ {amount(betaProfile.starShards)}</button>}
             <button className="sr93-battle-menu-slot" type="button" onClick={()=>setSettingsOpen(true)}>⚙ 설정</button>
-            <button type="button" className="sr77-main-menu-return" onClick={requestExit}>메인 메뉴</button>
+            <button type="button" className="sr77-main-menu-return" onClick={requestExit}>{arenaPve?"나가기":"메인 메뉴"}</button>
           </div>
         </div>}
 
@@ -935,6 +953,10 @@ export default function StarBreaker({ tutorialPreview=false,takeDungeonAudio, re
         </div>
       </FacilityQuickDialog>
       {started&&!gameOver&&guideReading.current&&!tutorialEndOpen&&!exitOpen&&!fleetGuide&&!menuOpen&&!detailOpen&&!rewardOptions&&<div className="sr121-tutorial-tap-sheet" role="button" aria-label="화면을 터치하여 튜토리얼 계속" tabIndex={0} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation',cursor:'pointer'}} onPointerDown={ev=>{ev.stopPropagation();}} onClick={ev=>{ev.stopPropagation();acknowledgeTutorial();}} onKeyDown={ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();acknowledgeTutorial();}}}/>}
+      {arenaPve?.tutorial&&started&&arenaLesson<2&&<ArenaGuideV204 locale={locale} onDismiss={dismissArenaLesson}
+       message={arenaLesson===0?"제한 시간 안에 링 보스를 최대한 많이 처치하세요.\n처치 수가 같으면 마지막 보스에게 준 피해 비율이 높은 쪽이 앞섭니다."
+       :"정식 PvE에서 전투 중 나가면 즉시 포기 처리되고 티켓 1장이 소모됩니다.\n이 연습 전투는 티켓을 쓰지 않으며 랭킹에 반영되지 않습니다."}/>}
+      {arenaPve&&gameOver&&result&&arenaPve.renderResult(result,arenaPve.onClose)}
       {showStageResult&&<StageResultV125 stage={result.stage} won={result.won} drawRewards={result.stageDrawRewards}
        dungeon={trialInfo?{info:trialInfo,failure:result.trialFailure,failureDetail:result.trialFailure==='interrupted'?dungeonCombatText('unpaused',locale):undefined,rewarded:result.dungeonRewarded,reward:result.dungeonReward,progress:result.trialProgress}:null}
        onDungeonExit={onDungeonExit?()=>onDungeonExit(result.won):onExit}

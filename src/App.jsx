@@ -291,7 +291,7 @@ export default function App() {
     }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={won=>returnFromBattle(true,won===true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
-  if(rankingsOpen)return <ArenaV72 initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile||tutorialReplay)} session={betaProfile||tutorialReplay?null:session} campaign={profile.campaign} locale={locale} onCampaignChange={campaign=>commitProfile({...profileRef.current,campaign})}
+  if(rankingsOpen)return <ArenaV72 profile={profile} battleSettings={{audio,onAudio:changeAudio,battleNumberDisplay,onBattleNumberDisplay:changeBattleNumberDisplay,onLanguage:selectLanguage,onSkillAuto:enabled=>updateProfile({autoSkillsEnabled:enabled})}} initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile||tutorialReplay)} session={betaProfile||tutorialReplay?null:session} campaign={profile.campaign} locale={locale} onCampaignChange={campaign=>commitProfile({...profileRef.current,campaign})}
     flushProfile={async()=>{const id=userRef.current;if(id&&!replayRef.current)await persist(id,null,profileRef.current);}}
     onSignIn={()=>{setRankingsOpen(false);openLogin();}} onClose={()=>setRankingsOpen(false)}/>;
   return <LocaleContext.Provider value={locale}>{localizeTree(

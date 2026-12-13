@@ -891,11 +891,16 @@ export default class GameEngine {
       ? dungeonKillGold(this.dungeon,enemy)
       : stageKillGold(profile,this.campaignNormalGoldPoints,enemy,this.bossKills);
     if(!this.campaignTrial&&!enemy.isBoss)this.campaignNormalGoldPoints=Math.min(profile.normalPoints,this.campaignNormalGoldPoints+(enemy.type==='tank'?3:1));
-    const amount=baseGold*(1+(this.permanent.goldGain||0))*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(Math.random()<Math.min(1,this.relicEffects.luck)?3:1);this.bonusGold+=amount-baseGold;
-    this.gold += amount;this.totalGold+=amount;
-    if(amount>0&&this.battleNumberDisplay.gold!==false)this.goldEffects.push({ x: enemy.x, y: enemy.y, amount, time: this.state.elapsedTime });
+    this.creditBattleGold(baseGold,enemy);
     if(this.campaignTrial)this.updateTrials();
     else if(this.campaignWon){this.rewardOptions=null;this.bossReward=null;this.state.end();}
+  }
+
+  creditBattleGold(baseGold,enemy,random=Math.random){
+    const amount=baseGold*(1+(this.permanent.goldGain||0))*(1+this.fleet.bonuses.gold)*this.relicEffects.gold*(random()<Math.min(1,this.relicEffects.luck)?3:1);
+    this.bonusGold+=amount-baseGold;this.gold+=amount;this.totalGold+=amount;
+    if(amount>0&&this.battleNumberDisplay.gold!==false)this.goldEffects.push({x:enemy.x,y:enemy.y,amount,time:this.state.elapsedTime});
+    return amount;
   }
 
   getShop() {

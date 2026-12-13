@@ -1,20 +1,16 @@
-#root .sr72-arena:has(.sr205-pve-battle){padding:0;overflow:hidden}
-#root .sr72-arena .sr205-pve-battle{
- position:relative;isolation:isolate;display:flex;flex:1;min-height:0;width:100%;max-width:none;margin:0;
- background:radial-gradient(ellipse at center,#111f33,#080d19 72%);
+#root .sr72-arena[data-pve-live] {padding:0;overflow:hidden}
+#root .sr207-pve-ring-status {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,26%);gap:6px;align-items:center;
+ padding:2px 5px;color:#f9c2aa;font-size:clamp(9px,2.7vw,12px);font-weight:700;
 }
-#root .sr205-pve-battle .sr205-pve-shell{
- display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;width:100%;margin:0 auto;padding:0;
+#root .sr207-pve-ring-status meter{width:100%;height:8px;accent-color:#f79b75}
+#root .sr72-arena[data-pve-live] .sr205-match-result-layer{z-index:10020}
+#root .sr72-arena[data-pve-live] .sr205-match-result{
+ width:min(100%,330px);display:grid;text-align:center;gap:12px;padding:20px 16px 16px;
+ color:#eaf2f7;background:#111a25;border:1px solid #a6bac990;border-radius:10px;
+ box-shadow:0 10px 35px #000b,inset 0 1px #deeffb48;
 }
-#root .sr205-pve-battle .sr205-pve-top{position:relative;inset:auto;z-index:2;padding:7px 8px 4px}
-#root .sr205-pve-boss-hp>div{background:linear-gradient(90deg,#bb4860,#f79b75)}
-#root .sr205-pve-boss-hp>span{white-space:normal;line-height:1.12;padding:2px 5px;text-align:center}
-#root .sr205-pve-battle .sr205-pve-play{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;}
-#root .sr205-pve-play canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;touch-action:none;outline-offset:-3px}
-#root .sr205-pve-battle .sr205-pve-dock{position:relative;inset:auto;min-height:62px;padding:4px 8px max(5px,env(safe-area-inset-bottom));text-align:center}
-#root .sr205-pve-dock .sr89-battle-dock{display:flex;justify-content:center}
-#root .sr205-pve-dock>.sr89-battle-dock .sr88-skills{position:relative;inset:auto;justify-content:center}
-#root .sr205-pve-dock>small{color:#a9bed5;font-size:10px}
-
-#root .sr139-metallic-hud.sr122-thumb-fan.sr205-pve-battle .tower-top .sr93-vitals{grid-template-columns:minmax(0,1fr) minmax(4.5rem,max-content)}
-#root .sr205-pve-battle .sr93-menu-button{max-width:8rem;overflow-wrap:anywhere}
+#root .sr72-arena[data-pve-live] .sr205-match-result button{
+ justify-self:center;min-width:104px;min-height:38px;color:#eaf5fb;background:var(--sr-reference-button);
+ border:1px solid #a4c0cfa3;border-radius:9px;
+}

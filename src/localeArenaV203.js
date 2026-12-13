@@ -1,4 +1,8 @@
 export const arenaV203Rows=[
+["아레나 나가기", "Exit arena", "アリーナ退出", "退出竞技场", "Salir de la arena", "Quitter l’arène", "Arena verlassen", "Sair da arena"],
+["아레나를 나가시겠습니까?", "Leave the arena?", "アリーナから退出しますか？", "要退出竞技场吗？", "¿Salir de la arena?", "Quitter l’arène ?", "Arena verlassen?", "Sair da arena?"],
+["이 연습 전투는 티켓을 쓰지 않습니다.", "This practice battle costs no ticket.", "この練習戦はチケットを消費しません。", "这场练习战不消耗门票。", "Este entrenamiento no cuesta boletos.", "Cet entraînement ne coûte aucun ticket.", "Dieses Training kostet kein Ticket.", "Este treino não gasta ingresso."],
+
 ["함대에서 다른 플레이어와 함께 활동할 수 있습니다.", "Join other players in a fleet.", "艦隊では他のプレイヤーと一緒に活動できます。", "你可以在舰队中与其他玩家协作。", "Colabora con otros jugadores en una flota.", "Jouez avec d’autres joueurs au sein d’une flotte.", "Spiele mit anderen in einer Flotte.", "Participe de uma frota com outros jogadores."],
 ["함대를 선택하세요.", "Select Fleet.", "艦隊を選択してください。", "请选择舰队。", "Selecciona Flota.", "Sélectionnez Flotte.", "Wähle Flotte.", "Selecione Frota."],
 ["함대가 열렸습니다.", "Fleet is unlocked.", "艦隊が解放されました。", "舰队已解锁。", "La flota se ha desbloqueado.", "La flotte est accessible.", "Die Flotte wurde freigeschaltet.", "A frota foi desbloqueada."],

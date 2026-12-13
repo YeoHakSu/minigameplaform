@@ -19,3 +19,10 @@ V204 walkthrough update: the arena header only offers PvP and PvE. The stage ran
 - A repeated tutorial uses a disposable in-memory profile. Real first-clear receipts, ranked play, inventory, research schedules and profile saves are not written by the replay. Standard first-clear onboarding is unchanged when available.
 - Before public release set `TUTORIAL_PREVIEW_BUILD=false` (restores first-clear-only tutorials, Arena 2-5 and Fleet 2-10).
 - Production release checklist: turn off test wallets/grants/reset shortcuts and verify server rejection of test profiles. Check latest balance sheets, freeze ranked PvE rules and season boundaries, apply Supabase schema and server-only credentials, validate login/cloud save/rankings, existing-signature Android update, purchases/restore, and all eight mobile locales. Keep equipment and Trial out of launch.
+
+## V207 combat feedback
+- PvE mounts the standard stage battle screen (menu, controls, skill dock and live upgrade shop). It has 60 battle seconds; 2× runs in 30 wall seconds, and pause stops the timer. Stage research and the shared upgrade prices and combat gold rules apply. The active preset and ranked runs never persist combat purchases back to campaign data.
+- The arena always has one ring boss. Stage boss toggles are visible; they do not spawn an extra ring or alter ranking. PvE partial runs still forfeit without ranking.
+- Ranked PvE replays timer/speed, acquisition and casts from the canonical save; V207 needs the updated Supabase SQL before authenticated ranked testing.
+- PvP draws the chosen ship formation and seats landing points on the core or the slot bands. Each pellet contributes once to a volley, including the second slot area. Practice and rankings share the same rule.
+- Arena tutorial pages keep a continuous dim layer and suppress the native full-screen touch highlight.

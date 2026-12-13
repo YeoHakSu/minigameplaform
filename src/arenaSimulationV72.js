@@ -1,6 +1,6 @@
 import { normalizeCampaign, STAT_RESEARCH, statResearchBonus } from './games/star-breaker/core/campaignV30.js';
 import {followerHomingTurnRate, abilityValues, formationFollower, FOLLOWER_BY_ID } from './games/star-breaker/core/growthV31.js';
-import { layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
+import { layoutArcs, layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
 export const ARENA_SECONDS = 30;
 export const ARENA_ORBIT_TURNS = 3;
@@ -66,7 +66,27 @@ export function arenaSectorModules(snapshot, angle) {
   return useSector(fighterFrom(snapshot), angle).modules.map(({ id, slot }) => ({ id, slot }));
 }
 
-function fire(fighter, side, from, opponent, target, tick) {
+// Replay and damage consume the same contact for every pellet. The radii match
+// the two drawn slot bands; a ship without a facing sector is still hit at its core.
+export function arenaLaneContact(growth, approach, offset=0) {
+ const angle=approach+Math.atan2(offset,.25);
+ const radii=[.205,.401];
+ for(const ring of [1,0]){
+  if(!growth?.ringLayouts?.[ring])continue;
+  const slot=layoutSlotAt(growth?.ringLayouts,angle,ring,growth?.ringRotationSteps);
+  if(slot!==undefined)return {x:round(radii[ring]*Math.cos(angle)),y:round(radii[ring]*Math.sin(angle)),slot};
+  const arcs=layoutArcs(growth?.ringLayouts,ring,growth?.ringRotationSteps);
+  let best=null;
+  for(const a of arcs)for(const edge of [a.lo+.035,a.hi-.035]){
+   const difference=Math.atan2(Math.sin(edge-angle),Math.cos(edge-angle));
+   if(Math.abs(difference)<.22&&(!best||Math.abs(difference)<Math.abs(best.difference)))best={edge,slot:a.slot,difference};
+  }
+  if(best)return {x:round(radii[ring]*Math.cos(best.edge)),y:round(radii[ring]*Math.sin(best.edge)),slot:best.slot};
+ }
+ return {x:round(.093*Math.cos(angle)),y:round(.093*Math.sin(angle)),slot:null};
+}
+
+function fire(fighter, defender, side, from, opponent, target, tick) {
   const angle = Math.atan2(opponent.y - from.y, opponent.x - from.x);
   const { modules, multiplier } = useSector(fighter, angle);
   const homing = modules.filter(m => m.components.includes('homing'));
@@ -74,7 +94,6 @@ function fire(fighter, side, from, opponent, target, tick) {
   const multi = modules.filter(m => m.components.includes('red'));
   const lanes = multi.length ? Math.min(7, Math.max(...multi.map(m => m.abilities.count))) : 1;
   const brake = modules.filter(m => m.components.includes('green'));
-  const blast = modules.filter(m => m.components.includes('orange'));
   const brakeTicks = brake.length ? Math.round(60 * Math.min(3, 2 + .15 * Math.max(...brake.map(m => m.abilities.stars)))) : 0;
   const id = fighter.shotIndex++;
   const offset = AIM_ERRORS[id % AIM_ERRORS.length] * (1 - tracking);
@@ -85,16 +104,12 @@ function fire(fighter, side, from, opponent, target, tick) {
     damage *= 2 + fighter.stats.critDamage;
   }
 
-  let total = 0;
-  // The intercept is deterministic. Side lanes or blasts can catch a small aiming error;
-  // a ricochet never loops back to the only opponent in the arena.
-  for (let lane = 0; lane < lanes; lane++) {
-    const lateral = Math.abs(offset + (lane - (lanes - 1) / 2) * .049);
-    if (lateral <= .082) total += damage * (lanes === 1 ? 1 : .65);
-    else if (blast.length && lateral <= .145) total += damage * .26;
-  }
+  const approach=Math.atan2(from.y-target.y,from.x-target.x);
+  const contacts=Array.from({length:lanes},(_,lane)=>arenaLaneContact(defender.growth,approach,
+    offset + (lane - (lanes - 1) / 2) * .049));
+  const total=damage*contacts.length*(lanes===1?1:.65);
   const slow = Math.max(brakeTicks ? Math.max(...brake.map(m => m.abilities.brakeSlow)) : 0, bound(fighter.gear.slow || 0, 0, .4));
-  return { side, from, to: target, due: tick + FLIGHT_TICKS, damage: round(total), modules: modules.map(m => m.id),
+  return { side, from, to: target, due: tick + FLIGHT_TICKS, damage: round(total), contacts, modules: modules.map(m => m.id),
     slow, slowTicks: Math.max(brakeTicks, slow ? 60 : 0), freezeChance: bound(fighter.gear.freeze || 0, 0, 1) };
 }
 
@@ -168,16 +183,16 @@ export function simulateArena(first, second, {normalizeResearch=false}={}) {
       frame(time);
       break;
     }
-    if (tick < lastTick) {
+    if (tick + FLIGHT_TICKS <= lastTick) {
       for (let i = 0; i < 2; i++) {
         const f = fighters[i], side = SIDES[i], enemy = SIDES[1 - i];
         // Firing is disrupted rather than bending the fixed, fair orbit.
         const slow = tick < f.slowUntil ? f.slowFactor : 0;
         if (tick < f.freezeUntil || f.nextFire > tick) continue;
         f.nextFire = tick + Math.max(10, Math.round(60 * ARENA_FIRE_INTERVAL_MULTIPLIER / ((1 + f.stats.attackSpeed) * (1 - slow))));
-        const shot = fire(f, side, from[side], from[enemy], aim[enemy], tick);
+        const shot = fire(f, fighters[1-i], side, from[side], from[enemy], aim[enemy], tick);
         pending.push(shot);
-        events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, modules: shot.modules, launchAt:round(time), impactAt:round(time+FLIGHT_TICKS*STEP) });
+        events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, contacts:shot.contacts, modules: shot.modules, launchAt:round(time), impactAt:round(time+FLIGHT_TICKS*STEP) });
       }
     }
     if (tick > 0 && tick % FRAME_TICKS === 0) frame(time);

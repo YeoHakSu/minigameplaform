@@ -105,7 +105,10 @@ test('mutating arena RPCs require a verified bearer; ranked score does not come 
   await h({method:'POST',url:'/api/arena?action=match',headers:{authorization:'Bearer test-valid'},
     body:{requestId,presetId:0,score:9999,result:{winner:'second'},userId:b}},ok);
   assert.equal(ok.statusCode,200);
-  assert.deepEqual(calls[1].params.p_result,result);
+  const {replayAppearance,...settling}=calls[1].params.p_result;
+  assert.deepEqual(settling,result);
+  assert.equal(replayAppearance.second.growth.ringLayouts[1],'classic-out');
+  assert.equal(replayAppearance.second.growth.partEquipped,undefined);
   assert.equal(calls[1].params.p_user,a);
   assert.equal(ok.body.rating,1016);
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ARENA_SECONDS, ARENA_ORBIT_TURNS, arenaPositions, arenaSectorModules, simulateArena } from '../src/arenaSimulationV72.js';
+import { ARENA_SECONDS, ARENA_ORBIT_TURNS, arenaPositions, arenaSectorModules, arenaLaneContact, simulateArena } from '../src/arenaSimulationV72.js';
 
 const profile = (permanent={}, growth={}) => ({campaign:{permanent,growth}});
 const roster = (units, inner='classic-in', outer=null, extra={}) => {
@@ -85,4 +85,15 @@ test('visible shot records use real follower slots and 제동탄 disrupts arena 
   assert.ok(result.frames.some(frame => frame.shots.some(shot => shot.side==='first'&&shot.modules.includes('green'))));
   assert.ok(result.first.hp>plain.first.hp);
   assert.equal(result.winner,'first');
+});
+
+test('all lanes end inside the opposing core or visible slot band, including the outer ring',()=>{
+ assert.equal(arenaLaneContact({},0,.3).slot,null);
+ const growth=roster(['red','yellow','green','orange','homing',null],'classic-in','classic-out');
+ assert.ok(arenaLaneContact(growth,0,.01).slot>=3);
+ const result=simulateArena(profile({},growth),profile({},growth));
+ const shots=result.frames.flatMap(f=>f.shots);
+ assert.ok(shots.length&&shots.every(s=>s.damage>0&&s.contacts.length>=1));
+ assert.ok(shots.some(s=>s.contacts.length>1));
+ assert.ok(shots.some(s=>s.contacts.some(p=>p.slot>=3)));
 });

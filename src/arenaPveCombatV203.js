@@ -1,14 +1,17 @@
 import GameEngine from './games/star-breaker/core/GameEngine.js';
+import {stageGoldProfile,stageKillGold} from './games/star-breaker/core/stageEconomyV77.js';
 import Enemy from './games/star-breaker/entities/Enemy.js';
 import {sectorBands} from './games/star-breaker/core/combatModules.js';
-import {battleView,battleShotReach} from './games/star-breaker/core/battleCamera.js';
+import {battleCamera,battleView,battleShotReach} from './games/star-breaker/core/battleCamera.js';
 import {BATTLE_SKILLS,tickBattleSkills} from './games/star-breaker/core/battleSkillsV88.js';
 
 // Temporary tuning for the tutorial/balance test; these are not season design.
-export const PVE_TEST_RULES=Object.freeze({seconds:30,firstBossHp:100,hpGrowth:1.28,hz:60});
+export const PVE_TEST_RULES=Object.freeze({seconds:60,firstBossHp:100,hpGrowth:1.28,hz:60});
 export const PVE_TEST_FRAMES=PVE_TEST_RULES.seconds*PVE_TEST_RULES.hz;
 export const PVE_FRAME_SECONDS=1/PVE_TEST_RULES.hz;
 export const PVE_CANVAS_SIZE=640;
+export const PVE_UPGRADES=Object.freeze(['damage','attackSpeed','critDamage','crit','maxHp','regen','goldRate']);
+const SPEEDS=[.5,1,2,3,4,5];
 const TAU=Math.PI*2, WIDTH=22, SHRINK=35, TRAVEL=100, SKILLS=new Set(BATTLE_SKILLS.map(s=>s.id));
 const hpAt=cleared=>Math.min(Number.MAX_SAFE_INTEGER,Math.round(PVE_TEST_RULES.firstBossHp*PVE_TEST_RULES.hpGrowth**cleared));
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -63,12 +66,17 @@ class RingBoss extends Enemy {
 
 const noEquipment=(campaign={})=>({...campaign,gear:[],growth:{...campaign.growth,partsV48:true,partInventory:[],partEquipped:[]}});
 export class ArenaPveCombat extends GameEngine {
- constructor(canvas,{campaign,seed=0}={}){
-  super(canvas??{width:PVE_CANVAS_SIZE,height:PVE_CANVAS_SIZE,getContext:()=>null},
-   {campaign:noEquipment(campaign),campaignStage:1,readOnlyPreview:true,battleRandom:seeded(seed),battleNumberDisplay:{gold:false,damage:true}});
-  this.frame=0;this.manualAim=true;this.recruitUnlockedAt=null;this.customProjectileBodies=true;
-  // The standard camera offsets its core for the campaign HUD; this square
-  // arena viewport has no HUD overlay, so it is centered on both axes.
+ constructor(canvas,{campaign,seed=0,numberDisplay}={}){
+  const pixelWidth=canvas?.width??PVE_CANVAS_SIZE,pixelHeight=canvas?.height??PVE_CANVAS_SIZE;
+  const renderCanvas=canvas??{width:PVE_CANVAS_SIZE,height:PVE_CANVAS_SIZE,getContext:()=>null};
+  super(renderCanvas,{campaign:noEquipment(campaign),campaignStage:1,readOnlyPreview:true,
+   battleRandom:seeded(seed),battleNumberDisplay:numberDisplay??{gold:true,damage:true}});
+  this.width=PVE_CANVAS_SIZE;this.height=PVE_CANVAS_SIZE;
+  this.player.x=this.width/2;this.player.y=this.height/2;
+  this.pixelWidth=pixelWidth;this.pixelHeight=pixelHeight;
+  this.frame=0;this.combatWallSeconds=0;this.carry=0;this.controls=[];this.manualAim=true;this.customProjectileBodies=true;
+  this.fleet.canMove=()=>false;
+  this.camera=battleCamera(this.width,this.height);
   this.camera.y=(1-this.camera.scale)*this.height/2;
   this.view=battleView(this.width,this.height,this.camera);
   this.weaponManager.weapons.laser.range=battleShotReach(this.view);
@@ -77,11 +85,62 @@ export class ArenaPveCombat extends GameEngine {
   this.enemies=[this.newBoss()];
   this.running=true;this.state.start();
  }
+ get recruitmentUnlocked(){return true;}
+ get canQuickBoss(){return false;}
+ get bossSummonGaugeSeconds(){return 0;}
+ resize(width,height){this.pixelWidth=width;this.pixelHeight=height;}
+ start(){
+  this.running=false;super.start();
+ }
+ loop(now){
+  if(!this.running)return;
+  const dt=Math.max(0,Math.min(.125,(now-this.lastTime)/1000));this.lastTime=now;
+  if(!this.state.paused)this.advanceWallTime(dt);
+  this.render();
+  if(!this.running){this.animationId=null;this.stopBackgroundMusic();return;}
+  this.animationId=requestAnimationFrame(this.loop);
+ }
+ advanceWallTime(seconds){
+  if(this.state.paused||this.state.gameOver)return;
+  this.carry+=seconds*this.speed;
+  while(this.carry+1e-10>=PVE_FRAME_SECONDS&&!this.state.gameOver){
+   this.step();this.carry-=PVE_FRAME_SECONDS;
+  }
+ }
+ jot(change){
+  if(this.frame>=PVE_TEST_FRAMES||!this.running)return;
+  let a=this.controls.at(-1);
+  if(a?.frame!==this.frame){a={frame:this.frame};this.controls.push(a);}
+  Object.assign(a,change);return a;
+ }
+ aimAtScreen(x,y,rect){
+  const dx=x-rect.left-rect.width/2,dy=y-rect.top-rect.height/2;
+  if(Math.hypot(dx,dy)<2||this.state.paused)return;
+  const aim=(Math.round(Math.atan2(dy,dx)*180/Math.PI)+360)%360,angle=aim*Math.PI/180;
+  if(angle!==this.aimAngle){this.aimAngle=angle;this.jot({aim});}
+ }
+ setSpeed(value){
+  const before=this.speed,next=super.setSpeed(value);
+  if(next!==before)this.jot({speed:next});
+  return next;
+ }
+ buyUpgrade(id){
+  if(!PVE_UPGRADES.includes(id)||this.state.paused)return false;
+  const commands=this.controls.at(-1)?.frame===this.frame?this.controls.at(-1).commands??[]:[];
+  if(commands.length>=14||!super.buyUpgrade(id))return false;
+  this.jot({commands:[...commands,id]});return true;
+ }
+ activateSkill(id){
+  const commands=this.controls.at(-1)?.frame===this.frame?this.controls.at(-1).commands??[]:[];
+  if(this.state.paused||commands.length>=14||!super.activateSkill(id))return false;
+  this.jot({commands:[...commands,id]});return true;
+ }
  newBoss(){return new RingBoss(this.player.x,this.player.y,this.bossKills,this.minRingInner);}
- // No campaign rewards: only the arena result is recorded.
  awardEnemy(enemy){
   if(!enemy.isArenaRing||enemy.rewardGiven||enemy.alive)return;
-  enemy.rewardGiven=true;this.bossKills++;
+  enemy.rewardGiven=true;this.bossKills++;this.state.addKill();
+  const baseGold=stageKillGold(stageGoldProfile(1),0,enemy,this.bossKills);
+  this.creditBattleGold(baseGold,enemy,this.battleRandom);
  }
  get finalThreatLevel(){return 0;}
  predictOrbitalBossAim(enemy){return enemy.isArenaRing?this.player:enemy;}
@@ -90,7 +149,19 @@ export class ArenaPveCombat extends GameEngine {
  step(action){
   if(this.state.gameOver)return false;
   if(action?.aim!==undefined)this.aimAngle=action.aim*Math.PI/180;
-  if(action?.skill)this.activateSkill(action.skill);
+  if(action?.speed!==undefined){
+   if(!this.availableSpeeds.includes(action.speed))throw new TypeError('PVE_INPUT_INVALID');
+   super.setSpeed(action.speed);
+  }
+  for(const id of action?.upgrades??[])if(!super.buyUpgrade(id))throw new TypeError('PVE_INPUT_INVALID');
+  for(const id of action?.skills??(action?.skill?[action.skill]:[]))if(!super.activateSkill(id))throw new TypeError('PVE_INPUT_INVALID');
+  for(const id of action?.commands??[])if(!(PVE_UPGRADES.includes(id)?super.buyUpgrade(id):super.activateSkill(id)))throw new TypeError('PVE_INPUT_INVALID');
+  this.combatWallSeconds+=PVE_FRAME_SECONDS/this.speed;
+  const passive=this.passiveGoldBaseRate()*PVE_FRAME_SECONDS,income=this.goldRate*PVE_FRAME_SECONDS;
+  this.gold+=income;this.totalGold+=income;this.bonusGold+=income-passive;
+  if(this.passiveHealRate>0)this.player.heal(this.passiveHealRate*PVE_FRAME_SECONDS);
+  this.goldEffects=this.goldEffects.filter(e=>this.state.elapsedTime-e.time<1);
+  this.manualAim=true;
   this.state.elapsedTime=(this.frame+1)/PVE_TEST_RULES.hz;
   tickBattleSkills(this,PVE_FRAME_SECONDS);
   for(const enemy of this.enemies)enemy.update(PVE_FRAME_SECONDS,this.player,1,this.relicEffects.slow);
@@ -100,6 +171,7 @@ export class ArenaPveCombat extends GameEngine {
   // from its damage loop cannot spill over into a future boss.
   if(!this.enemies[0]?.alive)this.enemies=[this.newBoss()];
   this.frame++;
+  if(this.autoSkills&&this.frame<PVE_TEST_FRAMES)this.useReadySkills();
   if(this.frame>=PVE_TEST_FRAMES){this.running=false;this.state.end();}
   return true;
  }
@@ -113,10 +185,11 @@ export class ArenaPveCombat extends GameEngine {
   try{
    this.width=pixelWidth/scale;this.height=pixelHeight/scale;
    this.camera={...camera,x:camera.x+(this.width-width)/2,y:camera.y+(this.height-height)/2};
-   ctx.save();ctx.scale(scale,scale);this.render();
+   ctx.save();ctx.scale(scale,scale);this.renderCombat();
   }finally{ctx.restore();this.width=width;this.height=height;this.camera=camera;}
  }
- render(){
+ render(){this.renderViewport(this.pixelWidth,this.pixelHeight);}
+ renderCombat(){
   super.render();
   if(this.state.gameOver)return;
   const ctx=this.ctx,c=this.camera,angle=this.aimAngle;
@@ -137,19 +210,26 @@ export function normalizePveActions(actions){
  if(!Array.isArray(actions)||actions.length>PVE_TEST_FRAMES)throw new TypeError('PVE_INPUT_INVALID');
  let last=-1;
  return actions.map(action=>{
-  const {frame,aim,skill}=action??{};
+  const {frame,aim,skill,skills,upgrades,speed,commands}=action??{};
+  const list=(v,valid)=>Array.isArray(v)&&v.length>0&&v.length<=7&&v.every(x=>valid.includes(x));
   if(!Number.isInteger(frame)||frame<=last||frame>=PVE_TEST_FRAMES||
-    (aim===undefined&&skill===undefined)||(aim!==undefined&&(!Number.isInteger(aim)||aim<0||aim>359))||
-    (skill!==undefined&&!SKILLS.has(skill)))throw new TypeError('PVE_INPUT_INVALID');
-  last=frame;return {frame,...(aim===undefined?{}:{aim}),...(skill===undefined?{}:{skill})};
+    Object.keys(action).some(key=>!['frame','aim','skill','skills','upgrades','speed','commands'].includes(key))||
+    [aim,skill,skills,upgrades,speed,commands].every(x=>x===undefined)||
+    (aim!==undefined&&(!Number.isInteger(aim)||aim<0||aim>359))||
+    (skill!==undefined&&(!SKILLS.has(skill)||skills!==undefined))||
+    (skills!==undefined&&!list(skills,[...SKILLS]))||
+    (upgrades!==undefined&&!list(upgrades,PVE_UPGRADES))||
+    (speed!==undefined&&!SPEEDS.includes(speed))||
+    (commands!==undefined&&(!Array.isArray(commands)||commands.length<1||commands.length>14||!commands.every(id=>PVE_UPGRADES.includes(id)||SKILLS.has(id))||skill!==undefined||skills!==undefined||upgrades!==undefined)))throw new TypeError('PVE_INPUT_INVALID');
+  last=frame;return {frame,...(aim===undefined?{}:{aim}),...(skill===undefined?{}:{skill}),...(skills===undefined?{}:{skills:[...skills]}),...(upgrades===undefined?{}:{upgrades:[...upgrades]}),...(speed===undefined?{}:{speed}),...(commands===undefined?{}:{commands:[...commands]})};
  });
 }
-export function replayArenaPve({campaign,seed,actions}={}){
+export function replayArenaPve({campaign,seed,actions,withTiming=false}={}){
  if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw new TypeError('PVE_SEED_INVALID');
  const inputs=normalizePveActions(actions),engine=new ArenaPveCombat(null,{campaign,seed});
  for(let i=0;engine.frame<PVE_TEST_FRAMES;){
   const action=inputs[i];engine.step(action?.frame===engine.frame?inputs[i++]:null);
  }
  const {cleared,damageRate}=engine.snapshot();
- return {cleared,damageRate};
+ return {cleared,damageRate,...(withTiming?{wallSeconds:engine.combatWallSeconds}:{})};
 }
