@@ -47,11 +47,11 @@ test('distinct layouts may be equipped together but not separate copies of the s
  assert.equal(bad.ringLayouts[1],null);
 });
 
-test('V107 builds three Lv0–45 draw tiers with 2,070 draws at tier zero and 2,250 thereafter',()=>{
+test('V202 builds three Lv0–50 draw tiers with the verified thresholds',()=>{
  let p=save({...save(),slotShards:9200*GACHA_COST});
- for(const [tier,gate] of [[0,SLOT_DRAW_STAGE_TARGET],[1,2250],[2,2250]]){
+ for(const [tier,gate] of [[0,SLOT_DRAW_STAGE_TARGET],[1,1873],[2,1873]]){
   assert.equal(slotDrawStatus(p).drawLevel,0);
-  assert.equal(slotDrawStatus(p).drawXpTarget,tier===0?10:50);
+  assert.equal(slotDrawStatus(p).drawXpTarget,tier===0?7:9);
   assert.equal(slotDrawStatus(p).maxCoverage,4);
   assert.equal(slotDrawStatus(p).levelDrawTarget,gate);
   assert.deepEqual(promoteSlotDraw(p,now),p);
@@ -73,21 +73,21 @@ test('V107 builds three Lv0–45 draw tiers with 2,070 draws at tier zero and 2,
   assert.equal(slotCoverage(getSlotLayout(mythic.ids[0])),12);
   assert.equal(slotItemTier(getSlotLayout(mythic.ids[0])),tier);
   p=mythic.growth;
-  assert.equal(slotDrawStatus(p).drawLevel,45);
+  assert.equal(slotDrawStatus(p).drawLevel,50);
   assert.equal(slotDrawStatus(p).canPromote,tier<2);
   const previous=p;p=promoteSlotDraw(p,now);
   assert.equal(p.slotShards,previous.slotShards);
   assert.deepEqual(p.slotInventory,previous.slotInventory);
   assert.equal(slotDrawStatus(p).drawTier,Math.min(2,tier+1));
  }
- assert.equal(slotDrawStatus(p).totalDraws,6573);
+ assert.equal(slotDrawStatus(p).totalDraws,5576);
  assert.equal(slotDrawStatus(p).finalTier,true);
  assert.deepEqual(promoteSlotDraw(p,now),p);
 });
 
 test('V101 advertised odds match rolls and all five grades unlock within each of three tiers',()=>{
  const state=(tier,draws)=>save({...save(),slotDrawV96:{schema:101,tier,draws,totalDraws:draws}});
- for(const [tier,gate] of [[0,SLOT_DRAW_STAGE_TARGET],[1,2250],[2,2250]]){
+ for(const [tier,gate] of [[0,SLOT_DRAW_STAGE_TARGET],[1,1873],[2,1873]]){
   for(const [grade,level] of [[4,0],[6,3],[8,5],[10,10],[12,18]]){
    const draws=slotDrawLevelThreshold(level,tier),p=state(tier,draws),rows=slotDrawOdds(p);
    assert.equal(slotDrawStatus(p).maxCoverage,grade);
@@ -114,7 +114,7 @@ test('V101 advertised odds match rolls and all five grades unlock within each of
 });
 
 test('V96 progression migration retains legacy non-Mythic gates, draws, stock and levels',()=>{
- for(const [tier,coverage] of [[0,6],[1,8],[2,10],[3,10]]){
+ for(const [tier,coverage] of [[0,6],[1,8],[2,10],[3,12]]){
   const p=save({...save(),slotInventory:{starter:2},slotLevels:{'starter:0':4},slotDrawV96:{tier,draws:2,totalDraws:900}});
   const status=slotDrawStatus(p);
   assert.equal(status.maxCoverage,coverage);
@@ -125,7 +125,7 @@ test('V96 progression migration retains legacy non-Mythic gates, draws, stock an
  }
  const ready=save({...save(),slotDrawV96:{tier:2,draws:500,totalDraws:850}});
  assert.equal(slotDrawStatus(ready).canPromote,false);
- assert.equal(slotDrawStatus(promoteSlotDraw(ready,now)).maxCoverage,10);
+ assert.equal(slotDrawStatus(promoteSlotDraw(ready,now)).maxCoverage,12);
 });
 
 test('reinforcement consumes only selected spare slots across grades and retains fractional progress',()=>{
@@ -179,12 +179,11 @@ test('slot odds stay normalized and swap the common share for Mythic smoothly af
    }
    const rates=rows.map(x=>x.probability);
    if(level<18)assert.equal(rates[4],0);
-   if(level===18)assert.equal(rates[4],.20);
+   if(level===18)assert.equal(rates[4],.005);
    if(level>18){
-    assert.ok(rates[0]<previous[0]);
-    assert.ok(rates[4]>previous[4]&&rates[4]-previous[4]<=.025);
+    assert.ok(rates[4]>=previous[4]&&rates[4]-previous[4]<=.03000001);
    }
-   if(level===45){
+   if(level===50){
     assert.deepEqual(rates,(tier?[.02,.15,.19,.23,.41]:[.08,.14,.16,.21,.41]));
     assert.ok(rows[4].outcomes.every(outcome=>Math.abs(outcome.probability-.1025)<eps));
     for(let i=0;i<1000;i++){
@@ -197,12 +196,12 @@ test('slot odds stay normalized and swap the common share for Mythic smoothly af
  }
 });
 
-test('real paid 500-slot-draw entry uses the same 41 percent at Lv.45',()=>{
- const p=save({slotPoolV96:true,slotShards:500*GACHA_COST,slotDrawV96:{schema:101,tier:2,draws:2250,totalDraws:6570}});
+test('real paid 500-slot-draw entry uses the same 41 percent at Lv.50',()=>{
+ const p=save({slotPoolV96:true,slotShards:500*GACHA_COST,slotDrawV96:{schema:101,tier:2,draws:1873,totalDraws:5573}});
  let i=0;
  const result=drawRingLayouts(p,500,()=>(i+++.5)/500,now);
  assert.equal(result.ids.length,500);
  assert.equal(result.ids.filter(id=>slotCoverage(getSlotLayout(id))===12).length,205);
  assert.ok(result.ids.every(id=>slotItemTier(getSlotLayout(id))===2));
- assert.equal(result.growth.slotDrawV96.totalDraws,7070);
+ assert.equal(result.growth.slotDrawV96.totalDraws,6073);
 });

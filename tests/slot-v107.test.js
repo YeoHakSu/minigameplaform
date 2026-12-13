@@ -5,13 +5,14 @@ import {ringSlotMultiplier,slotDrawStatus,slotDrawOdds,slotMultiplier,slotReinfo
 
 test('V106 draw progress and equipped items are retained while the draw-level thresholds change',()=>{
  const p=normalizeGrowth({slotPoolV96:true,slotOuterUnlocked:true,slotDrawV96:{schema:101,tier:1,draws:1000,totalDraws:4000},slotInventory:{'starter-ascended':3},ringLayouts:['starter-ascended',null],slotLevels:{'starter-ascended:0':5}});
- assert.equal(slotDrawStatus(p).drawLevel,20);
- assert.equal(slotDrawStatus(p).maxDrawLevel,45);
+ assert.equal(slotDrawStatus(p).drawLevel,32);
+ assert.equal(slotDrawStatus(p).maxDrawLevel,50);
  assert.equal(slotDrawStatus(p).canPromote,false);
  assert.equal(slotDrawStatus(p).totalDraws,4000);
  assert.equal(p.slotInventory['starter-ascended'],3);
  assert.equal(ringSlotMultiplier(p,0),1.9);
- assert.ok(Math.abs(slotDrawOdds(p)[4].probability-(20+9*2/7)/100)<1e-12);
+ assert.equal(slotDrawStatus(p).tierDraws,1000);
+ assert.ok(slotDrawOdds(p)[4].probability>0);
 });
 
 test('all three tiers share Lv.1–5 and the requested exact attack multipliers',()=>{

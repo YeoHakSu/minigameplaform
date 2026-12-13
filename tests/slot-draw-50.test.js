@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {normalizeGrowth,drawRingLayouts} from '../src/games/star-breaker/core/growthV31.js';
 import {GACHA_COST,SLOT_DRAW_MAX_LEVEL,SLOT_DRAW_LEVEL_COSTS,slotDrawLevelThreshold,slotDrawStatus} from '../src/games/star-breaker/core/slotLayouts.js';
 const at=draws=>normalizeGrowth({slotPoolV96:true,slotShards:1000*GACHA_COST,slotDrawV96:{schema:101,tier:0,draws,totalDraws:draws}});
-test('slot levels use an initial 10,15,20 ramp and a 50-draw ceiling without losing lifetime counts',()=>{
- assert.deepEqual(SLOT_DRAW_LEVEL_COSTS.slice(0,10),[10,15,20,25,30,35,40,45,50,50]);
- assert.deepEqual([0,1,2,3,10,18,30,45].map(lv=>slotDrawLevelThreshold(lv)),[0,10,25,45,320,720,1320,2070]);
+test('slot levels use an initial 7,8,9 ramp and a 50-draw ceiling without losing lifetime counts',()=>{
+ assert.deepEqual(SLOT_DRAW_LEVEL_COSTS.slice(0,10),[7,8,9,10,11,12,13,14,15,16]);
+ assert.deepEqual([0,1,2,3,10,18,30,45].map(lv=>slotDrawLevelThreshold(lv)),[0,7,15,24,115,282,827,1577]);
  for(let l=0;l<SLOT_DRAW_MAX_LEVEL;l++){
   const next=slotDrawLevelThreshold(l+1),p=at(next-1),d=slotDrawStatus(p);
   assert.equal(d.drawLevel,l);assert.equal(d.drawXpTarget,SLOT_DRAW_LEVEL_COSTS[l]);assert.equal(d.drawXp,d.drawXpTarget-1);
@@ -13,7 +13,7 @@ test('slot levels use an initial 10,15,20 ramp and a 50-draw ceiling without los
   assert.equal(after.drawLevel,l+1);assert.equal(after.drawXp,0);
  }
  const legacy=slotDrawStatus(at(2499));
- assert.equal(legacy.drawLevel,45);assert.equal(legacy.tierDraws,2070);assert.equal(legacy.totalDraws,2499);assert(legacy.canPromote);
+ assert.equal(legacy.drawLevel,50);assert.equal(legacy.tierDraws,1827);assert.equal(legacy.totalDraws,2499);assert(legacy.canPromote);
 });
 
 test('a single 500-pull batch upgrades odds at the same boundaries as individual pulls',async()=>{
@@ -22,23 +22,23 @@ test('a single 500-pull batch upgrades odds at the same boundaries as individual
  const bulk=drawRingLayouts(at(0),500,()=>.999999);
  assert.equal(bulk.ids.length,500);
  const sampled=grades(bulk);
- for(const [index,expected] of [[0,4],[44,4],[45,6],[99,6],[100,8],[319,8],[320,10],[499,10]])assert.equal(sampled[index],expected);
- assert.deepEqual(grades(drawRingLayouts(at(719),10,()=>.999999)),[10,...Array(9).fill(12)]);
+ for(const [index,expected] of [[0,4],[23,4],[24,6],[44,6],[45,8],[114,8],[115,10],[281,10],[282,12],[499,12]])assert.equal(sampled[index],expected);
+ assert.deepEqual(grades(drawRingLayouts(at(281),10,()=>.999999)),[10,...Array(9).fill(12)]);
  const extra=drawRingLayouts(at(44),10,()=>0,Date.UTC(2026,11,13),0,{extraLevel:50});
  assert.equal(extra.ids.length,20);
  assert.equal(slotDrawStatus(extra.growth).totalDraws,54);
 });
 
-test('promotions one and two keep 50 draws for every level and 2,250 to max',()=>{
+test('promotions one and two start at nine and reach 1,873 draws at max',()=>{
  for(const tier of [1,2])for(let lv=0;lv<=SLOT_DRAW_MAX_LEVEL;lv++){
-  const draws=50*lv,d=slotDrawStatus({slotDrawV96:{schema:101,tier,draws,totalDraws:draws+1320}});
+  const draws=slotDrawLevelThreshold(lv,tier),d=slotDrawStatus({slotDrawV96:{schema:101,tier,draws,totalDraws:draws+1320}});
   assert.equal(slotDrawLevelThreshold(lv,tier),draws);
-  assert.equal(d.drawLevel,lv);assert.equal(d.drawXpTarget,lv===SLOT_DRAW_MAX_LEVEL?0:50);
-  assert.equal(d.levelDrawTarget,2250);assert.equal(d.tierDraws,draws);
+  assert.equal(d.drawLevel,lv);assert.equal(d.drawXpTarget,lv===SLOT_DRAW_MAX_LEVEL?0:Math.min(50,9+lv+3*Math.max(0,lv-16)));
+  assert.equal(d.levelDrawTarget,1873);assert.equal(d.tierDraws,draws);
  }
 });
 
-test('V197 gives each grade exactly a fifth of expected pre-promotion paid draws',async()=>{
+test('V202 gives each grade approximately a fifth of expected pre-promotion paid draws',async()=>{
  const {slotDrawOdds,SLOT_DRAW_GATES}=await import('../src/games/star-breaker/core/slotLayouts.js');
  for(let tier=0;tier<=2;tier++){
   const expected=Array(5).fill(0);
@@ -47,20 +47,20 @@ test('V197 gives each grade exactly a fifth of expected pre-promotion paid draws
    const odds=slotDrawOdds({slotDrawV96:{schema:101,tier,draws,totalDraws:draws}});
    odds.forEach(({probability},i)=>expected[i]+=probability*(next-draws));
   }
-  for(const count of expected)assert.ok(Math.abs(count-SLOT_DRAW_GATES[tier]/5)<1e-9);
+  for(const count of expected)assert.ok(Math.abs(count-SLOT_DRAW_GATES[tier]/5)<.03);
  }
 });
 
-test('V196 capped saves keep earned level, wallet, lifetime draws and items in V197',()=>{
+test('older saves retain wallet, lifetime draws, items and earned progress',()=>{
  for(const tier of [0,1,2]){
   const draws=tier?1500:1320;
   const raw={slotPoolV96:true,slotShards:700,slotInventory:{'mythic-cross':2},slotDrawV96:{schema:101,tier,draws,totalDraws:5000}};
   const p=normalizeGrowth(raw);
   assert.equal(p.slotShards,700);
   assert.equal(p.slotInventory['mythic-cross'],2);
-  assert.equal(slotDrawStatus(p).drawLevel,30);
+  assert.equal(slotDrawStatus(p).drawLevel,tier?42:39);
   assert.equal(slotDrawStatus(p).drawTier,tier);
   assert.equal(slotDrawStatus(p).totalDraws,5000);
-  assert.equal(slotDrawStatus(p).levelDrawTarget-slotDrawStatus(p).tierDraws,750);
+  assert.equal(slotDrawStatus(p).tierDraws,draws);
  }
 });

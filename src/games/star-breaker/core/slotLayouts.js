@@ -1,3 +1,5 @@
+import {SLOT_GRADE_WEIGHTS_202} from './slotGradeOddsV202.js';
+
 // One clock cell is 30 degrees, clockwise from twelve o'clock.
 // Both areas use a shared inventory with per-copy enhancement metadata.
 export const SLOT_COLORS=Object.freeze(['#75a9ed','#e6b96c','#c3a0eb','#63bbb0','#e18a9c','#bbce77']);
@@ -143,11 +145,15 @@ function readLegacySlotState(raw){
  slotTickets:0};
 }
 export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(slotReinforcementLevel(ringSlotLevel(growth,layer)),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
-export const SLOT_DRAW_MAX_LEVEL=45;
+export const SLOT_DRAW_MAX_LEVEL=50;
 export const SLOT_DRAWS_PER_LEVEL=50;
-export const SLOT_DRAW_LEVEL_COSTS=Object.freeze(Array.from({length:SLOT_DRAW_MAX_LEVEL},(_,i)=>Math.min(SLOT_DRAWS_PER_LEVEL,10+i*5)));
-export const SLOT_DRAW_LEVEL_THRESHOLDS=Object.freeze(SLOT_DRAW_LEVEL_COSTS.reduce((totals,cost)=>[...totals,totals.at(-1)+cost],[0]));
-export const slotDrawLevelThreshold=(level,tier=0)=>{const lv=bounded(level,SLOT_DRAW_MAX_LEVEL);return tier>0?lv*SLOT_DRAWS_PER_LEVEL:SLOT_DRAW_LEVEL_THRESHOLDS[lv];};
+const buildLevelCosts=start=>Object.freeze(Array.from({length:SLOT_DRAW_MAX_LEVEL},(_,lv)=>Math.min(SLOT_DRAWS_PER_LEVEL,start+lv+3*Math.max(0,lv-16))));
+export const SLOT_DRAW_LEVEL_COSTS=buildLevelCosts(7);
+const promotedLevelCosts=buildLevelCosts(9);
+const thresholds=costs=>Object.freeze(costs.reduce((totals,cost)=>[...totals,totals.at(-1)+cost],[0]));
+export const SLOT_DRAW_LEVEL_THRESHOLDS=thresholds(SLOT_DRAW_LEVEL_COSTS);
+const promotedLevelThresholds=thresholds(promotedLevelCosts);
+export const slotDrawLevelThreshold=(level,tier=0)=>(tier>0?promotedLevelThresholds:SLOT_DRAW_LEVEL_THRESHOLDS)[bounded(level,SLOT_DRAW_MAX_LEVEL)];
 export const SLOT_DRAW_STAGE_TARGET=SLOT_DRAW_LEVEL_THRESHOLDS.at(-1);
 export const SLOT_DRAW_GATES=Object.freeze(Array.from({length:SLOT_DRAW_MAX_TIER+1},(_,tier)=>slotDrawLevelThreshold(SLOT_DRAW_MAX_LEVEL,tier)));
 export const slotEnhanceCost=level=>4+4*bounded(level,SLOT_REINFORCE_MAX_STEPS);
@@ -176,11 +182,11 @@ function normalizedSlotDraw(raw){
 }
 export function slotDrawStatus(growth){
  const {tier,draws,totalDraws,legacyCoverage}=normalizedSlotDraw(growth?.slotDrawV96);
- const drawLevel=tier>0?Math.floor(draws/SLOT_DRAWS_PER_LEVEL):SLOT_DRAW_LEVEL_THRESHOLDS.findLastIndex(threshold=>draws>=threshold);
+ const drawLevel=(tier>0?promotedLevelThresholds:SLOT_DRAW_LEVEL_THRESHOLDS).findLastIndex(threshold=>draws>=threshold);
  const atMax=drawLevel===SLOT_DRAW_MAX_LEVEL;
  const finalTier=tier===SLOT_DRAW_MAX_TIER;
  const maxCoverage=Math.max(drawLevel<SLOT_MYTHIC_UNLOCK_LEVEL?Math.min(10,legacyCoverage):legacyCoverage,...gradeUnlocks.filter(([,l])=>l<=drawLevel).map(([grade])=>grade));
- return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-slotDrawLevelThreshold(drawLevel,tier),drawXpTarget:atMax?0:tier>0?SLOT_DRAWS_PER_LEVEL:SLOT_DRAW_LEVEL_COSTS[drawLevel],
+ return {drawLevel,maxDrawLevel:SLOT_DRAW_MAX_LEVEL,drawXp:atMax?0:draws-slotDrawLevelThreshold(drawLevel,tier),drawXpTarget:atMax?0:(tier>0?promotedLevelCosts:SLOT_DRAW_LEVEL_COSTS)[drawLevel],
   drawTier:tier,canPromote:atMax&&!finalTier,finalTier,totalDraws,tierDraws:draws,promotionTarget:finalTier?0:SLOT_DRAW_GATES[tier],levelDrawTarget:SLOT_DRAW_GATES[tier],maxCoverage};
 }
 // Numeric roll callers are legacy tools, not the player draw path.
@@ -266,34 +272,13 @@ const drawPools=new Map(gradeUnlocks.map(([max])=>{
  const items=drawLayouts.filter(item=>slotCoverage(item)<=max);
  return [max,{items,weight:items.reduce((sum,item)=>sum+item.weight,0)}];
 }));
-// Coverage order: General, Rare, Epic, Legendary, Mythic. Interpolating
-// only between these anchors lets each newly unlocked grade peak in turn.
-const earlyOddsAnchors=[
- [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
- [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
- [10,[27,29,35,9,0]],[12,[23,24,25,28,0]],
- [14,[23,24,25,28,0]],[17,[20,22,25,33,0]],
-];
-// With the unchanged early phase, tiers have different numbers of draws
-// spent before Mythic unlocks. Separate late curves match each grade's
-// cumulative expected count: 414 at base tier, 450 at promoted tiers.
-const baseOddsAnchors=[...earlyOddsAnchors,
- [18,[17,18,20,25,20]],[25,[13,17,19,23,28]],[35,[10.93,14.79,18.48,23.25,32.55]],[45,[8,14,16,21,41]],
-];
-const promotedOddsAnchors=[...earlyOddsAnchors,
- [18,[6,19,24,31,20]],[25,[4,17,23,27,29]],[35,[3.4,15.6,18.35,23.75,38.9]],[45,[2,15,19,23,41]],
-];
 function drawGradeWeights(drawLevel,maxCoverage,drawTier){
- const oddsAnchors=drawTier===0?baseOddsAnchors:promotedOddsAnchors;
- const upper=oddsAnchors.findIndex(([lv])=>lv>=drawLevel),[hi,hiW]=oddsAnchors[upper];
- const [lo,loW]=oddsAnchors[Math.max(0,upper-1)];
- const fraction=hi===lo?0:(drawLevel-lo)/(hi-lo);
- const weights=hiW.map((n,i)=>gradeUnlocks[i][1]>drawLevel?0:loW[i]+(n-loW[i])*fraction);
- const floorSlots=weights.map((n,i)=>!n&&gradeUnlocks[i][0]<=maxCoverage?i:-1).filter(i=>i>=0);
- const scaled=weights.map(w=>w*(100-floorSlots.length)/100);
- for(const i of floorSlots)scaled[i]=1;
- const total=scaled.reduce((sum,n)=>sum+n,0);
- return scaled.map(n=>n/total);
+ const weights=SLOT_GRADE_WEIGHTS_202[drawTier===0?0:1][drawLevel];
+ // Only migrated saves may have access to an older unlock before its new
+ // level gate. Preserve the previously available legacy 1% exception.
+ const legacy=weights.map((n,i)=>n===0&&gradeUnlocks[i][0]<=maxCoverage);
+ const count=legacy.filter(Boolean).length;
+ return weights.map((n,i)=>legacy[i] ? .01 : (n/10000)*(1-count/100));
 }
 export function slotDrawOdds(growth){
  const {drawLevel,maxCoverage,drawTier}=slotDrawStatus(growth);
