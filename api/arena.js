@@ -1,5 +1,10 @@
-import {presetCampaign,selectedPreset} from '../src/arenaPresetsV203.js';
 import { createClient } from '@supabase/supabase-js';
+import {randomInt} from 'node:crypto';
+import {PRESET_FIELD,presetCampaign} from '../src/arenaPresetsV203.js';
+import {lobbyFacilityLocked} from '../src/starterProgressionV157.js';
+import { LAB_COMBAT_BOOST_IDS, labTechLevel } from '../src/games/star-breaker/core/labV50.js';
+import { BATTLE_SKILLS, skillResearchLevels } from '../src/games/star-breaker/core/battleSkillsV88.js';
+import { PVE_TEST_RULES, replayArenaPve } from '../src/arenaPveCombatV203.js';
 import { normalizeCampaign, STAGE_COUNT } from '../src/games/star-breaker/core/campaignV30.js';
 import { AREA_CHIPS, ASCEND_XP, FOLLOWER_BY_ID, PART_OPTIONS, equipmentOptions } from '../src/games/star-breaker/core/growthV31.js';
 import { ringSlotLevel, slotCopyKey } from '../src/games/star-breaker/core/slotLayouts.js';
@@ -9,11 +14,21 @@ const ORIGINS = new Set(['https://minigameplaform.vercel.app', 'https://localhos
 const OPTION_KEYS = PART_OPTIONS.map(([key]) => key);
 const BASE = Date.parse('2026-12-06T15:00:00Z');
 const PERIOD = 14 * 24 * 60 * 60 * 1000;
+const LEAGUE_KEYS = ['bronze','silver','gold','diamond','master'];
 const LEAGUES = [[1600,'master'],[1400,'diamond'],[1200,'gold'],[1050,'silver'],[100,'bronze']];
 export const leagueFor = rating => LEAGUES.find(([min]) => rating >= min)?.[1] ?? 'bronze';
 export function seasonFor(now = Date.now()) {
   const id = Math.max(0, Math.floor((now - BASE) / PERIOD));
   return {id, endsAt:new Date(BASE + (id + 1) * PERIOD).toISOString()};
+}
+
+// PvE is a separate competition. Its calendar starts on the test launch day;
+// 14 days is a temporary default copied from PvP rather than a shared season.
+const PVE_BASE = Date.parse('2026-12-13T15:00:00Z');
+const PVE_PERIOD = 14 * 24 * 60 * 60 * 1000;
+export function pveSeasonFor(now = Date.now()) {
+  const id = Math.max(0, Math.floor((now - PVE_BASE) / PVE_PERIOD));
+  return {id, endsAt:new Date(PVE_BASE + (id + 1) * PVE_PERIOD).toISOString()};
 }
 const object = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const arr = v => Array.isArray(v) ? v : [];
@@ -34,8 +49,7 @@ export function stageCountFor(profile) {
 // No raw cloud save or raw IDs are returned, even for the account owner.
 // Normalize only whitelisted gameplay fields; replace all item identifiers.
 export function snapshotFor(profile) {
-  const raw = object(object(profile).campaign);
-  const source = presetCampaign(raw,selectedPreset(raw,'pvp'));
+  const source = object(object(profile).campaign);
   const g = object(source.growth);
   const normalized = normalizeCampaign({
     permanent: object(source.permanent),
@@ -103,6 +117,30 @@ export function snapshotFor(profile) {
   };
 }
 
+// Arena excludes unreleased equipment; legacy stage profiles stay unchanged.
+const withoutEquipment = campaign => ({
+  ...campaign, ...(Object.hasOwn(campaign,'gear')?{gear:[]}:{}), ...(Object.hasOwn(campaign,'equipped')?{equipped:[]}:{}),
+  ...(campaign.growth?{growth:{...campaign.growth,partInventory:[],partEquipped:[]}}:{})
+});
+const arenaSnapshot = (profile,presetId,kind,ranked=false) => {
+  const source=profile?.campaign;
+  if(!source||source.betaV76)throw new ArenaError(409,'NO_SAVE','Save your game to your account first.');
+  if(lobbyFacilityLocked(source.clear,'arena'))throw new ArenaError(403,'ARENA_LOCKED','Clear the required stages before entering the arena.');
+  if(ranked&&(!Number.isInteger(source[PRESET_FIELD]?.tutorial)||source[PRESET_FIELD].tutorial<6))throw new ArenaError(403,'ARENA_TUTORIAL','Complete arena training first.');
+  if(!Number.isInteger(presetId)||presetId<0||presetId>4
+    ||(presetId!==0&&!arr(source[PRESET_FIELD]?.rows).slice(0,5).some(row=>row?.id===presetId)))throw bad('Unknown preset.','BAD_PRESET');
+  const selected=presetCampaign(normalizeCampaign(source),presetId);
+  const result=snapshotFor({...profile,campaign:selected});
+  if(kind==='pve'){
+    const skillLevels=skillResearchLevels(selected.labV50);
+    result.labV50={...result.labV50,
+      ...Object.fromEntries([...LAB_COMBAT_BOOST_IDS,'pierceChance','outerIntercept'].map(id=>[id,labTechLevel(selected,id)])),
+      ...skillLevels};
+    result.battleSkillLoadout=selected.battleSkillLoadout;
+  }
+  return withoutEquipment(result);
+};
+
 class ArenaError extends Error {
   constructor(status, code, message) { super(message); this.status=status; this.code=code; }
 }
@@ -116,6 +154,8 @@ const dbErrors = {
   ALREADY_PLAYED: [429,'Choose a different opponent for now.'],
   DAILY_LIMIT: [429,'Today’s ranked match limit has been reached.'],
   NO_PROFILE: [404,'This public profile is unavailable.'],
+  PVE_ACTIVE: [409,'A ranked PvE run is already active.'],
+  PVE_EARLY: [409,'The ranked PvE run is still in progress.'],
 };
 function unwrap(response) {
   if (!response.error) return response.data;
@@ -124,19 +164,20 @@ function unwrap(response) {
   if (['42P01','42883','PGRST202','PGRST205','42501'].includes(response.error.code)) throw unavailable();
   throw new ArenaError(502,'DATABASE_ERROR','The arena service did not respond.');
 }
-function requestBody(req) {
+function requestBody(req,max=4096) {
   const raw=req.body;
   if (!raw) return {};
   try {
     const size = typeof raw === 'string' ? Buffer.byteLength(raw) : Buffer.byteLength(JSON.stringify(raw));
-    if (size > 4096) throw new ArenaError(413,'LARGE_REQUEST','Request body is too large.');
+    if (size > max) throw new ArenaError(413,'LARGE_REQUEST','Request body is too large.');
     return object(typeof raw === 'string' ? JSON.parse(raw) : raw);
   } catch (e) { if(e instanceof ArenaError) throw e; throw bad('Invalid JSON.'); }
 }
-const publicRow = row => row ? {
+const publicRow = (row,mode) => row ? {
   id: row.id, nickname: row.nickname,
   rating:row.rating, rank:row.rank, stageCount:row.stageCount,
-  league:leagueFor(row.rating ?? 1000),
+  league:mode?LEAGUE_KEYS[row.leagueIndex]??'bronze':leagueFor(row.rating ?? 1000),
+  ...(mode==='pve'?{cleared:row.cleared??0,damageRate:row.damageRate??0}:{}),
 } : null;
 
 function setupHeaders(req,res) {
@@ -151,6 +192,23 @@ function setupHeaders(req,res) {
   }
   res.setHeader('Cache-Control','no-store');
 }
+const PVE_SECONDS = PVE_TEST_RULES.seconds;
+const PVE_CONTROLS = PVE_SECONDS * PVE_TEST_RULES.hz;
+const PVE_SKILL_IDS = new Set(BATTLE_SKILLS.map(({id})=>id));
+const cleanReplay = raw => {
+  if (!Array.isArray(raw) || raw.length>PVE_CONTROLS) throw bad('Invalid controls.','BAD_REPLAY');
+  let frame=-1;
+  return raw.map(action=>{
+    if(!action||!Number.isInteger(action.frame)||action.frame<=frame||action.frame>=PVE_CONTROLS
+      ||Object.keys(action).some(key=>!['frame','aim','skill'].includes(key))
+      ||(action.aim===undefined&&action.skill===undefined)
+      ||(action.aim!==undefined&&(!Number.isInteger(action.aim)||action.aim<0||action.aim>=360))
+      ||(action.skill!==undefined&&!PVE_SKILL_IDS.has(action.skill)))
+      throw bad('Invalid controls.','BAD_REPLAY');
+    frame=action.frame;
+    return {frame,...(action.aim===undefined?{}:{aim:action.aim}),...(action.skill===undefined?{}:{skill:action.skill})};
+  });
+};
 async function account(req,client,required) {
   const token=/^Bearer ([^\s]+)$/i.exec(req.headers?.authorization ?? '')?.[1];
   if(!token&&!required) return null;
@@ -160,43 +218,54 @@ async function account(req,client,required) {
   return response.data.user.id;
 }
 
-export function createArenaHandler({env=process.env,makeClient=createClient,now=Date.now,runMatch}={}) {
+export function createArenaHandler({env=process.env,makeClient=createClient,now=Date.now,runMatch,runPve}={}) {
   return async function handler(req,res) {
     setupHeaders(req,res);
     if(req.method==='OPTIONS') return res.status(204).end();
     try {
       const query = req.query ?? Object.fromEntries(new URL(req.url ?? '/', 'http://localhost').searchParams);
       const action = query.action ?? 'leaderboard';
-      const method = ['register','match','withdraw'].includes(action)?'POST':'GET';
+      const method = ['register','match','withdraw','pveBegin','pveFinish'].includes(action)?'POST':'GET';
       if(req.method!==method) throw new ArenaError(405,'METHOD','Method not allowed.');
       const url=env.SUPABASE_URL || env.VITE_SUPABASE_URL, key=env.SUPABASE_SERVICE_ROLE_KEY;
       if(!url || !key) throw unavailable();
       const client=makeClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
       const user=await account(req,client,method==='POST');
-      const season=seasonFor(now());
-      const body=method==='POST'?requestBody(req):{};
+      const time=now(),season=seasonFor(time),pveSeason=pveSeasonFor(time);
+      const body=method==='POST'?requestBody(req,action==='pveFinish'?100000:4096):{};
       const call=async(name,params)=>unwrap(await client.rpc(name,params));
+      const profileForUser=async()=>unwrap(await client.from('star_rush_saves').select('profile').eq('user_id',user).maybeSingle())?.profile;
       if(action==='leaderboard') {
         const board=query.board ?? 'arena';
-        if(board!=='arena'&&board!=='stage') throw bad('Unknown ranking board.');
-        const data=await call('sr_arena_v72_board',{p_user:user,p_board:board,p_season:season.id});
-        return res.status(200).json({season, rows:arr(data?.rows).map(publicRow), nearby:arr(data?.nearby).map(publicRow),
-          me:publicRow(data?.me), verified:board==='arena', loadoutsVerified:false, previousAward:data?.previousAward??null});
+        if(!['arena','stage','pve'].includes(board)) throw bad('Unknown ranking board.');
+        const mode=board==='arena'?'pvp':board==='pve'?'pve':null;
+        const league=query.league===undefined?null:LEAGUE_KEYS.indexOf(query.league);
+        if(league===-1)throw bad('Unknown league.');
+        const data=mode?await call('sr_arena_v203_board',{p_user:user,p_mode:mode,p_season:(mode==='pve'?pveSeason:season).id,p_league:league})
+          :await call('sr_arena_v72_board',{p_user:user,p_board:board,p_season:season.id});
+        const project=row=>publicRow(row,mode);
+        const prior=data?.previousAward;
+        return res.status(200).json({season:mode?{...(mode==='pve'?pveSeason:season),mode,placementTest:true,calendarTest:mode==='pve'}:season,
+          rows:arr(data?.rows).map(project),nearby:arr(data?.nearby).map(project),me:project(data?.me),
+          verified:!!mode,loadoutsVerified:false,
+          ...(mode==='pvp'?{remaining:data?.remaining??5}:{}),
+          previousAward:mode&&prior?{...prior,league:LEAGUE_KEYS[prior.previousLeague]}:prior??null});
       }
       if(action==='profile') {
         if(typeof query.id!=='string'||!ID.test(query.id)) throw bad('Invalid profile ID.');
         const profileBoard=query.board==='stage'?'stage':'arena';
-        const data=await call('sr_arena_v72_public_profile',{p_public_id:query.id,p_season:season.id,p_board:profileBoard});
+        const mode=profileBoard==='stage'?null:query.board==='pve'?'pve':'pvp';
+        const data=mode?await call('sr_arena_v203_profile',{p_id:query.id,p_mode:mode,p_season:(mode==='pve'?pveSeason:season).id})
+          :await call('sr_arena_v72_public_profile',{p_public_id:query.id,p_season:season.id,p_board:profileBoard});
         if(!data) throw new ArenaError(404,'NO_PROFILE','This public profile is unavailable.');
-        return res.status(200).json({...publicRow(data),campaign:data.campaign});
+        return res.status(200).json({...publicRow(data,mode),campaign:profileBoard==='stage'?data.campaign:withoutEquipment(data.campaign??{})});
       }
       if(action==='register') {
         const nickname=cleanNickname(body.nickname);
         if(!nickname) throw bad('Use a nickname of 2–18 letters or numbers.','BAD_NICKNAME');
-        const row=unwrap(await client.from('star_rush_saves').select('profile').eq('user_id',user).maybeSingle());
-        const profile=row?.profile;
+        const profile=await profileForUser();
         if(!profile?.campaign||profile.campaign.betaV76) throw new ArenaError(409,'NO_SAVE','Save your game to your account first.');
-        const data=await call('sr_arena_v72_register',{p_user:user,p_nickname:nickname,p_campaign:snapshotFor(profile),
+        const data=await call('sr_arena_v72_register',{p_user:user,p_nickname:nickname,p_campaign:body.presetId===undefined?snapshotFor(profile):arenaSnapshot(profile,body.presetId,'pvp'),
           p_stage_count:stageCountFor(profile),p_season:season.id});
         return res.status(200).json(publicRow(data));
       }
@@ -204,21 +273,42 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         await call('sr_arena_v72_withdraw',{p_user:user});
         return res.status(200).json({ok:true});
       }
+      if(action==='pveBegin'){
+        const campaign=arenaSnapshot(await profileForUser(),body.presetId,'pve',true);
+        return res.status(200).json(await call('sr_arena_v203_pve_begin',{
+          p_user:user,p_season:pveSeason.id,p_campaign:campaign,p_seed:randomInt(0,4294967296),p_seconds:PVE_SECONDS
+        }));
+      }
+      if(action==='pveFinish'){
+        if(typeof body.runId!=='string'||!ID.test(body.runId))throw bad('Invalid ranked run.');
+        const actions=cleanReplay(body.actions);
+        const run=await call('sr_arena_v203_pve_get',{p_user:user,p_run:body.runId});
+        if(run.result)return res.status(200).json(run.result);
+        if(run.seconds!==PVE_SECONDS||!Number.isInteger(run.seed)||run.seed<0||run.seed>4294967295)throw unavailable();
+        const replay=runPve??replayArenaPve;
+        const result=await replay({campaign:run.campaign,seed:run.seed,actions});
+        if(!Number.isInteger(result?.cleared)||result.cleared<0||result.cleared>1000||
+          !Number.isFinite(result.damageRate)||result.damageRate<0||result.damageRate>1)throw unavailable();
+        return res.status(200).json(await call('sr_arena_v203_pve_finish',{
+          p_user:user,p_run:body.runId,p_cleared:result.cleared,p_damage_bp:Math.round(result.damageRate*10000)
+        }));
+      }
       if(action==='match') {
         if(typeof body.requestId!=='string'||!ID.test(body.requestId)||(body.opponentId!==undefined&&
           (typeof body.opponentId!=='string'||!ID.test(body.opponentId)))) throw bad('Invalid match request.');
         const p={p_user:user,p_request:body.requestId,p_opponent:body.opponentId??null,p_season:season.id};
-        const pair=await call('sr_arena_v72_pair',p);
+        const own=arenaSnapshot(await profileForUser(),body.presetId,'pvp',true);
+        const pair=await call('sr_arena_v203_pair',p);
         const simulate=runMatch??(await import('../src/arenaSimulationV72.js')).simulateArena;
         // SQL only accepts settlement from the service role; client outcome, frames and rating are ignored.
-        const result=pair.settled ? pair.result : simulate({campaign:pair.first.campaign},{campaign:pair.second.campaign},{normalizeResearch:true});
+        const result=pair.settled ? pair.result : simulate({campaign:own},{campaign:withoutEquipment(pair.second.campaign)},{normalizeResearch:true});
         if (!['first','second','draw'].includes(result?.winner) || !Number.isFinite(result.elapsed) || result.elapsed<0 || result.elapsed>30.001)
           throw new ArenaError(502,'SIMULATION_ERROR','The arena match could not finish.');
-        const settled=pair.settled ? pair : await call('sr_arena_v72_settle',{
+        const settled=pair.settled ? pair : await call('sr_arena_v203_settle',{
           ...p,p_opponent:pair.second.id,p_first_rev:pair.first.rev,p_second_rev:pair.second.rev,p_result:result,
         });
         return res.status(200).json({id:settled.id,opponent:{id:settled.opponent.id,nickname:settled.opponent.nickname},
-          rating:settled.rating,league:leagueFor(settled.rating),result:settled.result});
+          rating:settled.rating,league:LEAGUE_KEYS[settled.leagueIndex]??'bronze',remaining:settled.remaining,result:settled.result});
       }
       throw new ArenaError(404,'NOT_FOUND','Unknown arena action.');
     } catch(e) {

@@ -49,7 +49,7 @@ export default function LobbyWheelV140({items,onSelect,expanded,locale='ko'}) {
     const locked=item.lockStage!=null;
     const select=()=>{if(locked){revealHint(item);return;}hideHint();onSelect(item);};
     const d=wedge(a);
-    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={locked||undefined} data-lock-active={activeHint?.id===id||undefined} role={expanded?"button":undefined} tabIndex={expanded?0:undefined} aria-label={expanded?item.label:undefined} aria-description={expanded&&locked?lobbyWheelLockCopy(item.label,item.lockStage,locale):undefined} onClick={expanded?select:undefined}
+    return <g key={id} className="sr140-sector" data-route={expanded?id:undefined} data-locked={locked||undefined} data-arena-guide-target={item.guide&&!locked||undefined} data-lock-active={activeHint?.id===id||undefined} role={expanded?"button":undefined} tabIndex={expanded?0:undefined} aria-label={expanded?item.label:undefined} aria-description={expanded&&locked?lobbyWheelLockCopy(item.label,item.lockStage,locale):undefined} onClick={expanded?select:undefined}
        onKeyDown={expanded?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}}:undefined}>
       {id==='trial'&&<rect data-daily-guide-bounds x={bx-8} y={by-6} width={bw+16} height={y-by+25} fill="none" pointerEvents="none" aria-hidden="true"/>}
       <path className="sr140-sector-face" fill={url('panel')} d={d}/>

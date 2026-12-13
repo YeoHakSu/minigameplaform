@@ -84,6 +84,7 @@ test('mutating arena RPCs require a verified bearer; ranked score does not come 
   const calls=[];
   const result={winner:'first',elapsed:22,frames:[]};
   const client={
+    from(){return {select(){return {eq(){return {maybeSingle:async()=>({data:{profile:{campaign:{clear:[1,2,5,6],arenaPresetsV203:{tutorial:6},xp:1}}}})}}}}}},
     auth:{async getUser(token){return token==='test-valid'?{data:{user:{id:a}}}:{error:true};}},
     async rpc(name,params){calls.push({name,params});
       if(name.endsWith('_pair')) return {data:{first:{id:publicA,rev:a,campaign:{xp:1}},second:{id:publicB,rev:b,campaign:{xp:2}}}};
@@ -91,7 +92,8 @@ test('mutating arena RPCs require a verified bearer; ranked score does not come 
     },
   };
   const h=createArenaHandler({env,makeClient:()=>client,runMatch(x,y){
-    assert.deepEqual(x,{campaign:{xp:1}});
+    assert.equal(x.campaign.xp,1);
+    assert.deepEqual(x.campaign.growth.partEquipped,[]);
     assert.deepEqual(y,{campaign:{xp:2}});
     return result;
   }});
@@ -101,7 +103,7 @@ test('mutating arena RPCs require a verified bearer; ranked score does not come 
   assert.equal(calls.length,0);
   const ok=res();
   await h({method:'POST',url:'/api/arena?action=match',headers:{authorization:'Bearer test-valid'},
-    body:{requestId,score:9999,result:{winner:'second'},userId:b}},ok);
+    body:{requestId,presetId:0,score:9999,result:{winner:'second'},userId:b}},ok);
   assert.equal(ok.statusCode,200);
   assert.deepEqual(calls[1].params.p_result,result);
   assert.equal(calls[1].params.p_user,a);

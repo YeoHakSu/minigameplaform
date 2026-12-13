@@ -1,10 +1,11 @@
 import { normalizeCampaign, STAT_RESEARCH, statResearchBonus } from './games/star-breaker/core/campaignV30.js';
-import {followerHomingTurnRate, abilityValues, formationFollower, FOLLOWER_BY_ID, partTotals } from './games/star-breaker/core/growthV31.js';
+import {followerHomingTurnRate, abilityValues, formationFollower, FOLLOWER_BY_ID } from './games/star-breaker/core/growthV31.js';
 import { layoutSlotAt, ringSlotMultiplier } from './games/star-breaker/core/slotLayouts.js';
 
 export const ARENA_SECONDS = 30;
 export const ARENA_ORBIT_TURNS = 3;
 export const ARENA_HP_MULTIPLIER = 1.8;
+export const ARENA_FIRE_INTERVAL_MULTIPLIER = 1.35;
 const STEP = 1 / 60;
 const FRAME_TICKS = 6;
 const FLIGHT_TICKS = 24;
@@ -25,7 +26,7 @@ export function arenaPositions(seconds) {
 function fighterFrom(snapshot, normalizeResearch=false) {
   const campaign = normalizeCampaign(snapshot?.campaign ?? {});
   const {growth}=campaign;
-  const gear = partTotals(growth);
+  const gear = {}; // Equipment is not active in the initial release.
   const stats = Object.fromEntries(Object.entries(STAT_RESEARCH).map(([key]) => [key, (normalizeResearch ? 0 : statResearchBonus(campaign,key))]));
   const maxHp = round(100 * ARENA_HP_MULTIPLIER * (1 + stats.maxHp));
   return {
@@ -173,7 +174,7 @@ export function simulateArena(first, second, {normalizeResearch=false}={}) {
         // Firing is disrupted rather than bending the fixed, fair orbit.
         const slow = tick < f.slowUntil ? f.slowFactor : 0;
         if (tick < f.freezeUntil || f.nextFire > tick) continue;
-        f.nextFire = tick + Math.max(10, Math.round(60 / ((1 + f.stats.attackSpeed) * (1 - slow))));
+        f.nextFire = tick + Math.max(10, Math.round(60 * ARENA_FIRE_INTERVAL_MULTIPLIER / ((1 + f.stats.attackSpeed) * (1 - slow))));
         const shot = fire(f, side, from[side], from[enemy], aim[enemy], tick);
         pending.push(shot);
         events.push({ side, from: shot.from, to: shot.to, damage: shot.damage, modules: shot.modules, launchAt:round(time), impactAt:round(time+FLIGHT_TICKS*STEP) });

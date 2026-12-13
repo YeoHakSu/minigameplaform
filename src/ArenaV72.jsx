@@ -1,6 +1,7 @@
-import {PRESET_FIELD,presetRows,presetCampaign,selectedPreset,choosePreset,advanceArenaGuide} from './arenaPresetsV203.js';
+import {PRESET_FIELD,presetRows,presetCampaign,selectedPreset,choosePreset,advanceArenaGuide,acknowledgeArenaIntro} from './arenaPresetsV203.js';
 import ArenaPveV203 from './ArenaPveV203.jsx';
 import './ArenaPresetsV203.css';
+import {localizeTree} from './i18n.jsx';
 import {displayAmount} from "./walletAmountsV58.js";
 import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
 import {cloud} from './account.js';
@@ -18,7 +19,7 @@ import ArenaShield from './ArenaShieldV113.jsx';
 import {arenaTierKeys,resolveArenaTier} from './arenaShieldV113.js';
 
 const origin=isNativeAndroid?'https://minigameplaform.vercel.app':'';
-const errorCopy={UNAVAILABLE:'온라인 랭킹은 아직 서버 연결이 준비되지 않았습니다. 연습 대결은 바로 할 수 있습니다.',LOGIN_REQUIRED:'온라인 순위는 게임 계정으로 로그인한 뒤 이용할 수 있습니다.',NO_OPPONENT:'현재 대결 가능한 상대가 없습니다.',RATE_LIMIT:'잠시 후 다시 도전해 주세요.',PROFILE_REQUIRED:'공개 닉네임을 등록해 주세요.'};
+const errorCopy={UNAVAILABLE:'온라인 랭킹은 아직 서버 연결이 준비되지 않았습니다. 연습 대결은 바로 할 수 있습니다.',LOGIN_REQUIRED:'온라인 순위는 게임 계정으로 로그인한 뒤 이용할 수 있습니다.',NO_OPPONENT:'현재 대결 가능한 상대가 없습니다.',RATE_LIMIT:'잠시 후 다시 도전해 주세요.',PROFILE_REQUIRED:'공개 닉네임을 등록해 주세요.',DAILY_LIMIT:'오늘의 PvP 도전 5회를 모두 사용했습니다.',MATCH_STALE:'배치나 시즌이 바뀌었습니다. 다시 도전해 주세요.'};
 async function call(action,{params={},body,signal}={}){
  const token=cloud?(await cloud.auth.getSession()).data?.session?.access_token:null;
  const query=new URLSearchParams({action,...params});
@@ -149,17 +150,21 @@ function Formation({campaign,label,locale}){
 export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false,onCampaignChange}){
  const [board,setBoard]=useState(()=>initialTab==='stage'?'stage':'arena'),[data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
  const request=useRef(false);
- const [mode,setMode]=useState(()=>[3,4,5].includes(campaign?.[PRESET_FIELD]?.tutorial)?'pve':'pvp'),[pveBattle,setPveBattle]=useState(false),[pvePractice,setPvePractice]=useState(false);
+ const [mode,setMode]=useState(()=>[3,4,5].includes(campaign?.[PRESET_FIELD]?.tutorial)?'pve':'pvp'),[pveBattle,setPveBattle]=useState(false),[pvePractice,setPvePractice]=useState(false),[pveRound,setPveRound]=useState(null),[pveStatus,setPveStatus]=useState('');
  const rows=presetRows(campaign),guide=board==='arena'?(campaign?.[PRESET_FIELD]?.tutorial??99):99;
+ const introSeen=campaign?.[PRESET_FIELD]?.introSeen===true;
+ const presetId=selectedPreset(campaign,'pvp');
+ const onlineBoard=board==='stage'?'stage':mode==='pve'?'pve':'arena';
+ const rankedReady=guide>=6&&!practiceOnly;
  const pvpCampaign=presetCampaign(campaign,selectedPreset(campaign,'pvp'));
  const pveCampaign=presetCampaign(campaign,selectedPreset(campaign,'pve'));
  const guideNext=step=>onCampaignChange?.(advanceArenaGuide(campaign,step));
  const presetSelector=kind=><label className="sr203-preset-choice">적용 프리셋<select value={selectedPreset(campaign,kind)} disabled={guide<6&&guide!==1&&guide!==3} onChange={e=>{const id=Number(e.target.value),next=choosePreset(campaign,kind,id);onCampaignChange?.(guide===1&&kind==='pvp'&&id===1?advanceArenaGuide(next,1):guide===3&&kind==='pve'&&id===2?advanceArenaGuide(next,3):next);}}>{rows.map(p=><option key={p.id} value={p.id} disabled={guide===1&&p.id!==1||guide===3&&p.id!==2}>{p.name}</option>)}</select></label>;
  const finishPvp=()=>{setMatch(null);setVersion(v=>v+1);if(guide===2){guideNext(2);setMode('pve');}};
- const finishPve=()=>{setPveBattle(false);if(guide===4)guideNext(4);};
+ const finishPve=result=>{setPveBattle(false);if(result&&guide===4)guideNext(4);};
 
  useAndroidBack(110,()=>{
-  if(pveBattle){setPveBattle(false);return true;}
+  if(pveBattle){finishPve(null);return true;}
   if(match){setMatch(null);setVersion(v=>v+1);return true;}
   if(publicProfile){setPublicProfile(null);setCompare(false);return true;}
   if(!busy)onClose();
@@ -169,9 +174,9 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
   if(practiceOnly){setData(null);setNote('베타 저장은 연습 대결만 가능합니다. 온라인 랭킹에는 반영되지 않습니다.');return;}
   const controller=new AbortController();
   setData(null);setNote('');
-  call('leaderboard',{params:{board},signal:controller.signal}).then(d=>{if(!controller.signal.aborted)setData(d);}).catch(e=>{if(!controller.signal.aborted)setNote(e.message);});
+  call('leaderboard',{params:{board:onlineBoard},signal:controller.signal}).then(d=>{if(!controller.signal.aborted)setData(d);}).catch(e=>{if(!controller.signal.aborted)setNote(e.message);});
   return()=>controller.abort();
- },[board,session?.user?.id,version,practiceOnly]);
+ },[onlineBoard,session?.user?.id,version,practiceOnly]);
  async function task(run){
   if(request.current)return;
   request.current=true;setBusy(true);setNote('');
@@ -179,44 +184,63 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  }
  const practice=()=>setMatch({id:'practice-'+Date.now(),practice:true,opponent:{nickname:'연습 기체'},result:simulateArena({campaign:pvpCampaign},neutralOpponent),replayCampaigns:{first:pvpCampaign,second:neutralCampaign}});
  const beginMatch=opponentId=>task(async()=>{
+  if(!rankedReady||mode!=='pvp'||!data?.me||data.remaining===0)return;
   await flushProfile?.();
-  if(rows.length&&data?.me)await call('register',{body:{nickname:data.me.nickname}});
-  const d=await call('match',{body:{requestId:crypto.randomUUID(),...(opponentId?{opponentId}:{})}});
+  await call('register',{body:{nickname:data.me.nickname,presetId}});
+  const d=await call('match',{body:{requestId:crypto.randomUUID(),presetId,...(opponentId?{opponentId}:{})}});
   const second=d.opponent?.campaign??(d.opponent?.id===publicProfile?.id?publicProfile?.campaign:null);
-  setPublicProfile(null);setMatch({...d,replayCampaigns:{first:pvpCampaign,second}});
+  setPublicProfile(null);setMatch({...d,replayCampaigns:{first:d.playerCampaign??pvpCampaign,second}});
  });
- const showProfile=id=>task(async()=>{setCompare(false);setPublicProfile(await call('profile',{params:{id,board}}));});
- const register=e=>{e.preventDefault();task(async()=>{await flushProfile?.();await call('register',{body:{nickname:form.trim()}});setForm('');setVersion(v=>v+1);});};
- const refresh=()=>task(async()=>{await flushProfile?.();await call('register',{body:{nickname:data.me.nickname}});setVersion(v=>v+1);});
+ const startPvePractice=()=>{setPveRound(null);setPveStatus('');setPvePractice(true);setPveBattle(true);};
+ const startRankedPve=()=>task(async()=>{
+  if(!rankedReady||!data?.me)return;
+  await flushProfile?.();
+  const round=await call('pveBegin',{body:{presetId:selectedPreset(campaign,'pve')}});
+  setPveRound(round);setPveStatus('');setPvePractice(false);setPveBattle(true);
+ });
+ const submitPve=async result=>{
+  if(!pveRound?.runId||pvePractice)return;
+  setPveStatus('기록 검증 중…');
+  try{await call('pveFinish',{body:{runId:pveRound.runId,actions:result.actions}});setPveStatus('시즌 순위에 기록했습니다.');setVersion(v=>v+1);}
+  catch(e){setPveStatus(e.message);}
+ };
+ const showProfile=id=>task(async()=>{setCompare(false);setPublicProfile(await call('profile',{params:{id,board:onlineBoard}}));});
+ const register=e=>{e.preventDefault();task(async()=>{await flushProfile?.();await call('register',{body:{nickname:form.trim(),presetId}});setForm('');setVersion(v=>v+1);});};
+ const refresh=()=>task(async()=>{await flushProfile?.();await call('register',{body:{nickname:data.me.nickname,presetId}});setVersion(v=>v+1);});
  const withdraw=()=>task(async()=>{await call('withdraw',{body:{}});setPublicProfile(null);setVersion(v=>v+1);});
- const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?<ArenaShield league={r.league} rating={r.rating}/>:'클리어'}</small><strong>{fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
+ const pveScore=r=>fmt(r.cleared,locale)+' · '+(100*(r.damageRate??0)).toFixed(1)+'%';
+ const results=rows=><ol className="sr72-arena-results">{rows.map(r=><li key={r.id}><button type="button" onClick={()=>showProfile(r.id)} disabled={busy}><b>{r.rank}</b><span>{r.nickname}</span><small>{board==='arena'?<ArenaShield league={r.league} rating={r.rating}/>:'클리어'}</small><strong>{onlineBoard==='pve'?pveScore(r):fmt(board==='arena'?r.rating:r.stageCount,locale)}</strong></button></li>)}</ol>;
  const useArenaSky=Boolean(match||board==='arena');
- return <main className="sr72-arena" data-arena-sky={useArenaSky||undefined} aria-label={useArenaSky?'아레나':'스테이지 랭킹'}>
+ return localizeTree(<main className="sr72-arena" data-arena-sky={useArenaSky||undefined} aria-label={useArenaSky?'아레나':'스테이지 랭킹'}>
   {useArenaSky&&<div className="sr-lobby-night-sky" aria-hidden="true"/>}
   {match&&<header className="sr72-arena-header"><strong>아레나</strong></header>}
-  {pveBattle?<ArenaPveV203 campaign={pveCampaign} practice={pvePractice} onClose={finishPve}/>:match?<Replay key={match.id} match={match} locale={locale} onClose={finishPvp}/>:publicProfile?
+  {pveBattle?<ArenaPveV203 campaign={pveRound?.campaign??pveCampaign} seed={pveRound?.seed} practice={pvePractice} locale={locale} onClose={finishPve} onResult={submitPve}/>:match?<Replay key={match.id} match={match} locale={locale} onClose={finishPvp}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}{board==='arena'&&<ArenaShield league={publicProfile.league} rating={publicProfile.rating}/>}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
-    <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
+    <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&mode==='pvp'&&rankedReady&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
    </section>:
    <>{!practiceOnly&&<nav className="sr72-arena-tabs" aria-label="랭킹 종류"><button type="button" aria-pressed={board==='arena'} onClick={()=>setBoard('arena')}>아레나</button><button type="button" aria-pressed={board==='stage'} onClick={()=>setBoard('stage')}>스테이지</button></nav>}
-   {board==='arena'&&rows.length>0&&<section className="sr72-arena-body sr203-arena-mode"><nav className="sr72-arena-tabs"><button type="button" disabled={guide<6} aria-pressed={mode==='pvp'} onClick={()=>setMode('pvp')}>PvP</button><button type="button" disabled={guide<6} aria-pressed={mode==='pve'} onClick={()=>setMode('pve')}>PvE</button></nav>{presetSelector(mode)}{guide===0&&<div className="sr203-guide"><p>아레나는 자동 대인전 PvP와 링 보스전 PvE로 구성됩니다. 격납고의 프리셋 기능이 활성화되었습니다. 스테이지, PvP, PvE 세 개가 기존 배치와 동일하게 준비되었습니다. 최대 다섯 개까지 만들고 이름을 변경할 수 있습니다.</p><button onClick={()=>{setMode('pvp');guideNext(0);}}>다음</button></div>}{guide===1&&<div className="sr203-guide"><p>두 번째 프리셋(PvP)을 선택하세요.</p>{selectedPreset(campaign,'pvp')===1&&<button onClick={()=>guideNext(1)}>다음</button>}</div>}{guide===2&&<div className="sr203-guide"><p>30초 자동 공전 전투를 경험하세요. 연습은 랭킹에 반영되지 않습니다.</p><button onClick={practice}>PvP 연습 전투</button></div>}{guide===3&&<div className="sr203-guide"><p>세 번째 프리셋(PvE)을 선택하세요.</p>{selectedPreset(campaign,'pve')===2&&<button onClick={()=>guideNext(3)}>다음</button>}</div>}{guide===4&&<div className="sr203-guide"><p>링 보스의 공격 방향을 조작하며 처치 기록에 도전하세요.</p><button onClick={()=>{setPvePractice(true);setPveBattle(true);}}>PvE 연습 전투</button></div>}{guide===5&&<div className="sr203-guide"><p>시즌마다 독립 리그 순위에 따라 승급·유지·강등하는 방식이 예정되어 있습니다.</p><button onClick={()=>guideNext(5)}>튜토리얼 완료</button></div>}</section>}
-   {board==='arena'&&mode==='pve'?<section className="sr72-arena-body"><h2>PvE 링 보스</h2><p>개발 테스트 · 온라인 순위 미연결</p>{guide>=6&&<button onClick={()=>{setPvePractice(true);setPveBattle(true);}}>연습 도전</button>}</section>:<section className="sr72-arena-body">
-   {board==='arena'?<><p>시즌 점수로 브론즈부터 마스터까지 · 최대 30초, 남은 체력 비율로 판정</p>
+   {board==='arena'&&rows.length>0&&<section className="sr72-arena-body sr203-arena-mode"><nav className="sr72-arena-tabs"><button type="button" disabled={guide<6} aria-pressed={mode==='pvp'} onClick={()=>setMode('pvp')}>PvP</button><button type="button" disabled={guide<6} aria-pressed={mode==='pve'} onClick={()=>setMode('pve')}>PvE</button></nav>{presetSelector(mode)}{guide===0&&<div className="sr203-guide">{!introSeen?<><p>아레나는 자동 대인전 PvP와 링 보스전 PvE로 구성됩니다.</p><button onClick={()=>onCampaignChange?.(acknowledgeArenaIntro(campaign))}>다음</button></>:<><p>격납고의 프리셋 기능이 활성화되었습니다. 스테이지, PvP, PvE 세 프리셋에 기존 배치를 복사했습니다.</p><button onClick={()=>{setMode('pvp');guideNext(0);}}>다음</button></>}</div>}{guide===1&&<div className="sr203-guide"><p>두 번째 프리셋(PvP)을 선택하세요.</p>{selectedPreset(campaign,'pvp')===1&&<button onClick={()=>guideNext(1)}>다음</button>}</div>}{guide===2&&<div className="sr203-guide"><p>30초 자동 공전 전투를 경험하세요. 연습은 랭킹에 반영되지 않습니다.</p><button onClick={practice}>PvP 연습 전투</button></div>}{guide===3&&<div className="sr203-guide"><p>세 번째 프리셋(PvE)을 선택하세요.</p>{selectedPreset(campaign,'pve')===2&&<button onClick={()=>guideNext(3)}>다음</button>}</div>}{guide===4&&<div className="sr203-guide"><p>링 보스의 공격 방향을 조작하며 처치 기록에 도전하세요.</p><button onClick={startPvePractice}>PvE 연습 전투</button></div>}{guide===5&&<div className="sr203-guide"><p>PvP와 PvE는 별도 시즌입니다. 브론즈에서 시작하며 시즌 종료 시 같은 리그 순위에 따라 승급·유지·강등됩니다.</p><button onClick={()=>guideNext(5)}>튜토리얼 완료</button></div>}</section>}
+   <section className="sr72-arena-body">
+   {board==='arena'?<><p>{mode==='pve'?'링 보스 처치 수 우선 · 동률이면 마지막 보스 피해율':'최대 30초 · 남은 체력 비율로 판정'}</p>
+   {mode==='pvp'&&Number.isInteger(data?.remaining)&&<small>오늘 남은 도전 {data.remaining} / 5</small>}
    <ul className="sr113-arena-ladder" aria-label="아레나 계급">
     {arenaTierKeys.map(tier=><li key={tier} aria-current={data?.me&&resolveArenaTier(data.me.league,data.me.rating)===tier?'true':undefined}><ArenaShield league={tier}/></li>)}
    </ul></>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
    {board==='stage'&&!data?.me&&<p>내 기기 기록 · {new Set((campaign?.clear??[]).filter(n=>Number.isInteger(n)&&n>0)).size}개 클리어</p>}
    {board==='arena'&&data?.season?.endsAt&&<small>시즌 종료 {new Date(data.season.endsAt).toLocaleDateString(locale)}</small>}
    {note?<p className="sr72-arena-note" role="status">{note}</p>:!data?<p role="status">순위를 불러오는 중…</p>:<>
-    {data.me&&<div className="sr72-arena-me"><b>{data.me.nickname}</b><span>{data.me.rank}위 · {board==='arena'?<ArenaShield league={data.me.league} rating={data.me.rating}/>:fmt(data.me.stageCount,locale)+'개 클리어'}</span><button onClick={refresh} disabled={busy}>배치 갱신</button><button onClick={withdraw} disabled={busy}>공개 중지</button></div>}
+    {data.me&&<div className="sr72-arena-me"><b>{data.me.nickname}</b><span>{data.me.rank??'–'}위 · {board==='arena'?<><ArenaShield league={data.me.league} rating={data.me.rating}/>{mode==='pve'?' · '+pveScore(data.me):null}</>:fmt(data.me.stageCount,locale)+'개 클리어'}</span><button onClick={refresh} disabled={busy}>배치 갱신</button><button onClick={withdraw} disabled={busy}>공개 중지</button></div>}
     {data.previousAward&&board==='arena'&&<p>지난 시즌 최고 리그: <ArenaShield league={data.previousAward.league??data.previousAward.peak}/></p>}
     {data.rows?.length?results(data.rows):<p>아직 등록된 기록이 없습니다.</p>}
     {data.nearby?.length>0&&<><h3>내 순위 주변</h3>{results(data.nearby)}</>}
    </>}
    {!session&&data&&<button type="button" onClick={onSignIn}>게임 계정 로그인</button>}
    {session&&data&&!data.me&&<form className="sr72-arena-register" onSubmit={register}><label htmlFor="arena-nickname">공개 닉네임</label><input id="arena-nickname" value={form} onChange={e=>setForm(e.target.value)} minLength={2} maxLength={18} required/><button type="submit" disabled={busy}>랭킹 참가</button><small>등록하면 닉네임·장착 배치·순위가 공개됩니다.</small></form>}
-   </section>}{(board!=='arena'||mode==='pvp')&&<div className="sr72-arena-actions sr72-arena-footer">{board==='arena'&&guide>=6&&<button type="button" onClick={practice} disabled={busy}>연습 대결</button>}{board==='arena'&&guide>=6&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy}>랭킹 대결 찾기</button>}</div>}</>}
+   </section>{board==='arena'&&guide>=6&&<div className="sr72-arena-actions sr72-arena-footer">
+    {mode==='pvp'?<><button type="button" onClick={practice} disabled={busy}>연습 대결</button>{rankedReady&&data?.me&&<button type="button" onClick={()=>beginMatch()} disabled={busy||data.remaining===0}>랭킹 대결 찾기</button>}</>:<><button type="button" onClick={startPvePractice} disabled={busy}>연습 도전</button>{rankedReady&&data?.me&&<button type="button" onClick={startRankedPve} disabled={busy}>PvE 순위 도전</button>}</>}
+   </div>}</>}
+  {pveStatus&&<p role="status" className="sr72-arena-note">{pveStatus}</p>}
   <footer className="sr100-arena-return"><LobbyReturnButton locale={locale} onClick={onClose} disabled={busy} /></footer>
- </main>;
+ </main>,locale);
 }

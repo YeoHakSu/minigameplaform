@@ -86,7 +86,7 @@ export default class Projectile {
 
     this.x += this.dx * this.speed * deltaTime;
     this.y += this.dy * this.speed * deltaTime;
-    if (deltaTime > 0 && (this.homing || this.ricochetShot || this.orbitalShot)) {
+    if (deltaTime > 0 && (this.homing || this.ricochetShot || this.orbitalShot || this.customBodySweep)) {
       sweeps.set(this,{startX,startY,endX:this.x,endY:this.y,dt:deltaTime});
     }
   }
@@ -126,6 +126,7 @@ export default class Projectile {
 
   contactTime(target) {
     if (this.destroyed || this.hitTargets.has(target)) return null;
+    if (target.projectileContactTime) return target.projectileContactTime(this);
     const r = this.radius + target.radius;
     const ex = this.x - target.x, ey = this.y - target.y;
     if (!this.hasSweptPath) return ex*ex + ey*ey <= r*r ? 1 : null;

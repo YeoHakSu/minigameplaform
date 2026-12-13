@@ -68,6 +68,7 @@ export function battleSkillStatus(e){
   });
 }
 export function pushOut(e,enemy,distance){
+  if(enemy.pushOutward){enemy.pushOutward(distance);return;}
   const dx=enemy.x-e.player.x,dy=enemy.y-e.player.y,length=Math.hypot(dx,dy);
   const angle=length?Math.atan2(dy,dx):-(Math.PI/2);
   enemy.x+=Math.cos(angle)*distance;enemy.y+=Math.sin(angle)*distance;
@@ -96,7 +97,7 @@ function nearestOrbitalTarget(e){
   return best;
 }
 function launchOrbital(e,damage){
-  const angle=Math.random()*2*Math.PI,dx=Math.cos(angle),dy=Math.sin(angle);
+  const angle=(e.battleRandom?e.battleRandom():Math.random())*2*Math.PI,dx=Math.cos(angle),dy=Math.sin(angle);
   const radius=outsideRadius(e,dx,dy),origin={x:e.player.x+dx*radius,y:e.player.y+dy*radius};
   const speed=radius/ORBITAL_TRAVEL,target=nearestOrbitalTarget(e);
   const aim=target?(target.isBoss&&e.predictOrbitalBossAim

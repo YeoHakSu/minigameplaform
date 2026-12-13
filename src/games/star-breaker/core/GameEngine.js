@@ -50,6 +50,7 @@ import GameState from "./GameState.js";
 export default class GameEngine {
   constructor(canvas, config = {}) {
     this.canvas = canvas;
+    this.battleRandom = typeof config.battleRandom === "function" ? config.battleRandom : () => Math.random();
     this.ctx = canvas.getContext("2d");
 
     this.width = canvas.width;
@@ -611,8 +612,20 @@ export default class GameEngine {
     this.goldEffects = this.goldEffects.filter(e => this.state.elapsedTime - e.time < 1.0);
     this.damageEffects=this.damageEffects.filter(e=>this.state.elapsedTime-e.time<.65);
 
+    this.advanceBattleProjectiles(deltaTime);
+    if(this.recruitmentUnlocked){const signature=this.fleet.units.map(u=>u.colorId+':'+u.shape+':'+u.stars).join('|')+'#'+this.collection.size;if(signature!==this.lifeSetSignature){this.lifeSetSignature=signature;awardRelics(this);}}
+    if(!this.state.paused&&!this.state.gameOver)this.checkPlayerCollisions();
+
+  }
+
+  // Shared shooting, follower/slot reactions, and damage for regularly
+  // spawned enemies and the arena-specific ring.
+  advanceBattleProjectiles(deltaTime) {
     this.autoAttack(deltaTime);
 
+    if(this.customProjectileBodies) {
+      for(const projectile of this.weaponManager.projectiles)projectile.customBodySweep=true;
+    }
     this.weaponManager.update(deltaTime, {
       player: this.player,
       enemies: this.enemies.filter(enemy=>!enemy.isComet&&this.canTargetEnemy(enemy)),
@@ -625,9 +638,6 @@ export default class GameEngine {
 
     tickModules(this,deltaTime);
     this.checkProjectileCollisions();
-    if(this.recruitmentUnlocked){const signature=this.fleet.units.map(u=>u.colorId+':'+u.shape+':'+u.stars).join('|')+'#'+this.collection.size;if(signature!==this.lifeSetSignature){this.lifeSetSignature=signature;awardRelics(this);}}
-    if(!this.state.paused&&!this.state.gameOver)this.checkPlayerCollisions();
-
   }
 
   spawnBoss() {
@@ -740,7 +750,7 @@ export default class GameEngine {
     if(Math.hypot(laserTarget.x-this.player.x,laserTarget.y-this.player.y)===0)return;
     if(this.firstShotAt===null)this.firstShotAt=this.state.elapsedTime+.2;
     if(this.state.elapsedTime+1e-9<this.firstShotAt)return;
-    const stats=this.coreCombatStats,damage=stats.damage*(Math.random()<stats.crit?stats.critDamage:1);
+    const stats=this.coreCombatStats,damage=stats.damage*(this.battleRandom()<stats.crit?stats.critDamage:1);
     const start=this.weaponManager.projectiles.length;
     const fired=this.weaponManager.fireWeapon("laser", this.player, laserTarget,damage);
     if(fired){for(const p of this.weaponManager.projectiles.slice(start)){p.piercing=0;p.researchCoreShot=true;p.researchBaseDamage=damage;p.sectorPending=true;p.sectorLayer=0;p.sectorEffects=[];rememberAutoShot(p,nearestEnemy);}}
@@ -793,7 +803,7 @@ export default class GameEngine {
 
   relicChain(target,damage){const ratio=this.relicEffects.chain;if(!ratio)return;const nearby=this.enemies.filter(v=>v!==target&&v.alive&&!v.isComet&&!(v.recruitShield>0)&&this.canTargetEnemy(v)&&Math.hypot(v.x-target.x,v.y-target.y)<=260).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y)).slice(0,2);for(const v of nearby){const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(damage*ratio);this.recordDamage(v,hp,armor,'보라 유물');this.fleet.pushEffect({kind:'chain',x:target.x,y:target.y,tx:v.x,ty:v.y,color:'#be83ff',duration:.22});if(!v.alive)this.awardEnemy(v);}}
   relicHitDamage(v,damage){const r=this.relicEffects;return damage*(1+(v.isBoss?r.boss:r.slayer))*(v.hp>=v.maxHp?1+r.first:1);}
-  applyRelicHit(v,hpBefore){if(!v.alive||v.hp>=hpBefore)return;const r=this.relicEffects;if(!v.isBoss&&!v.capturable&&r.execute>0&&v.hp<=v.maxHp*Math.min(1,r.execute)){v.hp=0;v.alive=false;return;}if(r.freeze>0&&Math.random()<Math.min(1,r.freeze))v.addStatusEffect({id:'root',duration:v.isBoss?.3:1});}
+  applyRelicHit(v,hpBefore){if(!v.alive||v.hp>=hpBefore)return;const r=this.relicEffects;if(!v.isBoss&&!v.capturable&&r.execute>0&&v.hp<=v.maxHp*Math.min(1,r.execute)){v.hp=0;v.alive=false;return;}if(r.freeze>0&&this.battleRandom()<Math.min(1,r.freeze))v.addStatusEffect({id:'root',duration:v.isBoss?.3:1});}
   predictOrbitalBossAim(enemy,origin,speed){return predictBossIntercept(enemy,origin,speed,this.relicEffects?.slow,this.player,this.view);}
   buffDamage(v,damage,key){if(!v.alive||v.isComet||v.recruitShield>0||!this.canTargetEnemy(v))return;const hp=v.hp,armor=v.trialArmor||0;v.takeDamage(this.relicHitDamage(v,damage));this.applyRelicHit(v,hp);this.recordDamage(v,hp,armor,key);if(!v.alive)this.awardEnemy(v);}
   checkProjectileCollisions() {
@@ -815,6 +825,7 @@ export default class GameEngine {
       for (const enemy of targets) {
         if(projectile.destroyed)break;
         if(!hittable(enemy)||!projectile.canHit(enemy))continue;
+        enemy.placeProjectileImpact?.(projectile);
         if(projectile.fleetHit)this.fleet.applyHitEffect(projectile.fleetHit.colorId,projectile.fleetHit.power,enemy);
         if(eligible&&projectile.hitTargets.size===0&&!enemy.isBoss&&pierceChance>0&&Math.random()<pierceChance){
           projectile.researchPierce=true;
