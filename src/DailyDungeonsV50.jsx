@@ -1,7 +1,7 @@
 import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
 import {CurrencyIcon} from "./CurrencyIconV121.jsx";
 import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
@@ -30,6 +30,7 @@ const sweepId=()=>globalThis.crypto?.randomUUID?.()||'sweep-'+Date.now()+'-'+Mat
 function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,locale,askConfirm,onBetaDungeonReset,initialTier}){
   const [selectedStage,setSelectedStage]=useState(initialTier??null);
   const [notice,setNotice]=useState(null);
+  const researchRule=useRef(null);
   const dungeon=DUNGEONS[index];
   const {highest,max,remain}=dungeonPickerV97(value,index,now);
   const beta=betaDungeonsOpen(value);
@@ -68,7 +69,15 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
         <DungeonRewardList info={info} className="sr65-dungeon-preview"/>
         <small className="sr65-dungeon-mission">{dungeonCombatText(mission.mode,locale,{goal:mission.goal})} · {dungeonCombatText('limit',locale,{seconds:mission.limit})}</small>
         <small>{dungeonCombatText('unpaused',locale)}</small>
-        {info.kind===1&&<small data-research-duration-order>{researchDurationOrderCopy(locale)}</small>}
+        {info.kind===1&&<>
+          <button type="button" className="sr-dungeon-research-info" aria-haspopup="dialog" aria-label={dungeon.reward}
+            onClick={()=>researchRule.current?.showModal()}>ⓘ</button>
+          <dialog ref={researchRule} className="sr-dungeon-research-dialog" aria-labelledby="sr-dungeon-research-rule-title">
+            <strong id="sr-dungeon-research-rule-title">{dungeon.reward}</strong>
+            <p data-research-duration-order>{researchDurationOrderCopy(locale)}</p>
+            <form method="dialog"><button type="submit" autoFocus>닫기</button></form>
+          </dialog>
+        </>}
       </div>
       <div className="sr50-dungeon-actions sr77-dungeon-actions">
         <button type="button" className="sr85-dungeon-sweep" onClick={sweep} disabled={!canSweep}>소탕</button>

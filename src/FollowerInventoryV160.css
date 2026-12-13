@@ -92,3 +92,11 @@
 #root .sr-follower-catalog-filters button{min-width:0;min-height:29px;padding:2px 1px;line-height:1.15;font-size:clamp(9px,2.6vw,12px);overflow-wrap:anywhere;color:#dfedf4;background:linear-gradient(#243542,#101820);border:1px solid #526b7c;border-radius:6px}
 .sr-follower-catalog-filters [data-follower-filter=all]{grid-column:1 / -1}
 #root .sr-follower-catalog-filters button[aria-pressed=true]{border-color:#89cbd4;background:linear-gradient(#3e626a,#203843)!important;color:#f0faff}
+
+.sr194-choice:has(.sr194-card-chevron),.sr194-choice:not(:has(.sr194-expand)) {grid-template-rows:auto}
+.sr194-card-chevron {font-size:14px;line-height:16px;color:#d2edf6}
+.sr-follower-type-dialog .sr72-quick-pane.sr-follower-type-pane {grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.sr-follower-type-pane>p {display:flex;justify-content:space-between;gap:8px;margin:0;color:#c5daea;font-size:13px}
+.sr-follower-type-dialog .sr160-training-dialog.sr-follower-type-body {grid-template-rows:minmax(0,1fr)}
+.sr-follower-type-body .sr161-tile:disabled {opacity:.6}
+.sr-follower-type-body .sr161-tile:focus-visible {outline:2px solid #9ce8eb;outline-offset:-2px}

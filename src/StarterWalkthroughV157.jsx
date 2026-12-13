@@ -1,4 +1,4 @@
-import {dailyDungeonGuideCopy} from './dailyDungeonOnboarding.js';
+import {dailyDungeonCloseHint,dailyDungeonGuideCopy} from './dailyDungeonOnboarding.js';
 import {FIRST_SKILL_RESEARCH} from './researchOnboarding.js';
 import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy,firstSkillGuideCopy} from './ResearchOnboardingCopy.js';
 import React,{useLayoutEffect,useRef,useState} from 'react';
@@ -175,6 +175,9 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
  const right=Math.min(innerWidth-3,x+w+pad),bottom=Math.min(innerHeight-3,y+h+pad);
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
   {step!=='dailyDungeonInfo'&&<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>}
-  <div role="status" className="sr157-coach" style={step==='dailyDungeonInfo'?{top:'min(19dvh, 142px)'}:above?{bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>{copy}</div>
+  {step==='dailyDungeonInfo'?<div className="sr157-coach-wrap" role="status">
+    <div className="sr157-coach">{copy}</div>
+    <div className="sr157-close-hint">{dailyDungeonCloseHint(locale)}</div>
+  </div>:<div role="status" className="sr157-coach" style={above?{bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>{copy}</div>}
  </div>,host);
 }

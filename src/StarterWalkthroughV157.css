@@ -19,3 +19,10 @@ button[data-starter-focus]:focus-visible{outline:none!important}
  border:1px solid #aabbd46b;
  box-shadow:0 5px 28px #000b;
 }
+
+.sr157-coach-wrap {
+ position:absolute;inset-block-start:min(19dvh,142px);inset-inline:0;
+ display:grid;justify-items:center;gap:6px;font-size:15px;
+}
+.sr157-coach-wrap .sr157-coach {position:static;transform:none;font-size:inherit}
+.sr157-close-hint {font-size:60%;line-height:1.5;color:#e2eaf4;text-align:center;text-shadow:0 1px 3px #000}

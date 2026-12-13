@@ -7,7 +7,7 @@ test('only the lobby menu toggle uses the mechanical open and close; launch stay
  assert.equal(menuOrbitalButtonKind(button('.sr123-rail-switch','false')),'deck-open');
  assert.equal(menuOrbitalButtonKind(button('.sr123-rail-switch','true')),'deck-close');
  assert.equal(menuOrbitalButtonKind(button('.sr61-start')),'launch');
- assert.equal(menuOrbitalButtonKind(button('.sr77-dungeon-start')),'dungeon-launch');
+ assert.equal(menuOrbitalButtonKind(button('.sr77-dungeon-start')),null);
  assert.equal(menuOrbitalButtonKind(button('[aria-pressed]')),'switch');
 });
 

@@ -574,3 +574,10 @@
 /* A currency shortfall must not raise the primary draw row in either tab. */
 #root [data-orbital-screen=followers] .sr101-hangar-draw-controls.sr-hangar-draw-row>.sr85-draw-shortfall {grid-row:1}
 #root [data-orbital-screen=followers] .sr101-hangar-draw-controls.sr-hangar-draw-row>:is(.sr106-lobby-return,[data-draw-count],.sr101-hangar-draw-primary) {grid-row:2}
+
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button[data-area-locked=true]>.sr125-empty-slot {
+ display:grid;place-items:center;color:#b5cad8;
+}
+#root [data-orbital-screen=followers] .sr94-slot-equipped>button[data-area-locked=true]>.sr125-empty-slot>svg {
+ position:relative;z-index:1;width:46%;height:46%;
+}

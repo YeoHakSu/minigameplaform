@@ -34,9 +34,9 @@ export function materialAllocation(p,type,area){
  return {...progress,cost,amount:progress.rank>=MAX_FOLLOWER_RANK?0:Math.min(available,cost-progress.progress),available};
 }
 
-// Promoted instances are shown individually; choosing never removes a unit from another slot.
-export function promotedSlotCandidates(p,slot,type){
- return p.followers.filter(u=>u.type===type&&followerTraining(u).rank>0).sort((a,b)=>{
+// Choosing never removes a unit from another slot.
+export function slotFollowerCandidates(p,slot,type,promotedOnly=false){
+ return p.followers.filter(u=>u.type===type&&(!promotedOnly||followerTraining(u).rank>0)).sort((a,b)=>{
   const priority=u=>{const i=p.formation.indexOf(u.id);return i===slot?0:i<0?1:2;};
   return priority(a)-priority(b)||strongest(a,b);
  }).map(unit=>{
@@ -44,3 +44,5 @@ export function promotedSlotCandidates(p,slot,type){
   return {id:unit.id,rank:training.rank,level:training.level,fitted,enabled:fitted<0&&canSetFollowerSlot(p,unit.id,slot)};
  });
 }
+
+export const promotedSlotCandidates=(p,slot,type)=>slotFollowerCandidates(p,slot,type,true);

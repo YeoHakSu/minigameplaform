@@ -16,7 +16,7 @@ import SlotLayouts,{SlotAreaSelector,HangarDrawControls} from './SlotLayoutsV56.
 import FollowerFormation from './FollowerFormationV66.jsx';
 import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
 import FollowerInventory,{FollowerTrainingDialog} from './FollowerInventoryV160.jsx';
-import {followerSlotChoices,promotedSlotCandidates} from './followerHangarV93.js';
+import {followerSlotChoices,slotFollowerCandidates} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
 import FollowerSlotCodex from './FollowerSlotCodexV111.jsx';
 import {activeLayoutSlots,slotCopyLocked,slotDrawStatus,slotDrawOdds} from './games/star-breaker/core/slotLayouts.js';
@@ -139,7 +139,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
   if(state.disabled||!Number.isInteger(slot))return;
   const current=normalizeGrowth(state.value.growth,Date.now());
   const choice=followerSlotChoices(current,slot,state.starterActive?current.starterFollowerV157:null).find(v=>v.type.id===type);
-  const instance=instanceId&&!state.starterActive?promotedSlotCandidates(current,slot,type).find(row=>row.id===instanceId&&row.enabled):null;
+  const instance=instanceId&&!state.starterActive?slotFollowerCandidates(current,slot,type).find(row=>row.id===instanceId&&row.enabled):null;
   const id=instanceId?instance?.id:choice?.enabled&&!choice.selected?choice.id:null;
   if(id)state.onChange({...state.value,growth:setFollowerSlot(current,id,slot,Date.now())});
   setPickedSlot(null);
@@ -185,7 +185,7 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
    <HangarStats campaign={value} locale={locale}/>
    {slotGuide&&<button type="button" className="sr93-formation-hint" onClick={dismissSlotGuide}>{translate('기체 그림에서 슬롯을 눌러 보세요.',locale)} <span aria-hidden="true">×</span></button>}
   </div>}
-  <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled,trainingFollower:starterActive?p.starterFollowerV157:null}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
+  <FollowerSlotPicker {...{growth:p,selection:pickedSlot,locale,disabled,starterActive,trainingFollower:starterActive?p.starterFollowerV157:null}} onClose={()=>setPickedSlot(null)} onAssign={assignFromPicker} onRemove={removeFromPicker}/>
   {codexOpen&&<dialog className="sr68-codex" aria-labelledby={panelId+'-codex'} ref={codexDialog} onCancel={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}} onClose={e=>{if(e.target===e.currentTarget)setCodexOpen(false);}}
    {...backdropDismiss(()=>codexDialog.current?.close(),true)}>
     <div className="sr68-codex-page">

@@ -176,8 +176,8 @@
  padding:8px 0 0;background:none;border:0;box-shadow:none;
 }
 #root [data-orbital-screen=trial] .sr66-dungeon-detail>header {
- grid-column:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
- gap:3px 6px;padding:0;background:none;border:0;box-shadow:none;
+ grid-column:2;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+ gap:4px;padding:0;background:none;border:0;box-shadow:none;
 }
 #root [data-orbital-screen=trial] .sr51-dungeon-card-name strong {color:#f6f9fc;font-size:clamp(17px,4.6vw,25px)}
 .sr124-dungeon-hero {grid-area:1/1/3/2;align-self:center;display:grid;place-items:center;background:radial-gradient(ellipse,#516d8655,transparent 66%);}
@@ -341,13 +341,22 @@
  background:#030507 url('./art/lobby-night-sky.webp') center center / cover no-repeat;
 }
 
-/* On Research Base, keep the attempt count below the title at every width. */
-#root [data-orbital-screen=trial] .sr66-dungeon-detail[data-dungeon-kind="1"]>header {
- display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+/* Keep the research-only explanation out of the shared detail layout. */
+#root [data-orbital-screen=trial] .sr66-dungeon-detail .sr76-dungeon-count {justify-content:flex-start}
+#root [data-orbital-screen=trial] .sr66-dungeon-reward-box {position:relative}
+#root [data-orbital-screen=trial] .sr66-dungeon-detail .sr-dungeon-research-info {
+ position:absolute;inset-block-start:4px;inset-inline-end:0;inline-size:36px;min-block-size:34px;
+ display:grid;place-items:center;padding:0!important;font-size:17px;
 }
-#root [data-orbital-screen=trial] .sr66-dungeon-detail[data-dungeon-kind="1"] .sr76-dungeon-count {
- justify-content:flex-start;
+#root [data-orbital-screen=trial] .sr66-dungeon-detail[data-dungeon-kind="1"] .sr65-dungeon-preview {padding-inline-end:42px}
+.sr-dungeon-research-dialog {
+ box-sizing:border-box;inline-size:min(380px,calc(100vw - 32px));max-block-size:calc(100dvh - 32px);
+ padding:18px;border:1px solid #8daabb;border-radius:14px;background:#111b24;color:#f0f5fa;
+ line-height:1.5;overflow-wrap:anywhere;
 }
+.sr-dungeon-research-dialog::backdrop {background:#02060be0}
+.sr-dungeon-research-dialog p {margin:10px 0 14px}
+.sr-dungeon-research-dialog form {display:flex;justify-content:flex-end}
 
 /* Panel labels read like cockpit markings; the current section stays brighter. */
 #root [data-orbital-screen=research] .sr100-lab-tabs>button {

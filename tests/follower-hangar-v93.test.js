@@ -85,3 +85,11 @@ test('promoted picker rows offer spare instances and report equipped copies with
  assert.equal(setFollowerSlot(p,'spare',3).formation[3],'spare');
  if(p.ringLayouts[0])assert(promotedSlotCandidates(p,1,'red').every(r=>!r.enabled));
 });
+
+test('same-type picker includes unpromoted copies and never moves a fitted one',async()=>{
+ const {slotFollowerCandidates}=await import('../src/followerHangarV93.js');
+ const p=normalizeGrowth({ringLayouts:['classic-in','classic-out'],formation:['fitted',null,null,null,null,null],equipped:['fitted'],followers:[
+  {id:'fitted',type:'red',stars:1},{id:'basic',type:'red',stars:0},{id:'other',type:'orange'}]});
+ assert.deepEqual(slotFollowerCandidates(p,3,'red').map(r=>[r.id,r.rank,r.enabled]),[['basic',0,true],['fitted',1,false]]);
+ assert.equal(setFollowerSlot(p,'basic',3).formation[0],'fitted');
+});

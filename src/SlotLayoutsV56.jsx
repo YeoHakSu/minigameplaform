@@ -162,13 +162,18 @@ function SlotLayouts({open=false,locale='ko',current=[],copies=[],levels,stock,l
  return <>
   <section className="sr96-slot-window" data-slot-window aria-label={t('보유 슬롯')}>
    <div className="sr94-slot-equipped" role="group" aria-label={c.equipped}>
-    {pinned.map(({item,copy},i)=><button type="button" key={i} className={item?'sr96-slot-frame sr116-pinned-slot':undefined} data-slot-pinned={i+1}
-     style={item?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item?slotCoverage(item):undefined}
-     aria-haspopup={item?'dialog':undefined} data-slot-locked={item&&isLocked(item.id,copy)||undefined} data-empty={!item||undefined} disabled={!item} onClick={item?e=>viewDetail(e,item,copy):undefined}>
-      {item?<SlotDiscArt item={item} layer={i}/>:<span className="sr116-slot-disc-art sr125-empty-slot" aria-hidden="true"/>}
-      <span><b>{area[i]}</b><small>{item?itemText(item):c.empty}</small>{item&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(slotReinforcementLevel(levels?.[slotCopyKey(item.id,copy)]))}</small>}</span>
-      {item&&isLocked(item.id,copy)&&<LockGlyph/>}
-    </button>)}
+    {pinned.map(({item,copy},i)=>{
+     const areaLocked=i===1&&outerResearchLocked;
+     return <button type="button" key={i} className={item&&!areaLocked?'sr96-slot-frame sr116-pinned-slot':undefined} data-slot-pinned={i+1}
+       style={item&&!areaLocked?{'--layout-ink':slotGrade(item).color}:undefined} data-slot-grade={item&&!areaLocked?slotCoverage(item):undefined}
+       aria-label={areaLocked?outerResearchCopy('locked',locale):undefined} data-area-locked={areaLocked||undefined}
+       aria-haspopup={item&&!areaLocked?'dialog':undefined} data-slot-locked={item&&!areaLocked&&isLocked(item.id,copy)||undefined}
+       data-empty={!item&&!areaLocked||undefined} disabled={areaLocked||!item} onClick={item&&!areaLocked?e=>viewDetail(e,item,copy):undefined}>
+        {item&&!areaLocked?<SlotDiscArt item={item} layer={i}/>:<span className="sr116-slot-disc-art sr125-empty-slot" aria-hidden="true">{areaLocked&&<LockGlyph/>}</span>}
+        <span><b>{area[i]}</b>{!areaLocked&&<small>{item?itemText(item):c.empty}</small>}{item&&!areaLocked&&<small data-slot-pinned-level>{c.reinforce} Lv.{count(slotReinforcementLevel(levels?.[slotCopyKey(item.id,copy)]))}</small>}</span>
+        {item&&!areaLocked&&isLocked(item.id,copy)&&<LockGlyph/>}
+     </button>;
+    })}
    </div>
    <div className="sr97-slot-filter-line">
     <div className="sr97-slot-filter" ref={filterRef}>

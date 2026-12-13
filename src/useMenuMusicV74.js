@@ -121,7 +121,7 @@ function playDungeonLaunch(ctx,volume){
 }
 
 export function menuOrbitalButtonKind(button){
- if(button.matches('.sr77-dungeon-start'))return 'dungeon-launch';
+ if(button.matches('.sr77-dungeon-start'))return null;
  if(button.matches('.sr61-start'))return 'launch';
  if(button.matches('.sr123-rail-switch'))return button.getAttribute('aria-expanded')==='true'?'deck-close':'deck-open';
  return button.matches('[data-facility-tile],.sr124-facility-back,[aria-pressed]')?'switch':'tap';
@@ -279,7 +279,8 @@ export function useMenuMusicV74(enabled,audio){
   const onClick=event=>{
    const button=event.target?.closest?.('button');
    if(!event.isTrusted||!button||button.disabled||!button.closest('[data-orbital-screen]'))return;
-   music.effect(menuOrbitalButtonKind(button));
+   const kind=menuOrbitalButtonKind(button);
+   if(kind)music.effect(kind);
   };
   window.addEventListener('click',onClick,true);
   return ()=>{

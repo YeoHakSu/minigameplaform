@@ -440,6 +440,7 @@ function UpgradeOrderV62({order:savedOrder,onChange:saveOrder,onClose,maxLevel=1
       {order.some(step=>step.enabled!==false&&exceedsLimit(step))&&<p id={warning} className="sr68-limit-note">현재 상한 초과: 전투에서 건너뜁니다.</p>}
       </>}
     </div>}
+    {!custom&&!adaptive&&<div aria-hidden="true"/>}
     {custom&&picker&&order[picker.index]&&<div id={choiceId} ref={choices} className="sr72-order-choices" role="group"
       aria-label={picker.kind==='target'?'목표 레벨':'강화 항목'} data-choice-kind={picker.kind}
       style={pickerPosition??{visibility:'hidden'}}>
