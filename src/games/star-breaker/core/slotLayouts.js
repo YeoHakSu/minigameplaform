@@ -143,7 +143,7 @@ function readLegacySlotState(raw){
  slotTickets:0};
 }
 export const ringSlotMultiplier=(growth,layer)=>slotMultiplier(slotReinforcementLevel(ringSlotLevel(growth,layer)),slotItemTier(getSlotLayout(growth?.ringLayouts?.[layer])));
-export const SLOT_DRAW_MAX_LEVEL=30;
+export const SLOT_DRAW_MAX_LEVEL=45;
 export const SLOT_DRAWS_PER_LEVEL=50;
 export const SLOT_DRAW_LEVEL_COSTS=Object.freeze(Array.from({length:SLOT_DRAW_MAX_LEVEL},(_,i)=>Math.min(SLOT_DRAWS_PER_LEVEL,10+i*5)));
 export const SLOT_DRAW_LEVEL_THRESHOLDS=Object.freeze(SLOT_DRAW_LEVEL_COSTS.reduce((totals,cost)=>[...totals,totals.at(-1)+cost],[0]));
@@ -268,14 +268,23 @@ const drawPools=new Map(gradeUnlocks.map(([max])=>{
 }));
 // Coverage order: General, Rare, Epic, Legendary, Mythic. Interpolating
 // only between these anchors lets each newly unlocked grade peak in turn.
-const oddsAnchors=[
+const earlyOddsAnchors=[
  [0,[100,0,0,0,0]],[2,[100,0,0,0,0]],[3,[72,28,0,0,0]],[4,[58,42,0,0,0]],
  [5,[47,42,11,0,0]],[7,[34,39,27,0,0]],[9,[31,33,36,0,0]],
  [10,[27,29,35,9,0]],[12,[23,24,25,28,0]],
- [14,[23,24,25,28,0]],[17,[20,22,25,33,0]],[18,[18,18,20,24,20]],
- [20,[16,17,19,24,24]],[25,[13,16,19,24,28]],[30,[12,16,20,22,30]],
+ [14,[23,24,25,28,0]],[17,[20,22,25,33,0]],
 ];
-function drawGradeWeights(drawLevel,maxCoverage){
+// With the unchanged early phase, tiers have different numbers of draws
+// spent before Mythic unlocks. Separate late curves match each grade's
+// cumulative expected count: 414 at base tier, 450 at promoted tiers.
+const baseOddsAnchors=[...earlyOddsAnchors,
+ [18,[17,18,20,25,20]],[25,[13,17,19,23,28]],[35,[10.93,14.79,18.48,23.25,32.55]],[45,[8,14,16,21,41]],
+];
+const promotedOddsAnchors=[...earlyOddsAnchors,
+ [18,[6,19,24,31,20]],[25,[4,17,23,27,29]],[35,[3.4,15.6,18.35,23.75,38.9]],[45,[2,15,19,23,41]],
+];
+function drawGradeWeights(drawLevel,maxCoverage,drawTier){
+ const oddsAnchors=drawTier===0?baseOddsAnchors:promotedOddsAnchors;
  const upper=oddsAnchors.findIndex(([lv])=>lv>=drawLevel),[hi,hiW]=oddsAnchors[upper];
  const [lo,loW]=oddsAnchors[Math.max(0,upper-1)];
  const fraction=hi===lo?0:(drawLevel-lo)/(hi-lo);
@@ -288,7 +297,7 @@ function drawGradeWeights(drawLevel,maxCoverage){
 }
 export function slotDrawOdds(growth){
  const {drawLevel,maxCoverage,drawTier}=slotDrawStatus(growth);
- const weights=drawGradeWeights(drawLevel,maxCoverage);
+ const weights=drawGradeWeights(drawLevel,maxCoverage,drawTier);
  return gradeUnlocks.map(([grade,unlockLevel],i)=>{
   const probability=weights[i],unlocked=probability>0;
   const candidates=drawLayouts.filter(item=>slotCoverage(item)===grade);
