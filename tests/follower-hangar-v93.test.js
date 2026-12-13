@@ -72,3 +72,16 @@ test('zero draws: five base choices are free in each area, stay in battle on rel
  assert.equal(p.followers.length,0);
  assert.deepEqual(battleUnits(equipFollower(p,p.formation[0])).map(u=>[u.slot,u.type]),[[3,'orange']]);
 });
+
+test('promoted picker rows offer spare instances and report equipped copies without moving them',async()=>{
+ const {promotedSlotCandidates}=await import('../src/followerHangarV93.js');
+ const p=normalizeGrowth({ringLayouts:['classic-in','classic-out'],equipped:['installed'],formation:['installed',null,null,null,null,null],followers:[
+  {id:'installed',type:'red',stars:2,levelXp:1600},{id:'best',type:'red',stars:2,levelXp:1700},
+  {id:'spare',type:'red',stars:1,levelXp:550},{id:'standard',type:'red'}]});
+ const rows=promotedSlotCandidates(p,3,'red');
+ assert.deepEqual(rows.map(r=>[r.id,r.rank,r.fitted,r.enabled]),[['best',2,-1,true],['spare',1,-1,true],['installed',2,0,false]]);
+ assert.equal(followerSlotChoices(p,3)[0].id,'best');
+ assert.equal(setFollowerSlot(p,'spare',3).formation[0],'installed');
+ assert.equal(setFollowerSlot(p,'spare',3).formation[3],'spare');
+ if(p.ringLayouts[0])assert(promotedSlotCandidates(p,1,'red').every(r=>!r.enabled));
+});

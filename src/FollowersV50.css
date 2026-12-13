@@ -332,3 +332,25 @@
 .sr95-area-followers button[data-equipped=false]>svg{filter:none}
 .sr95-area-followers b{font-size:clamp(8px,2.6vw,11px);white-space:nowrap;letter-spacing:-.035em}
 .sr95-follower-scroll>:is(.sr94-equipped-list,.sr94-material-list) .sr94-shared-materials button{min-height:clamp(48px,7.4dvh,64px)}
+/* Follower slot picker: one card per type, with a separate promoted-copy drawer. */
+body .sr194-follower-picker{display:flex;flex-direction:column;gap:6px;padding:8px}
+body .sr194-follower-picker>strong{margin:0 2px 1px;flex:none}
+.sr194-follower-picker .sr93-follower-picker-options{flex:none}
+.sr194-choice{border:1px solid #55718e;border-radius:6px;background:#203854;min-width:0;display:grid;grid-template-rows:auto 25px;overflow:hidden}
+.sr194-choice:is([data-selected],[data-expanded]){border-color:#92e3d2;background:#204947}
+.sr194-choice>button{border:0;background:none;color:#d7eafa;min-width:0;padding:3px 0;position:relative;display:grid;place-items:center;gap:2px}
+.sr194-choice>button:disabled{color:#8193a8}
+.sr194-choice>button:disabled .sr-medal-preview{opacity:.55}
+.sr194-follower-picker .sr-medal-preview{width:26px;height:26px;flex:0 0 26px;margin:0}
+.sr194-follower-picker .sr-medal-preview svg{width:100%;height:100%}
+.sr194-choice>button small{font-size:clamp(8px,2.55vw,11px);font-weight:750;line-height:1.05;overflow-wrap:anywhere;text-align:center;min-height:11px}
+.sr194-rank-line{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:1px 3px;font-size:8px;line-height:1.1;text-align:center;min-height:17px}
+.sr194-rank-line b[data-promoted],.sr194-promoted-scroll button b{color:#f0d38e}
+.sr194-choice .sr194-expand{border-top:1px solid #66829977;color:#d1ecf8;font-size:16px;padding:0}
+.sr93-follower-picker-options.sr93-follower-picker-options>button[data-follower-remove]{height:auto;align-self:stretch}
+.sr194-promoted{min-height:0;display:flex;flex-direction:column;border-top:1px solid #6b849966;padding-top:6px}
+.sr194-promoted h3{font-size:12px;display:flex;justify-content:space-between;margin:0 0 4px}
+.sr194-promoted-scroll{overflow:auto;overscroll-behavior:contain;max-height:145px;display:grid;align-content:start;gap:4px}
+.sr194-promoted-scroll button{width:100%;border:1px solid #49627a;border-radius:5px;background:#162737;color:#e8f0f7;display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center;padding:4px 5px;font-size:11px;text-align:start}
+.sr194-promoted-scroll button:disabled{color:#b8c8d5;background:#14202a}
+.sr194-promoted-scroll button small{text-align:end;color:#b2cad4;font-size:10px}

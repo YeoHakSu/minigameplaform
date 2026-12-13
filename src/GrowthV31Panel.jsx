@@ -16,7 +16,7 @@ import SlotLayouts,{SlotAreaSelector,HangarDrawControls} from './SlotLayoutsV56.
 import FollowerFormation from './FollowerFormationV66.jsx';
 import FollowerSlotPicker from './FollowerSlotPickerV93.jsx';
 import FollowerInventory,{FollowerTrainingDialog} from './FollowerInventoryV160.jsx';
-import {followerSlotChoices} from './followerHangarV93.js';
+import {followerSlotChoices,promotedSlotCandidates} from './followerHangarV93.js';
 import FollowerCombinations from './FollowerCombinationsV67.jsx';
 import FollowerSlotCodex from './FollowerSlotCodexV111.jsx';
 import {activeLayoutSlots,slotCopyLocked,slotDrawStatus,slotDrawOdds} from './games/star-breaker/core/slotLayouts.js';
@@ -134,12 +134,14 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  useLayoutEffect(()=>{onStarterPicker?.(Boolean(pickedSlot));},[pickedSlot,onStarterPicker]);
  const chooseSlot=(slot,anchor)=>{if(slotGuide)dismissSlotGuide();setFocusArea(Math.floor(slot/3));setPickedSlot({slot,...anchor});};
  const selectArea=area=>{setPickedSlot(null);setFocusArea(previous=>previous===area?null:area);};
- const assignFromPicker=type=>{
+ const assignFromPicker=(type,instanceId)=>{
   const state=latest.current,slot=pickedSlot?.slot;
   if(state.disabled||!Number.isInteger(slot))return;
   const current=normalizeGrowth(state.value.growth,Date.now());
   const choice=followerSlotChoices(current,slot,state.starterActive?current.starterFollowerV157:null).find(v=>v.type.id===type);
-  if(choice?.enabled&&!choice.selected)state.onChange({...state.value,growth:setFollowerSlot(current,choice.id,slot,Date.now())});
+  const instance=instanceId&&!state.starterActive?promotedSlotCandidates(current,slot,type).find(row=>row.id===instanceId&&row.enabled):null;
+  const id=instanceId?instance?.id:choice?.enabled&&!choice.selected?choice.id:null;
+  if(id)state.onChange({...state.value,growth:setFollowerSlot(current,id,slot,Date.now())});
   setPickedSlot(null);
  };
  const removeFromPicker=()=>{

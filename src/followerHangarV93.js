@@ -33,3 +33,14 @@ export function materialAllocation(p,type,area){
  const cost=areaFollowerUpgradeCost(progress.rank);
  return {...progress,cost,amount:progress.rank>=MAX_FOLLOWER_RANK?0:Math.min(available,cost-progress.progress),available};
 }
+
+// Promoted instances are shown individually; choosing never removes a unit from another slot.
+export function promotedSlotCandidates(p,slot,type){
+ return p.followers.filter(u=>u.type===type&&followerTraining(u).rank>0).sort((a,b)=>{
+  const priority=u=>{const i=p.formation.indexOf(u.id);return i===slot?0:i<0?1:2;};
+  return priority(a)-priority(b)||strongest(a,b);
+ }).map(unit=>{
+  const fitted=p.formation.indexOf(unit.id),training=followerTraining(unit);
+  return {id:unit.id,rank:training.rank,level:training.level,fitted,enabled:fitted<0&&canSetFollowerSlot(p,unit.id,slot)};
+ });
+}

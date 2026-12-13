@@ -36,7 +36,8 @@
 .sr161-rank,.sr161-mark,.sr161-lock{position:absolute;border-radius:4px;padding:1px 3px;font:bold 10px/1.3 system-ui;color:#1b180f;text-shadow:none;box-shadow:0 2px 4px #000a}
 .sr161-rank{inset-block-start:0;inset-inline-end:2px;border:1px solid #ffe7ad;background:linear-gradient(#fae8b7,#9a7f45)}
 .sr161-mark{inset-block-end:0;inset-inline-end:1px;background:#8fdfcc;color:#082a26;border:1px solid #bff9e8}
-.sr161-lock{inset-block-end:0;inset-inline-start:1px;background:#263b49;color:#d6edf8;}
+.sr161-lock{inset-block-end:0;inset-inline-start:1px;background:#263b49;color:#d6edf8;display:grid;place-items:center;box-sizing:border-box;width:15px;height:15px;padding:0;}
+.sr161-portrait .sr161-lock>svg{display:block;width:10px;height:10px}
 .sr72-quick-dialog.sr161-follower-detail-modal{width:min(calc(100vw - 32px),454px);border:1px solid #738796;border-radius:17px;background:linear-gradient(161deg,#273743,#151f28 24%,#0c131a 94%);box-shadow:inset 0 1px #eef9ff62,0 16px 60px #0008}
 .sr161-follower-detail-modal::backdrop,.sr161-follower-material-modal::backdrop{background:#000a}
 .sr161-follower-detail-modal .sr72-quick-shell>header,.sr161-follower-material-modal .sr72-quick-shell>header{background:none;border:0;padding:12px 15px 5px}
@@ -48,6 +49,8 @@
 .sr161-hero-copy{display:grid;gap:4px;min-width:0}
 .sr161-hero-copy strong{font-size:clamp(17px,5.5vw,26px);line-height:1.15;color:#f0f5f8}
 .sr161-hero-copy small{color:#a7bfce;font-size:11px}
+.sr161-hero-copy [data-target-level-preview]{white-space:nowrap}
+.sr161-hero-copy [data-target-level-preview] b{color:#aaddd6;font-weight:800}
 .sr161-hero-copy em{white-space:nowrap;font:700 10px system-ui;border-radius:4px;border:1px solid #e7c37d60;color:#f5d38c;padding:2px 4px;}
 .sr160-training-hero>button.sr161-lock-action{min-height:27px;padding:2px 6px;white-space:nowrap;font-size:10px;align-self:start}
 .sr160-follower-stats>div{background:#182732a6;border:1px solid #96b6c71d}
@@ -82,3 +85,10 @@
 #root :is(.sr161-follower-detail-modal,.sr161-follower-material-modal) .sr72-quick-shell>header>button[data-centered-close] {
  display:grid;place-items:center;padding:0;align-self:center;
 }
+
+/* Keep the category controls above the scrollable owned-follower cards. */
+.sr-follower-catalog{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.sr-follower-catalog-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 0}
+#root .sr-follower-catalog-filters button{min-width:0;min-height:29px;padding:2px 1px;line-height:1.15;font-size:clamp(9px,2.6vw,12px);overflow-wrap:anywhere;color:#dfedf4;background:linear-gradient(#243542,#101820);border:1px solid #526b7c;border-radius:6px}
+.sr-follower-catalog-filters [data-follower-filter=all]{grid-column:1 / -1}
+#root .sr-follower-catalog-filters button[aria-pressed=true]{border-color:#89cbd4;background:linear-gradient(#3e626a,#203843)!important;color:#f0faff}
