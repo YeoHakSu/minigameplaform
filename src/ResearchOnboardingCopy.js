@@ -36,14 +36,14 @@ const freeCopy={
 export const freeResearchCopy=locale=>freeCopy[locale]??freeCopy.en;
 
 const battleControlsCopy={
- ko:['메뉴를 열어 하단의 전투 설정을 확인해 보세요.','하단의 ‘전투 설정’을 펼쳐 보세요.','전투에서 봤던 보스 우선, 자동 소환, 강화 설정을 여기서도 바꿀 수 있습니다. 화면을 터치해 계속하세요.'],
- en:['Open the menu to find Battle Settings at the bottom.','Expand Battle Settings at the bottom.','You can also change Boss Priority, Auto Summon, and Upgrade Settings here. Tap to continue.'],
- ja:['メニューを開き、下の戦闘設定を確認しましょう。','下の戦闘設定を開いてください。','ボス優先、自動召喚、強化設定はここでも変更できます。タップして続けます。'],
- 'zh-CN':['打开菜单，查看底部的战斗设置。','展开底部的战斗设置。','这里也可以更改首领优先、自动召唤和强化设置。点击继续。'],
- es:['Abre el menú para ver los ajustes de combate abajo.','Despliega los ajustes de combate.','Aquí también puedes cambiar la prioridad de jefes, la invocación automática y las mejoras. Toca para continuar.'],
- fr:['Ouvrez le menu pour voir les réglages de combat en bas.','Déployez les réglages de combat.','Vous pouvez aussi régler ici la priorité des boss, l’invocation automatique et les améliorations. Touchez pour continuer.'],
- de:['Öffne das Menü für die Kampfeinstellungen unten.','Klappe die Kampfeinstellungen auf.','Hier kannst du auch Bosspriorität, Auto-Beschwörung und Upgrades einstellen. Tippe zum Fortfahren.'],
- pt:['Abra o menu para ver as configurações de batalha embaixo.','Expanda as configurações de batalha.','Aqui você também pode ajustar a prioridade de chefes, a convocação automática e as melhorias. Toque para continuar.'],
+ ko:['메뉴를 열어 하단의 전투 설정을 확인해 보세요.','하단의 ‘전투 설정’을 펼쳐 보세요.','전투에서 봤던 보스 우선, 자동 소환, 강화 설정을 여기서도 바꿀 수 있습니다.'],
+ en:['Open the menu to find Battle Settings at the bottom.','Expand Battle Settings at the bottom.','You can also change Boss Priority, Auto Summon, and Upgrade Settings here.'],
+ ja:['メニューを開き、下の戦闘設定を確認しましょう。','下の戦闘設定を開いてください。','ボス優先、自動召喚、強化設定はここでも変更できます。'],
+ 'zh-CN':['打开菜单，查看底部的战斗设置。','展开底部的战斗设置。','这里也可以更改首领优先、自动召唤和强化设置。'],
+ es:['Abre el menú para ver los ajustes de combate abajo.','Despliega los ajustes de combate.','Aquí también puedes cambiar la prioridad de jefes, la invocación automática y las mejoras.'],
+ fr:['Ouvrez le menu pour voir les réglages de combat en bas.','Déployez les réglages de combat.','Vous pouvez aussi régler ici la priorité des boss, l’invocation automatique et les améliorations.'],
+ de:['Öffne das Menü für die Kampfeinstellungen unten.','Klappe die Kampfeinstellungen auf.','Hier kannst du auch Bosspriorität, Auto-Beschwörung und Upgrades einstellen.'],
+ pt:['Abra o menu para ver as configurações de batalha embaixo.','Expanda as configurações de batalha.','Aqui você também pode ajustar a prioridade de chefes, a convocação automática e as melhorias.'],
 };
 export const researchControlsGuideCopy=(locale,action)=>(battleControlsCopy[locale]??battleControlsCopy.en)[
  ['researchControlsMenu','researchDrawer','researchControlsInfo'].indexOf(action)];

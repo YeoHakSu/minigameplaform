@@ -3,9 +3,9 @@ import {afterAudioFade,holdAudioGain} from './games/star-breaker/core/audioFadeV
 import SpaceMusic from './games/star-breaker/core/SpaceMusic.js';
 import {nativeAndroidApp,watchAppBackground} from './androidLifecycle.js';
 
-// Rankings and Arena are part of the menu. Keep its existing score and phase.
-export function menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}){
- return Boolean(startupReady&&locale&&!firstBattlePending&&!activeGame);
+// Rankings and the Arena lobby keep the menu score, never active Arena combat.
+export function menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame,arenaCombat}){
+ return Boolean(startupReady&&locale&&!firstBattlePending&&!activeGame&&!arenaCombat);
 }
 
 const chords=[[45,52,55,60],[41,48,52,57],[48,55,59,64],[43,50,57,62]];

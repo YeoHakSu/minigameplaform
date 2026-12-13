@@ -1,6 +1,9 @@
 .sr157-walkthrough{position:fixed;inset:0;pointer-events:none;z-index:2147482500;overflow:hidden}
 .sr157-spotlight{position:absolute;box-sizing:border-box;border:2px solid #c4cbd4;border-radius:14px;box-shadow:0 0 0 200vmax rgba(6,10,17,.47),0 0 10px #c4cbd450,inset 0 0 3px #c4cbd440;pointer-events:none}
-.sr157-coach{position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(342px,calc(100vw - 28px));padding:10px 14px;border-radius:10px;background:rgba(12,19,28,.87);color:#eaedf3;box-shadow:0 3px 13px #0007,inset 0 0 0 1px #c4cbd430;font-size:15px;font-weight:600;text-align:center;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+/* Main-menu tutorial design. Placement and hit targets belong to each screen. */
+.sr209-coach-card{box-sizing:border-box;width:max-content;max-width:min(342px,calc(100vw - 28px));padding:10px 14px;border-radius:10px;background:rgba(12,19,28,.87);color:#eaedf3;box-shadow:0 3px 13px #0007,inset 0 0 0 1px #c4cbd430;font-size:15px;font-weight:600;text-align:center;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.sr157-coach{position:absolute;left:50%;transform:translateX(-50%)}
+.sr209-coach-card>strong{display:block;font:inherit}
 [data-starter-focus]:focus{outline:none}
 #root .sr143-shortcuts>button[data-starter-focus]:focus-visible{outline:none!important;box-shadow:none!important}
 button[data-starter-focus]:focus-visible{outline:none!important}
@@ -13,18 +16,12 @@ button[data-starter-focus]:focus-visible{outline:none!important}
 .sr157-walkthrough:is([data-starter-step=dailyDungeonTicket],[data-starter-step=dailyDungeonInfo]) {
  background:rgba(3,7,13,.65);
 }
-.sr157-walkthrough:is([data-starter-step=dailyDungeonTicket],[data-starter-step=dailyDungeonInfo]) .sr157-coach {
- white-space:pre-line;
- background:#111a25;
- border:1px solid #aabbd46b;
- box-shadow:0 5px 28px #000b;
-}
 
 .sr157-coach-wrap {
  position:absolute;inset-block-start:min(19dvh,142px);inset-inline:0;
  display:grid;justify-items:center;gap:6px;font-size:15px;
 }
-.sr157-coach-wrap .sr157-coach {position:static;transform:none;font-size:inherit}
-.sr157-close-hint {font-size:60%;line-height:1.5;color:#e2eaf4;text-align:center;text-shadow:0 1px 3px #000}
+.sr157-coach-wrap .sr157-coach {position:static;transform:none}
+.sr157-close-hint {font-size:60%;max-width:min(342px,calc(100vw - 28px));overflow-wrap:anywhere;line-height:1.5;color:#e2eaf4;text-align:center;text-shadow:0 1px 3px #000}
 
 .sr208-wheel-spotlight{position:absolute;inset:0;display:block;pointer-events:none}

@@ -1,3 +1,5 @@
+import '../../StarterWalkthroughV157.css';
+import {dailyDungeonNextHint} from '../../dailyDungeonOnboarding.js';
 import {ArenaPveCombat,PVE_TEST_RULES} from '../../arenaPveCombatV203.js';
 import ArenaGuideV204 from '../../ArenaGuideV204.jsx';
 import {hasCastBattleSkill} from './core/battleSkillsV88.js';
@@ -783,7 +785,7 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
     <main data-dungeon-kind={trialInfo?.kind} ref={screenRef} onPointerDown={unlockMusic} className={`tower-screen sr100-battle sr122-thumb-fan sr139-metallic-hud ${started ? "tower-active" : ""}`}>
       <div ref={damageFlashRef} className="tower-damage-flash" aria-hidden="true"/>
       {started&&!entrance&&!gameOver&&!trialId&&skillPractice&&!manualPause&&!menuOpen&&!fleetGuide&&!exitOpen&&!detailOpen&&!rewardOptions&&
-        <aside className="sr185-skill-training" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice,skillPracticeTarget.current)}{skillPractice==='cast'&&<small data-skill-hold-hint>{firstSkillHoldCopy(locale)}</small>}</aside>}
+        <aside className="sr185-skill-training sr209-coach-card" role="status" data-skill-practice={skillPractice}>{firstSkillBattleCopy(locale,skillPractice,skillPracticeTarget.current)}{skillPractice==='cast'&&<small data-skill-hold-hint>{firstSkillHoldCopy(locale)}</small>}</aside>}
       <div className="tower-shell" data-stage-result={showStageResult?true:undefined} inert={entrance||showStageResult?true:undefined}>
         <header className="tower-top" data-tutorial-reading={guideReading.current||undefined} lang={locale}>
           {trialInfo&&<div className="sr93-dungeon-line"><DungeonIdentityV51 info={trialInfo} size={20}/></div>}
@@ -818,11 +820,11 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
           </div>
         </section>}
           {started&&introEnemies&&!gameOver&&!menuOpen&&!fleetGuide&&!exitOpen&&
-            <aside className="sr-opening-enemy-notice" role="status" data-opening-enemy-notice={introEnemies.join(' ')}>
+            <aside className="sr-opening-enemy-notice sr209-coach-card" role="status" data-opening-enemy-notice={introEnemies.join(' ')}>
               {introEnemies.map(kind=>{const [name,line]=guideEnemyEntry(locale,kind);return <div key={kind}><strong>{name}</strong><span>{line}</span></div>;})}
             </aside>}
           {threatNotice&&!gameOver&&<><span className="sr90-threat-tint" aria-hidden="true"/><div className="sr90-threat-warning" role="status">{finalThreatWarning(locale,threatNotice.level,threatNotice.purpleAlive)}</div></>}
-          {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" className="sr155-tutorial-end" data-reading={guideReading.current||undefined} onClick={askTutorialEnd}>튜토리얼 종료</button>}{started&&tutorial&&<div className="v42-tutorial sr60-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation',fontSize:17,fontWeight:800,lineHeight:1.5,background:'#07111dee',whiteSpace:'pre-line',wordBreak:'keep-all',overflowWrap:'break-word',textWrap:'pretty',maxHeight:'none',overflow:'visible'}}><div className="sr60-tutorial-body">{(()=>{const message=tutorial;if(locale!=='ko')return translate(message,locale);const lines=message.replace(/([.!?])\s+/g,'$1\n').replace('다음 목표: ','다음 목표:\n');const keywords=/(잘하셨습니다!|화면을 누른 채 움직여|화면을 누른 채 움직이면|수동으로 조준|자동으로 적을 공격|골드를 모아|‘보스 우선’ 버튼|보스 우선 공격|즉시 소환 버튼|하단 강화 버튼|강화 한 번|모듈 획득|최대 3개|체력과 제한 시간|공격 1회마다 보호막 1 감소|보호막을 없애야|전투 통계|골드를 얻습니다)/g;return lines.split(keywords).map((part,i)=>i%2?<span key={i} style={{color:'#ffdf82',fontWeight:800}}>{part}</span>:part);})()}</div>{guideReading.current&&<span className="sr60-tutorial-next">화면 어디든 터치하여 계속</span>}</div>}
+          {started&&guided&&!guideRunUsed&&!guideSkipped.current&&<button type="button" className="sr155-tutorial-end" data-reading={guideReading.current||undefined} onClick={askTutorialEnd}>튜토리얼 종료</button>}{started&&tutorial&&<div className="sr157-coach-wrap sr60-tutorial" role={guideReading.current?'button':'status'} tabIndex={guideReading.current?0:undefined} onClick={guideReading.current?acknowledgeTutorial:undefined} onKeyDown={ev=>{if(guideReading.current&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();acknowledgeTutorial();}}} style={{pointerEvents:guideReading.current?'auto':'none',cursor:guideReading.current?'pointer':'default',touchAction:'manipulation'}}><div className="sr60-tutorial-body sr209-coach-card">{translate(tutorial,locale)}</div>{guideReading.current&&<span className="sr157-close-hint">{dailyDungeonNextHint(locale)}</span>}</div>}
           {false&&started&&guideAction.current==='summon'&&<div role="button" aria-label="화면 아무 곳이나 터치하여 즉시 소환하고 계속하기" onClick={quickBoss} style={{position:'fixed',inset:0,zIndex:9000,background:'transparent',touchAction:'manipulation'}}/>}{started&&lockToast&&<div className="v37-lock-toast" role="status">{lockToast}</div>}
 
 
@@ -857,7 +859,7 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
             </div>
             <div className="sr89-gold"><span><CurrencyIcon kind="gold"/> GOLD</span><strong title={exact(gold)}>{amount(gold)}</strong><small>+{amount(engineRef.current?.goldRate)}/s</small></div>
             </div>
-          {started&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{
+          {started&&!arenaPve&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{
             const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex;
             const ratio=1-Math.max(0,Math.min(1,bossCountdown/(e?.bossSpawnCount?BOSS_INTERVAL:FIRST_BOSS_TIME)));
             const summonGuide=guideAction.current==='summon';

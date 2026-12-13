@@ -95,8 +95,8 @@ test('PvE boss HP is above the combat field and never intercepts aiming',()=>{
 test('PvP half-size rounds and no-upgrades guidance in all eight locales',()=>{
  const s=read('ArenaV72.jsx');
  assert.match(s,/sr85-bullet-body" r="\.34"/);
- assert.match(s,/결과를 바로 볼 수 있습니다\.\\n전투 중에는 강화할 수 없으며/);
- assert.equal(arenaV203Rows.find(r=>r[0].includes('전투 강화 레벨은 0에서 시작합니다.')).length,8);
+ assert.match(s,/결과를 바로 볼 수 있습니다\.\\n전투 강화 레벨은 0으로 고정됩니다/);
+ assert.equal(arenaV203Rows.find(r=>r[0].includes('전투 강화 레벨은 0으로 고정됩니다.')).length,8);
 });
 
 test('every open lobby facility shares the original wheel-sector outline instead of the whole wheel',()=>{
@@ -107,4 +107,12 @@ test('every open lobby facility shares the original wheel-sector outline instead
  assert.match(story,/shape\?<LobbyTutorialSpotlight/); // Hangar, Lab, Skill and Daily Dungeon.
  assert.match(arena,/box\.shape\?<LobbyTutorialSpotlight/); // Arena and Fleet.
  assert.match(story,/menu:'\.sr164-menu-open:not\(:disabled\)'/); // Closed wheel still guides to Menu first.
+});
+
+test('only PvE hides the lower immediate summon button, not the upper boss toggles',()=>{
+ const battle=read('games/star-breaker/StarBreaker.jsx');
+ assert.match(battle,/started&&!arenaPve&&!trialId&&guideVisible\('summon'\)/);
+ assert.match(battle,/const canAutoSummonHere=!trialId/);
+ assert.match(battle,/aria-label="보스 자동 소환"/);
+ assert.match(battle,/guideVisible\('boss'\)&&<button/);
 });

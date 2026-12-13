@@ -91,10 +91,8 @@
 #root .tower-screen .v48-compact-upgrades[data-tutorial-upgrades] > .v48-compact-button:has(.v48-compact-orb[data-affordable="true"]) {opacity:1}
 
 /* A status notice, not a dialog: never intercept aim, gestures, or buttons. */
-#root .tower-arena>.sr-opening-enemy-notice{position:absolute;z-index:10;inset:52px 0 auto;margin:0 auto;width:max-content;max-width:min(345px,calc(100% - 28px));display:grid;gap:7px;padding:8px 11px;color:#e1ebf6;background:#111a25ed;border:1px solid #bdccdf91;border-radius:8px;box-shadow:0 3px 12px #03071066;pointer-events:none;text-align:start}
+#root .tower-arena>.sr-opening-enemy-notice{position:absolute;z-index:10;inset:52px 0 auto;margin:0 auto;display:grid;gap:7px;pointer-events:none}
 .sr-opening-enemy-notice>div{display:grid;gap:2px}
-.sr-opening-enemy-notice strong{color:#f3f7ff;font-size:.79rem;font-weight:660}
-.sr-opening-enemy-notice span{font-size:.72rem;line-height:1.38;overflow-wrap:anywhere}
 @media (orientation:landscape) and (max-height:480px){#root .tower-arena>.sr-opening-enemy-notice{top:9px;max-width:min(335px,calc(100% - 220px))}}
 
 /* The opening tap belongs to the battle menu, not to the confirmation buttons. */

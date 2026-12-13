@@ -19,6 +19,5 @@
 .sr204-arena-explanation{background:#03070da6;pointer-events:auto}
 .sr204-arena-explanation-hit{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;color:inherit}
 .sr204-arena-explanation .sr157-coach-wrap{inset-block-start:50%;transform:translateY(-50%)}
-.sr204-arena-explanation .sr157-coach{background:#111a25;border:1px solid #aabbd46b}
 .sr204-replay-tools{display:flex;justify-content:flex-end}
 .sr204-replay-tools button{color:#deebf7;background:#172638;border:1px solid #546d82;border-radius:8px;font:inherit;font-size:.83em;padding:7px 12px}

@@ -62,25 +62,25 @@ const SLOT_COPY={
 };
 
 const SLOT_REVEAL_COPY={
- ko:'좌우 대칭형 슬롯입니다. 왼쪽과 오른쪽에 부하를 한 기씩, 총 두 기 장착할 수 있습니다. 화면을 터치해 계속하세요.',
- en:'This slot holds two followers, one on each side. Tap anywhere to continue.',
- ja:'左右に僚機を1機ずつ、合計2機装備できます。画面をタップして続けてください。',
- 'zh-CN':'左右各可装备一架僚机，最多两架。轻触屏幕继续。',
- es:'Esta ranura admite dos aliados, uno a cada lado. Toca la pantalla para seguir.',
- fr:'Placez un allié de chaque côté, soit deux au total. Touchez l’écran pour continuer.',
- de:'Hier passt je ein Begleiter auf jede Seite, also zwei insgesamt. Tippe zum Fortfahren.',
- pt:'Este espaço comporta dois aliados, um de cada lado. Toque na tela para continuar.',
+ ko:'좌우 대칭형 슬롯입니다. 왼쪽과 오른쪽에 부하를 한 기씩, 총 두 기 장착할 수 있습니다.',
+ en:'This slot holds two followers, one on each side.',
+ ja:'左右に僚機を1機ずつ、合計2機装備できます。',
+ 'zh-CN':'左右各可装备一架僚机，最多两架。',
+ es:'Esta ranura admite dos aliados, uno a cada lado.',
+ fr:'Placez un allié de chaque côté, soit deux au total.',
+ de:'Hier passt je ein Begleiter auf jede Seite, also zwei insgesamt.',
+ pt:'Este espaço comporta dois aliados, um de cada lado.',
 };
 
 const FOLLOWER_REVEAL_COPY={
- ko:'방금 뽑은 부하입니다. 부하를 슬롯에 장착하면, 탄이 그 슬롯을 통과할 때 부하의 효과가 적용됩니다. 화면을 터치해 계속하세요.',
- en:'This is the follower you drew. Once equipped, it affects shots that pass through its slot. Tap the screen to continue.',
- ja:'引いた僚機です。スロットに装備すると、弾がその枠を通るときに効果が発動します。画面をタップして続けてください。',
- 'zh-CN':'这是刚抽到的僚机。装备后，子弹穿过槽位时会触发僚机效果。轻触屏幕继续。',
- es:'Este es tu nuevo aliado. Al equiparlo, aplica su efecto a los disparos que cruzan su ranura. Toca la pantalla para seguir.',
- fr:'Voici l’allié obtenu. Une fois équipé, il affecte les tirs qui traversent son emplacement. Touchez l’écran pour continuer.',
- de:'Das ist dein neuer Begleiter. Ausgerüstet wirkt er auf Schüsse durch seinen Platz. Tippe auf den Bildschirm, um fortzufahren.',
- pt:'Este é o aliado que você obteve. Equipado, ele afeta os disparos que passam pelo espaço. Toque na tela para continuar.',
+ ko:'방금 뽑은 부하입니다. 부하를 슬롯에 장착하면, 탄이 그 슬롯을 통과할 때 부하의 효과가 적용됩니다.',
+ en:'This is the follower you drew. Once equipped, it affects shots that pass through its slot.',
+ ja:'引いた僚機です。スロットに装備すると、弾がその枠を通るときに効果が発動します。',
+ 'zh-CN':'这是刚抽到的僚机。装备后，子弹穿过槽位时会触发僚机效果。',
+ es:'Este es tu nuevo aliado. Al equiparlo, aplica su efecto a los disparos que cruzan su ranura.',
+ fr:'Voici l’allié obtenu. Une fois équipé, il affecte les tirs qui traversent son emplacement.',
+ de:'Das ist dein neuer Begleiter. Ausgerüstet wirkt er auf Schüsse durch seinen Platz.',
+ pt:'Este é o aliado que você obteve. Equipado, ele afeta os disparos que passam pelo espaço.',
 };
 
 // Shortcut buttons have an intentionally tall, invisible touch area.
@@ -182,9 +182,12 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
  };
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
   {!isDailyDungeonExplanation(step)&&(shape?<LobbyTutorialSpotlight shape={shape}/>:<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>)}
-  {isDailyDungeonExplanation(step)?<div className="sr157-coach-wrap" role="status">
-    <div className="sr157-coach" key={step}>{copy}</div>
-    <div className="sr157-close-hint">{step==='dailyDungeonTicket'?dailyDungeonNextHint(locale):dailyDungeonCloseHint(locale)}</div>
-  </div>:<div role="status" className="sr157-coach" style={above?{bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>{copy}</div>}
+  <div className="sr157-coach-wrap" role="status"
+    style={isDailyDungeonExplanation(step)?undefined:above?{top:'auto',bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>
+    <div className="sr157-coach sr209-coach-card" key={step}>{copy}</div>
+    {step==='dailyDungeonInfo'?<div className="sr157-close-hint">{dailyDungeonCloseHint(locale)}</div>:
+     ['dailyDungeonTicket','slotResultInfo','followerResultInfo','researchControlsInfo'].includes(step)&&
+       <div className="sr157-close-hint">{dailyDungeonNextHint(locale)}</div>}
+  </div>
  </div>,host);
 }

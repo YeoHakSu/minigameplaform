@@ -1,10 +1,11 @@
+import {arenaCombatScene,useArenaReplayMusic} from './useArenaReplayMusic.js';
 import {PRESET_FIELD,presetRows,presetCampaign,selectedPreset,choosePreset,advanceArenaGuide,acknowledgeArenaIntro,arenaIntroPage,needsPveIntro,acknowledgePveIntro,showArenaModes} from './arenaPresetsV203.js';
 import ArenaGuideV204 from './ArenaGuideV204.jsx';
 import ArenaPveV203 from './ArenaPveV203.jsx';
 import './ArenaPresetsV203.css';
 import {localizeTree} from './i18n.jsx';
 import {displayAmount} from "./walletAmountsV58.js";
-import React,{memo,useEffect,useMemo,useState,useRef} from 'react';
+import React,{memo,useEffect,useLayoutEffect,useMemo,useState,useRef} from 'react';
 import {cloud} from './account.js';
 import {isNativeAndroid} from './androidLifecycle.js';
 import useAndroidBack from './useAndroidBack.js';
@@ -84,10 +85,11 @@ function ReplayEffects({missiles,flashes,locale}){
  </g>;
 }
 
-function Replay({match,onClose,locale,tutorial=false}){
+function Replay({match,onClose,locale,tutorial=false,audio}){
  const result=match.result,frames=result.frames;
  const [location,setLocation]=useState(0),[finished,setFinished]=useState(false),[motion,setMotion]=useState(0);
  const [explained,setExplained]=useState(!tutorial);
+ useArenaReplayMusic(explained&&!finished,audio);
  const skipped=useRef(false);
  const skipReplay=()=>{
   skipped.current=true;
@@ -152,7 +154,7 @@ function Replay({match,onClose,locale,tutorial=false}){
      <button type="button" onClick={onClose} data-arena-result data-arena-primary autoFocus>나가기</button>
     </div>
    </div>:<small className="sr72-arena-hint">기체는 마주 보며 공전하고 슬롯 방향은 고정됩니다.</small>}
-  {tutorial&&!explained&&<ArenaGuideV204 locale={locale} message={"PvP 전투는 자동으로 진행됩니다. 건너뛰기를 누르면 전투 결과를 바로 볼 수 있습니다.\n전투 중에는 강화할 수 없으며, 전투 강화 레벨은 0에서 시작합니다."} onDismiss={()=>setExplained(true)} final/>}
+  {tutorial&&!explained&&<ArenaGuideV204 locale={locale} message={"PvP 전투는 자동으로 진행됩니다. 건너뛰기를 누르면 전투 결과를 바로 볼 수 있습니다.\n전투 강화 레벨은 0으로 고정됩니다."} onDismiss={()=>setExplained(true)} final/>}
   {tutorial&&explained&&finished&&<ArenaGuideV204 locale={locale} target="[data-arena-result]" message="나가기를 누르면 PvE 안내로 넘어갑니다."/>}
  </section>,locale);
 }
@@ -169,13 +171,15 @@ function Formation({campaign,label,locale}){
  })}</div></section>;
 }
 
-export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false,onCampaignChange,battleSettings,profile}){
+export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flushProfile,initialTab,practiceOnly=false,onCampaignChange,battleSettings,profile,onCombatScene}){
  const board=initialTab==='stage'?'stage':'arena';
  const [data,setData]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState(''),[publicProfile,setPublicProfile]=useState(null),[compare,setCompare]=useState(false),[match,setMatch]=useState(null),[version,setVersion]=useState(0);
  const request=useRef(false);
  const [presetOpen,setPresetOpen]=useState(false);
  const presetToggle=useRef(null);
  const [mode,setMode]=useState(()=>[3,4,5].includes(campaign?.[PRESET_FIELD]?.tutorial)?'pve':'pvp'),[pveBattle,setPveBattle]=useState(false),[pvePractice,setPvePractice]=useState(false),[pveRound,setPveRound]=useState(null),[pveStatus,setPveStatus]=useState('');
+ const combatScene=arenaCombatScene({pveBattle,match});
+ useLayoutEffect(()=>{onCombatScene?.(combatScene);return ()=>onCombatScene?.(null);},[combatScene,onCombatScene]);
  const rows=presetRows(campaign),guide=board==='arena'?(campaign?.[PRESET_FIELD]?.tutorial??99):99;
  const introPage=arenaIntroPage(campaign);
  const presetId=selectedPreset(campaign,'pvp');
@@ -274,7 +278,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
  return localizeTree(<main className="sr72-arena" data-pve-live={pveBattle||undefined} data-arena-sky={useArenaSky&&!pveBattle||undefined} aria-label={useArenaSky?'아레나':'스테이지 랭킹'}>
   {useArenaSky&&<div className="sr-lobby-night-sky" aria-hidden="true"/>}
   {match&&<header className="sr72-arena-header"><strong>아레나</strong></header>}
-  {pveBattle?<ArenaPveV203 battleSettings={battleSettings} profile={profile} tutorial={guide===4} campaign={pveRound?.campaign??pveCampaign} seed={pveRound?.seed} practice={pvePractice} locale={locale} onClose={finishPve} onResult={submitPve}/>:match?<Replay key={match.id} match={match} locale={locale} onClose={finishPvp} tutorial={guide===2&&match.practice}/>:publicProfile?
+  {pveBattle?<ArenaPveV203 battleSettings={battleSettings} profile={profile} tutorial={guide===4} campaign={pveRound?.campaign??pveCampaign} seed={pveRound?.seed} practice={pvePractice} locale={locale} onClose={finishPve} onResult={submitPve}/>:match?<Replay key={match.id} audio={battleSettings?.audio} match={match} locale={locale} onClose={finishPvp} tutorial={guide===2&&match.practice}/>:publicProfile?
    <section className="sr72-arena-body"><header className="sr72-arena-profile-head"><h2>{publicProfile.nickname}{board==='arena'&&<ArenaShield league={publicProfile.league} rating={publicProfile.rating}/>}</h2><button onClick={()=>{setPublicProfile(null);setCompare(false);}}>닫기</button></header>
     <div className="sr72-arena-profile-grid" data-compare={compare}><Formation locale={locale} campaign={publicProfile.campaign} label="공개 장착 배치"/>{compare&&<Formation locale={locale} campaign={campaign} label="내 현재 배치"/>}</div>
     <div className="sr72-arena-actions"><button type="button" aria-pressed={compare} data-arena-compare onClick={()=>setCompare(x=>!x)}>{compare?'내 배치 숨기기':'내 배치와 비교'}</button>{session&&data?.me&&publicProfile.id!==data.me.id&&board==='arena'&&mode==='pvp'&&rankedReady&&<button onClick={()=>beginMatch(publicProfile.id)} disabled={busy}>대결 신청</button>}</div>{note&&<p role="status">{note}</p>}
@@ -300,7 +304,7 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    </section>}
    <section className="sr72-arena-body">
    {board==='arena'?<><p>{guide<6?null:mode==='pve'?'링 보스 처치 수 우선 · 동률이면 마지막 보스 피해율':'최대 30초 · 남은 체력 비율로 판정'}</p>
-   {mode==='pvp'&&guide>=6&&<small>전투 중에는 강화할 수 없으며, 전투 강화 레벨은 0에서 시작합니다.</small>}
+   {mode==='pvp'&&guide>=6&&<small>전투 강화 레벨은 0으로 고정됩니다.</small>}
    {Number.isInteger(data?.remaining)&&<small>오늘 남은 도전 {data.remaining} / 5</small>}
 </>:<p>서로 다른 일반 스테이지의 첫 클리어 수로 순위를 매깁니다. 기존 저장 기반이며 서버 검증 기록은 아닙니다.</p>}
    {board==='stage'&&!data?.me&&<p>내 기기 기록 · {new Set((campaign?.clear??[]).filter(n=>Number.isInteger(n)&&n>0)).size}개 클리어</p>}

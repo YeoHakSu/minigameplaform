@@ -1,3 +1,4 @@
+import {ARENA_AUDIO_HANDOFF_MS} from './useArenaReplayMusic.js';
 import {createReplayProfile,tutorialReplayStage} from './tutorialReplayV206.js';
 import {initArenaPresets} from './arenaPresetsV203.js';
 import {warmDungeonBattleAudio} from './dungeonBattleAudio.js';
@@ -34,7 +35,7 @@ import SettingsPanel,{SettingsExitButton} from './SettingsPanel.jsx';
 import {useResearchNotificationsV102} from './useResearchNotificationsV102.js';
 import {localizeTree,LocaleContext,LANGUAGES,LanguagePicker} from "./i18n.jsx";
 import GameGuide from "./games/star-breaker/GameGuide.jsx";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cloud, supabaseProjectUrl, localRead, localWrite, localRemove } from "./account.js";
 import { COLORS, SHAPES } from "./games/star-breaker/core/Fleet.js";
 import {
@@ -84,6 +85,8 @@ export default function App() {
   // Battle screens are session-only. A saved onboarding marker must not relaunch combat.
   const [activeGame, setActiveGame] = useState(null);
   const [rankingsOpen,setRankingsOpen]=useState(null);
+  const [arenaCombat,setArenaCombat]=useState(null),[arenaAudioQuiet,setArenaAudioQuiet]=useState(false);
+  useLayoutEffect(()=>{if(arenaCombat){setArenaAudioQuiet(true);return;}if(!arenaAudioQuiet)return;const timer=setTimeout(()=>setArenaAudioQuiet(false),ARENA_AUDIO_HANDOFF_MS);return()=>clearTimeout(timer);},[arenaCombat,arenaAudioQuiet]);
   const [loadingMarkDone,setLoadingMarkDone]=useState(false),[startupReady,setStartupReady]=useState(false),[battleBoost,setBattleBoost]=useState(null),[firstBattlePending,setFirstBattlePending]=useState(false);
   const [gameConfirm,setGameConfirm]=useState(null);const askGameConfirm=(title,message,action,label="확인",variant)=>setGameConfirm({title,message,action,label,variant});
   // The language picker starts onboarding only for a new or reset profile.
@@ -106,7 +109,7 @@ export default function App() {
   const takeDungeonAudio=()=>{const ready=dungeonAudioWarmup.current?.take();dungeonAudioWarmup.current=null;return ready;};
   const [audio,setAudio]=useState(()=>({...{music:.65,effects:.7,pauseMusicInBackground:true},...localRead('star-rush-audio')}));
   const [battleMusicPreviewing,setBattleMusicPreviewing]=useState(false);
-  useMenuMusicV74(!battleMusicPreviewing&&menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame}),audio);
+  useMenuMusicV74(!battleMusicPreviewing&&menuMusicScreenEnabled({startupReady,locale,firstBattlePending,activeGame,arenaCombat:arenaCombat||arenaAudioQuiet}),audio);
   const changeAudio=(kind,value)=>setAudio(old=>{const next={...old,[kind]:kind==='projectileSfx'?normalizeProjectileSfx(value):kind==='battleMusic'?normalizeBattleMusic(value):kind==='pauseMusicInBackground'?Boolean(value):Math.max(0,Math.min(1,Number(value)||0))};localWrite('star-rush-audio',next);return next;});
   const selectLanguage=id=>{if(!LANGUAGES.some(x=>x[0]===id))return;localWrite('star-rush-language',id);if(!locale){saveLobbyGuide('first-battle');setFirstBattlePending(true);}setLocale(id);setLanguageOpen(false);};
   useEffect(()=>{document.documentElement.lang=locale||'en';},[locale]);
@@ -291,7 +294,7 @@ export default function App() {
     }} guideGrowth={profile.campaign?.growth} profile={freshTutorialRun?withStartingShards():profile} onProfile={betaMode||freshTutorialRun?undefined:updateProfile} onDungeonExit={won=>returnFromBattle(true,won===true)} onExit={()=>returnFromBattle()} /></LocaleContext.Provider>;
   }
 
-  if(rankingsOpen)return <ArenaV72 profile={profile} battleSettings={{audio,onAudio:changeAudio,battleNumberDisplay,onBattleNumberDisplay:changeBattleNumberDisplay,onLanguage:selectLanguage,onSkillAuto:enabled=>updateProfile({autoSkillsEnabled:enabled})}} initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile||tutorialReplay)} session={betaProfile||tutorialReplay?null:session} campaign={profile.campaign} locale={locale} onCampaignChange={campaign=>commitProfile({...profileRef.current,campaign})}
+  if(rankingsOpen)return <ArenaV72 onCombatScene={setArenaCombat} profile={profile} battleSettings={{audio,onAudio:changeAudio,battleNumberDisplay,onBattleNumberDisplay:changeBattleNumberDisplay,onLanguage:selectLanguage,onSkillAuto:enabled=>updateProfile({autoSkillsEnabled:enabled})}} initialTab={rankingsOpen} practiceOnly={Boolean(betaProfile||tutorialReplay)} session={betaProfile||tutorialReplay?null:session} campaign={profile.campaign} locale={locale} onCampaignChange={campaign=>commitProfile({...profileRef.current,campaign})}
     flushProfile={async()=>{const id=userRef.current;if(id&&!replayRef.current)await persist(id,null,profileRef.current);}}
     onSignIn={()=>{setRankingsOpen(false);openLogin();}} onClose={()=>setRankingsOpen(false)}/>;
   return <LocaleContext.Provider value={locale}>{localizeTree(

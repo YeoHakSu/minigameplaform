@@ -51,10 +51,10 @@ export default function ArenaGuideV204({locale='ko',message,target,onDismiss,fin
     role={target?undefined:'dialog'} aria-modal={target?undefined:true} aria-label={target?undefined:translate('아레나',locale)}>
    {target?spotlight&&<>
     {box.shape?<LobbyTutorialSpotlight shape={box.shape}/>:<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width,height}}/>}
-    <div className="sr157-coach" role="status" style={placement}>{text}</div>
+    <div className="sr157-coach sr209-coach-card" role="status" style={placement}>{text}</div>
    </>:<button type="button" className="sr204-arena-explanation-hit" autoFocus onClick={onDismiss}>
     <span className="sr157-coach-wrap">
-     <span className="sr157-coach">{text}</span>
+     <span className="sr157-coach sr209-coach-card">{text}</span>
      <span className="sr157-close-hint">{final?dailyDungeonCloseHint(locale):dailyDungeonNextHint(locale)}</span>
     </span>
    </button>}

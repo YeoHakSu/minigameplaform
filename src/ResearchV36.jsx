@@ -1,3 +1,4 @@
+import './StarterWalkthroughV157.css';
 import {walletAmount} from "./walletAmountsV58.js";
 import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
 import {DAILY_REWARD_GOLD_INTERVAL_MINUTES,DAILY_REWARD_GOLD_TECH,DAILY_REWARD_FOLLOWER_TECH,DAILY_REWARD_TECHS,dailyRewardDisplayedRate} from './games/star-breaker/core/dailyRewardResearch.js';
@@ -417,7 +418,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         <small>{researchBaseSeconds>0&&<>{get('researchBaseCut',locale)} <b data-lab-dungeon-cut>−{secondsLabel(researchBaseSeconds,locale)}</b></>}</small>
       </div>}
       {(firstGuide&&!selected||freeLesson&&!skillLesson)&&
-        <aside className="sr-lab-first-guide" role="status" data-lab-guide-step={firstGuide?'project':'free'}>
+        <aside className="sr-lab-first-guide sr209-coach-card" role="status" data-lab-guide-step={firstGuide?'project':'free'}>
           <strong>{guideTitle}</strong><span>{firstGuide?nodeHint:freeHint}</span>
         </aside>}
     </div>
@@ -468,7 +469,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {[FOLLOWER_DRAW_EXTRA_TECH,SLOT_DRAW_EXTRA_TECH].includes(entry.id)&&<p>{ko?'재화 추가 소모 없이 뽑기 1회당 최대 1개를 더 획득합니다. 보너스는 승급 진행도에 포함되지 않습니다.':'Each draw can award one extra item at no additional cost. Bonus items do not count toward promotion.'}</p>}
         {DAILY_REWARD_TECHS.includes(entry.id)&&<p>{get('dailyRewardAccumulated',locale)} · <b data-lab-reward-accrued>{amount(productionInfo(p,now).amount[entry.id===DAILY_REWARD_GOLD_TECH?'gold':'follower']).shown}</b><br/>{get(entry.id===DAILY_REWARD_GOLD_TECH?'dailyRewardGoldNote':'dailyRewardNote',locale).replace('{minutes}',DAILY_REWARD_GOLD_INTERVAL_MINUTES)}</p>}
         {attackResearchNotes[entry.id]&&<p>{attackResearchNotes[entry.id][Math.max(0,LANGUAGES.findIndex(([code])=>code===locale))]}</p>}
-        {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
+        {firstGuide&&entry.id===FIRST_LAB_TECH&&<aside className="sr-lab-first-guide sr209-coach-card" role="status" data-lab-guide-step="start"><strong>{guideTitle}</strong><span>{startHint}</span></aside>}
         <div className="sr100-lab-sheet-actions">
           {running&&<><small>{get('remaining',locale)} <b>{clock(active.endsAt-now,locale,true)}</b></small>
             <button type="button" data-lab-action="stop" disabled={!askConfirm} onClick={()=>{closeDetail();stop();}}>{get('stop',locale)}</button>
