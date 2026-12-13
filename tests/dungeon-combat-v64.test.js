@@ -135,7 +135,7 @@ test('engine clears feed existing single-award rewards; failures never spend a t
  const now=Date.now();
  const [game]=begin(1);game.defeatEnemy(game.enemies[0]);
  const run={id:game.runId,stage:1,trialId:1,won:game.campaignWon,kills:0,bosses:0,seconds:1};
- const failed=finishCampaign(null,{...run,won:false},now);
+ const failed=finishCampaign(null,{...run,id:run.id+'-failed-attempt',won:false},now);
  assert.equal(failed.growth.used[0],0);
  const clear=finishCampaign(failed,run,now);
  assert.equal(clear.growth.used[0],1);

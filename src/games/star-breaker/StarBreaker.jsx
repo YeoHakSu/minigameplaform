@@ -225,7 +225,12 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   const exitOpenRef=useRef(false),exitReturnMenu=useRef(false);const requestExit=()=>{if(exitBusy.current||restartLock.current)return;if(restartOpen){setRestartOpen(false);return;}if(exitOpenRef.current){closeExit();return;}const e=engineRef.current;if(e?.running&&!e.state.gameOver){exitReturnMenu.current=menuOpen;e.pause();e.planning=false;setFleetGuide(false);setGuidePlaying(false);setSettingsOpen(false);setMenuOpen(false);setUpgradeOrderOpen(false);setDetailOpen(false);cancelDiscard();exitOpenRef.current=true;setBetaAchievementsOpen(false);setExitOpen(true);}else onExit();};
   const closeExit=()=>{if(exitBusy.current)return;exitOpenRef.current=false;setExitOpen(false);const backToMenu=exitReturnMenu.current;exitReturnMenu.current=false;setMenuOpen(backToMenu);setUpgradeOrderOpen(false);setSettingsOpen(false);setDetailOpen(false);if(backToMenu)return;setManualPause(false);const e=engineRef.current;if(e){e.planning=false;if(!e.rewardOptions&&!e.state.gameOver){if(guideReading.current||(guideAction.current&&guideAction.current!=='buyWait')){e.pause();e.planning=!guideReading.current;}else e.resume();}}};
   const exitBusy=useRef(false),[savingExit,setSavingExit]=useState(false);
-  const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave({campaignTrial:e.campaignTrial,growthRun:e.growthRun,bestHitDamage:e.bestHitDamage});}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}(trialId?(onDungeonExit||onExit):onExit)();};
+  const recordAbandonedMissionTime=engine=>{
+    if(engine?.running&&!engine.state.gameOver&&!engine.betaUsed&&!engine.campaign.betaV76){
+      onProfile?.({campaignRun:{id:engine.runId,stage:engine.campaignStage,trialId:engine.campaignTrial,missionTimeOnly:true,seconds:engine.state.elapsedTime}});
+    }
+  };
+  const confirmExit=async()=>{if(exitBusy.current)return;exitBusy.current=true;setSavingExit(true);setScreenHint('');const e=engineRef.current;if(e?.running&&!e.state.gameOver&&onSave){try{await onSave({campaignTrial:e.campaignTrial,growthRun:e.growthRun,bestHitDamage:e.bestHitDamage});}catch{setScreenHint("저장 실패 · 다시 시도하세요.");exitBusy.current=false;setSavingExit(false);return;}}recordAbandonedMissionTime(e);(trialId?(onDungeonExit||onExit):onExit)();};
 
   const [selectedSlot, setSelectedSlot] = useState(-1);
   const [synergies, setSynergies] = useState([]);
@@ -531,7 +536,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     restartLock.current=true;setRestartBusy(true);setRestartError('');
     try{
       const savedProfile=await saveRef.current?.({campaignTrial:0,growthRun:engine.growthRun});
-      if(engineRef.current===engine)startGame(null,{restart:true,savedProfile});
+      if(engineRef.current===engine){recordAbandonedMissionTime(engine);startGame(null,{restart:true,savedProfile});}
     }catch{
       setRestartError('저장 실패 · 다시 시도하세요.');
     }finally{
@@ -720,10 +725,10 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
             finishedRun:{id:engine.runId,shards:0},
             campaignRun:{id:engine.runId,stage:engine.campaignStage,trialId:engine.campaignTrial,won,
               kills:trial?0:engine.state.kills,bosses:trial?0:engine.bossKills,bestHitDamage:engine.bestHitDamage,
-              seconds:trial?Math.max(0,Math.min(progress?.limit??30,(progress?.limit??30)-(progress?.remaining??0))):elapsed,
+              seconds:elapsed,
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
-          const receipt=!engine.betaUsed&&(!trial||won)?onProfile?.(patch):null;
+          const receipt=!engine.betaUsed&&(!trial||won||!engine.campaign.betaV76)?onProfile?.(patch):null;
           setResult({won,stage:engine.campaignStage,firstResearchClear:Boolean(onProfile&&!engine.campaign.betaV76&&isFirstDailyDungeonClear(engine.campaign,patch.campaignRun))||isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
             stageDrawRewards:receipt?.stageDrawRewards,trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
@@ -915,7 +920,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
       </div>}
       {betaMode&&betaAchievementsOpen&&menuOpen&&!exitOpen&&<Achievements ids={betaProfile.achievements} levels={betaProfile.achievementLevels} shards={betaProfile.starShards} onToggle={id=>changeBetaAchievements(id)} onUpgrade={id=>changeBetaAchievements(id,true)} onClose={()=>setBetaAchievementsOpen(false)}/>}
       {menuOpen&&upgradeOrderOpen&&!exitOpen&&<UpgradeOrderV62 order={upgradeOrder} onChange={saveUpgradeOrder} onClose={trialId?()=>setUpgradeOrderOpen(false):closeMenu} maxLevel={Math.max(10,...shop.map(item=>item.max))} locale={locale}/>}
-      {settingsOpen&&<SettingsPanel onBattleMusicPreview={active=>engineRef.current?.setBattleMusicPreviewing(active)} researchNotifications={researchNotifications} locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} battleNumberDisplay={battleNumberDisplay} onBattleNumberDisplay={onBattleNumberDisplay} onClose={()=>setSettingsOpen(false)}/>}
+      {settingsOpen&&<SettingsPanel returnToBattleMenu onBattleMusicPreview={active=>engineRef.current?.setBattleMusicPreviewing(active)} researchNotifications={researchNotifications} locale={locale} onLanguage={onLanguage} audio={audio} onAudio={changeAudio} battleNumberDisplay={battleNumberDisplay} onBattleNumberDisplay={onBattleNumberDisplay} onClose={()=>setSettingsOpen(false)}/>}
       {fleetGuide==='stats'&&started&&!exitOpen&&<BattleStats trial={Boolean(trialId)} stats={engineRef.current?.battleStats} onClose={toggleGuide} onTogglePlay={toggleGuidePlay} playing={!engineRef.current?.state.paused} locale={locale}/>}
       {fleetGuide==='trialHelp'&&started&&!exitOpen&&<div className="v20-overlay" {...backdropDismiss(toggleGuide)}><div className="v20-modal" role="dialog" aria-modal="true" aria-label="시련 안내" style={{maxHeight:'85dvh',overflowY:'auto',textAlign:'left'}}><h2 style={{textAlign:'center'}}>시련 안내</h2><p>시련은 영구 업적을 해금하며 성장한 뒤 도전하는 고난도 콘텐츠입니다. 각 시련은 한 판에 한 번만 도전할 수 있습니다.</p><button type="button" onClick={toggleGuidePlay}>{guidePlaying?"전투 일시정지":"설명 보며 전투 재개"}</button><div style={{display:'grid',gap:7}}>{(life.trials||[]).map(t=><div key={t.id} style={{padding:'8px 10px',border:'1px solid #40526b',borderRadius:8,background:'#172337'}}><strong style={{color:BOSS_COLORS[t.color].hex}}>{t.id}. {t.name}</strong><div style={{fontSize:12,color:'#c6d8ed',marginTop:4}}>마감 {t.deadline/60}분 · 제한 {t.duration}초</div><div style={{fontSize:12,color:'#ffe0a0'}}>HP {amount(t.hp)}{t.armor?' · 보호막 '+t.armor+'회':''}</div><small style={{color:'#b7c8de'}}>{['강력한 공격력','보호막은 공격 1회당 1 감소','초당 최대 체력 1.2% 회복','추가 적 소환','강력한 체력과 보호막'][t.id-1]}</small></div>)}</div><p style={{fontSize:12}}>업적 보너스와 본체 강화, 보스 버프, 부하 조합을 충분히 갖춘 뒤 도전하세요. 실패하거나 도전 기한이 지나면 다음 판에서 다시 도전할 수 있습니다.</p><button onClick={toggleGuide}>닫기</button></div></div>}
       {fleetGuide&&fleetGuide!=='buffs'&&fleetGuide!=='stats'&&fleetGuide!=='trialHelp'&&started&&<GameGuide onClose={toggleGuide} growth={guideGrowth??profile.campaign?.growth} initialTab={fleetGuide==="collection"?"collection":"start"} inGame playing={guidePlaying} onTogglePlay={toggleGuidePlay} locale={locale}/>}

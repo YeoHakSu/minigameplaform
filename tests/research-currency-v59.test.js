@@ -39,8 +39,8 @@ test('legacy five-minute clock retains its original marker without stacking gold
  assert.deepEqual(productionInfo(p,now).amount,{gold:0,follower:0});
  assert.deepEqual(productionInfo(p,now+150_000).amount,{gold:60,follower:0});
  assert.equal(SHOP_ITEMS.some(item=>item.id==='points'),false);
- const next=claimMission({...p,day:dayKey(now),daily:{runs:3}},'daily','runs',now);
- assert.equal(next.growth.coins,75);assert.equal(claimMission(next,'daily','runs',now).growth.coins,75);
+ const next=claimMission({...p,day:dayKey(now),daily:{kills:300}},'daily','kills',now);
+ assert.equal(next.growth.coins,75);assert.equal(claimMission(next,'daily','kills',now).growth.coins,75);
 });
 
 test('time-only battle-speed research completes one level at a time and is capped at level three, with no dungeon clears needed',()=>{

@@ -104,7 +104,7 @@ function BattleMusicPicker({locale,selected,volume,onPick,onPreview}){
  </div>;
 }
 
-export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main',onBattleMusicPreview,battleNumberDisplay,onBattleNumberDisplay}){
+export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,onReset,resetScope,resetDisabled=false,home=null,beta=null,researchNotifications=null,initialPage='main',returnToBattleMenu=false,onBattleMusicPreview,battleNumberDisplay,onBattleNumberDisplay}){
   const [page,setPage]=useState(initialPage);
   const panel=useRef(null),notificationNote=useId();
   useLayoutEffect(()=>{panel.current?.focus({preventScroll:true});},[page]);
@@ -187,7 +187,7 @@ export default function SettingsPanel({locale,onLanguage,audio,onAudio,onClose,o
         <small className="sr93-settings-note">{b?'테스트 값은 바로 적용되며 결제·랭킹에는 반영되지 않습니다.':'Test values apply here only and do not affect purchases or rankings.'}</small>
         {beta.active&&<button type="button" className="sr93-settings-secondary" onClick={beta.leave}>{b?'테스트 변경 되돌리기':'Undo test changes'}</button>}
       </>}
-      <SettingsExitButton locale={locale} goBack={page!=='main'} onClick={back}/>
+      <SettingsExitButton locale={locale} goBack={returnToBattleMenu||page!=='main'} onClick={back}/>
     </section>
   </div>,locale);
 }

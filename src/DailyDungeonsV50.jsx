@@ -2,6 +2,7 @@ import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
 import {CurrencyIcon} from "./CurrencyIconV121.jsx";
 import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
 import React,{useRef,useState} from 'react';
+import {sweepCampaignDungeon} from './games/star-breaker/core/campaignV30.js';
 import {applyDungeonResearchCredit} from './games/star-breaker/core/labV50.js';
 import {localized} from './i18n.jsx';
 import {
@@ -9,7 +10,7 @@ import {
   dungeonTierOptions,
 } from './games/star-breaker/core/growthV31.js';
 import {DungeonEmblem,DungeonRewardList} from './DungeonThemeV51.jsx';
-import {betaDungeonsOpen,canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,stepDungeonTier,rewardCampaignDungeon} from './games/star-breaker/core/betaDungeonV97.js';
+import {betaDungeonsOpen,canChallengeDungeon,dungeonClearRecorded,dungeonPickerV97,stepDungeonTier} from './games/star-breaker/core/betaDungeonV97.js';
 import {combatDungeonMission} from './games/star-breaker/core/dungeonCombatV64.js';
 import {dungeonCombatText} from './dungeonCombatCopyV64.js';
 
@@ -46,8 +47,8 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
   const canSweep=allowed&&canChallengeDungeon(value,info.id,now,true);
   function sweep(){
     if(!canSweep||remain<1)return;
-    const r=rewardCampaignDungeon(value,info.id,sweepId(),now,true);
-    if(r.awarded)onChange(applyDungeonResearchCredit({...value,growth:r.growth,...r.betaV76&&{betaV76:r.betaV76}},now));
+    const r=sweepCampaignDungeon(value,info.id,sweepId(),now);
+    if(r.awarded)onChange(applyDungeonResearchCredit(r.campaign,now));
     setNotice({id:info.id,count:r.awarded?1:0,actual:r.reward});
   }
   const clearedSweeps=notice?.id===info.id?notice:null;

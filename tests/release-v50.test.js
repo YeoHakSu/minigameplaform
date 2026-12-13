@@ -20,10 +20,11 @@ test('new equipment, dungeon and fusion UI copy has eight populated languages',(
   for(const message of row)assert.ok(message.trim());
  }
 });
-test('public guide advertises the current release and does not teach retired revival cores',()=>{
+test('public guide excludes unavailable equipment and retired revival cores',()=>{
  for(const file of ['guide.html','static-locales.js']){
   const text=readFileSync(new URL('../public/'+file,import.meta.url),'utf8');
-  assert.match(text,/V50/);
+  const guide=file==='guide.html'?text:text.slice(text.indexOf('const guide ='),text.indexOf('const terms ='));
+  assert.doesNotMatch(guide,/장비|equipment|装備|装备|équipement|ausrüstung|equipamento/iu);
   assert.doesNotMatch(text,/V54|유물|복활 시련|revival trial|遺物|遗物/iu);
  }
 });

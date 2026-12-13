@@ -64,16 +64,37 @@ function stageClearDrawRewards(growth,difficulty,bonusSlots=0){
  const slot=Math.min((difficulty==='normal'?0:50)+bonusSlots,room('slotShards'));
  return follower||slot?{follower,slot}:null;
 }
+function addTimedMissions(p,now,update){
+ const day=dayKey(now),week=weekKey(now);
+ return {...p,day,week,daily:update(p.day===day?p.daily:{}),weekly:update(p.week===week?p.weekly:{})};
+}
+export function sweepCampaignDungeon(raw,id,runId,now=Date.now()){
+ const p=normalizeCampaign(raw),result=rewardCampaignDungeon(p,id,runId,now,true);
+ if(!result.awarded)return {...result,campaign:p};
+ const next={...p,growth:result.growth,...(result.betaV76?{betaV76:result.betaV76}:{})};
+ return {...result,campaign:next.betaV76?next:addTimedMissions(next,now,o=>({...o,dungeons:missionProgressValue(o,'dungeons')+1}))};
+}
+export function missionProgressValue(period,id){
+ return nat(id==='dungeons'?(period?.dungeons??period?.trials):period?.[id]);
+}
 export function finishCampaign(raw,run,now=Date.now()){
  return finishCampaignWithReceipt(raw,run,now).campaign;
 }
 export function finishCampaignWithReceipt(raw,run,now=Date.now()){
  const p=normalizeCampaign(raw);
- if(!run?.id||p.rewarded.includes(run.id)||run.trialId&&!run.won)return {campaign:p,stageDrawRewards:null};
+ if(!run?.id||p.rewarded.includes(run.id))return {campaign:p,stageDrawRewards:null};
+ // Failed dungeon battles and voluntary exits add time, not clears or loot.
+ if(run.missionTimeOnly||(run.trialId&&!run.won)){
+  const seconds=cap(run.seconds,900);
+  if(!seconds)return {campaign:p,stageDrawRewards:null};
+  const campaign=addTimedMissions({...p,seconds:p.seconds+seconds,rewarded:[...p.rewarded,run.id]},now,o=>({...o,seconds:nat(o.seconds)+seconds}));
+  return {campaign,stageDrawRewards:null};
+ }
  p.growth=applyBattleProgress(p.growth,run.growthRun,now);
  const stage=stageNumber(run.stage),trial=!!run.trialId,won=!!run.won,kills=nat(run.kills),bosses=cap(run.bosses,7),seconds=cap(run.seconds,900),ids=uniq(run.modules).filter(id=>MODULE_BY_ID[id]),combos=Array.isArray(run.combos)?uniq(run.combos).filter(n=>SYNERGIES.some(v=>v[2]===n)):activeCombos(ids),newClear=won&&!trial&&!p.clear.includes(stage)&&stage<=stageLimit(p);
  const clearGold=won&&!trial?(newClear?12:5):0,tickets=0;
- if(won&&trial){const d=rewardCampaignDungeon(p,run.trialId,run.id,now);p.growth=d.growth;if(d.awarded){p.lastDungeonReward=d.reward;if(d.betaV76)p.betaV76=d.betaV76;}}
+ let dungeonAwarded=false;
+ if(won&&trial){const d=rewardCampaignDungeon(p,run.trialId,run.id,now);p.growth=d.growth;if(d.awarded){dungeonAwarded=!p.betaV76;p.lastDungeonReward=d.reward;if(d.betaV76)p.betaV76=d.betaV76;}}
  if(!trial)p.growth.coins+=clearGold;
  let stageDrawRewards=null;
  if(won&&!trial&&stage<=stageLimit(p)){
@@ -86,7 +107,7 @@ export function finishCampaignWithReceipt(raw,run,now=Date.now()){
    if(stageDrawRewards){p.growth.followerEggShards+=stageDrawRewards.follower;p.growth.slotShards+=stageDrawRewards.slot;}
   }
  }
- const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0),bosses:nat(o.bosses)+bosses,seconds:nat(o.seconds)+seconds});
+ const day=dayKey(now),week=weekKey(now),d=p.day===day?p.daily:{},w=p.week===week?p.weekly:{},add=o=>({...o,runs:nat(o.runs)+1,kills:nat(o.kills)+kills,clears:nat(o.clears)+(won&&!trial?1:0),trials:nat(o.trials)+(won&&trial?1:0),dungeons:missionProgressValue(o,'dungeons')+Number(dungeonAwarded),bosses:nat(o.bosses)+bosses,seconds:nat(o.seconds)+seconds});
  return {stageDrawRewards,campaign:{...p,selectedStage:trial?p.selectedStage:stageNumber(stage+(won?1:0)),clear:newClear?[...p.clear,stage].sort((a,b)=>a-b):p.clear,tickets:p.tickets+tickets,researchData:0,modules:uniq([...p.modules,...ids]),combos:uniq([...p.combos,...combos]),bestHitDamage:!trial&&!p.betaV76&&Number.isFinite(run.bestHitDamage)?Math.max(p.bestHitDamage,nat(run.bestHitDamage)):p.bestHitDamage,runs:p.runs+1,kills:p.kills+kills,bosses:p.bosses+bosses,seconds:p.seconds+seconds,trials:p.trials+(won&&trial?1:0),rewarded:[...p.rewarded,run.id],bests:won&&!trial?{...p.bests,[stage]:Math.min(p.bests[stage]||Infinity,seconds||1)}:p.bests,day,daily:add(d),week,weekly:add(w)}};
 }
 export function upgrade(raw,kind,id){const p=normalizeCampaign(raw),level=kind==='slot'?p.slots[id]:p.permanent[id];if(!Number.isInteger(level)||level>=(kind==='slot'?100:STAT_RESEARCH[id]?.[0]||0)||p.currency<upgradePrice(level))return p;p.currency-=upgradePrice(level);if(kind==='slot')p.slots[id]++;else p.permanent[id]++;return p;}
@@ -94,10 +115,10 @@ export function drawGear(raw,random=Math.random){const p=normalizeCampaign(raw);
 export function mergeGear(raw,i,g){const p=normalizeCampaign(raw);if(!p.gear[i]||g<0||g>=5||p.gear[i][g]<3)return p;p.gear[i][g]-=3;p.gear[i][g+1]++;return normalizeCampaign(p);}
 export function settleResearch(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.job&&now>=p.job.end){p.research[p.job.id]=Math.min(30,p.research[p.job.id]+1);p.job=null;}return p;}
 export function beginResearch(raw,id,now=Date.now()){const p=settleResearch(raw,now),n=p.research[id];if(p.job||!Number.isInteger(n)||n>=30)return p;p.job={id,end:now+(10+5*n)*60000};return p;}
-export const MISSION_GOALS={daily:[['runs',3,15],['kills',300,15],['clears',2,20],['bosses',3,18],['seconds',300,18]],weekly:[['runs',12,60],['kills',1500,60],['trials',3,80],['bosses',20,70],['seconds',1800,70]]};
+export const MISSION_GOALS={daily:[['kills',300,15],['bosses',20,18],['seconds',600,18],['dungeons',8,20]],weekly:[['kills',1500,60],['bosses',20,70],['seconds',3600,70],['dungeons',50,80]]};
 export function missionRewardAvailable(p,period,[id,target],now){
  const current=period==='daily'?p.day===dayKey(now):period==='weekly'&&p.week===weekKey(now);
- return current&&(p[period]?.[id]||0)>=target&&!p[period]?.['claimed_'+id];
+ return current&&missionProgressValue(p[period],id)>=target&&!p[period]?.['claimed_'+id];
 }
 export function availableMissionRewards(p,now=Date.now()){
  return Object.entries(MISSION_GOALS).flatMap(([period,goals])=>goals.filter(goal=>missionRewardAvailable(p,period,goal,now)));
