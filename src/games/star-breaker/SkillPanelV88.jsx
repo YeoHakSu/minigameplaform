@@ -54,7 +54,7 @@ function SkillGlyph({id}){
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art[id]}</svg>;
 }
-export default function SkillPanelV88({engine,locale='ko',disabled=false,practice,practiceSkill,onActivate,onAutoToggle}){
+export default function SkillPanelV88({engine,locale='ko',disabled=false,practice,practiceSkill,onActivate,onAutoToggle,onQueueSkill,manualOnly=false}){
   const [,redraw]=useReducer(n=>n+1,0);
   const [opened,setOpened]=useState(null),titleId=useId();
   const press=useRef(null),suppress=useRef(false),tooltip=useRef(null),row=useRef(null);
@@ -162,7 +162,7 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
         onKeyDown={event=>{if(event.key==='Enter'&&event.shiftKey){event.preventDefault();inspect(skill.id,event.currentTarget,'keyboard');}else if(event.key==='Escape'&&opened){event.stopPropagation();dismiss();}}}
         onClick={event=>{
           if((event.detail!==0||event.nativeEvent.pointerType)&&suppress.current){suppress.current=false;event.preventDefault();return;}
-          if(!opened&&!disabled&&skill.ready&&engine.activateSkill(skill.id)){redraw();onActivate?.(skill.id);}
+          if(!opened&&!disabled&&skill.ready&&(onQueueSkill?onQueueSkill(skill.id):engine.activateSkill(skill.id))){redraw();onActivate?.(skill.id);}
         }}>
         <span className="sr109-skill-face" aria-hidden="true">
         {cooling&&<svg className="sr100-skill-cooldown" aria-hidden="true" viewBox="0 0 44 44">
@@ -177,11 +177,11 @@ export default function SkillPanelV88({engine,locale='ko',disabled=false,practic
         <span className="sr122-skill-label" aria-hidden="true">{name}</span>
       </button>;
     })}
-    <button type="button" className="sr-auto-skill" aria-label={nameFor('auto')} title={nameFor('auto')}
+    {!manualOnly&&<button type="button" className="sr-auto-skill" aria-label={nameFor('auto')} title={nameFor('auto')}
       data-skill-practice-focus={practice==='auto'||undefined} aria-pressed={engine.autoSkills} disabled={disabled||practice==='cast'||!equipped.some(skill=>skill?.unlocked)}
       onClick={()=>{engine.autoSkills=!engine.autoSkills;redraw();onAutoToggle?.(engine.autoSkills);}}>
       <span>AUTO</span><b aria-hidden="true">{engine.autoSkills?'ON':'OFF'}</b>
-    </button>
+    </button>}
     {selected&&createPortal(<div id={titleId} data-skill-inspect className="sr93-skill-tooltip" role="tooltip" ref={tooltip}
       style={{'--skill-ink':selected.ink,left:opened.left,width:opened.width,bottom:opened.bottom,maxHeight:opened.maxHeight}}>
         <h2><SkillGlyph id={selected.id}/>{nameFor(selected.id)}</h2>

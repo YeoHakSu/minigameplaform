@@ -7,3 +7,9 @@ Test unlocks: arena at 1-6 and fleet at 1-7. Before public app launch turn off t
 Online release gate: follow [Supabase V203 setup](../supabase/arena-v203.md), verify both mode boards and the existing stage board, then exercise Google OAuth, ranked PvP, and a verified ranked PvE run using test accounts. The client never submits an authoritative score. Do not promote a preview as a complete online release before those checks. GitHub Actions uses its own debug key; only use an APK signed with the existing Galaxy installation key for an in-place upgrade.
 
 V204 walkthrough update: the arena header only offers PvP and PvE. The stage ranking remains a separate lobby route. The optional PvP skip jumps to the already calculated result without submitting another match or changing its result. The tutorial never targets the skip button and advances to PvE only after the result is closed. Stage gates and ranked prerequisites are unchanged.
+
+## V205 preview
+- Tutorial: Arena introduction → PvP introduction → preset activation → PvP preset and practice → result exit → PvE introduction → PvE preset and practice → seasons. In-battle PvE cards stop the practice clock until dismissed.
+- PvE uses the campaign renderer and battle HUD, with the standard manual skill panel and full-height touch aiming. Campaign-only economy and upgrades do not apply.
+- A ranked PvE admission consumes one ticket. Explicit exit abandons the run without submitting a score; closing the app does not refund admission. The independent pool is provisionally five admissions per Seoul day; practice never calls the ranked endpoints.
+- The revised `supabase/arena-v203.sql` must be installed before testing ranked PvE abandon and ticket RPCs online.

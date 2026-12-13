@@ -1,0 +1,92 @@
+/* Same orbital controls as the current hangar, dungeon and research screens.
+   Scope to Arena so the separately opened stage ranking is left untouched. */
+#root .sr72-arena[data-arena-sky=true] {
+ --arena-glass:var(--sr-orbit-glass,#101920dc);
+ --arena-divider:var(--sr-orbit-divider,#b1cbd65e);
+ color:var(--sr-orbit-ink,#eaf2f7);
+ gap:10px;
+}
+#root .sr72-arena[data-arena-sky=true] button:not(.sr106-lobby-return):not(.sr72-arena-tabs>button):not(.sr205-pve-battle .sr88-skills>button) {
+ color:#eaf5fb;background:var(--sr-reference-button);
+ border:1px solid #a4c0cfa3;border-radius:9px;
+ min-height:40px;min-width:0;box-shadow:inset 0 1px #def4ff66,inset 0 -1px #bddfff24,0 3px 8px #000b;
+ overflow-wrap:anywhere;word-break:keep-all;
+}
+#root .sr72-arena[data-arena-sky=true] button:not(.sr106-lobby-return):active:enabled {
+ filter:brightness(.87);transform:translateY(1px);
+}
+#root .sr72-arena[data-arena-sky=true] button[data-arena-primary]:enabled,
+#root .sr72-arena[data-arena-sky=true] .sr205-preset-options button[aria-pressed=true] {
+ background:linear-gradient(152deg,#b1e5ff40,transparent 51%),var(--sr-reference-button);
+ border-color:#d3f1ff;box-shadow:inset 0 1px #fff9,0 0 8px #a1dcff40;
+}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-tabs {flex:none}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-tabs>button {
+ min-height:38px;letter-spacing:.035em;border-radius:6px 6px 2px 2px;
+}
+#root .sr72-arena[data-arena-sky=true] .sr203-arena-mode {
+ flex:0 0 auto;overflow:visible;padding:8px 10px;gap:8px;border-color:var(--arena-divider);
+ background:var(--arena-glass);box-shadow:inset 0 1px #caeaff26;
+}
+.sr205-preset {display:grid;gap:7px}
+.sr205-preset .sr203-preset-choice {align-items:center}
+.sr205-preset .sr203-preset-choice>span {flex:none;color:#c8d7df;font-size:14px}
+#root .sr72-arena[data-arena-sky=true] .sr205-preset-toggle {
+ display:inline-flex;align-items:center;justify-content:space-between;gap:10px;
+ width:min(58%,16rem);padding-inline:12px;text-align:start;
+}
+.sr205-preset-chevron {display:inline-block;transition:transform .12s}
+.sr205-preset-toggle[aria-expanded=true] .sr205-preset-chevron {transform:rotate(180deg)}
+.sr205-preset-options {display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+#root .sr72-arena[data-arena-sky=true] .sr205-preset-options button {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;
+ padding-inline:12px;min-height:40px;
+}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-results button {
+ background:var(--sr-orbit-row,#141f28d4);border-color:var(--arena-divider);box-shadow:inset 0 1px #caeaff25;
+}
+#root .sr72-arena[data-arena-sky=true] :is(.sr72-arena-note,.sr72-arena-me,.sr72-arena-register,.sr72-arena-formation,.sr72-arena-outcome,.sr203-pve .sr203-guide,.sr203-pve header) {
+ background:var(--arena-glass);border:1px solid var(--arena-divider);border-radius:10px;box-shadow:inset 0 1px #caeaff26;
+}
+#root .sr72-arena[data-arena-sky=true] :is(.sr72-arena-score b,.sr72-arena-register input) {
+ background:var(--arena-glass);border-color:var(--arena-divider);color:#eaf5fb;
+}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-outcome strong {color:#edf7ff}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-profile-head h2 {margin:0;min-width:0;overflow-wrap:anywhere}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-play {grid-template-rows:auto minmax(0,1fr) auto}
+#root .sr72-arena[data-arena-sky=true] .sr72-arena-play[data-replay-playing=true] {grid-template-rows:auto auto minmax(0,1fr) auto}
+#root .sr72-arena[data-arena-sky=true] .sr204-replay-tools button {
+ min-height:36px;box-shadow:inset 0 1px #def4ff44;font-size:13px;padding-inline:12px;
+}
+#root .sr72-arena[data-arena-sky=true] .sr203-pve header {padding:8px 10px;margin-bottom:8px}
+#root .sr72-arena[data-arena-sky=true] .sr203-pve-field {
+ overflow:hidden;border:1px solid var(--arena-divider);background:transparent;
+}
+@media (prefers-reduced-motion:reduce) { .sr205-preset-chevron {transition:none} }
+
+/* Short controls must never grow into the replay or the tutorial's open space. */
+#root .sr72-arena[data-arena-sky=true] .sr204-replay-tools {
+ align-items:center;justify-self:end;align-self:start;min-height:0;
+}
+#root .sr72-arena[data-arena-sky=true] .sr204-replay-tools>button {
+ box-sizing:border-box;height:36px;min-height:36px;line-height:1.2;
+ white-space:nowrap;flex:none;align-self:center;padding:5px 11px;
+}
+#root .sr72-arena[data-arena-sky=true] .sr203-arena-mode>button:is([data-arena-practice],[data-arena-preset-confirm]) {
+ justify-self:center;align-self:center;box-sizing:border-box;width:max-content;max-width:100%;
+ min-width:min(138px,100%);min-height:42px;padding:6px 14px;line-height:1.25;font-size:14px;
+}
+
+.sr205-match-result-layer {
+ position:fixed;inset:0;z-index:12;background:#030609ad;
+ display:grid;place-items:center;box-sizing:border-box;
+ padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));
+}
+#root .sr72-arena[data-arena-sky=true] .sr205-match-result {
+ width:min(100%,330px);box-sizing:border-box;gap:12px;
+ padding:20px 16px 16px;border-color:#a6bac990;box-shadow:0 10px 35px #000b,inset 0 1px #deeffb48;
+}
+#root .sr72-arena[data-arena-sky=true] .sr205-match-result strong {font-size:clamp(23px,6vw,31px)}
+#root .sr72-arena[data-arena-sky=true] .sr205-match-result[data-winner=first] strong {color:#d8f1ff}
+#root .sr72-arena[data-arena-sky=true] .sr205-match-result[data-winner=second] strong {color:#ffd5d5}
+#root .sr72-arena[data-arena-sky=true] .sr205-match-result button {justify-self:center;min-width:104px}

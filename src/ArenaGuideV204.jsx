@@ -50,7 +50,7 @@ export default function ArenaGuideV204({locale='ko',message,target,onDismiss,fin
     role="dialog" aria-modal="true" aria-label={translate('아레나',locale)}>
   <button type="button" className="sr204-arena-explanation-hit" autoFocus onClick={onDismiss}>
    <span className="sr157-coach-wrap">
-    <span className="sr157-coach">{translate(message,locale)}</span>
+    <span className="sr157-coach">{message.split('\n').map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{translate(line,locale)}</React.Fragment>)}</span>
     <span className="sr157-close-hint">{final?dailyDungeonCloseHint(locale):dailyDungeonNextHint(locale)}</span>
    </span>
   </button>

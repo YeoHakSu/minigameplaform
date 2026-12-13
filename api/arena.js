@@ -225,7 +225,7 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
     try {
       const query = req.query ?? Object.fromEntries(new URL(req.url ?? '/', 'http://localhost').searchParams);
       const action = query.action ?? 'leaderboard';
-      const method = ['register','match','withdraw','pveBegin','pveFinish'].includes(action)?'POST':'GET';
+      const method = ['register','match','withdraw','pveBegin','pveFinish','pveAbandon'].includes(action)?'POST':'GET';
       if(req.method!==method) throw new ArenaError(405,'METHOD','Method not allowed.');
       const url=env.SUPABASE_URL || env.VITE_SUPABASE_URL, key=env.SUPABASE_SERVICE_ROLE_KEY;
       if(!url || !key) throw unavailable();
@@ -248,7 +248,7 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         return res.status(200).json({season:mode?{...(mode==='pve'?pveSeason:season),mode,placementTest:true,calendarTest:mode==='pve'}:season,
           rows:arr(data?.rows).map(project),nearby:arr(data?.nearby).map(project),me:project(data?.me),
           verified:!!mode,loadoutsVerified:false,
-          ...(mode==='pvp'?{remaining:data?.remaining??5}:{}),
+          ...(mode==='pvp'?{remaining:data?.remaining??5}:mode==='pve'&&Number.isInteger(data?.remaining)?{remaining:data.remaining}:{}),
           previousAward:mode&&prior?{...prior,league:LEAGUE_KEYS[prior.previousLeague]}:prior??null});
       }
       if(action==='profile') {
@@ -278,6 +278,10 @@ export function createArenaHandler({env=process.env,makeClient=createClient,now=
         return res.status(200).json(await call('sr_arena_v203_pve_begin',{
           p_user:user,p_season:pveSeason.id,p_campaign:campaign,p_seed:randomInt(0,4294967296),p_seconds:PVE_SECONDS
         }));
+      }
+      if(action==='pveAbandon'){
+        if(typeof body.runId!=='string'||!ID.test(body.runId))throw bad('Invalid ranked run.');
+        return res.status(200).json(await call('sr_arena_v205_pve_abandon',{p_user:user,p_run:body.runId}));
       }
       if(action==='pveFinish'){
         if(typeof body.runId!=='string'||!ID.test(body.runId))throw bad('Invalid ranked run.');

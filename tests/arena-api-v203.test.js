@@ -72,10 +72,22 @@ test('season leaderboards keep PvE scores, PvP retries and legacy stage independ
  assert.equal(h.calls[1].params.p_mode,'pve');
  assert.equal(h.calls[2].name,'sr_arena_v72_board');
  assert.equal(pvp.body.remaining,2);
- assert.equal(pve.body.remaining,undefined);
+ assert.equal(pve.body.remaining,2);
  assert.equal(pve.body.rows[0].cleared,7);
  assert.equal(pve.body.rows[0].damageRate,.2);
  assert.equal(pve.body.rows[0].league,'silver');
  assert.equal(pve.body.rows[0].private,undefined);
  assert.equal(stage.body.verified,false);
+});
+
+test('PvE exit calls only the signed-in user’s abandon RPC, never settlement',async()=>{
+ const h=setup((name,p)=>{
+  assert.equal(name,'sr_arena_v205_pve_abandon');
+  assert.deepEqual(p,{p_user:user,p_run:runId});
+  return {data:{abandoned:true}};
+ });
+ assert.equal((await h.request('pveAbandon',{runId},null)).statusCode,401);
+ assert.equal((await h.request('pveAbandon',{runId:'bad'})).statusCode,400);
+ assert.deepEqual((await h.request('pveAbandon',{runId,userId:publicId})).body,{abandoned:true});
+ assert.equal(h.calls.length,1);
 });

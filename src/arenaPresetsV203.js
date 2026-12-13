@@ -71,3 +71,20 @@ export function advanceArenaLobby(c,step){
 export function acknowledgeArenaIntro(c){
  return c?.[PRESET_FIELD]?.tutorial===0?update(c,{introSeen:true}):c;
 }
+
+export function arenaIntroPage(c){
+ const state=c?.[PRESET_FIELD];
+ if(state?.tutorial!==0)return null;
+ return state.introSeen===true?'presets':state.arenaExplained===true?'modes':'arena';
+}
+export function showArenaModes(c){
+ return arenaIntroPage(c)==='arena'?update(c,{arenaExplained:true}):c;
+}
+
+export function needsPveIntro(c){
+ const state=c?.[PRESET_FIELD];
+ return state?.tutorial===3&&state.pveExplained!==true;
+}
+export function acknowledgePveIntro(c){
+ return needsPveIntro(c)?update(c,{pveExplained:true}):c;
+}

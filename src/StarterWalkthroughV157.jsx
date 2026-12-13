@@ -1,3 +1,4 @@
+import {centeredTutorialBounds} from './tutorialSpotlightBounds.js';
 import {dailyDungeonCloseHint,dailyDungeonNextHint,dailyDungeonGuideCopy,isDailyDungeonExplanation} from './dailyDungeonOnboarding.js';
 import {FIRST_SKILL_RESEARCH} from './researchOnboarding.js';
 import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy,firstSkillGuideCopy} from './ResearchOnboardingCopy.js';
@@ -131,7 +132,8 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
    if(r?.width&&r.height){
     const x=Math.max(4,r.x),y=Math.max(4,r.y),right=Math.min(innerWidth-4,r.right),bottom=Math.min(innerHeight-4,r.bottom);
     const shortcutBottom=target.matches('.sr143-shortcuts>button')?target.closest('nav').getBoundingClientRect().bottom:0;
-    const rect=[x,y,right-x,bottom-y].map(Math.round),s=step+':'+rect.join(',')+':'+Math.round(shortcutBottom);
+    const rect=step==='lobbyBack'?[r.x,r.y,r.width,r.height]:[x,y,right-x,bottom-y].map(Math.round);
+    const s=step+':'+rect.join(',')+':'+Math.round(shortcutBottom);
     if(s!==signature){signature=s;setFrame({host,step,rect,shortcutBottom});}
    }else if(signature){signature='';setFrame(null);}
    raf=requestAnimationFrame(tick);
@@ -172,8 +174,10 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
  const copy=dailyDungeonGuideCopy(locale,step)??firstSkillGuideCopy(locale,step)??(step==='researchSpeed'?startingSpeedCopy(locale)[1]:researchControlsGuideCopy(locale,step))??(step==='followerResultInfo'?(FOLLOWER_REVEAL_COPY[locale]??FOLLOWER_REVEAL_COPY.en):step==='slotResultInfo'?(SLOT_REVEAL_COPY[locale]??SLOT_REVEAL_COPY.en):lobbyCopyIndex>=0?(LOBBY_COPY[locale]??LOBBY_COPY.en)[lobbyCopyIndex]:slotCopyIndex>=0?(SLOT_COPY[locale]??SLOT_COPY.en)[slotCopyIndex]:step==='researchBack'||step==='researchBattle'?freeResearchCopy(locale)[step==='researchBack'?2:3]:step==='researchMenu'||step==='researchOpen'?researchLobbyGuideCopy(locale,step):(COPY[locale]??COPY.en)[step==='result'?12:Object.keys(STEPS).filter(id=>!id.startsWith('research')&&!id.startsWith('dailyDungeon')).indexOf(step)]);
  const above=y>=innerHeight*.49;
  const pad=9;
- const left=Math.max(3,x-pad),top=Math.max(3,y-pad);
- const right=Math.min(innerWidth-3,x+w+pad),bottom=Math.min(innerHeight-3,y+h+pad);
+ const {left,top,right,bottom}=step==='lobbyBack'?centeredTutorialBounds([x,y,w,h],innerWidth,innerHeight,pad):{
+  left:Math.max(3,x-pad),top:Math.max(3,y-pad),
+  right:Math.min(innerWidth-3,x+w+pad),bottom:Math.min(innerHeight-3,y+h+pad),
+ };
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
   {!isDailyDungeonExplanation(step)&&<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>}
   {isDailyDungeonExplanation(step)?<div className="sr157-coach-wrap" role="status">

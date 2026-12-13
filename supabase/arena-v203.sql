@@ -32,6 +32,14 @@ alter table public.sr_arena_v203_pve_runs enable row level security;
 revoke all on public.sr_arena_v203_standings,public.sr_arena_v203_pve_runs from public,anon,authenticated;
 grant select,insert,update,delete on public.sr_arena_v203_standings,public.sr_arena_v203_pve_runs to service_role;
 
+-- Preview ticket balance: independent five PvE admissions per KST day.
+-- A run is the ticket debit; finishing, abandoning or closing the app never debits twice.
+create or replace function public.sr_arena_v205_pve_tickets(p_user uuid)
+returns int language sql stable security invoker set search_path='' as $$
+ select greatest(0,5-count(*)::int) from public.sr_arena_v203_pve_runs
+ where user_id=p_user and started_at>=date_trunc('day',statement_timestamp() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
+$$;
+
 create or replace function public.sr_arena_v203_placement(p_mode text,p_user uuid,p_season int)
 returns jsonb language sql stable security invoker set search_path='' as $$
  with prior as (
@@ -98,7 +106,7 @@ returns jsonb language sql stable security invoker set search_path='' as $$
    from public.sr_arena_v72_profiles p where p.user_id=p_user and p.visible)),
   'previousAward',nullif(public.sr_arena_v203_placement(p_mode,p_user,p_season),jsonb_build_object('league',0)),
   'remaining',case when p_mode='pvp' then greatest(0,5-(select count(*)::int from public.sr_arena_v72_matches m
-    where m.challenger=p_user and m.played_at>=date_trunc('day',statement_timestamp() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')) end
+    where m.challenger=p_user and m.played_at>=date_trunc('day',statement_timestamp() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')) when p_mode='pve' then public.sr_arena_v205_pve_tickets(p_user) end
  );
 $$;
 
@@ -115,7 +123,7 @@ returns jsonb language sql stable security invoker set search_path='' as $$
   'cleared',coalesce(s.cleared,0),'damageRate',coalesce(s.damage_bp,0)/10000.0,
   'campaign',case when p_mode='pve' then coalesce((
    select campaign from public.sr_arena_v203_pve_runs r
-   where r.user_id=p.user_id and r.season=p_season and r.finished_at is not null
+   where r.user_id=p.user_id and r.season=p_season and r.finished_at is not null and r.result ? 'cleared'
    order by (r.result->>'cleared')::int desc,(r.result->>'damageRate')::numeric desc,r.finished_at limit 1
   ),p.campaign) else coalesce(rating.last_campaign,p.campaign) end)
  from public.sr_arena_v72_profiles p
@@ -134,9 +142,24 @@ begin
  select * into entry from public.sr_arena_v203_pve_runs where user_id=p_user and season=p_season and finished_at is null
    and started_at>statement_timestamp()-interval '3 minutes' order by started_at desc limit 1;
  if found then raise exception 'PVE_ACTIVE'; end if;
+ if public.sr_arena_v205_pve_tickets(p_user)=0 then raise exception 'DAILY_LIMIT'; end if;
  insert into public.sr_arena_v203_pve_runs(user_id,season,campaign,seed,seconds)
  values(p_user,p_season,p_campaign,p_seed,p_seconds) returning * into entry;
- return jsonb_build_object('runId',entry.id,'campaign',entry.campaign,'seed',entry.seed,'seconds',entry.seconds);
+ return jsonb_build_object('runId',entry.id,'campaign',entry.campaign,'seed',entry.seed,'seconds',entry.seconds,'remaining',public.sr_arena_v205_pve_tickets(p_user));
+end $$;
+
+create or replace function public.sr_arena_v205_pve_abandon(p_user uuid,p_run uuid)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare current_result jsonb;
+begin
+ select result into current_result from public.sr_arena_v203_pve_runs
+  where id=p_run and user_id=p_user for update;
+ if not found then raise exception 'MATCH_STALE'; end if;
+ if current_result is not null then return current_result; end if;
+ current_result:=jsonb_build_object('abandoned',true);
+ update public.sr_arena_v203_pve_runs set finished_at=statement_timestamp(),result=current_result
+  where id=p_run and user_id=p_user;
+ return current_result;
 end $$;
 
 create or replace function public.sr_arena_v203_pve_get(p_user uuid,p_run uuid)
@@ -282,7 +305,7 @@ begin
     'opponent',jsonb_build_object('id',b.public_id,'nickname',b.nickname));
 end $$;
 
-revoke execute on function public.sr_arena_v203_placement(text,uuid,int),
+revoke execute on function public.sr_arena_v205_pve_tickets(uuid),public.sr_arena_v205_pve_abandon(uuid,uuid),public.sr_arena_v203_placement(text,uuid,int),
   public.sr_arena_v203_record_pvp(),
   public.sr_arena_v203_board(uuid,text,int,int),
   public.sr_arena_v203_pve_begin(uuid,int,jsonb,bigint,int),
@@ -290,7 +313,7 @@ revoke execute on function public.sr_arena_v203_placement(text,uuid,int),
   public.sr_arena_v203_pve_finish(uuid,uuid,int,int),
   public.sr_arena_v203_pve_season(),public.sr_arena_v203_profile(uuid,text,int),
   public.sr_arena_v203_pair(uuid,uuid,uuid,int),public.sr_arena_v203_settle(uuid,uuid,uuid,int,uuid,uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.sr_arena_v203_placement(text,uuid,int),
+grant execute on function public.sr_arena_v205_pve_tickets(uuid),public.sr_arena_v205_pve_abandon(uuid,uuid),public.sr_arena_v203_placement(text,uuid,int),
   public.sr_arena_v203_record_pvp(),
   public.sr_arena_v203_board(uuid,text,int,int),
   public.sr_arena_v203_pve_begin(uuid,int,jsonb,bigint,int),

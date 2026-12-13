@@ -52,3 +52,23 @@ test('PvP baseline fires slower and starts with more HP than a regular unupgrade
  assert.equal(launches[1].launchAt-launches[0].launchAt,ARENA_FIRE_INTERVAL_MULTIPLIER);
  assert.equal(match.first.maxHp,100*ARENA_HP_MULTIPLIER);
 });
+test('first arena explanation advances over two saved screens without resetting old progress',async()=>{
+ const {arenaIntroPage,showArenaModes}=await import('../src/arenaPresetsV203.js');
+ const c=initArenaPresets(cp());
+ assert.equal(arenaIntroPage(c),'arena');
+ const afterFirst=normalizeCampaign(JSON.parse(JSON.stringify(showArenaModes(c))));
+ assert.equal(arenaIntroPage(afterFirst),'modes');
+ assert.equal(showArenaModes(afterFirst),afterFirst);
+ assert.equal(arenaIntroPage(acknowledgeArenaIntro(afterFirst)),'presets');
+ assert.equal(arenaIntroPage(acknowledgeArenaIntro(c)),'presets');
+});
+
+test('PvE intro is a saved checkpoint after PvP and before PvE preset selection',async()=>{
+ const {needsPveIntro,acknowledgePveIntro,advanceArenaGuide,PRESET_FIELD}=await import('../src/arenaPresetsV203.js');
+ const pvp={[PRESET_FIELD]:{tutorial:2}},pve=advanceArenaGuide(pvp,2);
+ assert.equal(needsPveIntro(pvp),false);
+ assert.equal(needsPveIntro(JSON.parse(JSON.stringify(pve))),true);
+ const acknowledged=acknowledgePveIntro(pve);
+ assert.equal(needsPveIntro(JSON.parse(JSON.stringify(acknowledged))),false);
+ assert.equal(acknowledged[PRESET_FIELD].tutorial,3);
+});

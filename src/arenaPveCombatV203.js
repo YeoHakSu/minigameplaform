@@ -103,6 +103,19 @@ export class ArenaPveCombat extends GameEngine {
   if(this.frame>=PVE_TEST_FRAMES){this.running=false;this.state.end();}
   return true;
  }
+ // Only the paint viewport changes shape. The server still replays the same square simulation.
+ renderViewport(pixelWidth,pixelHeight){
+  const ctx=this.ctx,canvas=this.canvas;
+  if(!ctx||!canvas||pixelWidth<1||pixelHeight<1)return;
+  if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+  if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+  const {width,height,camera}=this,scale=Math.min(pixelWidth,pixelHeight)/PVE_CANVAS_SIZE;
+  try{
+   this.width=pixelWidth/scale;this.height=pixelHeight/scale;
+   this.camera={...camera,x:camera.x+(this.width-width)/2,y:camera.y+(this.height-height)/2};
+   ctx.save();ctx.scale(scale,scale);this.render();
+  }finally{ctx.restore();this.width=width;this.height=height;this.camera=camera;}
+ }
  render(){
   super.render();
   if(this.state.gameOver)return;

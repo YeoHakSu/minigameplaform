@@ -52,7 +52,7 @@ export function buildArenaReplayFx(frames, {resolveLaneCount,orbitPeriod}={}) {
     target.y+=Math.cos(angle)*.23;
    }
    shots.push({id:`${i}:${j}`, side:shot.side, from:fromShipEdge(shot.from, shot.to, .13),
-    to:target, start, end, count});
+    to:target, start, end, count, visualId:shot.modules?.at?.(-1)??null});
   });
   if (previous) for (const target of SIDES) {
    const before=previous[target]?.hp, after=frame[target]?.hp, point=frame[target];
@@ -84,7 +84,7 @@ export function sampleArenaReplayFx(timeline,time) {
   const angle=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x);
   for(let lane=0;lane<shot.count;lane++) {
    const gap=(lane-(shot.count-1)/2)*.09*(.72+.28*Math.sin(Math.PI*t));
-   missiles.push({key:`${shot.id}:${lane}`, side:shot.side,angle,t,
+   missiles.push({key:`${shot.id}:${lane}`, side:shot.side,angle,t,visualId:shot.visualId,
     x:mix(shot.from.x,shot.to.x,t)-Math.sin(angle)*gap,
     y:mix(shot.from.y,shot.to.y,t)+Math.cos(angle)*gap});
   }
