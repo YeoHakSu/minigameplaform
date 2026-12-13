@@ -9,3 +9,6 @@ const copy={
  pt:'O desconto percentual é aplicado primeiro. Depois, o maior nível concluído na Base de pesquisa reduz o tempo de cada pesquisa. Repetir níveis não acumula o efeito.',
 };
 export const researchDurationOrderCopy=locale=>copy[locale]??copy.en;
+
+// Dungeon help only needs the order; the Lab keeps the full explanation.
+export const dungeonResearchDurationOrderCopy=locale=>researchDurationOrderCopy(locale).replace(/(?<=[.。])\s*[^.。]+[.。]$/u,'');

@@ -46,7 +46,7 @@ test('legacy skill levels are preserved and completing Lv1 unlocks the next skil
  assert.equal(labQuote(repaired,'skill:orbital').level,15);
  const running=scheduleLabResearch(repaired,'skill:barrier',then);
  const end=readLabSchedule(running).active.endsAt;
- assert.equal(labQuote(running,'skill:repair'),null);
+ assert.equal(labQuote(running,'skill:repair').level,1);
  const ready=settleLabResearch(running,end);
  assert.equal(labTechLevel(ready,'skill:barrier'),1);
  assert.equal(labQuote(ready,'skill:repair').level,1);

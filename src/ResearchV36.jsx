@@ -21,8 +21,8 @@ import { relicLabEffects, researchBaseDiscountMs } from './games/star-breaker/co
 import { BATTLE_UPGRADE_BASE_CAP, speedTierForResearch } from './games/star-breaker/core/upgradeCapV61.js';
 import { storageHours,productionInfo } from './games/star-breaker/core/economyV36.js';
 import {
-  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labMissingPrerequisites, labTechUnlocked, getLabTech, labPreview, labQuote, labTechLevel, labEffectiveDuration, readLabSchedule,
-  scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, finishLabWithStarCrystals
+  OUTER_SLOT_RESEARCH, LAB_BATTLE_START_STAT_KEYS, LAB_DISCOUNT_STEP, labStartingGoldAt, labBattleStartingStat, labCombatBoostValue, LAB_DISPLAY_TREES, labPrerequisites, labOrderMissingPrerequisites, getLabTech, labPreview, labQuote, labTechLevel, labEffectiveDuration, readLabSchedule,
+  scheduleLabResearch, cancelQueuedLabResearch, stopLabResearch, stopsLabReservation, finishLabWithStarCrystals
 } from './games/star-breaker/core/labV50.js';
 import {getBattleSkillLoadout,isLoadoutSkillUnlocked,setBattleSkillEquipped} from './games/star-breaker/core/skillLoadoutV109.js';
 import { instantResearchCrystalCost, researchRemainingSeconds, starCrystalBalance } from './games/star-breaker/core/premiumV76.js';
@@ -113,6 +113,16 @@ export function researchTechName(tech,locale) {
   if(locale==='ko'&&tech.id.startsWith('stat:')&&LAB_BATTLE_START_STAT_KEYS.includes(tech.key))return tech.name+' 증가';
   return tech.id===OUTER_SLOT_RESEARCH?outerResearchCopy('name',locale):tech.id.startsWith('skill:')?getSkillCopy(tech.id.slice(6),locale):Object.hasOwn(strings, tech.id) ? get(tech.id, locale) : translate(tech.name, locale);
 }
+const queuedPrereqStopNote={
+ ko:'첫 레벨 연구를 중단하면 예약한 연구도 함께 취소됩니다.',
+ en:'Stopping a first-level research job also cancels the queued job.',
+ ja:'最初のレベルの研究を中止すると、予約した研究も取り消されます。',
+ 'zh-CN':'停止首级研究时，已预约的研究也会取消。',
+ es:'Detener una investigación de primer nivel también cancela la que está en cola.',
+ fr:'Arrêter une recherche de premier niveau annule aussi la recherche en attente.',
+ de:'Wenn du eine Forschung auf Stufe 1 stoppst, wird auch der Folgeauftrag storniert.',
+ pt:'Interromper uma pesquisa de nível inicial também cancela a pesquisa agendada.',
+};
 const clock = (millis, locale, countdown=false) => {
   const seconds = countdown?researchRemainingSeconds(millis):Math.max(0, Math.ceil(millis / 1000));
   const unit = (value, name) => value.toLocaleString(locale,{style:'unit',unit:name,unitDisplay:'narrow'});
@@ -278,7 +288,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(!active||!askConfirm||live.active?.id!==active.id||live.active?.level!==active.level||live.active?.endsAt!==active.endsAt)return;
     const body=[
       get('stopBody',locale),
-      live.queued&&get('stopStartsNext',locale),
+      live.queued&&(stopsLabReservation(state.current,live.active)?queuedPrereqStopNote[locale]??queuedPrereqStopNote.en:get('stopStartsNext',locale)),
       live.active.paid>0&&get(DAILY_REWARD_TECHS.includes(live.active.id)?'dailyRewardRefund':'refundLegacy',locale)
     ].filter(Boolean).join(' ');
     askConfirm(get('stopTitle',locale),body,()=>{
@@ -313,7 +323,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
     if(active?.id===entry.id)return 'active';
     if(queued?.id===entry.id)return 'queued';
     if(labTechLevel(p,entry.id)>=entry.cap)return 'max';
-    if(labMissingPrerequisites(p,entry.id).length)return 'locked';
+    if(labOrderMissingPrerequisites(p,entry.id).length)return 'locked';
     return labTechLevel(p,entry.id)>0?'completed':'ready';
   };
   const treeId={categoryCombat:'combat',categoryStarting:'starting',categoryGear:'equipment',categorySkills:'skills',categoryFollowers:'followers',categoryOperations:'lab'}[category];
@@ -343,7 +353,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
   const quote=entry?labQuote(p,entry.id):null;
   const running=entry&&active?.id===entry.id, isQueued=entry&&queued?.id===entry.id;
   const target=running?active.legacySpeedGrant??active.level:isQueued?queued.legacySpeedGrant??queued.level:preview?.level;
-  const requirement=!!entry&&current<entry.cap&&labMissingPrerequisites(p,entry.id).length>0;
+  const requirement=!!entry&&current<entry.cap&&labOrderMissingPrerequisites(p,entry.id).length>0;
   const skill=entry&&BATTLE_SKILLS.find(skill=>skill.tech===entry.id);
   const loadout=getBattleSkillLoadout(p);
   const skillEquipped=skill ? loadout.includes(skill.id) : false;
@@ -426,7 +436,7 @@ function Research({locale='ko', p, now=Date.now(), onChange, tab, askConfirm, on
         {edges.length>0&&<svg className={isSkills?'sr111-skill-edges':'sr103-lab-edges'} aria-hidden="true">
           {edges.map(({id,parent,rail})=><path key={parent+'→'+id} data-skill-link={isSkills||undefined}
             data-lab-edge={id} data-lab-parent={parent} data-layout-rail={rail||undefined}
-            data-locked={!rail&&(labTechLevel(p,parent)<1||!labTechUnlocked(p,parent))} vectorEffect="non-scaling-stroke"/>)}
+            data-locked={!rail&&labOrderMissingPrerequisites(p,id).includes(parent)} vectorEffect="non-scaling-stroke"/>)}
         </svg>}
         {treeRows.map((row,i)=><div key={row.join('|')} className="sr103-lab-row" data-lab-row={i+1}
           style={isSkills?{'--skill-position':i/(treeRows.length-1)}:undefined} data-branch={row.length===2||undefined}>{row.map(renderNode)}</div>)}

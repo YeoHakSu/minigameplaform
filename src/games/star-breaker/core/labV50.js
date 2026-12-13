@@ -137,6 +137,16 @@ export function labMissingPrerequisites(campaign,id){
   // through labQuote; settlement keeps earlier earned levels and deadlines.
   return labAncestorPrerequisites(id).filter(parent=>labTechLevel(campaign,parent)<1);
 }
+// A running first level can unlock reservation of the next row, never an
+// immediate start or access through a skipped ancestor.
+export function labOrderMissingPrerequisites(campaign,id){
+ const missing=labMissingPrerequisites(campaign,id),active=readLabSchedule(campaign).active;
+ return active?.level===1&&labPrerequisites(id).includes(active.id)
+  ?missing.filter(parent=>parent!==active.id):missing;
+}
+export function labTechCanOrder(campaign,id){
+ return Boolean(getLabTech(id))&&(id!==OUTER_SLOT_RESEARCH||Boolean(campaign?.growth?.outerResearchRequired))&&!labOrderMissingPrerequisites(campaign,id).length;
+}
 export const labTechUnlocked = (campaign,id) => Boolean(getLabTech(id))&&(id!==OUTER_SLOT_RESEARCH||Boolean(campaign?.growth?.outerResearchRequired))&&!labMissingPrerequisites(campaign,id).length;
 
 
@@ -147,7 +157,8 @@ function validJob(raw, withTime) {
       !Number.isSafeInteger(raw.durationMs) || raw.durationMs < SECOND || raw.durationMs > maxDurationMs) return null;
   const { id, level, paid, durationMs } = raw;
   const grant = id==='battleSpeed' && Number.isInteger(raw.legacySpeedStep) && raw.legacySpeedStep>=1 && raw.legacySpeedStep<=20 ? {legacySpeedStep:raw.legacySpeedStep} : (raw.effectsV76===true?{effectsV76:true}:{});
-  if (!withTime) return { id, level, paid, durationMs, ...grant };
+  if (!withTime) return { id, level, paid, durationMs, ...grant,
+    ...(labPrerequisites(id).includes(raw.requiresCompletionOf)?{requiresCompletionOf:raw.requiresCompletionOf}:{}) };
   if (!Number.isSafeInteger(raw.endsAt) || raw.endsAt < 0) return null;
   return { id, level, paid, durationMs, endsAt: raw.endsAt, ...grant };
 }
@@ -247,7 +258,7 @@ export function labPreview(campaign, id) {
 }
 
 export function labQuote(campaign, id) {
-  if (readLabSchedule(campaign).queued || !labTechUnlocked(campaign,id)) return null;
+  if (readLabSchedule(campaign).queued || !labTechCanOrder(campaign,id)) return null;
   let preview=labPreview(campaign,id);
   if(preview?.paid>(campaign.growth?.coins??0))preview=null;
   return preview;
@@ -331,7 +342,10 @@ export function settleLabResearch(raw, now = Date.now()) {
         firstSkillBattleGuide:practicing?'pending':null,firstSkillBattlePracticeId:skill,firstSkillResearchExitGuide:practicing});
     }
     // Use the real, persisted deadline so the queued level progresses while offline.
-    schedule.active = schedule.queued ? startLabJob(campaign,schedule.queued,finished.endsAt) : null;
+    const next=schedule.queued;
+    const canStart=!next?.requiresCompletionOf||labTechUnlocked(campaign,next.id);
+    if(next&&!canStart)campaign.growth.coins+=next.paid;
+    schedule.active = next&&canStart ? startLabJob(campaign,next,finished.endsAt) : null;
     schedule.queued = null;
   }
   return campaign;
@@ -440,7 +454,10 @@ export function scheduleLabResearch(raw, id, now = Date.now()) {
   if (!ordered) return settled;
   campaign.growth.coins -= ordered.paid;
   const schedule = readLabSchedule(campaign);
-  if (schedule.active) schedule.queued = ordered;
+  if (schedule.active) {
+    const projected=labMissingPrerequisites(campaign,id).includes(schedule.active.id);
+    schedule.queued=projected?{...ordered,requiresCompletionOf:schedule.active.id}:ordered;
+  }
   else schedule.active = startLabJob(campaign,ordered,now);
   campaign.labV50 = schedule;
   return applyDungeonResearchCredit(campaign,now);
@@ -472,6 +489,7 @@ export function cancelQueuedLabResearch(raw, now = Date.now()) {
 }
 // Bind approval to this specific job. If it finished while the dialog was open,
 // keep its earned level and allow any queued job to start as normal.
+export const stopsLabReservation=(campaign,job)=>job?.level===1&&labTechLevel(campaign,job.id)===0;
 export function stopLabResearch(raw, approval, now = Date.now()) {
   const settled = settleLabResearch(raw, now);
   const schedule = readLabSchedule(settled), job = schedule.active;
@@ -482,6 +500,10 @@ export function stopLabResearch(raw, approval, now = Date.now()) {
   const validStep = job.level === earned + 1 || job.legacySpeedStep>schedule.legacySpeedResearch;
   if (validStep) campaign.growth.coins += job.paid;
   let next = schedule.queued;
+  if(next&&stopsLabReservation(campaign,job)){
+    campaign.growth.coins+=next.paid;
+    next=null;
+  }
   if (next?.id === job.id && !next.legacySpeedStep && next.level !== earned + 1) {
     // A second order for the same track cannot skip the abandoned level.
     const order = quote(next.id,earned,schedule.time,schedule);

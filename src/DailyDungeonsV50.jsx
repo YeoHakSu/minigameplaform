@@ -1,4 +1,4 @@
-import {researchDurationOrderCopy} from './researchDurationOrderCopy.js';
+import {dungeonResearchDurationOrderCopy} from './researchDurationOrderCopy.js';
 import {CurrencyIcon} from "./CurrencyIconV121.jsx";
 import {DrawTicketAmount,ticketKindForDungeon} from './DrawTicketV115.jsx';
 import React,{useRef,useState} from 'react';
@@ -75,7 +75,7 @@ function DungeonDetail({index,value,onChange,onTrial,now,btn,disabled=false,loca
             onClick={()=>researchRule.current?.showModal()}>ⓘ</button>
           <dialog ref={researchRule} className="sr-dungeon-research-dialog" aria-labelledby="sr-dungeon-research-rule-title">
             <strong id="sr-dungeon-research-rule-title">{dungeon.reward}</strong>
-            <p data-research-duration-order>{researchDurationOrderCopy(locale)}</p>
+            <p data-research-duration-order>{dungeonResearchDurationOrderCopy(locale)}</p>
             <form method="dialog"><button type="submit" autoFocus>닫기</button></form>
           </dialog>
         </>}

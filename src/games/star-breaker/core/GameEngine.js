@@ -366,12 +366,12 @@ export default class GameEngine {
     this.weaponManager.weapons.laser.range=battleShotReach(this.view);
   }
 
-  initAudio() {
+  initAudio(warmContext=null) {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
+      if (!warmContext&&!AudioContextClass) return;
       if (!this.audioContext) {
-        this.audioContext = new AudioContextClass();
+        this.audioContext = warmContext??new AudioContextClass();
         this.audioOutput = this.audioContext.createGain();
         this.audioOutput.gain.value = 1;
         this.audioOutput.connect(this.audioContext.destination);
@@ -494,10 +494,10 @@ export default class GameEngine {
   }
   setAudioVolume(kind,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(kind==='music'){this.musicVolume=v;this.spaceMusic?.setVolume(this.battleMusicPreviewing?0:v);}else if(kind==='effects')this.effectVolume=v;}
 
-  start() {
+  start(warmContext=null) {
     if (this.running) return;
 
-    this.initAudio();
+    this.initAudio(warmContext);
     this.startBackgroundMusic();
     this.running = true;
     this.state.start();

@@ -10,10 +10,10 @@ button[data-starter-focus]:focus-visible{outline:none!important}
 @media (prefers-reduced-motion:no-preference){.sr157-coach{animation:sr157-coach-in .18s ease-out both}@keyframes sr157-coach-in{from{opacity:.25}to{opacity:1}}}
 
 /* Explanation only: dim the dungeon screen, not the guide text. */
-.sr157-walkthrough[data-starter-step=dailyDungeonInfo] {
+.sr157-walkthrough:is([data-starter-step=dailyDungeonTicket],[data-starter-step=dailyDungeonInfo]) {
  background:rgba(3,7,13,.65);
 }
-.sr157-walkthrough[data-starter-step=dailyDungeonInfo] .sr157-coach {
+.sr157-walkthrough:is([data-starter-step=dailyDungeonTicket],[data-starter-step=dailyDungeonInfo]) .sr157-coach {
  white-space:pre-line;
  background:#111a25;
  border:1px solid #aabbd46b;

@@ -7,7 +7,7 @@ import {walletAmount} from './walletAmountsV58.js';
 import './LobbyMenuCoverV164.css';
 import {rewardStarAppearance,rewardStarReplay,restartRewardStar} from './games/star-breaker/core/rewardStarGrowth.js';
 import './RewardStarGrowth.css';
-import {dailyDungeonGuideStep,finishDailyDungeonGuide} from './dailyDungeonOnboarding.js';
+import {dailyDungeonGuideStep,isDailyDungeonExplanation,advanceDailyDungeonGuide} from './dailyDungeonOnboarding.js';
 import StarterWalkthrough from './StarterWalkthroughV157.jsx';
 import {lobbyFacilityLocked,lobbyFacilityLockStage,starterAction} from './starterProgressionV157.js';
 import RewardStarsV142 from './RewardStarsV142.jsx';
@@ -135,7 +135,7 @@ const labWalkthrough=researchLobbyGuideStep(p,{open:lobbyMenuOpen,closing:lobbyM
 const dailyWalkthrough=dailyDungeonGuideStep(p,{open:lobbyMenuOpen,closing:lobbyMenuClosing,facility,
  blocked:disabled||achievementsOpen||coreOpen||orderOpen||starterProgress==='hangar'||Boolean(labWalkthrough)||Boolean(p.betaV76)});
 const onResearchControlDone=step=>(onResearchUpdate??change)(campaign=>
- step==='dailyDungeonInfo'?finishDailyDungeonGuide(campaign):advanceResearchBattleGuide(campaign,step));
+ isDailyDungeonExplanation(step)?advanceDailyDungeonGuide(campaign,step):advanceResearchBattleGuide(campaign,step));
 const onStartingSpeed=training=>(onResearchUpdate??change)(campaign=>{
  const next={...campaign,startingBattleSpeed:nextStartingBattleSpeed(campaign)};
  return training?advanceResearchBattleGuide(next,'researchSpeed'):next;

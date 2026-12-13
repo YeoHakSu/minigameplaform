@@ -1,4 +1,4 @@
-import {dailyDungeonCloseHint,dailyDungeonGuideCopy} from './dailyDungeonOnboarding.js';
+import {dailyDungeonCloseHint,dailyDungeonNextHint,dailyDungeonGuideCopy,isDailyDungeonExplanation} from './dailyDungeonOnboarding.js';
 import {FIRST_SKILL_RESEARCH} from './researchOnboarding.js';
 import {researchLobbyGuideCopy,freeResearchCopy,researchControlsGuideCopy,startingSpeedCopy,firstSkillGuideCopy} from './ResearchOnboardingCopy.js';
 import React,{useLayoutEffect,useRef,useState} from 'react';
@@ -8,6 +8,7 @@ import './StarterWalkthroughV157.css';
 
 const STEPS={
  dailyDungeonMenu:'.sr164-menu-open:not(:disabled)',dailyDungeonOpen:'[data-route="trial"]:not([data-locked])',
+ dailyDungeonTicket:'[data-facility="trial"] .sr50-dungeons',
  dailyDungeonInfo:'[data-facility="trial"] .sr50-dungeons',
  researchControlsMenu:'.sr164-menu-open:not(:disabled)',researchDrawer:'.sr143-drawer-trigger:not(:disabled)',
  researchControlsInfo:'.sr143-drawer-panel[data-open=true]',
@@ -101,7 +102,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
  const controlDoneRef=useRef(onResearchControlDone);
  controlDoneRef.current=onResearchControlDone;
  useAndroidBack(160,()=>{
-  if(action==='dailyDungeonInfo')controlDoneRef.current?.(action);
+  if(isDailyDungeonExplanation(action))controlDoneRef.current?.(action);
   return Boolean(action);
  });
  useLayoutEffect(()=>{
@@ -139,7 +140,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
   const allowed=e=>{const {target}=resolve();return target&&!target.matches(':disabled')&&e.composedPath().includes(target);};
   const capture=e=>{
    const {explaining,reveal,target,step}=resolve();
-   if(['researchControlsInfo','dailyDungeonInfo'].includes(step)){
+   if((step==='researchControlsInfo'||isDailyDungeonExplanation(step))){
     if(e.type==='click'&&target&&!readControls){readControls=true;controlDoneRef.current?.(step);}
     if(e.type==='click'||e.type==='contextmenu')block(e);
     return;
@@ -149,7 +150,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
   };
   const confirmExplanation=e=>{const {explaining,reveal}=resolve();if(explaining&&['Enter',' '].includes(e.key)){explainedReveal=reveal;block(e);return true;}return false;};
   const keyboard=e=>{
-   if(['researchControlsInfo','dailyDungeonInfo'].includes(action)&&['Enter',' '].includes(e.key)&&resolve().target){
+   if((action==='researchControlsInfo'||isDailyDungeonExplanation(action))&&['Enter',' '].includes(e.key)&&resolve().target){
     if(!readControls){readControls=true;controlDoneRef.current?.(action);}
     block(e);return;
    }
@@ -164,7 +165,7 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
   tick();
   return ()=>{cancelAnimationFrame(raf);highlight?.removeAttribute('data-starter-focus');for(const event of types)window.removeEventListener(event,capture,true);window.removeEventListener('keydown',keyboard,true);};
  },[action]);
- if(!action||!frame)return null;
+ if(!action||!frame||(isDailyDungeonExplanation(action)&&frame.step!==action))return null;
  const {host,step,rect:[x,y,w,h],shortcutBottom}=frame;
  const slotCopyIndex=['slotPick','slotFit','slotConfirm'].indexOf(step);
  const lobbyCopyIndex=['achievements','mission','start'].indexOf(step);
@@ -174,10 +175,10 @@ export default function StarterWalkthrough({locale,action,onResearchControlDone}
  const left=Math.max(3,x-pad),top=Math.max(3,y-pad);
  const right=Math.min(innerWidth-3,x+w+pad),bottom=Math.min(innerHeight-3,y+h+pad);
  return createPortal(<div className="sr157-walkthrough" data-starter-step={step}>
-  {step!=='dailyDungeonInfo'&&<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>}
-  {step==='dailyDungeonInfo'?<div className="sr157-coach-wrap" role="status">
-    <div className="sr157-coach">{copy}</div>
-    <div className="sr157-close-hint">{dailyDungeonCloseHint(locale)}</div>
+  {!isDailyDungeonExplanation(step)&&<div aria-hidden="true" className="sr157-spotlight" style={{left,top,width:right-left,height:bottom-top}}/>}
+  {isDailyDungeonExplanation(step)?<div className="sr157-coach-wrap" role="status">
+    <div className="sr157-coach" key={step}>{copy}</div>
+    <div className="sr157-close-hint">{step==='dailyDungeonTicket'?dailyDungeonNextHint(locale):dailyDungeonCloseHint(locale)}</div>
   </div>:<div role="status" className="sr157-coach" style={above?{bottom:innerHeight-top+12}:{top:Math.max(bottom,shortcutBottom)+12}}>{copy}</div>}
  </div>,host);
 }

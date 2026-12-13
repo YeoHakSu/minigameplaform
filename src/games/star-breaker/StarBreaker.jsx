@@ -86,7 +86,7 @@ const ONBOARDING=[
  '상단 통계 버튼을 누르면 전투 중 피해량과 효과를 확인할 수 있습니다.',
 ];
 
-export default function StarBreaker({ researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, firstBattleResult=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio,battleNumberDisplay,onBattleNumberDisplay }) {
+export default function StarBreaker({ takeDungeonAudio, researchNotifications, onExit, onDungeonExit, onNextStage, battleBoost=null, betaStartingGold=0, stageNumber=1, trialId=0, autoStart = false, firstBattleResult=false, guided=false, betaMode=false, resumeData=null, onSave, onClear, onProfile, profile={}, guideGrowth, accountId=null, locale='ko', onLanguage, audio={music:.65,effects:.7},onAudio,battleNumberDisplay,onBattleNumberDisplay }) {
   const canvasRef = useRef(null);
   const entranceRunning=useRef(false), entranceTimers=useRef([]);
   const [entrance,setEntrance]=useState(()=>autoStart&&!resumeData?'title':null);
@@ -472,7 +472,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
     engine.autoBossSummon=false;
     if(!firstGuide){engine.autoBossSummon=readBossAutoPreference();engine.bossPriority=(readBossPriorityPreference()??engine.bossPriority); }
     if(!continuing&&!trialId&&battleBoost&&(restart||!supplyUsed.current)){supplyUsed.current=true;engine.gold+=battleBoost.gold||0;}
-    engine.start();shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
+    engine.start(trialId?takeDungeonAudio?.():null);shieldSeen.current=!!engine.shieldHintSeen;if(continuing){engine.pause();engine.planning=true;setManualPause(true);}setSpeed(engine.speed);if(engine.rewardOptions)engine.pause();lifeSeen.current={relicCount:engine.lifeProgress.relicCount,ids:[...engine.lifeClaims]};setLifeEvents([]);setLife(engine.lifeProgress);
     resultRecorded.current=false;lastSave.current=Date.now();setRewardOptions(engine.rewardOptions);setRecruitUnlocked(engine.recruitmentUnlocked);setBossKills(engine.bossKills);bossSeen.current=engine.bossKills;setUnlockToast(null);setAutoMerge(engine.fleet.autoMergeEnabled);
 
     setTime(Math.floor(engine.state.elapsedTime));
@@ -557,7 +557,7 @@ export default function StarBreaker({ researchNotifications, onExit, onDungeonEx
   // Mobile browsers may require a direct gesture before unlocking audio.
   const unlockMusic = () => {
     const engine = engineRef.current;
-    if (engine?.running && !musicMuted && !engine.musicInBackground && engine.audioContext?.state !== "running") engine.initAudio();
+    if (engine?.running && !engine.musicInBackground && engine.audioContext?.state !== "running") engine.initAudio();
   };
 
   const buyUpgrade = (id) => {

@@ -37,7 +37,7 @@ test('percent reduces the base first, then 40s applies on every subsequent job i
  const c=scheduleLabResearch(settleLabResearch(b,job(b).endsAt),'stat:attackSpeed',job(b).endsAt+1);
  assert.equal(job(c).endsAt-(job(b).endsAt+1),59_400-40_000);
  assert.equal(researchBaseDiscountMs(c),40_000);
- assert.equal(job(stopLabResearch(queued,job(queued),t+2)).endsAt,t+2+labEffectiveDuration(p,q));
+ assert.equal(job(stopLabResearch(queued,job(queued),t+2)),null);
 });
 test('only a new best retroactively shortens an active timer, at most down to one second',()=>{
  const [one]=clear(seed(),2,'one',t);

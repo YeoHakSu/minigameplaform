@@ -48,7 +48,7 @@ test('combat applies both prior-row branches and opens speed without a dungeon g
  assert.ok(labQuote(p,'outerIntercept'));
  [p,now]=completeLv1(p,'boost:critDamage',now);
  const running=scheduleLabResearch(p,'outerIntercept',now);
- assert.strictEqual(scheduleLabResearch(running,'boost:regen',now+1),running);
+ assert.equal(readLabSchedule(scheduleLabResearch(running,'boost:regen',now+1)).queued.requiresCompletionOf,'outerIntercept');
  now=readLabSchedule(running).active.endsAt;
  p=settleLabResearch(running,now);
  for(const id of ['boost:regen','boost:goldRate','stat:goldGain']){

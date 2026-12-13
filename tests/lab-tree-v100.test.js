@@ -6,7 +6,7 @@ import {storageHours,productionInfo} from '../src/games/star-breaker/core/econom
 import {drawParts,normalizeGrowth,relicLabEffects} from '../src/games/star-breaker/core/growthV31.js';
 const START=2_000_000,HOUR=3_600_000;
 
-test('research maps all projects once and enforces Lv1 completion before its successors',()=>{
+test('research maps all projects once and allows a successor reservation during its required first level',()=>{
  const nodeIds=LAB_TREE.flatMap(tab=>tab.rows.flat());
  assert.deepEqual(nodeIds.toSorted(),LAB_TECHS.map(tech=>tech.id).toSorted());
  assert.deepEqual(labPrerequisites('stat:attackSpeed'),['stat:damage']);
@@ -20,7 +20,7 @@ test('research maps all projects once and enforces Lv1 completion before its suc
  assert.equal(labTechUnlocked(fresh,'stat:maxHp'),true);
  const underway=scheduleLabResearch(fresh,'stat:damage',START);
  const doneAt=readLabSchedule(underway).active.endsAt;
- assert.strictEqual(scheduleLabResearch(underway,'stat:attackSpeed',doneAt-1),underway);
+ assert.equal(readLabSchedule(scheduleLabResearch(underway,'stat:attackSpeed',doneAt-1)).queued.requiresCompletionOf,'stat:damage');
  const done=settleLabResearch(underway,doneAt);
  assert.equal(labTechLevel(done,'stat:damage'),1);
  assert.equal(labQuote(done,'stat:attackSpeed').level,1);

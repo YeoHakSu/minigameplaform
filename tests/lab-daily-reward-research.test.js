@@ -17,7 +17,7 @@ test('Support tracks charge only available permanent gold and refund running or 
  assert.equal(source.growth.coins,400);
  assert.equal(paid.growth.coins,300);
  assert.deepEqual(readLabSchedule(paid).active,{id:gold,level:1,paid:100,durationMs:10*min*.99,endsAt:t+10*min*.99});
- assert.equal(scheduleLabResearch(paid,follower,t),paid);
+ assert.equal(readLabSchedule(scheduleLabResearch(paid,follower,t)).queued.requiresCompletionOf,gold);
  const after=settleLabResearch(paid,readLabSchedule(paid).active.endsAt);
  const next=scheduleLabResearch(after,gold,t+10*min);
  const queued=scheduleLabResearch(next,follower,t+10*min);

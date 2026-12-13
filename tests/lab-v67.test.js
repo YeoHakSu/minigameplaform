@@ -7,25 +7,25 @@ import {
 } from '../src/games/star-breaker/core/labV50.js';
 
 const now=1_800_000_000_000, id='stat:damage';
-const pending=(start=now)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500},permanent:{maxHp:1},labV50:{startGold:1}}),id,start),id,start);
+const pending=(start=now,earned=0)=>scheduleLabResearch(scheduleLabResearch(normalizeCampaign({growth:{coins:500},permanent:{maxHp:1,damage:earned},labV50:{startGold:1}}),id,start),id,start);
 
 test('stop starts a same-track reservation at the first unearned level without carrying elapsed time',()=>{
- const p=pending(), approval=readLabSchedule(p).active;
+ const p=pending(now,1), approval=readLabSchedule(p).active;
  assert.equal(labQuote(p,'stat:attackSpeed'),null);
  assert.equal(labPreview(p,'stat:attackSpeed').durationMs,60_000);
- assert.equal(labPreview(p,id).durationMs,labDuration(id,2));
+ assert.equal(labPreview(p,id).durationMs,labDuration(id,3));
  const stopped=stopLabResearch(p,approval,now+9000);
- assert.deepEqual(readLabSchedule(stopped).active,{id,level:1,paid:0,durationMs:labDuration(id,1),endsAt:now+9000+labDuration(id,1)});
+ assert.deepEqual(readLabSchedule(stopped).active,{id,level:2,paid:0,durationMs:labDuration(id,2),endsAt:now+9000+labDuration(id,2)});
  assert.equal(readLabSchedule(stopped).queued,null);
- assert.equal(stopped.permanent.damage,0);
+ assert.equal(stopped.permanent.damage,1);
  assert.equal(stopped.growth.coins,p.growth.coins);
  const resumed=scheduleLabResearch(stopped,id,now+9000);
- assert.equal(readLabSchedule(resumed).active.endsAt,now+9000+labDuration(id,1));
+ assert.equal(readLabSchedule(resumed).active.endsAt,now+9000+labDuration(id,2));
  assert.equal(stopLabResearch(resumed,approval,now+9100),resumed);
 });
 
 test('replaying a stop approval cannot cancel a same-tick restart',()=>{
- const p=pending(), approval=readLabSchedule(p).active;
+ const p=pending(now,1), approval=readLabSchedule(p).active;
  const stopped=stopLabResearch(p,approval,now);
  assert.notEqual(readLabSchedule(stopped).active.endsAt,approval.endsAt);
  assert.equal(stopLabResearch(stopped,approval,now+1),stopped);

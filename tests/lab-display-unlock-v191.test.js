@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
-import {LAB_DISPLAY_TREES,labPrerequisites,labAncestorPrerequisites,labMissingPrerequisites,labQuote,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch} from '../src/games/star-breaker/core/labV50.js';
+import {LAB_DISPLAY_TREES,labPrerequisites,labAncestorPrerequisites,labMissingPrerequisites,labQuote,labTechLevel,readLabSchedule,scheduleLabResearch,settleLabResearch,stopLabResearch} from '../src/games/star-breaker/core/labV50.js';
 
 const expected={
  combat:[['startGold'],['boost:maxHp'],['boost:damage'],['boost:attackSpeed'],['boost:crit','pierceChance'],['boost:critDamage','outerIntercept'],['boost:regen'],['boost:goldRate'],['stat:goldGain'],['battleSpeed']],
@@ -27,7 +27,7 @@ test('V191 displayed rows are the sole prerequisite graph, including both member
  }
 });
 
-test('V191 can book each current row but cannot book the next until every member is completed',()=>{
+test('a running first level can unlock reservations, but the rest of the prior row must be complete',()=>{
  for(const [tab,rows] of Object.entries(expected)){
   let p=fresh(),now=nowStart;
   for(const [index,row] of rows.entries()){
@@ -43,7 +43,11 @@ test('V191 can book each current row but cannot book the next until every member
     const started=scheduleLabResearch(p,id,now);
     assert.equal(readLabSchedule(started).active?.id,id);
     const end=readLabSchedule(started).active.endsAt;
-    if(firstLater)assert.equal(labQuote(settleLabResearch(started,end-1),firstLater),null);
+    if(firstLater){
+     const lastMissing=labMissingPrerequisites(p,firstLater).length===1;
+     const preview=labQuote(settleLabResearch(started,end-1),firstLater);
+     assert.equal(Boolean(preview),lastMissing,tab+' '+firstLater);
+    }
     p=settleLabResearch(restore(started),end);
     now=end;
     assert.equal(labTechLevel(p,id),1);
@@ -76,4 +80,24 @@ test('V191 legacy Support levels and paid active/queued jobs survive without byp
   assert.deepEqual(labMissingPrerequisites(done,id),['time','upgradeCap','storage']);
   assert.equal(labQuote(done,id),null);
  }
+});
+
+test('projected queue survives save, starts after completion, or refunds on stop',()=>{
+ const before=normalizeCampaign({growth:{coins:20000},labV50:{time:1,upgradeCap:1}});
+ const started=scheduleLabResearch(before,'storage',nowStart);
+ assert.equal(labTechLevel(started,'storage'),0);
+ const job=readLabSchedule(started).active;
+ const pending=restore(scheduleLabResearch(started,'dailyRewardGold',nowStart+1));
+ const reservation=readLabSchedule(pending).queued;
+ assert.equal(reservation.requiresCompletionOf,'storage');
+ assert.ok(reservation.paid>0);
+ assert.equal(labQuote(pending,'dailyRewardFollower'),null);
+ const next=settleLabResearch(pending,job.endsAt);
+ assert.equal(labTechLevel(next,'storage'),1);
+ assert.equal(readLabSchedule(next).active.id,'dailyRewardGold');
+ const stopped=stopLabResearch(pending,job,nowStart+2);
+ assert.equal(readLabSchedule(stopped).active,null);
+ assert.equal(readLabSchedule(stopped).queued,null);
+ assert.equal(labQuote(stopped,'dailyRewardGold'),null);
+ assert.equal(stopped.growth.coins,started.growth.coins);
 });
