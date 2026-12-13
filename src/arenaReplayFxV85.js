@@ -20,14 +20,14 @@ function fromShipEdge(from, to, along) {
  return {x:mix(from.x,to.x,ratio),y:mix(from.y,to.y,ratio)};
 }
 
-function launchTime(shot, earlier, later, orbitPeriod) {
+function launchTime(shot, earlier, later, orbitPeriod, startAngle) {
  if (finite(shot.launchAt)) return shot.launchAt;
  if (!finite(orbitPeriod) || orbitPeriod<=0) return earlier;
  // Reconstruct the sub-frame launch time from its recorded position. Shots in
  // the replay hold the exact origin even though the UI samples only at 10 Hz.
  const direction = shot.side==='first'?1:-1;
  const turn = 2*Math.PI;
- const radians = Math.atan2(direction*shot.from.y,direction*shot.from.x)-Math.PI/2;
+ const radians = Math.atan2(direction*shot.from.y,direction*shot.from.x)-startAngle;
  const lap = ((radians%turn)+turn)%turn*orbitPeriod/turn;
  const nearest = lap + Math.round(((earlier+later)/2-lap)/orbitPeriod)*orbitPeriod;
  return nearest>=earlier-.001 && nearest<=later+.001 ? clamp(nearest,earlier,later) : earlier;
@@ -35,13 +35,15 @@ function launchTime(shot, earlier, later, orbitPeriod) {
 
 export function buildArenaReplayFx(frames, {resolveLaneCount,orbitPeriod}={}) {
  const shots = [], impacts = [];
+ const initial=frames?.[0]?.first;
+ const startAngle=isPoint(initial)?Math.atan2(initial.y,initial.x):Math.PI/2;
  for (let i=0; i<(frames?.length??0); i++) {
   const frame=frames[i], previous=frames[i-1];
   if (!finite(frame?.time)) continue;
   (frame.shots??[]).forEach((shot, j) => {
    if (!SIDES.includes(shot.side) || !isPoint(shot.from) || !isPoint(shot.to)) return;
    const count = laneCount(shot, resolveLaneCount);
-   const start = launchTime(shot,previous?.time??frame.time,frame.time,orbitPeriod);
+   const start = launchTime(shot,previous?.time??frame.time,frame.time,orbitPeriod,startAngle);
    const end = finite(shot.impactAt) && shot.impactAt>start ? shot.impactAt : start+FLIGHT;
    const target=fromShipEdge(shot.to,shot.from,.095);
    if (shot.damage===0) {

@@ -14,7 +14,7 @@ function withLayout(g,l){
 export function initArenaPresets(c){
   if(!c||c[PRESET_FIELD]||lobbyFacilityLocked(c.clear,'arena'))return c;
   const g=normalizeGrowth(c.growth);
-  return {...c,[PRESET_FIELD]:{rows:DEFAULT_NAMES.map((name,id)=>({id,name,layout:layout(g)})),pvp:1,pve:2,tutorial:0}};
+  return {...c,[PRESET_FIELD]:{rows:DEFAULT_NAMES.map((name,id)=>({id,name,layout:layout(g)})),pvp:0,pve:0,tutorial:0}};
 }
 export function presetRows(c){return c?.[PRESET_FIELD]?.rows??[];}
 export function presetCampaign(c,id){

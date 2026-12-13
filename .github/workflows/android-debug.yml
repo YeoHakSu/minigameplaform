@@ -5,6 +5,7 @@ on:
     branches: [main, arena-v203-preview]
     paths:
       - '.github/workflows/android-debug.yml'
+      - 'src/arenaPresetsV203.js'
 
 permissions:
   contents: read

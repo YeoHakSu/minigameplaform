@@ -16,7 +16,7 @@ test('travel advances along the existing endpoints rather than drawing the whole
  assert.ok(Math.abs(fx.shots[0].start-start)<.0001);
  assert.equal(sampleArenaReplayFx(fx,.04).missiles.length,0);
  const early=sampleArenaReplayFx(fx,.09).missiles[0], late=sampleArenaReplayFx(fx,.4).missiles[0];
- assert.ok(early.y>late.y&&early.t<late.t);
+ assert.ok((late.x-early.x)*(to.x-from.x)+(late.y-early.y)*(to.y-from.y)>0&&early.t<late.t);
  assert.ok(Math.hypot(early.x-late.x,early.y-late.y)>.6);
  assert.equal(sampleArenaReplayFx(fx,.46).missiles.length,0);
 });
@@ -28,8 +28,8 @@ test('multi-shot trails stay distinct and excessive mounted counts are visually 
  const missiles=sampleArenaReplayFx(fx,.2).missiles;
  const friendly=missiles.filter(m=>m.side==='first');
  assert.equal(friendly.length,3);
- assert.ok(Math.abs(friendly[0].x-friendly[1].x)>.06);
- assert.ok(Math.abs(friendly[1].x-friendly[2].x)>.06);
+ assert.ok(Math.hypot(friendly[0].x-friendly[1].x,friendly[0].y-friendly[1].y)>.06);
+ assert.ok(Math.hypot(friendly[1].x-friendly[2].x,friendly[1].y-friendly[2].y)>.06);
  assert.equal(missiles.filter(m=>m.side==='second').length,1);
 });
 

@@ -36,7 +36,8 @@ test('boss defeats and elapsed battle time count daily and weekly once, and clai
 test('mission goals, scaled battle time, and rewarded dungeon clears or sweeps',async()=>{
  const {finishCampaign,MISSION_GOALS,sweepCampaignDungeon,missionProgressValue}=await import('../src/games/star-breaker/core/campaignV30.js');
  const {advanceFrame}=await import('../src/games/star-breaker/core/runProgress.js');
- const now=Date.parse('2026-12-13T10:00:00Z');
+ // Campaign normalization uses the live KST day; keep this fixture on the same day.
+ const now=Date.now();
  assert.deepEqual(MISSION_GOALS.daily.map(([id,n])=>[id,n]),[['kills',300],['bosses',20],['seconds',600],['dungeons',8]]);
  assert.deepEqual(MISSION_GOALS.weekly.map(([id,n])=>[id,n]),[['kills',1500],['bosses',20],['seconds',3600],['dungeons',50]]);
  const engine={availableSpeeds:[1,2],speed:2,running:true,state:{paused:false},time:0,update(dt){this.time+=dt;}};
