@@ -13,7 +13,12 @@
 .sr203-pve progress{width:100%;height:12px;accent-color:#f46d71}
 .sr203-pve-field{width:min(100%,420px);margin:auto;touch-action:none;background:#0b1424;border-radius:12px}
 .sr203-pve-field svg{display:block;width:100%;height:auto}
-.sr164-menu-open[data-arena-guide-target=true]{outline:2px solid #ffdf86;outline-offset:3px;filter:drop-shadow(0 0 6px #ffdc85)}
 .sr203-arena-unlock button{font:inherit;background:#1a304b;color:#fff;border:1px solid #7690b1;border-radius:5px;padding:4px 9px}
 .sr203-arena-mode,.sr203-guide{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
-.sr140-sector[data-arena-guide-target=true] .sr140-sector-face{stroke:#ffdf86;stroke-width:6;filter:drop-shadow(0 0 5px #ffdc85)}
+.sr204-arena-guide .sr157-spotlight{border:3px solid #f5f8ff;box-shadow:0 0 0 200vmax #060a119c,0 0 9px #eaf4ff8c}
+.sr204-arena-explanation{background:#03070da6;pointer-events:auto}
+.sr204-arena-explanation-hit{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;color:inherit}
+.sr204-arena-explanation .sr157-coach-wrap{inset-block-start:50%;transform:translateY(-50%)}
+.sr204-arena-explanation .sr157-coach{background:#111a25;border:1px solid #aabbd46b}
+.sr204-replay-tools{display:flex;justify-content:flex-end}
+.sr204-replay-tools button{color:#deebf7;background:#172638;border:1px solid #546d82;border-radius:8px;font:inherit;font-size:.83em;padding:7px 12px}

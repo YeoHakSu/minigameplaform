@@ -1,3 +1,4 @@
+import ArenaGuideV204 from './ArenaGuideV204.jsx';
 import {advanceArenaLobby,arenaLobbyStep} from './arenaPresetsV203.js';
 import {DrawTicketAmount} from './DrawTicketV115.jsx';
 import {DrawTicketIcon,ticketName} from './DrawTicketV115.jsx';
@@ -271,9 +272,9 @@ return <section className={'sr32-command sr123-void'+(facility?' sr36-facility-a
     <button type="button" className="sr123-rail-switch sr164-menu-open" disabled={lobbyMenuOpen||lobbyMenuClosing} aria-hidden={lobbyMenuOpen||undefined} aria-expanded="false" aria-controls="sr140-facilities" data-arena-guide-target={!lobbyMenuOpen&&arenaGuide==='menu'||undefined} onClick={onArenaMenu} aria-label="메뉴"><span aria-hidden="true">●</span> <span className="sr144-menu-caption">메뉴</span></button>
     {lobbyMenuOpen&&<button type="button" className="sr123-rail-switch sr164-menu-close" aria-expanded="true" aria-controls="sr140-facilities" onClick={onLobbyMenuToggle} aria-label="닫기"><span aria-hidden="true">×</span> <span className="sr144-menu-caption">닫기</span></button>}
    </aside><div className="sr61-launch-footer" ref={launchFooter}>
-  <div className="sr61-launch-inner">{arenaGuide==='unlock'&&<div className="sr203-arena-unlock" role="status"><span>아레나가 열렸습니다.</span> <button type="button" onClick={()=>onChange(advanceArenaLobby(p,'unlock'))}>확인</button></div>}
-  {arenaGuide==='menu'&&!lobbyMenuOpen&&<small className="sr203-arena-unlock">메뉴를 열어 보세요.</small>}
-  {arenaGuide==='entry'&&<small className="sr203-arena-unlock">{lobbyMenuOpen?'아레나를 선택하세요.':'메뉴에서 아레나를 선택하세요.'}</small>}
+  <div className="sr61-launch-inner">{arenaGuide==='unlock'&&<ArenaGuideV204 locale={locale} message="아레나가 열렸습니다." onDismiss={()=>onChange(advanceArenaLobby(p,'unlock'))}/>}
+  {arenaGuide==='menu'&&!lobbyMenuOpen&&<ArenaGuideV204 locale={locale} message="메뉴를 열어 보세요." target=".sr164-menu-open"/>}
+  {arenaGuide==='entry'&&<ArenaGuideV204 locale={locale} message={lobbyMenuOpen?'아레나를 선택하세요.':'메뉴에서 아레나를 선택하세요.'} target={lobbyMenuOpen?'[data-route=arena]':'.sr164-menu-open'}/>}
     <div className="sr32-stage-select sr33-stage-select">
       <button type="button" className="sr47-stage-info" onClick={()=>open('stage')} aria-label={"스테이지 선택 및 정보 · "+stageLabel+(stageHard?' · '+hardName(stageRank):'')}><span className="sr109-stage-label">STAGE {stageLabel}</span><span className="sr109-stage-trailing" aria-hidden="true"><StageDifficultyDots rank={stageRank}/><span className="sr109-stage-caret">▾</span></span></button>
     </div>

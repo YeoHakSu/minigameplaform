@@ -1,3 +1,4 @@
+import ArenaGuideV204 from './ArenaGuideV204.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {ArenaPveCombat,PVE_CANVAS_SIZE,PVE_FRAME_SECONDS,PVE_TEST_RULES} from './arenaPveCombatV203.js';
 import {hpLabel} from './games/star-breaker/core/balance.js';
@@ -23,7 +24,7 @@ const skillNames={
  pt:['Onda de choque','Campo gravitacional','Suporte orbital','Barreira','Reparo','Amplificação','Tiro rápido'],
 };
 const skillOrder=['shockwave','gravity','orbital','barrier','repair','amplify','rapid'];
-export default function ArenaPveV203({campaign,practice,seed,locale='ko',onClose,onResult}){
+export default function ArenaPveV203({campaign,practice,seed,tutorial=false,locale='ko',onClose,onResult}){
  const [state,setState]=useState(null);
  const canvas=useRef(null),engine=useRef(null),input=useRef({}),result=useRef(null),callback=useRef(onResult);
  const setup=useRef({campaign,seed:Number.isInteger(seed)?seed:0});callback.current=onResult;
@@ -81,7 +82,8 @@ export default function ArenaPveV203({campaign,practice,seed,locale='ko',onClose
    </button>)}
   </div>}
   <p>{labels[1]} {cleared} · {labels[2]} {(100*damageRate).toFixed(2)}%</p>
-  {done?<div className="sr203-guide"><strong>{labels[3]}</strong><button onClick={()=>onClose(result.current)}>{labels[4]}</button></div>
+  {done?<div className="sr203-guide"><strong>{labels[3]}</strong><button data-pve-tutorial-result onClick={()=>onClose(result.current)}>{labels[4]}</button></div>
    :<><small>{labels[6]} · {labels[7]}</small><button type="button" onClick={()=>onClose(null)}>{labels[5]}</button></>}
+  {tutorial&&done&&<ArenaGuideV204 locale={locale} target="[data-pve-tutorial-result]" message="결과를 닫으면 시즌 안내로 넘어갑니다."/>}
  </section>;
 }
