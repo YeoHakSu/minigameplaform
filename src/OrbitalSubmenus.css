@@ -271,3 +271,6 @@
 }
 #root [data-orbital-screen=research] .sr193-lab-action-label {display:block;min-width:0;max-width:100%;text-align:center}
 #root [data-facility=research] button[data-lab-instant] {text-align:center}
+
+#root [data-facility=mission] .sr-mission-completion{border-color:#79648e;background:linear-gradient(120deg,#29233a,#171b2b);}
+#root .sr-mission-bulk-prize{display:inline-block;margin-inline:3px;vertical-align:middle;white-space:nowrap;}

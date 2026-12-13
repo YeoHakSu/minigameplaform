@@ -115,15 +115,30 @@ export function drawGear(raw,random=Math.random){const p=normalizeCampaign(raw);
 export function mergeGear(raw,i,g){const p=normalizeCampaign(raw);if(!p.gear[i]||g<0||g>=5||p.gear[i][g]<3)return p;p.gear[i][g]-=3;p.gear[i][g+1]++;return normalizeCampaign(p);}
 export function settleResearch(raw,now=Date.now()){const p=normalizeCampaign(raw);if(p.job&&now>=p.job.end){p.research[p.job.id]=Math.min(30,p.research[p.job.id]+1);p.job=null;}return p;}
 export function beginResearch(raw,id,now=Date.now()){const p=settleResearch(raw,now),n=p.research[id];if(p.job||!Number.isInteger(n)||n>=30)return p;p.job={id,end:now+(10+5*n)*60000};return p;}
-export const MISSION_GOALS={daily:[['kills',300,15],['bosses',20,18],['seconds',600,18],['dungeons',8,20]],weekly:[['kills',1500,60],['bosses',20,70],['seconds',3600,70],['dungeons',50,80]]};
+const dailyMissions=[['kills',300,1000],['bosses',20,5,'follower'],['seconds',600,1000],['dungeons',8,5,'slot']];
+const weeklyTargets={kills:1500,bosses:20,seconds:3600,dungeons:50};
+export const MISSION_GOALS={daily:dailyMissions,weekly:dailyMissions.map(([id,,reward,kind])=>[id,weeklyTargets[id],reward*5,...(kind?[kind]:[])])};
+export const MISSION_COMPLETION_BONUS={daily:['allComplete',4,10,'slot'],weekly:['allComplete',4,50,'slot']};
+export function completedMissionCount(p,period){
+ return (MISSION_GOALS[period]??[]).filter(([id,target])=>missionProgressValue(p[period],id)>=target).length;
+}
 export function missionRewardAvailable(p,period,[id,target],now){
  const current=period==='daily'?p.day===dayKey(now):period==='weekly'&&p.week===weekKey(now);
- return current&&missionProgressValue(p[period],id)>=target&&!p[period]?.['claimed_'+id];
+ if(!current||p[period]?.['claimed_'+id])return false;
+ return (id==='allComplete'?completedMissionCount(p,period):missionProgressValue(p[period],id))>=target;
 }
+const periodRewards=(period)=>[...(MISSION_GOALS[period]??[]),...(MISSION_COMPLETION_BONUS[period]?[MISSION_COMPLETION_BONUS[period]]:[])];
 export function availableMissionRewards(p,now=Date.now()){
- return Object.entries(MISSION_GOALS).flatMap(([period,goals])=>goals.filter(goal=>missionRewardAvailable(p,period,goal,now)));
+ return Object.keys(MISSION_GOALS).flatMap(period=>periodRewards(period).filter(goal=>missionRewardAvailable(p,period,goal,now)));
 }
-export function claimMission(raw,period,id,now=Date.now()){const p=normalizeCampaign(raw),o=p[period],g=MISSION_GOALS[period]?.find(v=>v[0]===id);if(!g||!missionRewardAvailable(p,period,g,now))return p;p.growth.coins+=g[2];o['claimed_'+id]=true;return p;}
+export function claimMission(raw,period,id,now=Date.now()){
+ const p=normalizeCampaign(raw),o=p[period],g=periodRewards(period).find(v=>v[0]===id);
+ if(!g||!missionRewardAvailable(p,period,g,now))return p;
+ const key={follower:'followerEggShards',slot:'slotShards'}[g[3]]??'coins';
+ p.growth[key]=Math.min(Number.MAX_SAFE_INTEGER,nat(p.growth[key])+g[2]);
+ o['claimed_'+id]=true;
+ return p;
+}
 
 export function upgradeRelicLab(raw,id){const p=normalizeCampaign(raw),row=RELIC_LAB.find(v=>v[0]===id);if(!row)return p;const l=normalizeRelicLab(p.growth.relicLab),lv=l[id];if(lv>=row[2]||p.currency<upgradePrice(lv))return p;p.currency-=upgradePrice(lv);l[id]++;p.growth.relicLab=l;return p;}
-export function claimAllMissions(raw,now=Date.now()){let p=normalizeCampaign(raw);for(const [period,goals] of Object.entries(MISSION_GOALS))for(const [id] of goals)p=claimMission(p,period,id,now);return p;}
+export function claimAllMissions(raw,now=Date.now()){let p=normalizeCampaign(raw);for(const period of Object.keys(MISSION_GOALS))for(const [id] of periodRewards(period))p=claimMission(p,period,id,now);return p;}

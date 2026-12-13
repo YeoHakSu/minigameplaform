@@ -5,13 +5,13 @@ import {availableMissionRewards,claimMission,claimAllMissions,dayKey,weekKey} fr
 test('lobby notices show only claimable daily and weekly mission rewards and expire',()=>{
  const now=Date.parse('2026-12-09T03:00:00Z');
  const raw={day:dayKey(now),week:weekKey(now),daily:{kills:300},weekly:{kills:1500,trials:3,claimed_trials:true}};
- assert.deepEqual(availableMissionRewards(raw,now),[['kills',300,15],['kills',1500,60]]);
+ assert.deepEqual(availableMissionRewards(raw,now),[['kills',300,1000],['kills',1500,5000]]);
  const daily=claimMission(raw,'daily','kills',now);
- assert.deepEqual(availableMissionRewards(daily,now),[['kills',1500,60]]);
+ assert.deepEqual(availableMissionRewards(daily,now),[['kills',1500,5000]]);
  const all=claimAllMissions(daily,now);
- assert.equal(all.growth.coins-daily.growth.coins,60);
+ assert.equal(all.growth.coins-daily.growth.coins,5000);
  assert.deepEqual(availableMissionRewards(all,now),[]);
- assert.deepEqual(availableMissionRewards(raw,now+86400000),[['kills',1500,60]]);
+ assert.deepEqual(availableMissionRewards(raw,now+86400000),[['kills',1500,5000]]);
  assert.deepEqual(availableMissionRewards(raw,now+7*86400000),[]);
 });
 
@@ -27,8 +27,8 @@ test('boss defeats and elapsed battle time count daily and weekly once, and clai
  assert.equal(claimMission(p,'daily','bosses',now).growth.coins,p.growth.coins);
  for(let i=0;i<3;i++)p=finishCampaign(p,{...run,id:'boss-run-'+i,bosses:7,seconds:100},now);
  const q=claimMission(p,'daily','bosses',now);
- assert.equal(q.growth.coins-p.growth.coins,18);
- assert.equal(claimMission(q,'daily','bosses',now).growth.coins,q.growth.coins);
+ assert.equal(q.growth.followerEggShards-p.growth.followerEggShards,5);
+ assert.equal(claimMission(q,'daily','bosses',now).growth.followerEggShards,q.growth.followerEggShards);
  assert.equal(missionNames(q,now+86400000).includes('seconds'),false);
  function missionNames(c,t){return availableMissionRewards(c,t).map(([key])=>key)}
 });
@@ -55,4 +55,20 @@ test('mission goals, scaled battle time, and rewarded dungeon clears or sweeps',
  assert.equal(sweepCampaignDungeon(swept.campaign,1,'no-ticket',now).campaign.daily.dungeons,2);
  const exited=finishCampaign(swept.campaign,{id:'abandoned',missionTimeOnly:true,seconds:12},now);
  assert.equal(exited.daily.seconds,42);assert.equal(exited.daily.dungeons,2);
+});
+
+test('daily and weekly reward currencies, completion bonus, and mixed bulk claims',()=>{
+ const now=Date.parse('2026-12-13T09:00:00Z'), daily={kills:300,bosses:20,seconds:600,dungeons:8}, weekly={kills:1500,bosses:20,seconds:3600,dungeons:50};
+ const raw={day:dayKey(now),week:weekKey(now),daily,weekly,growth:{slotShards:0,slotTickets:0,followerEggShards:0,coins:0}};
+ const amounts=p=>[p.growth.coins,p.growth.followerEggShards,p.growth.slotShards];
+ const short={...raw,daily:{...daily,dungeons:7}};
+ assert.equal(claimMission(short,'daily','allComplete',now).growth.slotShards,0);
+ const bonus=claimMission(raw,'daily','allComplete',now);
+ assert.deepEqual(amounts(bonus),[0,0,10]);
+ const total=claimAllMissions(bonus,now);
+ assert.deepEqual(amounts(total),[12000,30,90]);
+ assert.deepEqual(amounts(claimAllMissions(total,now)),[12000,30,90]);
+ const onlyWeekly=claimAllMissions({...raw,day:'past'},now);
+ assert.deepEqual(amounts(onlyWeekly),[10000,25,75]);
+ assert.deepEqual(amounts(claimAllMissions({...raw,week:'past'},now)),[2000,5,15]);
 });
