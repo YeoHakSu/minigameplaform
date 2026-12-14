@@ -1,4 +1,4 @@
-import {presetRows,presetCampaign,editPreset,renamePreset,addPreset,copyPreset} from './arenaPresetsV203.js';
+import {presetRows,presetCampaign,editPreset,renamePreset,addPreset,copyPreset,MAX_PRESETS} from './arenaPresetsV203.js';
 import './ArenaPresetsV203.css';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {rotateRing} from './games/star-breaker/core/slotLayouts.js';
@@ -273,18 +273,81 @@ function GrowthV31Panel({locale="ko",tab,value,onChange,onTrial,now,btn,askConfi
  </>;
 }
 
+const PRESET_TOOL_COPY={
+ ko:['프리셋 이름 변경','프리셋 관리','다른 프리셋의 배치 복사','배치 복사','취소','저장','프리셋 추가','격납고 프리셋','새 이름'],
+ en:['Rename preset','Manage preset','Copy layout from another preset','Copy layout','Cancel','Save','Add preset','Hangar presets','New name'],
+ ja:['プリセット名を変更','プリセット管理','別のプリセットの編成をコピー','編成をコピー','キャンセル','保存','プリセットを追加','格納庫プリセット','新しい名前'],
+ 'zh-CN':['重命名预设','管理预设','从其他预设复制编队','复制编队','取消','保存','添加预设','机库预设','新名称'],
+ es:['Renombrar preajuste','Gestionar preajuste','Copiar formación de otro preajuste','Copiar formación','Cancelar','Guardar','Añadir preajuste','Preajustes del hangar','Nombre nuevo'],
+ fr:['Renommer la configuration','Gérer la configuration','Copier une autre formation','Copier la formation','Annuler','Enregistrer','Ajouter une configuration','Configurations du hangar','Nouveau nom'],
+ de:['Vorlage umbenennen','Vorlage verwalten','Aufstellung einer anderen Vorlage kopieren','Aufstellung kopieren','Abbrechen','Speichern','Vorlage hinzufügen','Hangar-Vorlagen','Neuer Name'],
+ pt:['Renomear configuração','Gerenciar configuração','Copiar formação de outra configuração','Copiar formação','Cancelar','Salvar','Adicionar configuração','Configurações do hangar','Novo nome']
+};
 function PresetHangar(props){
- const {value,onChange,tab,hangarSection,disabled}=props;
- const [active,setActive]=useState(0),[copySource,setCopySource]=useState('0');
- const rows=presetRows(value),enabled=(tab==='followers'||tab==='slots')&&rows.length>0;
- if(!enabled)return <GrowthV31Panel {...props}/>;
- const id=rows.some(p=>p.id===active)?active:0;
- const row=rows.find(p=>p.id===id);
+ const {value,onChange,tab,hangarSection,disabled,locale}=props;
+ const [active,setActive]=useState(0),[draft,setDraft]=useState(null),[manage,setManage]=useState(false);
+ const [copySource,setCopySource]=useState('');
+ const bar=useRef(null),nameButton=useRef(null),manageButton=useRef(null),manageId=useId();
+ const visible=!hangarSection&&(tab==='followers'||tab==='slots');
+ const rows=presetRows(value);
+ const row=rows.find(p=>p.id===active)??rows[0],id=row?.id;
+ const editing=draft?.id===id&&Boolean(draft);
+ const close=()=>{setDraft(null);setManage(false);setCopySource('');};
+ useEffect(()=>{if(!visible||disabled)close();},[visible,disabled]);
+ useEffect(()=>{
+  if(!manage)return;
+  const outside=e=>{if(!bar.current?.contains(e.target))close();};
+  document.addEventListener('pointerdown',outside);
+  return ()=>document.removeEventListener('pointerdown',outside);
+ },[manage]);
+ function restoreFocus(ref){requestAnimationFrame(()=>ref.current?.focus({preventScroll:true}));}
+ function cancelEdit(){setDraft(null);restoreFocus(nameButton);}
+ useAndroidBack(90,()=>{if(!visible)return false;if(editing){cancelEdit();return true;}if(manage){close();restoreFocus(manageButton);return true;}return false;});
+ if((tab!=='followers'&&tab!=='slots')||!row)return <GrowthV31Panel {...props}/>;
+ const [rename,manageLabel,copyFrom,copyLabel,cancel,save,add,region,newName]=PRESET_TOOL_COPY[locale]??PRESET_TOOL_COPY.en;
+ const label=p=>translate(p.name,locale);
+ const submitName=e=>{
+  e.preventDefault();
+  if(!editing||!draft.value.trim()||disabled)return;
+  onChange(renamePreset(value,id,draft.value));cancelEdit();
+ };
  return <>
- {!hangarSection&&<section className="sr203-presets" aria-label="격납고 프리셋">
-  <div className="sr203-preset-tabs">{rows.map(p=><button type="button" key={p.id} disabled={disabled} aria-pressed={id===p.id} onClick={()=>setActive(p.id)}>{p.name}</button>)}{rows.length<5&&<button type="button" disabled={disabled} onClick={()=>{const next=addPreset(value,id);onChange(next);setActive(presetRows(next).at(-1).id);}} aria-label="프리셋 추가">＋</button>}</div>
-  <div className="sr203-preset-actions"><input key={id+':'+row.name} defaultValue={row.name} aria-label="프리셋 이름" maxLength={20} disabled={disabled} onBlur={e=>onChange(renamePreset(value,id,e.target.value))} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/><select aria-label="복사할 프리셋" disabled={disabled} value={copySource} onChange={e=>setCopySource(e.target.value)}>{rows.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><button type="button" disabled={disabled||Number(copySource)===id} onClick={()=>onChange(copyPreset(value,id,Number(copySource)))}>복사</button></div>
-  <small>부하·슬롯 배치만 별도 저장 · 보유 및 성장 데이터는 공통</small>
+ {visible&&<section ref={bar} className="sr210-preset-bar" aria-label={region} data-preset-editing={editing||undefined} onKeyDown={e=>{
+  if(e.key!=='Escape'||e.nativeEvent.isComposing)return;
+  if(editing){e.preventDefault();cancelEdit();}else if(manage){e.preventDefault();close();restoreFocus(manageButton);}
+ }}>
+  <div className="sr210-preset-numbers" role="group" aria-label={region}>
+   {rows.map(p=><button type="button" key={p.id} data-preset-number={p.id+1} title={label(p)} aria-label={(p.id+1)+' · '+label(p)}
+      disabled={disabled||editing} aria-pressed={id===p.id} onClick={()=>{close();setActive(p.id);}}>{p.id+1}</button>)}
+   {rows.length<MAX_PRESETS&&<button type="button" data-preset-add disabled={disabled||editing} onClick={()=>{
+    const next=addPreset(value,id);
+    if(next===value)return;
+    close();onChange(next);setActive(presetRows(next).at(-1).id);
+   }} aria-label={add} title={add}>+</button>}
+  </div>
+  {editing?<form className="sr210-preset-tools" onSubmit={submitName}>
+    <input autoFocus onFocus={e=>e.currentTarget.select()} maxLength={20} aria-label={newName} value={draft.value}
+      onChange={e=>setDraft({id,value:e.target.value})}/>
+    <button type="button" data-preset-cancel aria-label={cancel} title={cancel} onClick={cancelEdit}>×</button>
+    <button type="submit" data-preset-save aria-label={save} title={save} disabled={!draft.value.trim()}>✓</button>
+  </form>:<div className="sr210-preset-tools">
+    <button type="button" className="sr210-preset-name" ref={nameButton} disabled={disabled} aria-label={rename+' · '+label(row)} title={label(row)}
+      onClick={()=>{setManage(false);setDraft({id,value:row.name});}}><span>{label(row)}</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10.6v2.4h2.4l7.3-7.3-2.4-2.4zM9.4 4.2l2.4 2.4"/></svg></button>
+    <button type="button" className="sr210-preset-manage" ref={manageButton} aria-label={manageLabel} aria-expanded={manage} aria-controls={manage?manageId:undefined}
+      disabled={disabled} title={manageLabel} onClick={()=>{setCopySource('');setManage(!manage);}}>···</button>
+  </div>}
+  {manage&&!editing&&<form id={manageId} className="sr210-preset-copy" onSubmit={e=>{
+    e.preventDefault();
+    if(disabled||copySource==='')return;
+    const next=copyPreset(value,id,Number(copySource));if(next!==value)onChange(next);
+    close();restoreFocus(manageButton);
+  }}>
+    <label>{copyFrom}<select aria-label={copyFrom} value={copySource} onChange={e=>setCopySource(e.target.value)}>
+      <option value="" disabled>—</option>{rows.filter(p=>p.id!==id).map(p=><option key={p.id} value={p.id}>{p.id+1} · {label(p)}</option>)}
+    </select></label>
+    <button type="submit" disabled={copySource===''}>{copyLabel}</button>
+  </form>}
  </section>}
  <GrowthV31Panel key={'preset-'+id} {...props} value={presetCampaign(value,id)} onChange={next=>onChange(editPreset(value,id,next))}/>
  </>;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initArenaPresets,presetRows,presetCampaign,renamePreset,addPreset,choosePreset,selectedPreset,editPreset,advanceArenaGuide} from '../src/arenaPresetsV203.js';
+import {initArenaPresets,presetRows,presetCampaign,renamePreset,addPreset,copyPreset,choosePreset,selectedPreset,editPreset,advanceArenaGuide} from '../src/arenaPresetsV203.js';
 import {initialPve,stepPve,pveRecord,pveHp} from '../src/arenaPvePracticeV203.js';
 test('three presets copy the existing arrangement; additional two are optional',()=>{
  const raw={clear:[1,2,3,4,5,6],growth:{ringLayouts:['starter',null],ringRotationSteps:[0,0]}};
@@ -24,4 +24,23 @@ test('ring creates exactly one next boss without overflow; final HP damage fract
  assert.equal(s.cleared,1);assert.equal(s.hp,pveHp(1));assert.equal(s.age,0);
  const next=stepPve(s,pveHp(1)/2,1);
  assert.equal(pveRecord(next).cleared,1);assert.equal(pveRecord(next).damageRate,0.5);
+});
+test('renaming retains numbered identity, arena selection and all arrangements; blank name is a no-op',()=>{
+ const base=choosePreset(initArenaPresets({clear:[1,2,3,4,5,6],growth:{}}),'pvp',1);
+ const next=renamePreset(base,1,'  보스전 덱  ');
+ assert.equal(presetRows(next)[1].id,1);
+ assert.equal(presetRows(next)[1].name,'보스전 덱');
+ assert.deepEqual(presetRows(base).map(x=>x.layout),presetRows(next).map(x=>x.layout));
+ assert.equal(selectedPreset(next,'pvp'),1);
+ assert.equal(renamePreset(next,1,'  '),next);
+});
+test('copy replaces the selected arrangement without renaming either preset',()=>{
+ let c=initArenaPresets({clear:[1,2,3,4,5,6],growth:{ringLayouts:['starter',null]}});
+ const v=presetCampaign(c,1);
+ c=editPreset(c,1,{...v,growth:{...v.growth,ringRotationSteps:[2,0]}});
+ const next=copyPreset(c,2,1);
+ assert.deepEqual(presetRows(next)[2].layout,presetRows(next)[1].layout);
+ assert.equal(presetRows(next)[2].name,'PvE');
+ assert.deepEqual(next.growth,c.growth);
+ assert.equal(copyPreset(next,1,1),next);
 });

@@ -36,3 +36,7 @@ V204 walkthrough update: the arena header only offers PvP and PvE. The stage ran
 - Main menu, Hangar reveal, Research, Daily Dungeon, Arena, Fleet, first combat, skill prompts, and opening enemy notices use the same tutorial card. The tap-anywhere close/continue hint sits below the card at 60% size; targeted buttons and auto-dismiss notices do not get this hint.
 - PvP explicitly says in-battle upgrade levels are fixed to 0. PvE removes only the lower-right instant summon button; the top controls and stage combat are unchanged.
 - Arena battles suspend menu music. PvP uses the selected battle track during the replay, and returning to the arena menu waits until combat music has ended.
+
+## V210 Hangar preset strip
+- Preset numbers switch arrangements; the name and pencil rename the selected preset in place. Save explicitly commits; cancel leaves the name unchanged. No separate panel or permanent description.
+- Add retains the five-preset cap; the overflow control exposes copy from another preset. Copies retain the target name and shared progression. Existing save format, arena selections and public-release gates are unchanged.

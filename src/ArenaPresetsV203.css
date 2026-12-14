@@ -1,10 +1,5 @@
-.sr203-presets,.sr203-arena-mode{display:grid;gap:8px;padding:10px;border:1px solid #526b85;border-radius:10px;background:#101b2ce0;color:#dce9f7}
-.sr203-preset-tabs,.sr203-preset-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.sr203-preset-tabs button{flex:1;min-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sr203-presets button,.sr203-arena-mode button,.sr203-guide button,.sr203-pve button,.sr203-presets input,.sr203-presets select,.sr203-preset-choice select{background:#1a304b;border:1px solid #587b9e;color:#e6f1ff;border-radius:6px;padding:8px;font:inherit;min-height:36px}
-.sr203-preset-tabs [aria-pressed=true]{border-color:#6be1ff;background:#28506e}
-.sr203-preset-actions input{flex:1;min-width:80px;width:90px}
-.sr203-preset-actions select{max-width:40%}
+.sr203-arena-mode{display:grid;gap:8px;padding:10px;border:1px solid #526b85;border-radius:10px;background:#101b2ce0;color:#dce9f7}
+.sr203-arena-mode button,.sr203-guide button,.sr203-pve button,.sr203-preset-choice select{background:#1a304b;border:1px solid #587b9e;color:#e6f1ff;border-radius:6px;padding:8px;font:inherit;min-height:36px}
 .sr203-preset-choice{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .sr203-guide{display:grid;gap:6px;padding:10px;border:1px solid #c6a65d;border-radius:8px;background:#1b2438}
 .sr203-guide p{margin:0;line-height:1.5}
@@ -21,3 +16,41 @@
 .sr204-arena-explanation .sr157-coach-wrap{inset-block-start:50%;transform:translateY(-50%)}
 .sr204-replay-tools{display:flex;justify-content:flex-end}
 .sr204-replay-tools button{color:#deebf7;background:#172638;border:1px solid #546d82;border-radius:8px;font:inherit;font-size:.83em;padding:7px 12px}
+
+/* Hangar only: a single strip above the existing formation, even while renaming. */
+#root .sr210-preset-bar{
+ position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:6px;
+ flex:none;min-width:0;width:100%;min-height:38px;padding:0 2px;box-sizing:border-box
+}
+#root .sr210-preset-numbers,#root .sr210-preset-tools{display:flex;align-items:center;gap:3px;min-width:0;margin:0}
+#root .sr210-preset-numbers{flex:none}
+#root .sr210-preset-tools{flex:1 1 0;justify-content:flex-end}
+#root .sr210-preset-bar :is(button,input,select){
+ box-sizing:border-box;border:1px solid transparent;border-radius:5px;padding:0;
+ font-family:inherit;font-weight:600;font-size:12px;line-height:1.2;min-width:0;color:#dce9f7;background:none
+}
+#root .sr210-preset-bar button{height:36px;flex:none;cursor:pointer}
+#root .sr210-preset-bar button:disabled{opacity:.5;cursor:default}
+#root .sr210-preset-bar button:focus-visible,#root .sr210-preset-bar :is(input,select):focus-visible{outline:2px solid #83d4fb;outline-offset:-2px}
+#root .sr210-preset-numbers button,#root .sr210-preset-tools button:not(.sr210-preset-name){width:clamp(25px,7.4vw,33px);font-weight:700}
+#root .sr210-preset-numbers button{position:relative;isolation:isolate}
+#root .sr210-preset-numbers button::before{
+ content:"";position:absolute;z-index:-1;inset:4px 0;border:1px solid #475e74;border-radius:5px;background:#101a28
+}
+#root .sr210-preset-numbers button[aria-pressed=true]::before{border-color:#8ad7fa;background:#254b62}
+#root .sr210-preset-bar .sr210-preset-name{
+ display:flex;align-items:center;gap:5px;flex:0 1 auto;overflow:hidden;color:#c1e9fc;font-weight:700
+}
+#root .sr210-preset-name span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .sr210-preset-name svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+#root .sr210-preset-tools input{flex:1 1 0;width:0;height:32px;padding-inline:6px;border-color:#75b7d9;background:#152838;font-size:16px}
+#root .sr210-preset-tools [data-preset-save]{background:#23445a;border-color:#6c9fb7}
+#root .sr210-preset-manage{font-size:17px!important}
+#root .sr210-preset-copy{
+ position:absolute;inset:100% 0 auto auto;width:min(260px,100%);box-sizing:border-box;
+ display:grid;gap:6px;padding:9px;border:1px solid #526b85;border-radius:7px;background:#101b2c;color:#e6f1ff
+}
+#root .sr210-preset-copy label{display:grid;gap:4px;min-width:0;font-size:12px}
+#root .sr210-preset-copy select,#root .sr210-preset-copy button{
+ width:100%;min-height:34px;padding-inline:7px;overflow:hidden;text-overflow:ellipsis;background:#1a3048;border-color:#587b9e
+}
