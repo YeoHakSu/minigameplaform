@@ -7,7 +7,7 @@ const user='11111111-1111-1111-1111-111111111111';
 const runId='33333333-3333-3333-3333-333333333333';
 const publicId='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const env={SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'server-test-key'};
-const profile={campaign:{clear:[1,2,5,6],arenaPresetsV203:{tutorial:6,rows:[
+const profile={campaign:{clear:[1,2,5,15],arenaPresetsV203:{tutorial:6,rows:[
  {id:0},{id:2,layout:{formation:['owned'],ringLayouts:['starter',null],ringCopies:[0,0],ringRotationSteps:[1,0]}}]},
  battleSkillLoadout:['orbital'],
  labV50:{'skill:orbital':1,'boost:damage':12,pierceChance:4,active:{secret:'untrusted'}},

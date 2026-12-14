@@ -5,7 +5,7 @@ import {skillResearchLevels} from './battleSkillsV88.js';
 import {getBattleSkillLoadout} from './skillLoadoutV109.js';
 import { LAB_RESEARCH_MAX_LEVEL, migrateLabSpeedState, normalizeUpgradeCapResearch } from './upgradeCapV61.js';
 // Persistent progression, stage difficulty, and attack module definitions.
-export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=true;
+export const STAGE_COUNT=500,SLOT_COUNT=6,TEST_ALL_STAGES=false;
 export const STATS=[['damage','공격력'],['attackSpeed','공격속도'],['critDamage','치명타 피해'],['crit','치명타 확률'],['maxHp','최대 체력'],['regen','체력 회복'],['goldRate','골드 생산'],['goldGain','골드 획득']];
 export const STAT_RESEARCH={damage:[100,.01],attackSpeed:[100,.01],critDamage:[100,.01],crit:[50,.004],maxHp:[100,.02],regen:[100,.01],goldRate:[100,.02],goldGain:[50,.02]};
 export const MODULES=FOLLOWERS;

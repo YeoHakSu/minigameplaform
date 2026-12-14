@@ -4,9 +4,9 @@ import {normalizeCampaign} from '../src/games/star-breaker/core/campaignV30.js';
 import {initArenaPresets,arenaLobbyStep,advanceArenaLobby,advanceArenaGuide,acknowledgeArenaIntro,presetCampaign,presetRows,editPreset,selectedPreset,choosePreset} from '../src/arenaPresetsV203.js';
 import {arenaV203Rows} from '../src/localeArenaV203.js';
 import {translate,LANGUAGES} from '../src/localeTextV49.js';
-const cp=(ids=[1,2,3,4,5,6])=>normalizeCampaign({clear:ids,growth:{slotPoolV96:true,ringLayouts:['starter',null],slotInventory:{starter:1,twin:1}}});
-test('arena enrollment is gated at 1-6; onboarding resumes without restarting or skipping',()=>{
- assert.equal(presetRows(initArenaPresets(cp([1,2,3,4,5]))).length,0);
+const cp=(ids=Array.from({length:15},(_,i)=>i+1))=>normalizeCampaign({clear:ids,growth:{slotPoolV96:true,ringLayouts:['starter',null],slotInventory:{starter:1,twin:1}}});
+test('arena enrollment is gated at 2-5; onboarding resumes without restarting or skipping',()=>{
+ assert.equal(presetRows(initArenaPresets(cp(Array.from({length:14},(_,i)=>i+1)))).length,0);
  let c=initArenaPresets(cp());
  for(const step of ['unlock','menu','entry']){
   assert.equal(arenaLobbyStep(c),step);

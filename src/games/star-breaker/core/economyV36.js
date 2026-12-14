@@ -87,7 +87,7 @@ export function takeBattleSupplies(raw){
 }
 
 // Existing public-test gold and equipment grants remain unchanged. No new RP grants.
-export const TEST_WALLET={enabled:true,version:2,gold:2_000_000,relic:20_000};
+export const TEST_WALLET={enabled:false,version:2,gold:2_000_000,relic:20_000};
 const retiredCostPay=job=>job?.id==='cost'&&Number.isSafeInteger(job.level)&&job.level>=1&&job.level<=10&&Number.isSafeInteger(job.paid)&&job.paid>=0&&job.paid<=75+25*(job.level-1)?job.paid:0;
 function migrateResearchCurrency(p){
  if(p.researchCurrencyMigratedV59)return p;

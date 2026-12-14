@@ -9,7 +9,7 @@ test('a picker page shows one chapter of ten without changing saved stage IDs',(
  const last=stagePickerPage(chapterPageForStage(p.selectedStage),STAGE_COUNT,stageLimit(p),p.clear,p.selectedStage);
  assert.deepEqual(first.tiles.filter(t=>t.cleared).map(t=>t.id),[1,10]);
  assert.deepEqual([last.start,last.end,last.page,last.tiles.length],[491,500,49,10]);
- assert.deepEqual(last.tiles[3],{id:494,cleared:true,locked:false,selected:true});
+ assert.deepEqual(last.tiles[3],{id:494,cleared:true,locked:true,selected:true});
  assert.equal(last.tiles.at(-1).cleared,true);
 });
 

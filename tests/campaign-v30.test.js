@@ -13,12 +13,12 @@ test('V38 legacy slot upgrades no longer amplify attack modules',()=>{const e=ma
 test('V35 legacy research data combines once and failed dungeon does not alter campaign',()=>{const p=normalizeCampaign({currency:100,researchData:50});assert.equal(p.currency,150);assert.equal(p.researchData,0);assert.equal(normalizeCampaign(p).currency,150);assert.equal(beginResearch(p,'damage',1000).currency,150);assert.deepEqual(finishCampaign(p,{id:'fail-dungeon',trialId:1,won:false,kills:100}),p);});
 
 import {productionInfo,claimProduction,storageHours,upgradeStorage,shopBuy,shopUsed,takeBattleSupplies} from '../src/games/star-breaker/core/economyV36.js';
-test('V36 all 500 stages available, sequential progress unchanged and high stages recorded',()=>{assert.equal(STAGE_COUNT,500);assert.equal(stageLimit({}),500);assert.equal(unlockedStage({}),1);assert.ok(stageScale(500).hp>stageScale(50).hp&&stageScale(500).hp<1000);const p=finishCampaign({}, {id:'v36-500',stage:500,won:true});assert.ok(p.clear.includes(500));});
+test('Production retains all 500 stages behind sequential progression',()=>{assert.equal(STAGE_COUNT,500);assert.equal(stageLimit({}),1);assert.equal(unlockedStage({}),1);assert.ok(stageScale(500).hp>stageScale(50).hp&&stageScale(500).hp<1000);const p=finishCampaign({clear:Array.from({length:499},(_,i)=>i+1)}, {id:'v36-500',stage:500,won:true});assert.ok(p.clear.includes(500));});
 test('production pays 60 gold every two elapsed minutes and retains the follower-ticket cap',()=>{const t=Date.now(),H=3600000;let p=normalizeCampaign({growth:{timeMark:t-20*H},currency:1000});assert.deepEqual(productionInfo(p,t).amount,{gold:14400,follower:60});p=claimProduction(p,t);assert.equal(p.growth.coins,14400);assert.equal(p.currency,1000);assert.equal(p.growth.followerEggShards,60);p=claimProduction(p,t+H);assert.equal(p.growth.coins,16200);assert.equal(p.currency,1000);assert.equal(p.growth.followerEggShards,63);p=claimProduction(p,t+8*H);assert.equal(p.growth.followerEggShards,84);assert.equal(productionInfo(p,t+40*H).amount.follower,72);assert.equal(productionInfo(p,t+8*H+59999).amount.follower,0);p=upgradeStorage(p,t+8*H);assert.equal(storageHours(p),8.5);assert.equal(p.currency,1000);});
 test('V36 shop selected followers, daily limits and one-use supplies',()=>{const t=Date.now();let p=normalizeCampaign({growth:{coins:10000,timeMark:t}});p=shopBuy(p,'chosenFollower','homing',t);assert.equal(p.growth.followers[0].type,'homing');assert.equal(p.growth.coins,9200);p=shopBuy(p,'relic',null,t);assert.equal(p.growth.relicTickets,5000);assert.equal(shopUsed(p,'relic',t),1);assert.equal(shopBuy(p,'relic',null,t).growth.coins,p.growth.coins);p=shopBuy(p,'startGold',null,t);let b=takeBattleSupplies(p);assert.deepEqual(b.boost,{gold:100});assert.deepEqual(takeBattleSupplies(b.campaign).boost,{gold:0});});
 
 import {applyTestWallet} from '../src/games/star-breaker/core/economyV36.js';
-test('V59 test wallet grants gold and gear once, never newly minted research points',()=>{let p=applyTestWallet({clear:[1],growth:{coins:12,relicTickets:2},currency:14});assert.equal(p.growth.coins,2000014);assert.equal(p.currency,0);assert.equal(p.growth.relicTickets,1000000);assert.deepEqual(p.clear,[1]);p.growth.coins-=300;p.growth.relicTickets--;p=applyTestWallet(p);assert.equal(p.growth.coins,1999714);assert.equal(p.currency,0);assert.equal(p.growth.relicTickets,999999);assert.equal(applyTestWallet().growth.coins,2000000);assert.equal(applyTestWallet().currency,0);});
+test('Production wallet grants no test funds and preserves existing balances and migration',()=>{let p=applyTestWallet({clear:[1],growth:{coins:12,relicTickets:2},currency:14});assert.equal(p.growth.coins,26);assert.equal(p.currency,0);assert.equal(p.growth.relicTickets,100);assert.deepEqual(p.clear,[1]);p=applyTestWallet(p);assert.equal(p.growth.coins,26);assert.equal(p.growth.relicTickets,100);assert.equal(applyTestWallet().growth.coins,0);assert.equal(applyTestWallet().currency,0);});
 
 import {bonuses,upgradePrice} from '../src/games/star-breaker/core/campaignV30.js';import {migrateCampaignV38,SHOP_ITEMS} from '../src/games/star-breaker/core/economyV36.js';
 test('V38 removed growth effects and shop items, migration idempotent',()=>{const p=migrateCampaignV38({testWalletVersion:1,currency:100,gear:[[1]],research:{damage:2},slots:[2],tickets:1,xp:100000,growth:{shards:{red:11},ascensionStones:2}});assert.equal(p.growth.followers[0].type,'red');assert.equal(p.growth.shards.red,0);assert.equal(p.growth.ascensionStones,0);assert.equal(bonuses(p).damage,0);assert.equal(bonuses(p).mastery,undefined);assert.equal(p.tickets,0);assert.equal(p.xp,100000);assert.equal(finishCampaign(p,{id:"legacy-level-save",stage:1,won:true,kills:100}).xp,p.xp);assert.equal(migrateCampaignV38(p).currency,p.currency);assert.deepEqual(SHOP_ITEMS.map(x=>x.id),['chosenFollower','relicSmall','relic','startGold','startGoldLarge','researchTime']);assert.equal(upgradePrice(5)-upgradePrice(4),15);});
@@ -92,7 +92,7 @@ test('V107 equipped slot promotion increases actual sector damage from the first
  assert.deepEqual([damage('starter',0),damage('starter',10),damage('starter-ascended',0),damage('starter-exalted',0)],[10,14,15,20]);
 });
 test('campaign rewards 50 follower tickets on first clear per stage and 50 more slot tickets on hard modes',()=>{
- const start=normalizeCampaign({growth:{slotPoolV96:true,slotShards:30,followerEggShards:12}});
+ const start=normalizeCampaign({clear:[1,2,3,6,7,8,9],growth:{slotPoolV96:true,slotShards:30,followerEggShards:12}});
  const run={id:'normal',stage:4,won:true};
  const normal=finishCampaignWithReceipt(start,run);
  assert.deepEqual(normal.stageDrawRewards,{follower:50,slot:0});
@@ -120,7 +120,7 @@ test('campaign rewards 50 follower tickets on first clear per stage and 50 more 
 });
 
 test('canonical legacy clear blocks replay but not new difficulty records for the same stage',()=>{
- const legacy=normalizeCampaign({cleared:[4,5,10],growth:{slotPoolV96:true,slotShards:300,followerEggShards:400}});
+ const legacy=normalizeCampaign({cleared:[1,2,3,4,5,10],growth:{slotPoolV96:true,slotShards:300,followerEggShards:400}});
  let campaign=legacy;
  for(const stage of [4,5,10]){
   const repeat=finishCampaignWithReceipt(campaign,{id:'legacy-'+stage,stage,won:true});
@@ -139,12 +139,12 @@ test('canonical legacy clear blocks replay but not new difficulty records for th
  const last=finishCampaignWithReceipt(other.campaign,{id:'variant-vh',stage:4,difficulty:'very-hard',won:true});
  assert.deepEqual(last.stageDrawRewards,{follower:50,slot:50});
  assert.deepEqual(last.campaign.stageClearModesV192[4],['normal','hard','very-hard']);
- assert.deepEqual(last.campaign.clear,[4,5,10]);
+ assert.deepEqual(last.campaign.clear,[1,2,3,4,5,10]);
 });
 
 test('first-clear receipt shows only amounts actually credited at balance limits',()=>{
  const cap=Number.MAX_SAFE_INTEGER;
- const start=normalizeCampaign({growth:{slotPoolV96:true,slotShards:cap-3,followerEggShards:cap}});
+ const start=normalizeCampaign({clear:[1,2,3,4,6,7,8,9],growth:{slotPoolV96:true,slotShards:cap-3,followerEggShards:cap}});
  const capped=finishCampaignWithReceipt(start,{id:'capped',stage:5,won:true});
  assert.deepEqual(capped.stageDrawRewards,{follower:0,slot:3});
  assert.equal(capped.campaign.growth.slotShards,cap);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {initArenaPresets,presetRows,presetCampaign,renamePreset,addPreset,copyPreset,choosePreset,selectedPreset,editPreset,advanceArenaGuide} from '../src/arenaPresetsV203.js';
 import {initialPve,stepPve,pveRecord,pveHp} from '../src/arenaPvePracticeV203.js';
 test('three presets copy the existing arrangement; additional two are optional',()=>{
- const raw={clear:[1,2,3,4,5,6],growth:{ringLayouts:['starter',null],ringRotationSteps:[0,0]}};
+ const raw={clear:Array.from({length:15},(_,i)=>i+1),growth:{ringLayouts:['starter',null],ringRotationSteps:[0,0]}};
  const c=initArenaPresets(raw);
  assert.deepEqual(presetRows(c).map(x=>x.name),['스테이지','PvP','PvE']);
  assert.deepEqual(presetRows(c)[0].layout,presetRows(c)[1].layout);
@@ -26,7 +26,7 @@ test('ring creates exactly one next boss without overflow; final HP damage fract
  assert.equal(pveRecord(next).cleared,1);assert.equal(pveRecord(next).damageRate,0.5);
 });
 test('renaming retains numbered identity, arena selection and all arrangements; blank name is a no-op',()=>{
- const base=choosePreset(initArenaPresets({clear:[1,2,3,4,5,6],growth:{}}),'pvp',1);
+ const base=choosePreset(initArenaPresets({clear:Array.from({length:15},(_,i)=>i+1),growth:{}}),'pvp',1);
  const next=renamePreset(base,1,'  보스전 덱  ');
  assert.equal(presetRows(next)[1].id,1);
  assert.equal(presetRows(next)[1].name,'보스전 덱');
@@ -35,7 +35,7 @@ test('renaming retains numbered identity, arena selection and all arrangements; 
  assert.equal(renamePreset(next,1,'  '),next);
 });
 test('copy replaces the selected arrangement without renaming either preset',()=>{
- let c=initArenaPresets({clear:[1,2,3,4,5,6],growth:{ringLayouts:['starter',null]}});
+ let c=initArenaPresets({clear:Array.from({length:15},(_,i)=>i+1),growth:{ringLayouts:['starter',null]}});
  const v=presetCampaign(c,1);
  c=editPreset(c,1,{...v,growth:{...v.growth,ringRotationSteps:[2,0]}});
  const next=copyPreset(c,2,1);

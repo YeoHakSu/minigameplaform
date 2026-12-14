@@ -84,7 +84,7 @@ test('mutating arena RPCs require a verified bearer; ranked score does not come 
   const calls=[];
   const result={winner:'first',elapsed:22,frames:[]};
   const client={
-    from(){return {select(){return {eq(){return {maybeSingle:async()=>({data:{profile:{campaign:{clear:[1,2,5,6],arenaPresetsV203:{tutorial:6},xp:1}}}})}}}}}},
+    from(){return {select(){return {eq(){return {maybeSingle:async()=>({data:{profile:{campaign:{clear:[1,2,5,15],arenaPresetsV203:{tutorial:6},xp:1}}}})}}}}}},
     auth:{async getUser(token){return token==='test-valid'?{data:{user:{id:a}}}:{error:true};}},
     async rpc(name,params){calls.push({name,params});
       if(name.endsWith('_pair')) return {data:{first:{id:publicA,rev:a,campaign:{xp:1}},second:{id:publicB,rev:b,campaign:{xp:2}}}};

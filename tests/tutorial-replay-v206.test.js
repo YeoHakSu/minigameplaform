@@ -8,13 +8,14 @@ import {starterAction,STARTER_FIELD,RELEASE_FACILITY_MILESTONES} from '../src/st
 import {finishCampaignWithReceipt} from '../src/games/star-breaker/core/campaignV30.js';
 const profile={campaign:{clear:[1,2,3,4,5,6,7],labV50:{startGold:30,'skill:orbital':20},dailyDungeonGuide:'done',
  [PRESET_FIELD]:{tutorial:6,rows:[{id:0,name:'A'},{id:1,name:'PvP'},{id:2,name:'PvE'}]}}};
-test('only six real stage victories replay; repeated receipts do not give rewards',()=>{
+test('production does not replay tutorials; repeated receipts do not give rewards',()=>{
  for(const n of [1,2,3,5,6,7]){
   const run={id:'new-run-'+n,stage:n,won:true};
   const result=finishCampaignWithReceipt(profile.campaign,run);
   const after={campaign:result.campaign};
-  assert.equal(tutorialReplayStage(profile,after,run),n);
-  assert.equal(tutorialReplayStage(after,after,run),0);
+  assert.equal(tutorialReplayStage(profile,after,run),0);
+  assert.equal(tutorialReplayStage(profile,after,run,true),n);
+  assert.equal(tutorialReplayStage(after,after,run,true),0);
   assert.equal(tutorialReplayStage(profile,after,{...run,won:false}),0);
   assert.equal(tutorialReplayStage(profile,after,{...run,trialId:1}),0);
   assert.equal(tutorialReplayStage(profile,after,run,false),0);

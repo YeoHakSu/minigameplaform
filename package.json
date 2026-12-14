@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test && node scripts/og-image.mjs && vite build",
+    "build": "node --test && node scripts/og-image.mjs && VITE_BETA_TOOLS=0 vite build",
     "preview": "vite preview",
     "test": "node --test"
   },
