@@ -4,16 +4,19 @@ import {cloud} from './account.js';
 import {guestFleetClient} from './guestFleet.js';
 import useAndroidBack from './useAndroidBack.js';
 import LobbyReturnButton from './LobbyReturnButton.jsx';
+import FleetChatV211 from './FleetChatV211.jsx';
+import {fleetChatCopy} from './fleetChatCopyV211.js';
 import './FleetV115.css';
 const tabs=[['home','우리 함대'],['quests','공동 임무'],['versus','함대 대항전']];
 const errors={FLEET_NOT_RECRUITING:'이 함대는 현재 모집 중이 아닙니다.',FLEET_MEMBER_EXISTS:'이미 함대에 소속되어 있습니다.',FLEET_CODE_INVALID:'초대 코드를 다시 확인해 주세요.',FLEET_CALLSIGN_TAKEN:'이미 사용 중인 호출명입니다.',FLEET_FULL:'함대 정원이 찼습니다.',FLEET_LEADER:'함대원이 남아 있을 때는 함대장이 탈퇴할 수 없습니다.',FLEET_TEXT_INVALID:'함대명과 호출명은 2~18자의 한글·영문·숫자를 사용해 주세요.',FLEET_NO_MEMBER:'먼저 함대에 가입해 주세요.',FLEET_BOSS_CLEARED:'이번 주 공동 보스를 이미 토벌했습니다.',FLEET_DAILY_LIMIT:'오늘은 이미 참여했습니다.'};
 const fmt=n=>Number(n||0).toLocaleString('ko-KR');
 const blanks={name:'',callsign:'',code:''};
-export default function FleetV115({session,onBack,rpcClient=cloud}) {
+export default function FleetV115({session,onBack,rpcClient=cloud,locale='ko'}) {
  const id=session?.user?.id;
- return <FleetSession key={id?'account:'+id:'guest'} account={id??'guest'} guest={!id} onBack={onBack} rpcClient={id?rpcClient:guestFleetClient}/>;
+ return <FleetSession key={id?'account:'+id:'guest'} account={id??'guest'} guest={!id} locale={locale} onBack={onBack} rpcClient={id?rpcClient:guestFleetClient}/>;
 }
-function FleetSession({account,guest,onBack,rpcClient}) {
+function FleetSession({account,guest,onBack,rpcClient,locale}) {
+ const menuTabs=[...tabs,['chat',fleetChatCopy(locale).tab]];
  const [tab,setTab]=useState('home'),[mode,setMode]=useState(null),[fields,setFields]=useState(blanks);
  const [verified,setVerified]=useState(null),[results,setResults]=useState(null),[recruiting,setRecruiting]=useState(null),[search,setSearch]=useState(''),[chosen,setChosen]=useState(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(''),[confirm,setConfirm]=useState(false);
@@ -59,8 +62,8 @@ function FleetSession({account,guest,onBack,rpcClient}) {
  const editForm=mode==='create'||mode==='join'||mode==='openJoin';
  return <section className={onBack?"fleet115":"fleet115 fleet115-embedded"}>
   <header className="fleet115-head"><span>SUPER RUSH</span><h1>함대</h1></header>
-  {fleet&&<nav className="fleet115-tabs" aria-label="함대 메뉴">{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMode(null);setConfirm(false);setStatus('');}}>{label}</button>)}</nav>}
-  <section className="fleet115-body" aria-label={fleet?tabs.find(([id])=>id===tab)[1]:'함대 입장'}>
+  {fleet&&<nav className="fleet115-tabs" aria-label="함대 메뉴">{menuTabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMode(null);setConfirm(false);setStatus('');}}>{label}</button>)}</nav>}
+  <section className="fleet115-body" aria-label={fleet?menuTabs.find(([id])=>id===tab)[1]:'함대 입장'}>
    {error&&<p role="alert" className="fleet115-alert">{error}</p>}{status&&<p role="status">{status}</p>}
    {account&&rpcClient&&!data&&busy&&<p role="status">함대를 불러오는 중입니다.</p>}
    {guest&&<p className="fleet115-note">테스트 함대 · 이 기기에만 저장됩니다.</p>}
@@ -93,6 +96,7 @@ function FleetSession({account,guest,onBack,rpcClient}) {
    {fleet&&tab==='quests'&&guest&&<article className="fleet115-card"><h2>공동 임무</h2><p>테스트 함대에서는 공동 임무가 진행되지 않습니다.</p></article>}
    {fleet&&tab==='quests'&&!guest&&<><article className="fleet115-card"><h2>주간 함대 임무</h2><p>함대원들이 매일 참여해 이번 주 공동 목표를 채웁니다.</p>{weekly&&<><progress aria-label="주간 함대 임무 진행" value={weekly.checkins} max={weekly.checkinGoal}/><p>{fmt(weekly.checkins)} / {fmt(weekly.checkinGoal)}</p></>}{fleet&&<button onClick={()=>call('checkin')} disabled={busy||!weekly||weekly.checkedIn}>{weekly?.checkedIn?'오늘 참여 완료':'오늘 참여'}</button>}</article>
    <article className="fleet115-card"><h2>공동 보스전</h2><p>하루 한 번 표준 화력으로 지원합니다. 함대원의 피해가 합산됩니다.</p>{weekly&&<><progress aria-label="공동 보스 체력" value={weekly.bossHp} max={weekly.bossMaxHp}/><p>보스 체력 <span title={walletAmount(weekly.bossHp).exact}>{walletAmount(weekly.bossHp).shown}</span> / <span title={walletAmount(weekly.bossMaxHp).exact}>{walletAmount(weekly.bossMaxHp).shown}</span></p></>}{fleet&&<button onClick={()=>call('strike')} disabled={busy||!weekly||weekly.struck||weekly.bossHp===0}>{weekly?.bossHp===0?'이번 주 토벌 완료':weekly?.struck?'오늘 지원 완료':'보스 지원 사격'}</button>}</article>{fleet&&<p className="fleet115-note">매주 월요일 00:00 (한국 시간) 초기화됩니다. 현재는 별도 전투력 보상이 없습니다.</p>}</>}
+   {fleet&&tab==='chat'&&<FleetChatV211 key={String(fleet.id??fleet.name)} client={rpcClient} guest={guest} locale={locale} fleetId={fleet.id??fleet.name}/>}
    {fleet&&tab==='versus'&&<article className="fleet115-card"><h2>함대 대항전</h2><p>함대 대 함대 시즌 대결</p><p className="fleet115-note">현재 준비 중입니다. 매칭과 순위는 아직 열리지 않았습니다.</p></article>}
   </section>
   {onBack&&<footer className="fleet115-foot"><LobbyReturnButton onClick={back}/></footer>}

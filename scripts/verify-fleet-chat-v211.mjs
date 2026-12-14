@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {PGlite}=await import(process.env.SR_PGLITE_IMPORT??'@electric-sql/pglite');
+const db=new PGlite();
+const sql=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
+const query=(s,p)=>db.query(s,p);
+const a='10000000-0000-0000-0000-000000000001', b='10000000-0000-0000-0000-000000000002', c='10000000-0000-0000-0000-000000000003', d='10000000-0000-0000-0000-000000000004';
+const actor=async id=>query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+const rpc=async(action,body=null)=>(await query('select public.sr_fleet_chat_v211($1,$2) as v',[action,body])).rows[0].v;
+try{
+ await db.exec("create schema auth; create role anon; create role authenticated; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;");
+ for(const file of ['fleet-v115.sql','fleet-recruitment-v117.sql','fleet-chat-v211.sql','fleet-chat-v211.sql'])await db.exec(await sql(file));
+ await query('insert into auth.users values ($1),($2),($3),($4)',[a,b,c,d]);
+ await db.exec("insert into sr_fleet_private.fleets(name) values ('Alpha'),('Beta');");
+ await query("insert into sr_fleet_private.members(account_uuid,fleet_id,callsign,role_name) values($1,1,'Alice','leader'),($2,1,'Bob','member'),($3,2,'Carol','leader')",[a,b,c]);
+ await db.exec('set role anon');
+ await assert.rejects(rpc('read'),/permission denied/);
+ await db.exec('reset role; set role authenticated');
+ await actor(d);
+ await assert.rejects(rpc('read'),/FLEET_NO_MEMBER/);
+ await actor(a);
+ await assert.rejects(rpc('send',' '.repeat(200)),/FLEET_CHAT_LENGTH/);
+ await assert.rejects(rpc('send','x'.repeat(201)),/FLEET_CHAT_LENGTH/);
+ const [message]=await rpc('send','  안녕하세요\n함대  ');
+ assert.deepEqual(Object.keys(message).sort(),['callsign','id','self','sentAt','text']);
+ assert.equal(message.text,'안녕하세요 함대');assert.equal(message.callsign,'Alice');assert.equal(message.self,true);
+ await assert.rejects(rpc('send','연속 전송'),/FLEET_CHAT_RATE/);
+ await actor(b);
+ assert.equal((await rpc('read'))[0].self,false);
+ await actor(c);
+ assert.deepEqual(await rpc('read'),[]);
+ await assert.rejects(query('select * from sr_fleet_private.chat_messages'),/permission denied/);
+ await db.exec('reset role');
+ await query('delete from sr_fleet_private.members where account_uuid=$1',[b]);
+ await db.exec('set role authenticated');await actor(b);
+ await assert.rejects(rpc('read'),/FLEET_NO_MEMBER/);
+ console.log('Fleet chat: migration reapply, per-fleet isolation, guest and former-member rejection, safe field projection, validation and rate limit passed.');
+}finally{await db.close();}
