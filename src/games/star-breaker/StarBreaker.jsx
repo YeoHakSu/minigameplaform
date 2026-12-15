@@ -744,7 +744,7 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
               modules:trial?[]:[...engine.moduleSeen],combos:trial?[]:[...engine.comboSeen],growthRun:trial?null:engine.growthRun}
           };
           const receipt=!engine.betaUsed&&(!trial||won||!engine.campaign.betaV76)?onProfile?.(patch):null;
-          setResult({won,stage:engine.campaignStage,firstResearchClear:Boolean(receipt?.replayTutorial)||Boolean(onProfile&&!engine.campaign.betaV76&&isFirstDailyDungeonClear(engine.campaign,patch.campaignRun))||isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
+          setResult({won,stage:engine.campaignStage,firstResearchClear:Boolean(receipt?.replayTutorial||receipt?.facilityUnlocked)||Boolean(onProfile&&!engine.campaign.betaV76&&isFirstDailyDungeonClear(engine.campaign,patch.campaignRun))||isFirstResearchStageClear(engine.campaign,engine.campaignStage,won,trial)||Boolean(onProfile&&isFirstSkillResearchStageClear(engine.campaign,engine.campaignStage,won,trial)),trialProgress:progress,
             stageDrawRewards:receipt?.stageDrawRewards,trialFailure:progress?.failure||(engine.player.hp<=0?'destroyed':'incomplete'),dungeonRewarded:Boolean(receipt?.dungeonRewarded),dungeonReward:receipt?.dungeonReward});
           onClear?.();
 

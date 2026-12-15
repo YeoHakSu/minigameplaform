@@ -29,6 +29,12 @@ export function lobbyFacilityLocked(clear=[],id,beta=false){
  return lobbyFacilityLockStage(clear,id,beta)!==null;
 }
 
+export function facilityUnlockedByClear(before,after,run){
+ if(run?.won!==true||run.trialId||before?.betaV76)return false;
+ return ['arena','guild'].some(id=>run.stage===STARTER_MILESTONES[id]&&
+  lobbyFacilityLocked(before?.clear,id)&&!lobbyFacilityLocked(after?.clear,id));
+}
+
 export function consecutiveClears(clear=[]){
  const completed=new Set(clear);
  let last=0;
