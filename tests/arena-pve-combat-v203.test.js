@@ -28,7 +28,7 @@ test('one annular boss contracts to a stop, its hole is empty, and both entry pa
 });
 
 test('one shared-combat hit kills a boss, next boss begins at full increased HP in the exact same frame',()=>{
- const e=new ArenaPveCombat(),old=e.enemies[0],gold=e.gold;
+ const e=new ArenaPveCombat(),old=e.enemies[0],gold=e.gold,totalGold=e.totalGold;
  old.hp=1;
  // Inject an ordinary projectile into the shared combat pipeline, not the
  // old test-damage function. Its overkill must never reach the next ring.
@@ -39,6 +39,10 @@ test('one shared-combat hit kills a boss, next boss begins at full increased HP 
  assert.equal(e.enemies.length,1);assert.notEqual(e.enemies[0],old);
  assert.equal(e.enemies[0].maxHp,Math.round(PVE_TEST_RULES.firstBossHp*PVE_TEST_RULES.hpGrowth));assert.equal(e.enemies[0].hp,e.enemies[0].maxHp);
  assert.equal(e.snapshot().damageRate,0);assert.ok(e.gold>gold);assert.equal(e.campaignWon,false);
+ const effect=e.goldEffects[0];
+ assert.deepEqual([effect.x,effect.y,effect.amount],[e.player.x,e.player.y-78,e.gold-gold]);
+ assert.equal(e.totalGold-totalGold,effect.amount);
+ const after=e.gold;e.awardEnemy(old);assert.equal(e.gold,after);assert.equal(e.goldEffects.length,1);
 });
 
 test('PvE uses actual slot follower and permanent research, and orbital damage replays deterministically',()=>{
@@ -105,5 +109,16 @@ test('PvE uses researched starting gold and income and replays actual stage shop
  e.advanceWallTime(59);
  assert.deepEqual(replayArenaPve({campaign,seed:7,actions:e.controls}),{cleared:e.bossKills,damageRate:e.snapshot().damageRate});
  assert.throws(()=>replayArenaPve({seed:7,actions:[{frame:0,commands:['damage']}]}),/PVE_INPUT_INVALID/);
- assert.throws(()=>replayArenaPve({seed:7,actions:[{frame:0,speed:5}]}),/PVE_INPUT_INVALID/);
+ assert.throws(()=>replayArenaPve({seed:7,testAllSpeeds:false,actions:[{frame:0,speed:5}]}),/PVE_INPUT_INVALID/);
+});
+
+test('temporary PvE 5x delivers the same result in the live engine and ranked replay, with a 12-second minimum',()=>{
+ const live=new ArenaPveCombat(null,{seed:7});
+ assert.equal(live.setSpeed(5),5);
+ live.advanceWallTime(12);
+ assert.equal(live.state.gameOver,true);
+ const replay=replayArenaPve({seed:7,actions:live.controls,withTiming:true});
+ assert.equal(replay.cleared,live.snapshot().cleared);
+ assert.equal(replay.damageRate,live.snapshot().damageRate);
+ assert.ok(Math.abs(replay.wallSeconds-12)<1e-8);
 });

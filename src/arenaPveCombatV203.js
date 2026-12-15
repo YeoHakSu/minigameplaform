@@ -6,7 +6,7 @@ import {battleCamera,battleView,battleShotReach} from './games/star-breaker/core
 import {BATTLE_SKILLS,tickBattleSkills} from './games/star-breaker/core/battleSkillsV88.js';
 
 // Temporary tuning for the tutorial/balance test; these are not season design.
-export const PVE_TEST_RULES=Object.freeze({seconds:60,firstBossHp:100,hpGrowth:1.28,hz:60});
+export const PVE_TEST_RULES=Object.freeze({seconds:60,firstBossHp:100,hpGrowth:1.28,hz:60,allSpeeds:true});
 export const PVE_TEST_FRAMES=PVE_TEST_RULES.seconds*PVE_TEST_RULES.hz;
 export const PVE_FRAME_SECONDS=1/PVE_TEST_RULES.hz;
 export const PVE_CANVAS_SIZE=640;
@@ -66,10 +66,10 @@ class RingBoss extends Enemy {
 
 const noEquipment=(campaign={})=>({...campaign,gear:[],growth:{...campaign.growth,partsV48:true,partInventory:[],partEquipped:[]}});
 export class ArenaPveCombat extends GameEngine {
- constructor(canvas,{campaign,seed=0,numberDisplay}={}){
+ constructor(canvas,{campaign,seed=0,numberDisplay,testAllSpeeds=PVE_TEST_RULES.allSpeeds}={}){
   const pixelWidth=canvas?.width??PVE_CANVAS_SIZE,pixelHeight=canvas?.height??PVE_CANVAS_SIZE;
   const renderCanvas=canvas??{width:PVE_CANVAS_SIZE,height:PVE_CANVAS_SIZE,getContext:()=>null};
-  super(renderCanvas,{campaign:noEquipment(campaign),campaignStage:1,readOnlyPreview:true,
+  super(renderCanvas,{campaign:noEquipment(campaign),campaignStage:1,readOnlyPreview:true,publicBetaAllSpeeds:testAllSpeeds,
    battleRandom:seeded(seed),battleNumberDisplay:numberDisplay??{gold:true,damage:true}});
   this.width=PVE_CANVAS_SIZE;this.height=PVE_CANVAS_SIZE;
   this.player.x=this.width/2;this.player.y=this.height/2;
@@ -140,7 +140,8 @@ export class ArenaPveCombat extends GameEngine {
   if(!enemy.isArenaRing||enemy.rewardGiven||enemy.alive)return;
   enemy.rewardGiven=true;this.bossKills++;this.state.addKill();
   const baseGold=stageKillGold(stageGoldProfile(1),0,enemy,this.bossKills);
-  this.creditBattleGold(baseGold,enemy,this.battleRandom);
+  // Display the credited gold near the ship, even when the ring edge is offscreen.
+  this.creditBattleGold(baseGold,{x:this.player.x,y:this.player.y-78},this.battleRandom);
  }
  get finalThreatLevel(){return 0;}
  predictOrbitalBossAim(enemy){return enemy.isArenaRing?this.player:enemy;}
@@ -224,9 +225,9 @@ export function normalizePveActions(actions){
   last=frame;return {frame,...(aim===undefined?{}:{aim}),...(skill===undefined?{}:{skill}),...(skills===undefined?{}:{skills:[...skills]}),...(upgrades===undefined?{}:{upgrades:[...upgrades]}),...(speed===undefined?{}:{speed}),...(commands===undefined?{}:{commands:[...commands]})};
  });
 }
-export function replayArenaPve({campaign,seed,actions,withTiming=false}={}){
+export function replayArenaPve({campaign,seed,actions,withTiming=false,testAllSpeeds=PVE_TEST_RULES.allSpeeds}={}){
  if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw new TypeError('PVE_SEED_INVALID');
- const inputs=normalizePveActions(actions),engine=new ArenaPveCombat(null,{campaign,seed});
+ const inputs=normalizePveActions(actions),engine=new ArenaPveCombat(null,{campaign,seed,testAllSpeeds});
  for(let i=0;engine.frame<PVE_TEST_FRAMES;){
   const action=inputs[i];engine.step(action?.frame===engine.frame?inputs[i++]:null);
  }
