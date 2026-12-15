@@ -207,12 +207,12 @@ export default function ArenaV72({session,campaign,locale,onClose,onSignIn,flush
    <span>적용 프리셋</span>
    <button type="button" ref={presetToggle} className="sr205-preset-toggle" data-arena-preset
     aria-expanded={presetOpen} aria-controls="arena-preset-choices" disabled={guide<6&&presetStep===null}
-    onClick={()=>setPresetOpen(open=>!open)}>{activePreset?.name??'프리셋'}<span aria-hidden="true" className="sr205-preset-chevron">⌄</span></button>
+    title={activePreset?.name} onClick={()=>setPresetOpen(open=>!open)}><span className="sr205-preset-name">{activePreset?.name??'프리셋'}</span><span aria-hidden="true" className="sr205-preset-chevron">⌄</span></button>
   </div>
   {presetOpen&&<div id="arena-preset-choices" className="sr205-preset-options" role="group" aria-label="적용 프리셋">
    {rows.map(row=><button type="button" key={row.id} aria-pressed={row.id===activePreset?.id}
     data-arena-preset-target={row.id===presetStep||undefined} disabled={presetStep!==null&&row.id!==presetStep}
-    onClick={()=>pickPreset(row.id)}><span>{row.name}</span>{row.id===activePreset?.id&&<span aria-hidden="true">✓</span>}</button>)}
+    title={row.name} onClick={()=>pickPreset(row.id)}><span className="sr205-preset-name">{row.name}</span>{row.id===activePreset?.id&&<span aria-hidden="true">✓</span>}</button>)}
   </div>}
  </div>;
  const finishPvp=()=>{setMatch(null);setVersion(v=>v+1);if(guide===2){guideNext(2);setMode('pve');}};

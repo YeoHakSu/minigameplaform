@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initArenaPresets,presetRows,presetCampaign,renamePreset,addPreset,copyPreset,choosePreset,selectedPreset,editPreset,advanceArenaGuide} from '../src/arenaPresetsV203.js';
+import {initArenaPresets,presetRows,presetCampaign,renamePreset,limitPresetName,addPreset,copyPreset,choosePreset,selectedPreset,editPreset,advanceArenaGuide} from '../src/arenaPresetsV203.js';
 import {initialPve,stepPve,pveRecord,pveHp} from '../src/arenaPvePracticeV203.js';
 test('three presets copy the existing arrangement; additional two are optional',()=>{
  const raw={clear:Array.from({length:15},(_,i)=>i+1),growth:{ringLayouts:['starter',null],ringRotationSteps:[0,0]}};
@@ -43,4 +43,11 @@ test('copy replaces the selected arrangement without renaming either preset',()=
  assert.equal(presetRows(next)[2].name,'PvE');
  assert.deepEqual(next.growth,c.growth);
  assert.equal(copyPreset(next,1,1),next);
+});
+
+test('new preset names allow eight complete characters and preserve existing long names until edited',()=>{
+ for(const name of ['가나다라마바사아자차','あいうえおかきくけこ','甲乙丙丁戊己庚辛壬癸','ABCDEFGHIJ','áéíóúñçßœü','a\u0301'.repeat(10),'🚀'.repeat(10)]){
+  const parts=Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(name),v=>v.segment);
+  assert.equal(limitPresetName(name),parts.slice(0,8).join(''));
+ }
 });

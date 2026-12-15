@@ -4,6 +4,13 @@ import {lobbyFacilityLocked} from './starterProgressionV157.js';
 
 const DEFAULT_NAMES=['스테이지','PvP','PvE'];
 export const MAX_PRESETS=5;
+export const MAX_PRESET_NAME_LENGTH=8;
+const nameSegments=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+export function limitPresetName(value){
+ const text=String(value??'');
+ const chars=nameSegments?Array.from(nameSegments.segment(text),entry=>entry.segment):Array.from(text);
+ return chars.slice(0,MAX_PRESET_NAME_LENGTH).join('');
+}
 export const PRESET_FIELD='arenaPresetsV203';
 const copy=(v)=>Array.isArray(v)?v.slice():[];
 const layout=g=>({formation:copy(g?.formation),ringLayouts:copy(g?.ringLayouts),ringCopies:copy(g?.ringCopies),ringRotationSteps:copy(g?.ringRotationSteps)});
@@ -41,7 +48,9 @@ export function editPreset(c,id,next){
   return {...next,growth:withLayout(next.growth,layout(c.growth)),[PRESET_FIELD]:{...c[PRESET_FIELD],rows}};
 }
 export function renamePreset(c,id,name){
-  const clean=String(name??'').trim().slice(0,20);
+  const raw=String(name??'').trim();
+  if(raw===presetRows(c).find(p=>p.id===id)?.name)return c;
+  const clean=limitPresetName(raw).trim();
   return clean?update(c,{rows:presetRows(c).map(p=>p.id===id?{...p,name:clean}:p)}):c;
 }
 export function addPreset(c,source=0){

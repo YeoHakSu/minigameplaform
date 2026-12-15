@@ -1,4 +1,4 @@
-import {presetRows,presetCampaign,editPreset,renamePreset,addPreset,copyPreset,MAX_PRESETS} from './arenaPresetsV203.js';
+import {presetRows,presetCampaign,editPreset,renamePreset,addPreset,copyPreset,MAX_PRESETS,limitPresetName} from './arenaPresetsV203.js';
 import './ArenaPresetsV203.css';
 import {outerResearchCopy} from './outerResearchCopy.js';
 import {rotateRing} from './games/star-breaker/core/slotLayouts.js';
@@ -326,8 +326,9 @@ function PresetHangar(props){
    }} aria-label={add} title={add}>+</button>}
   </div>
   {editing?<form className="sr210-preset-tools" onSubmit={submitName}>
-    <input autoFocus onFocus={e=>e.currentTarget.select()} maxLength={20} aria-label={newName} value={draft.value}
-      onChange={e=>setDraft({id,value:e.target.value})}/>
+    <input autoFocus onFocus={e=>e.currentTarget.select()} aria-label={newName} value={draft.value}
+      onCompositionEnd={e=>setDraft({id,value:limitPresetName(e.currentTarget.value)})}
+      onChange={e=>setDraft({id,value:e.nativeEvent.isComposing?e.target.value:limitPresetName(e.target.value)})}/>
     <button type="button" data-preset-cancel aria-label={cancel} title={cancel} onClick={cancelEdit}>×</button>
     <button type="submit" data-preset-save aria-label={save} title={save} disabled={!draft.value.trim()}>✓</button>
   </form>:<div className="sr210-preset-tools">

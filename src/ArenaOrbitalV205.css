@@ -30,14 +30,16 @@
 }
 .sr205-preset {display:grid;gap:7px}
 .sr205-preset .sr203-preset-choice {align-items:center}
-.sr205-preset .sr203-preset-choice>span {flex:none;color:#c8d7df;font-size:14px}
+.sr205-preset .sr203-preset-choice>span {flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#c8d7df;font-size:14px}
 #root .sr72-arena[data-arena-sky=true] .sr205-preset-toggle {
  display:inline-flex;align-items:center;justify-content:space-between;gap:10px;
- width:min(58%,16rem);padding-inline:12px;text-align:start;
+ width:50%;flex:0 0 50%;min-width:0;box-sizing:border-box;padding-inline:12px;text-align:start;
 }
+.sr205-preset-name {flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sr205-preset-options button>span:last-child:not(.sr205-preset-name),.sr205-preset-chevron {flex:none}
 .sr205-preset-chevron {display:inline-block;transition:transform .12s}
 .sr205-preset-toggle[aria-expanded=true] .sr205-preset-chevron {transform:rotate(180deg)}
-.sr205-preset-options {display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.sr205-preset-options {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;inline-size:50%;justify-self:end;min-width:0}
 #root .sr72-arena[data-arena-sky=true] .sr205-preset-options button {
  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;
  padding-inline:12px;min-height:40px;
