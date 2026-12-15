@@ -33,3 +33,12 @@ export function walletAmount(value,locale='ko'){
  const amount=finiteAmount(value),exact=formatter(locale,20).format(amount);
  return {exact,shown:compactAmount(amount,locale)??exact};
 }
+
+// Passive income accrues in fractional steps. Keep the HUD readable without
+// changing the balance or rounding it up to an unaffordable whole-gold cost.
+export function battleGoldAmount(value,locale='ko'){
+ const amount=finiteAmount(value);
+ const displayValue=Number.isInteger(amount)?amount:Math.min(amount,Math.ceil(amount)-.01);
+ const exact=formatter(locale,2).format(displayValue);
+ return {exact,shown:compactAmount(amount,locale)??exact};
+}
