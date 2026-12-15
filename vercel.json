@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "if { [ \"$VERCEL_ENV\" = \"production\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" = \"main\" ]; } || { [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" = \"speed-v212-preview\" ]; }; then npm run build:test-speed; else npm run build; fi",
   "outputDirectory": "dist",
   "installCommand": "npm install",
   "headers": [

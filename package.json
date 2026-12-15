@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test && node scripts/og-image.mjs && VITE_BETA_TOOLS=0 vite build",
+    "build": "node --test && node scripts/og-image.mjs && VITE_BETA_TOOLS=0 VITE_TEST_ALL_BATTLE_SPEEDS=0 vite build",
+    "build:test-speed": "node --test && node scripts/og-image.mjs && VITE_BETA_TOOLS=0 VITE_TEST_ALL_BATTLE_SPEEDS=1 vite build",
     "preview": "vite preview",
     "test": "node --test"
   },
