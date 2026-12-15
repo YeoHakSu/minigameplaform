@@ -1,7 +1,8 @@
 // V44 per-run configuration. Beta never writes the normal save or best score.
 export const BETA_START_GOLD=1_000_000, BETA_START_SHARDS=0;
-// Normal play observes research unlocks. The engine can still opt into explicit test speeds.
-export const PUBLIC_BETA_ALL_SPEEDS=false;
+// Tester builds bypass speed gates without writing research to the save.
+export const testBuildAllowsAllSpeeds = env => env?.VITE_TEST_ALL_BATTLE_SPEEDS === '1';
+export const PUBLIC_BETA_ALL_SPEEDS = testBuildAllowsAllSpeeds(import.meta.env);
 export function normalizeBetaStartingGold(value){
   const n=Number(value);
   return Number.isFinite(n)?Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(n))):0;

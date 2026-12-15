@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import GameEngine from '../src/games/star-breaker/core/GameEngine.js';
-import { PUBLIC_BETA_ALL_SPEEDS } from '../src/games/star-breaker/core/betaConfig.js';
+import { PUBLIC_BETA_ALL_SPEEDS, testBuildAllowsAllSpeeds } from '../src/games/star-breaker/core/betaConfig.js';
 import { advanceFrame } from '../src/games/star-breaker/core/runProgress.js';
 import { dungeonId } from '../src/games/star-breaker/core/growthV31.js';
 
@@ -37,4 +37,16 @@ test('release switch restores research/stage gates without removing earned progr
   assert.equal(locked.setSpeed(5), 1);
   const researched = new GameEngine(canvas, { campaign: { labV50: {battleSpeed: 20} }, publicBetaAllSpeeds: false });
   assert.equal(researched.setSpeed(5), 5);
+});
+
+test('5x remains available after reset in the test build without rewriting research', () => {
+  for (const value of [undefined, '', '0', 'true']) assert.equal(testBuildAllowsAllSpeeds({VITE_TEST_ALL_BATTLE_SPEEDS:value}),false);
+  const env = {VITE_TEST_ALL_BATTLE_SPEEDS:'1'};
+  for (const campaignTrial of [0, dungeonId(1, 0)]) {
+    const reset = new GameEngine(canvas, { campaignTrial, campaign:{}, publicBetaAllSpeeds:testBuildAllowsAllSpeeds(env) });
+    assert.equal(reset.setSpeed(5),5);
+    assert.equal(reset.campaign.labV50.battleSpeed,0);
+    const release = new GameEngine(canvas, { campaignTrial, campaign:reset.campaign, publicBetaAllSpeeds:testBuildAllowsAllSpeeds() });
+    assert.equal(release.setSpeed(5),1);
+  }
 });
