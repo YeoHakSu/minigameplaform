@@ -38,7 +38,7 @@ export function walletAmount(value,locale='ko'){
 // changing the balance or rounding it up to an unaffordable whole-gold cost.
 export function battleGoldAmount(value,locale='ko'){
  const amount=finiteAmount(value);
- const displayValue=Number.isInteger(amount)?amount:Math.min(amount,Math.ceil(amount)-.01);
- const exact=formatter(locale,2).format(displayValue);
+ const displayValue=Number.isInteger(amount)?amount:Math.min(amount,Math.ceil(amount)-.1);
+ const exact=formatter(locale,1).format(displayValue);
  return {exact,shown:compactAmount(amount,locale)??exact};
 }

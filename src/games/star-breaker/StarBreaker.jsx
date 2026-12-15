@@ -858,7 +858,7 @@ export default function StarBreaker({ arenaPve=null,tutorialPreview=false,takeDu
             <div className="sr89-cap" aria-label={translate('강화 상한 Lv.{0}',locale).replace('{0}',upgradeCap)}>
               <span>{capLabel}</span><strong>Lv.{upgradeCap}</strong>
             </div>
-            <div className="sr89-gold"><span><CurrencyIcon kind="gold"/> GOLD</span><strong title={battleGold.exact}>{battleGold.shown}</strong><small>+{amount(engineRef.current?.goldRate)}/s</small></div>
+            <div className="sr89-gold"><span><CurrencyIcon kind="gold"/> GOLD</span><strong title={battleGold.exact}>{battleGold.shown}</strong><small>+{battleGoldAmount(engineRef.current?.goldRate,locale).shown}/s</small></div>
             </div>
           {started&&!arenaPve&&!trialId&&guideVisible('summon')&&bossCountdown!==null&&!exitOpen&&(()=>{
             const e=engineRef.current,color=BOSS_COLORS[bossColor]?.hex||BOSS_COLORS.red.hex;

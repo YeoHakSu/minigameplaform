@@ -1,4 +1,4 @@
-import {displayAmount,walletAmount} from '../../walletAmountsV58.js';
+import {battleGoldAmount,displayAmount,walletAmount} from '../../walletAmountsV58.js';
 import LobbyReturnButton from '../../LobbyReturnButton.jsx';
 import {backdropDismiss} from '../../backdropDismissV101.js';
 import {localized,translate} from '../../i18n.jsx';
@@ -40,7 +40,7 @@ function BattleStats({stats:s,trial=false,onClose,onTogglePlay,playing=false,loc
      {row('치명타 확률',num(s.crit*100)+'%')}
      {row('발사체',num(s.projectileCount,0)+'발')}
      {row('초당 체력 회복',short(s.healRate)+' HP/s',undefined,exact(s.healRate)+' HP/s')}
-     {row('초당 골드 생산',short(s.goldRate)+' G/s',undefined,exact(s.goldRate)+' G/s')}
+     {row('초당 골드 생산',battleGoldAmount(s.goldRate,locale).shown+' G/s',undefined,battleGoldAmount(s.goldRate,locale).exact+' G/s')}
     </dl>
     <p className="v52-stat-note">장비 · 영구 강화 · 업적을 반영한 게임 내 1초 기준 수치입니다.</p>
    </section>
@@ -61,8 +61,8 @@ function BattleStats({stats:s,trial=false,onClose,onTogglePlay,playing=false,loc
     <h3>경제 통계</h3>
     <dl>
      {row('보유 골드',short(s.gold)+' G',undefined,exact(s.gold)+' G')}
-     {row('누적 골드 획득',short(s.totalGold)+' G',undefined,exact(s.totalGold)+' G')}
-     {row('보너스 골드 획득',short(s.bonusGold)+' G',undefined,exact(s.bonusGold)+' G')}
+     {row('누적 골드 획득',battleGoldAmount(s.totalGold,locale).shown+' G',undefined,battleGoldAmount(s.totalGold,locale).exact+' G')}
+     {row('보너스 골드 획득',battleGoldAmount(s.bonusGold,locale).shown+' G',undefined,battleGoldAmount(s.bonusGold,locale).exact+' G')}
     </dl>
     {s.partial&&<p className="v52-stat-note">이전 버전에서 자동 생산으로 얻은 보너스 골드는 일부 누락될 수 있습니다.</p>}
    </section>

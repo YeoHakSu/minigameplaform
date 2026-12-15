@@ -31,7 +31,7 @@ import {createBattleAudioTransport} from './battleAudioTransport.js';
 import BattleVoyageMusic from "./BattleVoyageMusic.js";
 import {allowedSpeed,advanceFrame,REVIVE_INVULNERABILITY,collectionProgress,awardLifeSets,migrateLifeSets,LIFE_SET_VERSION,RECRUIT_TIME,TRIALS,relicProgress,awardRelics,runSpeeds,allowedRunSpeed,trialRows,relicBonuses} from "./runProgress.js";
 import Fleet, { COLORS, SHAPES, SLOT_COLORS, START_GOLD, featureUnlocked } from "./Fleet.js";
-import {displayAmount} from "../../../walletAmountsV58.js";
+import {battleGoldAmount,displayAmount} from "../../../walletAmountsV58.js";
 import { FIRST_BOSS_TIME, BOSS_INTERVAL, campaignEnemyTier, ENEMY_BASE_HP, openingProgress, tunedEnemyInterval, enemyScales, lateThreat, coreVisualTier, coreEvolutionHp, hpLabel, damageLabel, coreBaseDamage, coreHitDamage, enemyHealth, bossHealth, COMBAT_SCALE_VERSION, BOSS_ORDER, INDIGO_BOSS } from "./balance.js";
 import { drawBase, drawCore } from "./StationaryBase.js";
 
@@ -913,7 +913,7 @@ export default class GameEngine {
       {id:"crit",name:"치명타 확률",icon:"◎",base:5,max:10,value:`+${Number((Math.min(1,battleCritChanceFromLevels(this.shopLevels.crit,this.shopResearchLevels.crit)+this.combatBoosts.crit)*100).toFixed(1))}%`,next:`+${Number((Math.min(1,battleCritChanceFromLevels(this.shopLevels.crit+1,this.shopResearchLevels.crit)+this.combatBoosts.crit)*100).toFixed(1))}%`},
       { id: "maxHp", name: "최대 체력", icon: "♥", base: 2, max: 20, value: hpLabel(this.player.maxHp,this.locale), next: hpLabel(this.player.maxHp+this.hpUpgradeGain+(this.totalUpgradeLevel%100===99?100*this.hpAchievementFactor*this.hpBuffFactor*this.combatBoosts.maxHp:0),this.locale) },
       { id: "regen", name: "체력회복", icon: "✚", base: 5, max: Infinity, value: `${displayAmount(this.healRate,this.locale)} HP/s`, next: `${displayAmount(((this.shopLevels.regen||0)+1)*this.healPerRegenLevel,this.locale)} HP/s` },
-      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${displayAmount(this.goldRate,this.locale)}/s`,next:`${displayAmount(this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)*this.combatBoosts.goldRate,this.locale)}/s`},
+      {id:'goldRate',name:'골드 생산',icon:'◆',base:5,max:25,value:`${battleGoldAmount(this.goldRate,this.locale).shown}/s`,next:`${battleGoldAmount(this.passiveGoldBaseRate((this.shopLevels.goldRate||0)+1)*(1+this.permanent.goldRate)*this.combatBoosts.goldRate,this.locale).shown}/s`},
     ];
     const researchedCap = labBattleUpgradeCap(this.campaign);
     return definitions.map(item => {
@@ -997,7 +997,7 @@ export default class GameEngine {
     for (const effect of this.goldEffects) {
       const age = this.state.elapsedTime - effect.time;
       ctx.globalAlpha = Math.max(0, 1 - age);
-      const label=`+${displayAmount(effect.amount,this.locale)} G`, half=ctx.measureText(label).width/2+3;
+      const label=`+${battleGoldAmount(effect.amount,this.locale).shown} G`, half=ctx.measureText(label).width/2+3;
       const x=Math.max(half,Math.min(this.width-half,effect.x));
       const y=Math.max(18,Math.min(this.height-18,effect.y+40-age*20));
       ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
